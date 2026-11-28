@@ -48,12 +48,11 @@ only reading of the text so far.
 
 The modules of `examples/` import `change`, `grammar` and `levels`, the
 engine's own modules, which are texts of `lib/` and not of that
-directory. The runner hands them over as the reader holds them
-(`next/ext/run.ts`). The bootstrap looks for an import beside the text
-that imports it and finds none there, so the two comparisons with the
-bootstrap count those modules, and the programs that use them, as
-refused by both. Where a module is found is the loader's matter, chunk
-E9 of the book pass.
+directory. The loader finds a module beside the text that names it, and
+then among the platform's modules, which those are
+(`next/ext/lib/loader.alg`). The bootstrap looks only beside the text
+and finds none there, so the two comparisons with the bootstrap count
+those modules, and the programs that use them, as refused by both.
 
 Not here: speed, which `next/ext/ext.test.ts` measures; and the
 comparisons with the bootstrap, `next/ext/readers.ts` and

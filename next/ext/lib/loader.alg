@@ -15,8 +15,9 @@
 // it in turns with the grammar (reader.alg), loads every module the
 // text needs first, has the meaning rules write the module's function
 // (meaning.alg), builds it, and makes the module through the capability
-// `modules`. Loading a text performs two kinds of effect and no other:
-// it reads texts, and it makes modules.
+// `modules`, which gives its identity; the kernel's `made` gives the
+// module of an identity. Loading a text performs two kinds of effect
+// and no other: it reads texts, and it makes modules.
 //
 // Where a module is found. `import m`, and `use m.a`, name the text
 // `m.alg` beside the text that names it. Where there is none, m is one
@@ -44,6 +45,8 @@
 //   shipped    the shipped primitives, each {name, hash} (meaning.alg)
 //   own        the text of the functions Allegretto writes for itself
 //   names      the kernel's primitives a text may name (meaning.alg)
+//   made       the kernel's primitive `made`, handed over as a value
+//              until a text may name it
 capability files
 capability modules
 import meaning
@@ -54,7 +57,7 @@ import reader
 export load(file, given) => loaded_or(loading(file, with_own(given), [], []))
 loaded_or(r) => if is_failure(r) then r else {module: r.entry.module, identity: r.entry.identity, declares: r.entry.declares}
 // The tree of Allegretto's own functions is read once for a loading, when a text first needs it.
-with_own(given) => {platform: given.platform, shipped: given.shipped, own: reader.read(given.own, "", no_notations), names: given.names}
+with_own(given) => {platform: given.platform, shipped: given.shipped, own: reader.read(given.own, "", no_notations), names: given.names, made: given.made}
 no_notations = {notation: path => refuse("Allegretto's own functions use no notation")}
 
 // What loading gives: {entry, loaded}, `loaded` everything loaded so
@@ -72,13 +75,14 @@ from_tree(file, given, above, loaded, tree) =>
   else with_needs(file, given, above, tree, needs(file, given, above, meaning.needed(tree), tree, 0, {entries: [], loaded: loaded}))
 with_needs(file, given, above, tree, n) =>
   if is_failure(n) then n
-  else from_meaning(file, n, meaning.module_of(tree, {shipped: given.shipped, own: given.own, modules: n.entries, names: given.names}))
-from_meaning(file, n, m) =>
+  else from_meaning(file, given, n, meaning.module_of(tree, {shipped: given.shipped, own: given.own, modules: n.entries, names: given.names}))
+from_meaning(file, given, n, m) =>
   if is_failure(m) then {failure: `not_loaded, findings: in_file(file, m.findings, 0, [])}
-  else made(file, n, m, attempt(modules.make(build(m.description, {}), m.keys, declared(m.declares, 0)), long))
-made(file, n, m, module) =>
-  if is_failure(module) then not_loaded(file, "the kernel makes no module of it: " ++ module.reason)
-  else entered({file: file, name: name_of(file), module: module, identity: modules.identity(module), declares: plain_declares(m.declares, 0, [])}, n.loaded)
+  else recorded(file, given, n, m, attempt(modules.make(build(m.description, {}), m.keys, declared(m.declares, 0)), long))
+// `modules.make` gives the identity, which is data; the kernel's `made` gives the module recorded under it.
+recorded(file, given, n, m, identity) =>
+  if is_failure(identity) then not_loaded(file, "the kernel makes no module of it: " ++ identity.reason)
+  else entered({file: file, name: name_of(file), module: given.made(identity), identity: identity, declares: plain_declares(m.declares, 0, [])}, n.loaded)
 entered(entry, loaded) => {entry: entry, loaded: put(loaded, [], entry)}
 long = 2000000000
 

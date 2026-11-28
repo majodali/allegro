@@ -37,7 +37,7 @@ const HOST = [
   "capability files",
   "capability modules",
   "import loader",
-  "export load(file, platform, shipped, own, names) => loader.load(file, {platform: platform, shipped: shipped, own: own, names: names})",
+  "export load(file, platform, shipped, own, names, made) => loader.load(file, {platform: platform, shipped: shipped, own: own, names: names, made: made})",
   'export failed(r) => if is_failure(r) then lines(r.findings, 0) else ""',
   'lines(f, i) => if i == count(f) then "" else "\\n" ++ f[i].file ++ ": " ++ f[i].message ++ lines(f, i + 1)',
   "export module_of(r) => r.module",
@@ -147,7 +147,7 @@ export function runFile(file: string, readText: ReadText, inputs: Readonly<Recor
   const said = (v: Value): string => decoder.decode(k.bitsOf(k.current(v)).bytes);
   l.reads = readText;
   const lines: string[] = [];
-  const loaded = call("load", k.bits(encoder.encode(file)), l.platform, l.shipped, l.own, l.names);
+  const loaded = call("load", k.bits(encoder.encode(file)), l.platform, l.shipped, l.own, l.names, k.kernelPrimitive("made"));
   if (loaded.refuted !== undefined) return { lines, findings: [`${file}: ${loaded.refuted}`], steps: steps() };
   const unloaded = said(call("failed", loaded.value).value);
   if (unloaded !== "") return { lines, findings: unloaded.slice(1).split("\n"), steps: steps() };

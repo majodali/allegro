@@ -82,7 +82,7 @@ test("the kernel is passive and states its interface", () => {
   assert.deepEqual(k.waiting(), []);
   // The record of claims was added on 2026-11-18 (cluster 13 of the second review): with nothing to do, there are none.
   assert.deepEqual(k.advance(), { ended: "complete", steps: 0, refuted: [], claims: [] });
-  assert.deepEqual([...k.kernelPrimitiveNames()].sort(), ["also", "assume", "attempt", "block", "build", "claim", "count", "describe", "first", "get", "if", "join", "key", "kind", "length", "put", "refuse", "same", "sample", "slice", "specialize", "spelling", "symbol", "then", "undecided"]);
+  assert.deepEqual([...k.kernelPrimitiveNames()].sort(), ["also", "assume", "attempt", "block", "build", "claim", "count", "describe", "first", "get", "if", "join", "key", "kind", "length", "made", "put", "refuse", "same", "sample", "slice", "specialize", "spelling", "symbol", "then", "undecided"]);
 });
 
 test("values of the seven kinds are made and read back", () => {
@@ -3765,4 +3765,28 @@ test("build refuses a `keyed` entry whose key is neither a key nor a parameter, 
   // `keyed` is read only where an entry has no key: under a symbol it is no description of a value.
   const named = k.evaluate(call(kp("build"), body(data("structure", { entries: k.structure([[s("t.a"), data("keyed", { key: bits(1), value: bits(7) })]]) })), k.structure([])));
   assert.match(k.reasonOf(named.value) ?? "", /not a description/);
+});
+
+// Chunk E9 of the book pass: the loader written in Allegretto makes a module through a capability, which
+// answers with the module's identity, since a primitive function returns data. `made` gives the module.
+test("`made` gives the module this kernel made under an identity, and refutes where it made none", () => {
+  const { k, add, call, kp } = setup();
+  const n = k.param("n");
+  // module(n) => [n + 1]
+  const m = k.module(k.composedFunction([n], k.structure([[null, call(add, n, byte(k, 1))]])), 0, [{ role: "input", name: "n" }]);
+  const identity = k.bits(new TextEncoder().encode(k.moduleOf(m) as string));
+  const found = k.evaluate(call(kp("made"), identity));
+  assert.equal(found.refuted, false);
+  assert.equal(k.moduleOf(found.value), k.moduleOf(m), "it is the module, with its identity");
+  // Called, it is the same module: one instance for the same argument.
+  assert.equal(num(k, k.evaluate(call(kp("get"), call(found.value, byte(k, 4)), byte(k, 0))).value), 5);
+  // An identity nothing was made under, in this kernel or at all.
+  const none = k.evaluate(call(kp("made"), k.bits(new TextEncoder().encode("sha256:00"))));
+  assert.match(k.reasonOf(none.value) ?? "", /no module of that identity was made in this kernel/);
+  const { k: other, call: otherCall, kp: otherKp } = setup();
+  assert.equal(other.evaluate(otherCall(otherKp("made"), other.bits(new TextEncoder().encode(k.moduleOf(m) as string)))).refuted, true, "another kernel has not made it");
+  // What is no text is no identity.
+  assert.match(k.reasonOf(k.evaluate(call(kp("made"), k.structure([]))).value) ?? "", /the identity of a module is a text/);
+  // It makes nothing: a function that is no module is not found by any text.
+  assert.equal(k.moduleOf(k.composedFunction([], byte(k, 1))), undefined);
 });

@@ -1439,8 +1439,7 @@ export const createMachine: CreateKernel = () => {
       } finally {
         running = before;
       }
-      // PROTOTYPE, not ruled: an effectful primitive may answer with a module this kernel made.
-      return r instanceof CellV || (d.purity === "effectful" && r instanceof Fn && moduleIds.has(r)) ? r : asData(r, "what a primitive returned");
+      return r instanceof CellV ? r : asData(r, "what a primitive returned");
     });
   };
 
@@ -1827,6 +1826,13 @@ export const createMachine: CreateKernel = () => {
       const t = seen(args[0]);
       if (!(t instanceof Bits) || !whole(t) || t.bitLength === 0) return new Refuted("a symbol is made from a text that is not empty", args[0]);
       return new Quoted(intern(textOf(t)));
+    }
+    if (fn.name === "made") {
+      // The module function this kernel recorded under an identity. Making one is the host's act (`module`); this only finds it.
+      if (!known(args[0])) return waits();
+      const t = seen(args[0]);
+      if (!(t instanceof Bits) || !whole(t)) return new Refuted("the identity of a module is a text", args[0]);
+      return modulesById.get(textOf(t)) ?? new Refuted("no module of that identity was made in this kernel", args[0]);
     }
     if (fn.name === "spelling") {
       if (!known(args[0])) return waits();

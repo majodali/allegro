@@ -10,18 +10,22 @@
 //                                         none; or {failure: `refused,
 //                                         reason} where it may not be read
 //   modules.make(function, keys, declares)
-//                                         the module a function is, with
-//                                         that many key slots; `declares`
-//                                         is a text, one line for each
-//                                         parameter after the keys: its
-//                                         role, its name, and for an
-//                                         import its identity
-//   modules.identity(module)              a module's identity, as text
+//                                         makes the module a function is,
+//                                         with that many key slots, and
+//                                         gives its identity, as text;
+//                                         `declares` is a text, one line
+//                                         for each parameter after the
+//                                         keys: its role, its name, and
+//                                         for an import its identity
 //
 // Making a module is an effect: the kernel then has it, and an import
 // of its identity finds it. So it is a capability, and a program that is
-// not handed it makes no module. A module's keys come from its content,
-// so whoever makes a module of other content gets other keys.
+// not handed it makes no module. A primitive function returns data
+// ("Host code reaches a program only as primitive functions"), and a
+// module is a function: so `make` gives the identity, and the kernel's
+// primitive `made(identity)` gives the module, to whoever knows it. A
+// module's keys come from its content, so whoever makes a module of
+// other content gets other keys.
 //
 // These are the parts as host code. The acceptance stream's launcher has
 // the bounded reader of files (next/launch/files.ts) as a host function;
@@ -50,7 +54,7 @@ export function filesRead(readText: ReadText): PrimitiveDeclaration {
   };
 }
 
-/** The parts `make` and `identity` of `modules`, for one kernel. */
+/** The part `make` of `modules`, for one kernel. */
 export function modulesParts(kernel: Kernel): readonly PrimitiveDeclaration[] {
   const text = (v: Value, what: string): string => {
     if (kernel.kind(v) !== "bits") throw new Refusal(`${what} is a text`);
@@ -74,23 +78,12 @@ export function modulesParts(kernel: Kernel): readonly PrimitiveDeclaration[] {
             return (identity === undefined ? { role, name } : { role, name, identity }) as Declaration;
           });
         try {
-          return kernel.module(args[0], keys, declares);
+          return kernel.bits(encoder.encode(kernel.moduleOf(kernel.module(args[0], keys, declares)) as string));
         } catch (x) {
           // What the kernel refuses to make a module of: a function that is not closed, declarations that fit none.
           if (x instanceof InterfaceError) throw new Refusal(x.message);
           throw x;
         }
-      },
-    },
-    {
-      purity: "effectful",
-      capability: "modules",
-      part: "identity",
-      arity: 1,
-      run: (args) => {
-        const identity = kernel.moduleOf(args[0]);
-        if (identity === undefined) throw new Refusal("modules.identity takes a module");
-        return kernel.bits(encoder.encode(identity));
       },
     },
   ];

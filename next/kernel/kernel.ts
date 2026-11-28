@@ -138,6 +138,10 @@
 //               structure, function or key.
 //   "symbol"    symbol(text). The symbol of that name, as data.
 //   "spelling"  spelling(symbol). The symbol's name, as text.
+//   "made"      made(identity). The module function this kernel made under
+//               that identity, a text; a refutation where it made none.
+//               Making a module is the host's (`Kernel.module`): this
+//               finds one, as an import of that identity would.
 //   "refuse"    refuse(reason). A refutation with that reason, a text. It is
 //               how code says why it will not go on, and what a withheld
 //               capability is: a refusal that happens when it is used.
@@ -777,6 +781,13 @@ export const createKernel: CreateKernel = () => {
         if (!(t instanceof Bits) || !whole(t) || t.bitLength === 0) return new Refuted("a symbol is made from a text that is not empty", args[0]);
         return new Quoted(intern(textOf(t)));
       }
+      if (fn.name === "made") {
+        // The module function this kernel recorded under an identity. Making one is the host's act (`module`); this only finds it.
+        if (!known(args[0])) return waits();
+        const t = seen(args[0]);
+        if (!(t instanceof Bits) || !whole(t)) return new Refuted("the identity of a module is a text", args[0]);
+        return modulesById.get(textOf(t)) ?? new Refuted("no module of that identity was made in this kernel", args[0]);
+      }
       if (fn.name === "spelling") {
         if (!known(args[0])) return waits();
         const x = seen(args[0]);
@@ -908,8 +919,7 @@ export const createKernel: CreateKernel = () => {
       } finally {
         running = before;
       }
-      // PROTOTYPE, not ruled: an effectful primitive may answer with a module this kernel made.
-      return r instanceof CellV || (d.purity === "effectful" && r instanceof Fn && moduleIds.has(r)) ? r : asData(r, "what a primitive returned");
+      return r instanceof CellV ? r : asData(r, "what a primitive returned");
     }
   };
 

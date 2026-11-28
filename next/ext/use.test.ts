@@ -1,10 +1,15 @@
 // A text that changes the grammar it is read in.
 //
 // Whose: the kernel stream (lane R). Chunk E8 of docs/plans/book-pass.md
-// section 10. Each text here is read by the engine in turns with its
-// grammar (next/ext/lib/reader.alg), written as a module by the meaning
-// rules, and run by the kernel (next/ext/run.ts). The bootstrap reads
-// none of them: it refuses `use`.
+// section 10. Each text here is loaded by the loader written in
+// Allegretto (next/ext/lib/loader.alg), which has the engine read it in
+// turns with its grammar, and run by the kernel (next/ext/run.ts). The
+// bootstrap reads none of them: it refuses `use`.
+//
+// (Since chunk E9 a finding names the file, `main.alg`, where it named
+// the text, `main`: the loader works with files. The assertions on
+// findings changed by that and by nothing else, but for a module found
+// nowhere, which the loader words.)
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -80,19 +85,19 @@ test("the path after `use` is followed to its end", () => {
 test("a `use` on the last line of a text is still made: one that is refused refuses the text", () => {
   const r = run("capability output\noutput.write(\"never\")\nuse nowhere.signs\n");
   assert.deepEqual(r.lines, []);
-  assert.deepEqual(r.findings, ["main: 3:1: use nowhere: the text of the module nowhere was not handed to the reader"]);
+  assert.deepEqual(r.findings, ["main.alg: 3:1: use nowhere: the module nowhere is found neither as nowhere.alg nor among the platform's modules"]);
 });
 
 test("a notation the text lets replace the rule of its lines leaves no lines to go on with, and is refused", () => {
   const r = run("capability output\nuse ratio.flat changing lines\noutput.write(\"never\")\n");
   assert.deepEqual(r.lines, []);
-  assert.deepEqual(r.findings, ["main: a change of the grammar left the rule of the lines being read no lines"]);
+  assert.deepEqual(r.findings, ["main.alg: a change of the grammar left the rule of the lines being read no lines"]);
 });
 
 test("a notation does not reach back: its sign above the `use` line is no reading", () => {
   const r = run("capability output\nx = 1 :/ 2\nuse ratio.fractions\noutput.write(\"never\")\n");
   assert.deepEqual(r.lines, []);
-  assert.match(r.findings.join("\n"), /^main: no reading at \d+$/);
+  assert.match(r.findings.join("\n"), /^main.alg: no reading at \d+$/);
 });
 
 test("a `use` in a block ends with the block", () => {
@@ -101,7 +106,7 @@ test("a `use` in a block ends with the block", () => {
   assert.deepEqual(r.lines, ["1/2"], told(r));
   const after = run(`${inBlock}show(3 :/ 4)\n`);
   assert.deepEqual(after.lines, []);
-  assert.match(after.findings.join("\n"), /^main: no reading at \d+$/);
+  assert.match(after.findings.join("\n"), /^main.alg: no reading at \d+$/);
 });
 
 test("a `use` at the top holds inside the blocks after it", () => {
@@ -114,7 +119,7 @@ test("a module holds several notations, and a text uses the ones it names", () =
   assert.deepEqual(both.lines, ["8"], told(both));
   const one = run("capability output\nuse ratio.doubling\noutput.write(int.text(twice 21))\nx = 1 :/ 2\n");
   assert.deepEqual(one.lines, []);
-  assert.match(one.findings.join("\n"), /^main: no reading at \d+$/);
+  assert.match(one.findings.join("\n"), /^main.alg: no reading at \d+$/);
 });
 
 // (Until 2026-12-03 a test here held that `use ratio.fractions` with no `changing` was refused: the notation adds to
@@ -140,7 +145,7 @@ test("a notation that makes a line read otherwise than it read before is refused
   const r = run(`capability output\nuse plus.signs\n${CARRIED}`, { plus: PLUS });
   assert.deepEqual(r.lines, []);
   assert.equal(r.findings.length, 1);
-  assert.match(r.findings[0], /^main: the line that ends at 5:6 reads one way before the change of the grammar and another after it\. Before: \(.*k:binary op:\+.*\) After: \(.*k:block.*\)$/);
+  assert.match(r.findings[0], /^main.alg: the line that ends at 5:6 reads one way before the change of the grammar and another after it\. Before: \(.*k:binary op:\+.*\) After: \(.*k:block.*\)$/);
 });
 
 test("with `changing` a notation means to change what a rule reads: the lines are not compared", () => {
@@ -149,34 +154,34 @@ test("with `changing` a notation means to change what a rule reads: the lines ar
   assert.deepEqual(r.lines, ["2"]);
   // And adding to a rule that a rule in force tests cannot be read is then checked on the grammar, as before: the rule is named, or it is refused.
   const unnamed = run("capability output\nuse ratio.fractions changing primary\noutput.write(\"never\")\n");
-  assert.deepEqual(unnamed.findings, ["main: 2:1: use ratio: the notation adds to the rule operators, which a rule in force tests cannot be read"]);
+  assert.deepEqual(unnamed.findings, ["main.alg: 2:1: use ratio: the notation adds to the rule operators, which a rule in force tests cannot be read"]);
 });
 
 test("a notation that replaces a rule it did not add is refused, and allowed where the text names the rule", () => {
   const r = run("capability output\nuse ratio.greedy\noutput.write(\"never\")\n");
-  assert.deepEqual(r.findings, ["main: 2:1: use ratio: the notation changes the rule primary, which it did not add and the text does not name"]);
+  assert.deepEqual(r.findings, ["main.alg: 2:1: use ratio: the notation changes the rule primary, which it did not add and the text does not name"]);
   // Named, the rule is replaced: an operand is the word `all` and nothing else, so a text literal is no reading.
   const named = run("capability output\nuse ratio.greedy changing primary\noutput.write(\"never\")\n");
-  assert.match(named.findings.join("\n"), /^main: no reading at \d+$/);
+  assert.match(named.findings.join("\n"), /^main.alg: no reading at \d+$/);
 });
 
 test("a notation cannot change the grammar again: lines that ask for a change are refused in what it brings, also where the text names the rule", () => {
   const r = run("capability output\nuse ratio.again changing primary\noutput.write(\"never\")\n");
-  assert.deepEqual(r.findings, ["main: 2:1: use ratio: the notation brings lines that change the grammar, in the rule primary: that right is the grammar's a reading began with"]);
+  assert.deepEqual(r.findings, ["main.alg: 2:1: use ratio: the notation brings lines that change the grammar, in the rule primary: that right is the grammar's a reading began with"]);
 });
 
 test("the same notation used twice in one block conflicts with itself", () => {
   const r = run("capability output\nuse ratio.fractions\nuse ratio.fractions\noutput.write(\"never\")\n");
-  assert.deepEqual(r.findings, ["main: 3:1: use ratio: a change adds the level ratio, which the rule operators has"]);
+  assert.deepEqual(r.findings, ["main.alg: 3:1: use ratio: a change adds the level ratio, which the rule operators has"]);
 });
 
 test("what `use` names is a notation of a module whose text was handed", () => {
   const unknown = run("capability output\nuse nowhere.signs\noutput.write(\"never\")\n");
-  assert.deepEqual(unknown.findings, ["main: 2:1: use nowhere: the text of the module nowhere was not handed to the reader"]);
+  assert.deepEqual(unknown.findings, ["main.alg: 2:1: use nowhere: the module nowhere is found neither as nowhere.alg nor among the platform's modules"]);
   const module = run("capability output\nuse ratio\noutput.write(\"never\")\n");
-  assert.deepEqual(module.findings, ["main: 2:1: use ratio: ratio is no notation: a notation is a list of changes to a grammar"]);
+  assert.deepEqual(module.findings, ["main.alg: 2:1: use ratio: ratio is no notation: a notation is a list of changes to a grammar"]);
   const absent = run("capability output\nuse ratio.absent\noutput.write(\"never\")\n");
-  assert.match(absent.findings.join("\n"), /^main: 2:1: use ratio: the structure has no entry keyed absent$/);
+  assert.match(absent.findings.join("\n"), /^main.alg: 2:1: use ratio: the structure has no entry keyed absent$/);
 });
 
 test("a module that is used is read while the text is read, with its own `use` lines", () => {
@@ -194,7 +199,7 @@ test("a module that is used is read while the text is read, with its own `use` l
   assert.deepEqual(r.lines, ["1/2"]);
   // A module does not pass a notation on: the text that uses `half` has no `:/`.
   const passed = run("capability output\nuse half.halves\nx = 1 :/ 2\n", { half });
-  assert.match(passed.findings.join("\n"), /^main: no reading at \d+$/);
+  assert.match(passed.findings.join("\n"), /^main.alg: no reading at \d+$/);
   // Nor does importing a module bring its notation.
   const imported = run("capability output\nimport half\noutput.write(int.text(half.half.bottom))\n", { half });
   assert.deepEqual(imported.lines, ["2"], told(imported));
@@ -206,7 +211,7 @@ test("a notation whose form reads what a form in force reads gives two readings,
   const r = run("capability output\nuse words.n\nsix = 7\noutput.write(int.text(six))\n", { words });
   assert.deepEqual(r.lines, []);
   // The line's old reading is still among its readings, so the comparison with the grammar before lets it by.
-  assert.deepEqual(r.findings, ["main: the text reads two ways"]);
+  assert.deepEqual(r.findings, ["main.alg: the text reads two ways"]);
 });
 
 test("a notation that adds a line of a name and an expression leaves a later `use` one reading: `use` is no name", () => {
@@ -246,9 +251,9 @@ test("a notation's terminal keeps a state in a part the notation adds, and in no
   const blocks = run("capability output\nf() =>\n  use once.marks\n  @@\ng() =>\n  use once.marks\n  @@\noutput.write(int.text(f() + g()))\n", { once });
   assert.deepEqual(blocks.lines, ["2"], told(blocks));
   const again = run("capability output\nuse once.marks\nx = @@\ny = @@\n", { once });
-  assert.match(again.findings.join("\n"), /^main: no reading at \d+$/);
+  assert.match(again.findings.join("\n"), /^main.alg: no reading at \d+$/);
   const refused = run("capability output\nuse once.intruding\noutput.write(\"never\")\n", { once });
-  assert.deepEqual(refused.findings, ["main: 2:1: use once: the notation brings a terminal that reads or changes the part layout of the state, which it does not add, in the rule primary"]);
+  assert.deepEqual(refused.findings, ["main.alg: 2:1: use once: the notation brings a terminal that reads or changes the part layout of the state, which it does not add, in the rule primary"]);
 });
 
 test("a module that uses itself, through another, is refused", () => {
@@ -256,7 +261,8 @@ test("a module that uses itself, through another, is refused", () => {
   const b = "use a.n\nexport n = []\n";
   const r = run("capability output\nuse a.n\noutput.write(\"never\")\n", { a, b });
   assert.deepEqual(r.lines, []);
-  assert.match(r.findings.join("\n"), /the module a is used while it is being read for its notation/);
+  // (Until chunk E9 the reader refused this in words of its own; the loader names the files of the circle.)
+  assert.match(r.findings.join("\n"), /a\.alg: the texts need each other in a circle: a\.alg, b\.alg, a\.alg$/);
 });
 
 test("a notation is taken from an instance with no capability and no input", () => {
@@ -280,10 +286,22 @@ test("a notation is taken from an instance with no capability and no input", () 
   assert.match(refused.findings.join("\n"), /the input signs is not handed to a module read for its notation/);
 });
 
-test("a module with a key cannot be used yet: only the kernel makes a key, and the loader is not written", () => {
-  const keyed = "key k\nexport n = []\n";
-  const r = run("capability output\nuse keyed.n\noutput.write(\"never\")\n", { keyed });
-  assert.match(r.findings.join("\n"), /the module keyed has a key/);
+// (Until chunk E9 this test held that a module with a key could not be used: only the kernel makes a key, and
+// the loader was not written. The loader makes the module through the kernel, so the limit is gone.)
+test("a module with a key can be used: the loader has the kernel make it, keys and all", () => {
+  const keyed = [
+    "key seal",
+    "import change",
+    "import grammar",
+    "export sealed(v) => {[seal]: v, shown: 1}",
+    "export opened(box) => box[seal]",
+    "export boxes = [change.append(`primary, grammar.giving(grammar.seq([grammar.spaced(grammar.lit(\"~box\")), grammar.ref(`primary)]), (v, at) => {k: `apply, fn: {k: `from, module: \"keyed\", name: \"sealed\", at: at}, args: [v[1]], at: at}))]",
+    "",
+  ].join("\n");
+  const r = run("capability output\nimport keyed\nuse keyed.boxes\nb = ~box 7\noutput.write(int.text(count(b)))\noutput.write(int.text(keyed.opened(b)))\n", { keyed });
+  assert.deepEqual(r.findings, [], told(r));
+  // The entry under the module's key is not counted, and the module's own function reads it.
+  assert.deepEqual(r.lines, ["1", "7"]);
 });
 
 test("a text with no `use` is read as before, and a notation costs its module's reading once", () => {

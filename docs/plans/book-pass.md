@@ -607,7 +607,7 @@ are:
 | E6 (grammars changed and combined) | rebuild | the five changes to a production; combining without regard to order; the three rules of "A notation a text uses can only add", as analyses of the grammar | done 2026-11-27: `next/ext/lib/change.alg`, new, and `analysis.faults`, with tests; a conflict is refused by `changed` with no text read |
 | E7 (Allegretto read by the engine) | rebuild | Allegretto's grammar as a value; the text of a module gives the description of its function, its declarations and the number of its keys | first part done 2026-11-28: `next/ext/lib/allegretto.alg` gives the tree of a text, and both readers give the same tree for all 165 texts the bootstrap reads (`next/ext/readers.ts`). Second part done 2026-11-29: `next/ext/lib/meaning.alg` gives the description, the declarations and the count of keys, and for all 172 texts the bootstrap emits the module is the bootstrap's by identity, with the same places (`next/ext/modules.ts`). Open: the speed target, missed with the whole grammar (§7); the imported modules and the shipped primitives are handed to the rules, until the loader of E9 |
 | E8 (a text that changes its grammar) | rebuild | `parser.extend` as a capability; `use`; parsing and evaluation taking turns | its tests; what milestone 6 of `docs/plans/rebuild.md` needs from this stream. First part done 2026-12-01: `use m.a` read in turns with the grammar, in a block too; a notation's part reads its module whatever the text binds (`next/ext/use.test.ts`). Second part done 2026-12-04: a notation that only adds needs no `changing`, and each line after a `use` is compared with its reading in the grammar before; the parser's state has parts by name, and a notation's terminal is held to the parts it adds. Open: the right to change the grammar as a capability of the launcher |
-| E9 (the loader) | rebuild | finding a text through a capability, having it parsed, making the module; imports by identity; a cycle refused | its tests; a program of several files runs from its texts |
+| E9 (the loader) | rebuild | finding a text through a capability, having it parsed, making the module; imports by identity; a cycle refused | its tests; a program of several files runs from its texts. Done 2026-12-05: `next/ext/lib/loader.alg`, with the capabilities `files` and `modules` and the kernel primitive `made` (`next/ext/loader.test.ts`). Open: the acceptance stream's launcher loads through the bootstrap's driver until E11 |
 | E10 (the engine shipped built) | rebuild | the engine and the loader as a saved program, with the engine specialized over Allegretto's grammar; the engine reads its own text | speed measured and reported; the engine's own text read by the engine gives the engine |
 | E11 (the bootstrap retired) | rebuild | with the acceptance stream, whose plan has a chunk for it: `next/bootstrap/` is deleted | the maintainer: milestone 8 |
 | CH0 (the tour) | 2 | Ten choices that define Allegro | the tour, after phase 1, from the ruled decisions and the maintainer's motivations |
@@ -2698,6 +2698,78 @@ its approval.
     begins it anew. A wider scope, that shares between uses, may be
     wanted one day and is left. `with_state` is gone. The term `part`
     is ratified.
+- **2026-12-05 — rulings on the proposal for chunk E9** (the review
+  session). Put in the session, as E8's was.
+  - Making a module is a capability, `modules`, and no primitive any
+    code may call: making changes the kernel.
+  - Reading a text is the capability `files`, with one part, `read`.
+  - A module is found beside the text that names it, then among the
+    platform's modules.
+  - The platform's modules are handed to the loader already made. A
+    text of the program's own hides one of the same name.
+  - *One ruling had to be taken again.* A capability's part is a
+    primitive function, and "a primitive function takes data and
+    returns data" ("Host code reaches a program only as primitive
+    functions"). A module is a function, so `modules.make` could not
+    hand it back. The review session had not checked the rule before
+    proposing, and first built an exception to it as a prototype,
+    which is taken out. Ruled: `make` answers with the module's
+    identity, and a kernel primitive, `made(identity)`, gives the
+    module made under an identity. The maintainer: "a low risk
+    solution that we can adapt if we need."
+- **2026-12-05 — chunk E9: the module loader, written in Allegretto**
+  (the review session).
+  - *The loader*, `next/ext/lib/loader.alg`, about 150 lines.
+    `load(file, given)` gives `{module, identity, declares}` or the
+    findings. For a text it reads through `files`, has the reader read
+    it in turns, loads each module the text needs, has the meaning
+    rules write the function, builds it with the kernel's `build`, has
+    `modules.make` make the module, and takes it with `made`. What is
+    loaded is carried along, so a text two texts import is read once.
+    A circle is refused with its files. A finding names its file, and
+    the line and column where it has one.
+  - *Who keeps identity.* The kernel alone: it hashes a module's
+    content and what it declares, makes the keys, keeps the modules by
+    identity, and supplies imports from that. The loader carries the
+    text of an identity from one module into the declarations of the
+    next. The capability's host code passes things through.
+  - *The kernel.* One primitive, `made`, on both variants. It makes
+    nothing: it gives the module recorded under an identity, or a
+    refutation. The acceptance stream's test of what the emitter can
+    write marks it as work for the emitter, as it is built to.
+  - *The capabilities*, `next/ext/capabilities.ts`, as host code.
+    `files.read` takes any reader of the shape the acceptance stream's
+    bounded reader has.
+  - *The reader* asks a function it is handed for the notation a `use`
+    names; the loader gives that function. A used module is loaded
+    like any other and instantiated with everything it declares
+    withheld. The two limits of E8 are gone: a used module may have a
+    key, and the engine's own modules are the platform's, found as any
+    platform module is.
+  - *The meaning rules* are handed the kernel's names a text may
+    write, from the acceptance stream's list.
+  - *The runner*, `next/ext/run.ts`, is what a launcher is to the
+    loader: it makes the kernel and the two capabilities, hands over
+    the platform's modules, and applies what the loader gives.
+  - *Assertions changed*, each with a comment. Findings name the file,
+    `main.alg`, where they named the text, `main`. A module found
+    nowhere and a circle are worded by the loader. The test that held
+    a module with a key could not be used holds that it can.
+  - *Left as it is.* A module a `use` line loads is read again where
+    the text also needs it when it runs: the reader cannot yet hand on
+    what it loaded. The kernel makes the same module of the same text.
+  - *The examples* of `next/ext/examples/` are loaded from their files,
+    their modules found beside them and the engine's among the
+    platform's.
+  - *Compared.* A program of two files loaded by the loader is the
+    bootstrap's module by identity. The two emitters give the same
+    module for 196 of 216 texts and both refuse 20; the loader's own
+    text is among the 196.
+  - *Faults.* 12 deliberate faults in the loader, three at a time on
+    copies with a control. All 12 failed a test at once, one of them
+    by never ending. A test was sharpened first: the kernel makes one
+    module of a text read twice, so that a text is read once is held
+    by counting what `files` is asked for.
 
 ## 8. Sessions
 
