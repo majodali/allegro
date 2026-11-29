@@ -3007,6 +3007,11 @@ its approval.
     minutes under a budget of 100,000 steps: finding a copy compares
     against every copy of the function, and the budget counts steps
     and not that.
+  - *Ruled on PR #335, 2026-12-07*: the engine's three causes get a
+    proposal of their own before anything is built; the chain of
+    items goes with them; keeping what is made shallow stays out; no
+    copy is made inside a value of the program; the cost of finding a
+    copy waits for the engine proposal; the term "anew" is ratified.
 
 ## 8. Sessions
 
