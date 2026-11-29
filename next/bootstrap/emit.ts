@@ -221,7 +221,7 @@ export const FORMS: Readonly<Record<FormId, FormInfo>> = {
   "&& || !": { standsFor: "the kernel's conditional" },
   "claim": { standsFor: "the kernel's claim" },
   "kernel name": {
-    standsFor: "a kernel primitive Allegretto binds a name to: then, also, first, attempt, describe, build, refuse, assume, undecided, get, count, put, key, kind, symbol, spelling, specialize, sample",
+    standsFor: "a kernel primitive Allegretto binds a name to: then, also, first, attempt, describe, build, refuse, assume, undecided, get, count, put, key, kind, symbol, spelling, specialize, sample, made",
   },
   "integer operator": { standsFor: "a shipped primitive on signed 64-bit integers: int.add and its kin" },
   "== !=": { standsFor: "same(a, b), and if(same(a, b), false, true)" },
@@ -268,15 +268,16 @@ const NAMESPACES: readonly string[] = ["int", "float", "text", "bits"];
  * The kernel primitives Allegretto binds a name to (forms.md §2, "Control
  * and claims", and `get` and `count` of §4 item 3), and `specialize` and
  * `sample`, which the maintainer ruled the emitter writes by their names;
- * forms.md does not state those two yet.
+ * forms.md does not state those two yet. `made` is the kernel's since the
+ * module loader (the kernel stream's PR #329), added the same way.
  */
 export const KERNEL_NAMES: readonly string[] = [
   "then", "also", "first", "attempt", "describe", "build", "refuse", "assume", "undecided", "get", "count", "claim", "put", "key", "kind", "symbol", "spelling",
-  "specialize", "sample",
+  "specialize", "sample", "made",
 ];
 /** Every kernel primitive a record of this emitter may name. */
 export const KERNEL_WRITTEN: readonly string[] = [
-  "also", "assume", "attempt", "block", "build", "claim", "count", "describe", "first", "get", "if", "join", "key", "kind", "length", "put", "refuse", "same",
+  "also", "assume", "attempt", "block", "build", "claim", "count", "describe", "first", "get", "if", "join", "key", "kind", "length", "made", "put", "refuse", "same",
   "sample", "slice", "specialize", "spelling", "symbol", "then", "undecided",
 ];
 /** The operators of forms.md §2 that stand for a shipped primitive, with its name. */
