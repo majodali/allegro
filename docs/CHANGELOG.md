@@ -574,6 +574,20 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-07 — The specializer makes copies (the book pass).**
+  Step B of chunk K16 (partial evaluation and specialization that end
+  on real programs), on the machine kernel. While a function is
+  specialized, a call to a function being opened is opened under
+  decided conditions; under a condition not decided it goes to a copy
+  made for the arguments that are known, bound by name in a block
+  around the body made. `x => power(x, 5)` runs in 12 steps where the
+  original takes 70; a known pattern matched against an unknown text
+  in 225 where 420. The engine over Allegretto's whole grammar still
+  saves under one per cent: its table of what is remembered, its one
+  structure for what is known and what is not, and its walk by a
+  number stand in the way, and are the next proposal. Tests: 7 new,
+  2 no longer to-do, 1 new to-do.
+
 - **2026-12-07 — The machine evaluates nested expressions off the
   host's stack (the book pass).** Part of chunk K16 (partial
   evaluation and specialization that end on real programs), between

@@ -1474,6 +1474,7 @@ export const createMachine: CreateKernel = () => {
       // call stays a call only under a condition it could not decide, where a run might
       // not make it. A call a run would make is opened as a run would open it, a function that
       // calls itself among them, so a claim that rests on such a call is decided or refuted.
+      // A specialization is held to the same, and a call it leaves goes to a copy: see `copied`.
       const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && opening.includes(fn);
       if (observed() && !leftAsCall) tell(v, { kind: "call", function: out(fn) });
       if (!leftAsCall) reaching?.opened.add(fn);
@@ -1729,9 +1730,12 @@ export const createMachine: CreateKernel = () => {
 
   /**
    * A function's body evaluated with its parameters unknown, under a budget. Nothing is
-   * performed: an effect stays in what is left. A call to the function itself, met while
-   * its body is evaluated, is not opened again. The answer is a function of the same
-   * parameters whose body is what is left, of the module that made the original.
+   * performed: an effect stays in what is left. A call to a function being opened is opened
+   * under decided conditions, as a run would open it, and under a condition not decided goes
+   * to a copy made for the arguments that are known: see `copied`. The answer is a function
+   * of the same parameters whose body is what is left, with the copies bound by name in a
+   * block around it, of the module that made the original. A budget that does not cover the
+   * whole gives no function.
    */
   const specialized = (f: Fn, allowed: number, scope: ScopeV): Step => {
     const [outer, wasAhead, wasSpeculative, wasFinals, wasUnsure] = [budget, ahead, speculative, finals, unsure];

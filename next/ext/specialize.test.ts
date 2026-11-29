@@ -46,6 +46,14 @@ const HELPERS = [
   // A known pattern matched against a text that is not known: "//", then spaces, then "x".
   "match(p, t, at) => if p.k == `end then at else if p.k == `many then (if byte(t, at) == p.b then match(p, t, at + 1) else match(p.next, t, at)) else if byte(t, at) == p.b then match(p.next, t, at + 1) else 0 - 1",
   "pat = {k: `b, b: 47, next: {k: `b, b: 47, next: {k: `many, b: 32, next: {k: `b, b: 120, next: {k: `end}}}}}",
+  // A value made anew in the body and handed down unchanged.
+  "spaced(c, t, at) => if byte(t, at) == c.b then spaced(c, t, at + 1) else at + c.more",
+  // A pattern with a part that reads nothing: a call under a decided condition inside a copy.
+  "match_past(p, t, at) => if p.k == `end then at else if p.k == `nothing then match_past(p.next, t, at) else if byte(t, at) == p.b then match_past(p.next, t, at + 1) else 0 - 1",
+  "pat_past = {k: `b, b: 47, next: {k: `nothing, next: {k: `nothing, next: {k: `nothing, next: {k: `b, b: 47, next: {k: `end}}}}}}",
+  // A value of the program first needed under a condition not decided, while the function it calls is being opened.
+  "match_wide(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then match_wide(p.next, t, at + width) else 0 - 1",
+  "width = match_wide({k: `end}, \"\", 1)",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -67,6 +75,9 @@ const CASES = {
   program_known: ["x => run(prog, x)", ["3", "10"]],
   match_parts: ["t => match(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '"//  y"', '""']],
   match_index: ["t => match_at(row, 0, t, 0)", ['"//   x"', '"//x"', '"/ x"', '"//  y"', '""']],
+  anew_kept: ["t => spaced({b: 32, more: 7}, t, 0)", ['"   x"', '"x"', '""']],
+  match_past: ["t => match_past(pat_past, t, 0)", ['"//"', '"/x"', '""']],
+  match_wide: ["t => match_wide(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '""']],
 } as const satisfies Record<string, readonly [string, readonly string[]]>;
 type Name = keyof typeof CASES;
 
@@ -261,8 +272,9 @@ test("the same pattern walked by a number", { todo: "the stated limit of rule B2
 });
 
 // All or nothing: a known number of a thousand is opened a thousand times, or the answer is
-// "limit". What is made is a thousand short lines, each bound to a name, and not one
-// expression a thousand deep: such a one the kernel could not tie, describe or run.
+// "limit". Past some fifteen hundred on this host the answer is "limit" whatever the budget:
+// the walks that make a body of what is left stand on the host's stack, which is B-207 (the
+// walks over an expression made iterative). No function is made then, so none is made wrong.
 test("a power with an exponent of a thousand is opened whole, and what is made runs", (t) => {
   const m = measure("power_thousand", 1_000_000);
   t.diagnostic(shown(m));
@@ -270,4 +282,29 @@ test("a power with an exponent of a thousand is opened whole, and what is made r
   assert.ok(m.made * 2 <= m.original, shown(m));
   const short = measure("power_thousand", 2_000);
   assert.ok(!short.ends, "a budget that does not cover it gives no function");
+});
+
+test("a value made anew and handed down unchanged stays known in the copy", (t) => {
+  const m = measure("anew_kept", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made * 10 <= m.original * 8, shown(m));
+  // With the value known, `c.b` and `c.more` are read while specializing: 69 parts. Left
+  // unknown, the call stays a call to the function as written and both are read at each run: 114.
+  assert.ok(m.parts < 100, shown(m));
+});
+
+test("inside a copy, a call under a decided condition is opened and makes no copy", (t) => {
+  const m = measure("match_past", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // The three parts that read nothing are passed while specializing, with no copy for each: 68
+  // parts. A copy for each is 83.
+  assert.ok(m.parts < 75, shown(m));
+});
+
+test("a value of the program first needed while a function is specialized is the program's still", (t) => {
+  const m = measure("match_wide", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
 });

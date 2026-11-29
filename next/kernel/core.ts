@@ -710,8 +710,6 @@ export const createCore = () => {
   // ---- What is left, as a function's body ----------------------------------
 
   let sharedNames = 0;
-  /** How deep applications may stand one inside another in a body the kernel makes. */
-  const DEEP = 100;
   /**
    * What an evaluation left, made fit to be a function's body. What is left holds values
    * evaluated when needed, each one thing evaluated at most once. In a body such a value
@@ -746,41 +744,30 @@ export const createCore = () => {
     count(left, new Set());
     const names = new Map<Lazy, Sym>();
     const bound: (readonly [V, V])[] = [];
-    // `deep` is how many applications stand one inside another above this part. Past DEEP the
-    // part is bound to a name in the block, as a value used twice is: what is left of a
-    // function that calls itself a thousand times over a known number is then a thousand
-    // short lines and not one expression a thousand deep, which the walks over an expression
-    // cannot follow. Inside a function written in what is left nothing is bound so: its parts
-    // may read its parameters.
-    const plain = (v: V, deep = 0, inFunction = false): V => {
+    const plain = (v: V): V => {
       if (v instanceof Lazy) {
-        if (v.done) return plain(v.value, deep, inFunction);
+        if (v.done) return plain(v.value);
         if (around(v)) return v;
-        if ((uses.get(v) ?? 0) < 2) return plain(v.value, deep, inFunction);
+        if ((uses.get(v) ?? 0) < 2) return plain(v.value);
         let name = names.get(v);
         if (name === undefined) {
           names.set(v, (name = intern(`kernel.shared.${++sharedNames}`)));
-          bound.push([name, plain(v.value, 0, inFunction)]);
+          bound.push([name, plain(v.value)]);
         }
         return name;
       }
       if (v instanceof Expr) {
         if (restored.has(v)) return v;
-        if (deep >= DEEP && !inFunction) {
-          const name = intern(`kernel.shared.${++sharedNames}`);
-          bound.push([name, plain(v, 0, inFunction)]);
-          return name;
-        }
-        const [fn, args] = [plain(v.fn, deep + 1, inFunction), v.args.map((a) => plain(a, deep + 1, inFunction))];
+        const [fn, args] = [plain(v.fn), v.args.map(plain)];
         return fn === v.fn && args.every((a, i) => a === v.args[i]) ? v : keep(v, new Expr(fn, args));
       }
       if (v instanceof Struct) {
         if (settled.has(v)) return v;
-        const entries = v.entries.map(([k, e]) => [k, plain(e, deep + 1, inFunction)] as const);
+        const entries = v.entries.map(([k, e]) => [k, plain(e)] as const);
         return entries.every(([, e], i) => e === v.entries[i][1]) ? v : keep(v, new Struct(entries));
       }
       if (v instanceof Fn) {
-        const body = plain(v.body, 0, true);
+        const body = plain(v.body);
         return body === v.body ? v : keep(v, new Fn(v.params, body));
       }
       return v;
