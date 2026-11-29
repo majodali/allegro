@@ -64,6 +64,10 @@ const HELPERS = [
   "pat_spaces = {k: `b, b: 32, next: {k: `b, b: 32, next: {k: `end}}}",
   // A function written in the body, which calls itself and reads the body's unknown.
   "local_loop(t) =>\n  walk = at => if byte(t, at) == 32 then walk(at + 1) else at\n  walk(0)",
+  // A structure that reads itself by its name in the block, as the engine's context does.
+  "knotty(t) =>\n  c = {text: t, len: bits.length(t) / 8, rows: tab(c, 0)}\n  spaces(c, c.rows, 0)",
+  "tab(c, at) => if at >= c.len then [] else {h: byte(c.text, at), t: tab(c, at + 1)}",
+  "spaces(c, r, n) => if count(r) == 0 then n + c.len else spaces(c, r.t, if r.h == 32 then n + 1 else n)",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -87,6 +91,7 @@ const CASES = {
   match_index: ["t => match_at(row, 0, t, 0)", ['"//   x"', '"//x"', '"/ x"', '"//  y"', '""']],
   anew_kept: ["t => spaced({b: 32, more: 7}, t, 0)", ['"   x"', '"x"', '""']],
   anew_inner: ["t => outer(pat_inner, t, 0)", ['"/  /   "', '"//"', '"/ x"', '""']],
+  knotty: ["t => knotty(t)", ['" a b "', '"x"', '""']],
   local_loop: ["t => local_loop(t)", ['"   x"', '"x"', '""']],
   anew_function: ["t => outer_fn(pat_inner, t, 0)", ['"/  /  "', '"/ /  "', '"//"', '"/ x"', '""']],
   match_past: ["t => match_past(pat_past, t, 0)", ['"//"', '"/x"', '""']],
@@ -336,6 +341,12 @@ test("a function written in a copy's body gets no copy of its own outside it", (
 
 test("a function written in the body that calls itself: what is made answers as the original", (t) => {
   const m = measure("local_loop", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("a structure that reads itself by its name in a block: what is made answers as the original", (t) => {
+  const m = measure("knotty", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
 });

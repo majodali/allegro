@@ -1167,10 +1167,10 @@ export const createMachine: CreateKernel = () => {
     if (v instanceof Fn) {
       const made = close(v, scope);
       reaching?.fns.push(made);
-      // A function written in a body that is being specialized may read that body's unknowns:
-      // one that holds an argument or an unknown of that body, or that stands in a block
-      // evaluated there. A function of the program holds neither.
-      if (programs !== undefined && programs.within === 0 && (programs.scopes.has(scope) || captures(v, []))) programs.anew.add(made);
+      // A function written in a body that is being specialized holds an argument or an unknown
+      // of that body. A function of the program holds neither. (One that reads the body only
+      // through the names of a block evaluated there is met when the function is put together.)
+      if (programs !== undefined && programs.within === 0 && captures(v, [])) programs.anew.add(made);
       return made;
     }
     if (v instanceof Lazy) {
