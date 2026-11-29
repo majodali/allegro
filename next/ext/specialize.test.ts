@@ -45,6 +45,7 @@ const HELPERS = [
   "prog = {k: `add, n: 3, next: {k: `mul, n: 2, next: {k: `add, n: 1, next: {k: `mul, n: 5, next: {k: `end}}}}}",
   // A known pattern matched against a text that is not known: "//", then spaces, then "x".
   "match(p, t, at) => if p.k == `end then at else if p.k == `many then (if byte(t, at) == p.b then match(p, t, at + 1) else match(p.next, t, at)) else if byte(t, at) == p.b then match(p.next, t, at + 1) else 0 - 1",
+  "pat_inner = {k: `b, b: 47, next: {k: `b, b: 47, next: {k: `end}}}",
   "pat = {k: `b, b: 47, next: {k: `b, b: 47, next: {k: `many, b: 32, next: {k: `b, b: 120, next: {k: `end}}}}}",
   // A value made anew in the body and handed down unchanged.
   "spaced(c, t, at) => if byte(t, at) == c.b then spaced(c, t, at + 1) else at + c.more",
@@ -54,6 +55,15 @@ const HELPERS = [
   // A value of the program first needed under a condition not decided, while the function it calls is being opened.
   "match_wide(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then match_wide(p.next, t, at + width) else 0 - 1",
   "width = match_wide({k: `end}, \"\", 1)",
+  // A structure made in a copy's body from the copy's own unknown, handed to a function that calls itself with it.
+  "outer(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then outer(p.next, t, inner({from: at, step: 1}, t, at + 1)) else 0 - 1",
+  "inner(c, t, at) => if byte(t, at) == 32 then inner(c, t, at + c.step) else at + c.from - c.from",
+  // A function written in a copy's body, which reads the copy's own unknown and calls itself over a known pattern.
+  "outer_fn(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then outer_fn(p.next, t, local(t, at + 1)) else 0 - 1",
+  "local(t, from) =>\n  walk = (q, at) => if q.k == `end then at - from + from else if byte(t, at) == q.b then walk(q.next, at + 1) else from\n  walk(pat_spaces, from)",
+  "pat_spaces = {k: `b, b: 32, next: {k: `b, b: 32, next: {k: `end}}}",
+  // A function written in the body, which calls itself and reads the body's unknown.
+  "local_loop(t) =>\n  walk = at => if byte(t, at) == 32 then walk(at + 1) else at\n  walk(0)",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -76,6 +86,9 @@ const CASES = {
   match_parts: ["t => match(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '"//  y"', '""']],
   match_index: ["t => match_at(row, 0, t, 0)", ['"//   x"', '"//x"', '"/ x"', '"//  y"', '""']],
   anew_kept: ["t => spaced({b: 32, more: 7}, t, 0)", ['"   x"', '"x"', '""']],
+  anew_inner: ["t => outer(pat_inner, t, 0)", ['"/  /   "', '"//"', '"/ x"', '""']],
+  local_loop: ["t => local_loop(t)", ['"   x"', '"x"', '""']],
+  anew_function: ["t => outer_fn(pat_inner, t, 0)", ['"/  /  "', '"/ /  "', '"//"', '"/ x"', '""']],
   match_past: ["t => match_past(pat_past, t, 0)", ['"//"', '"/x"', '""']],
   match_wide: ["t => match_wide(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '""']],
 } as const satisfies Record<string, readonly [string, readonly string[]]>;
@@ -305,6 +318,24 @@ test("inside a copy, a call under a decided condition is opened and makes no cop
 
 test("a value of the program first needed while a function is specialized is the program's still", (t) => {
   const m = measure("match_wide", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("a structure made from a copy's own unknown does not leave the copy", (t) => {
+  const m = measure("anew_inner", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("a function written in a copy's body gets no copy of its own outside it", (t) => {
+  const m = measure("anew_function", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("a function written in the body that calls itself: what is made answers as the original", (t) => {
+  const m = measure("local_loop", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
 });
