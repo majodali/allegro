@@ -248,6 +248,12 @@ export const createMachine: CreateKernel = () => {
   let cut = false;
   /** True while a function is specialized: both branches of a conditional whose condition is unknown are evaluated. */
   let speculative = false;
+  /**
+   * While a function is specialized: the values evaluated ahead that came to something not
+   * known. Each is final for that specialization: what is left of it is not evaluated again.
+   * A call it left as a call would otherwise be opened one level further at every use.
+   */
+  let finals: Set<Lazy> | undefined;
   /** In a speculative evaluation: how many conditions it could not decide enclose what is being evaluated. */
   let unsure = 0;
   /**
@@ -1124,6 +1130,7 @@ export const createMachine: CreateKernel = () => {
       // A value that needs itself has no value: `n = n + 1`, read, would never end.
       // Unless a task that waits is working it out: then it is that task's to give, and still waits.
       if (v.busy) return taskOf.has(v) ? v : new Refuted("a value that needs itself to be known", undefined);
+      if (finals?.has(v)) return v;
       return framed(lazyGen(v), { lazy: v, pass: true });
     }
     if (v instanceof Struct) {
@@ -1160,6 +1167,7 @@ export const createMachine: CreateKernel = () => {
     v.rests = [...v.rests, ...rests];
     v.value = r;
     if (r instanceof Refuted || known(r)) v.done = true;
+    else finals?.add(v);
     // What waited for this value in other tasks goes on.
     if (waitersOf.has(v)) woke(v, r);
     return v.done ? r : v; // Not done, it still waits. It stays one thing, so whatever is left in it is done once.
@@ -1603,10 +1611,12 @@ export const createMachine: CreateKernel = () => {
    * parameters whose body is what is left, of the module that made the original.
    */
   const specialized = (f: Fn, allowed: number, scope: ScopeV): Step => {
-    const [outer, wasAhead, wasSpeculative] = [budget, ahead, speculative];
+    const [outer, wasAhead, wasSpeculative, wasFinals] = [budget, ahead, speculative, finals];
     budget = Math.min(outer, spent + allowed);
     ahead = true;
     speculative = true;
+    finals = new Set();
+    const before = Lazy.made;
     // The body is evaluated with parameters of its own. What is left may hold the original
     // function, as a call to itself that was not opened, and the two must not share theirs.
     const params = f.params.map((p) => new Param(p.name));
@@ -1626,11 +1636,12 @@ export const createMachine: CreateKernel = () => {
       budget = outer;
       ahead = wasAhead;
       speculative = wasSpeculative;
+      finals = wasFinals;
       opening.pop();
     }
     // A body refuted whatever its parameters is a refutation of the whole.
     if (left instanceof Refuted) return left;
-    const made = new Fn(params, asBody(left));
+    const made = new Fn(params, asBody(left, before));
     made.owner = f.owner;
     return close(made, scope);
   };

@@ -2898,6 +2898,49 @@ its approval.
   - *The reference kernel* keeps its present `specialize`. The two
     kernels agree on what the function made answers, not on its
     shape.
+  - *The host stack.* A run of an expression nested about a thousand
+    deep in its own arguments answers "limit" with its budget
+    unspent: the machine evaluates a primitive's arguments, and ties
+    a body's names, on the host stack. A function calling itself is
+    not affected. Ruled: the order is step A, then a kernel chunk
+    that takes nested expressions off the host stack, then step B;
+    the reference kernel is checked and mended in that chunk; the
+    cause is removed and no new answer is added.
+- **2026-12-07 — chunk K16, step A: the specializer ends** (the
+  review session). K16 (partial evaluation and specialization that
+  end on real programs), the machine kernel only.
+  - *Rule A1, built.* What the specializer left of a value is final
+    for that specialization. `next/kernel/machine.ts` keeps the set
+    of such values while a function is specialized.
+  - *Rule A2, found built.* A value used more than once was already
+    bound once in a block around the body made (`asBody` in
+    `next/kernel/core.ts`, since 2026-11-21). The copies the
+    diagnosis counted came from the fault A1 mends. Nothing was added
+    for A2.
+  - *A second fault, found and mended.* A value of the program around
+    the function, not yet worked out when the function was
+    specialized, was written out in the body made and worked out at
+    every call: the engine specialized before its first reading took
+    95,213 steps for a text the engine reads in 6,197. Such a value
+    now stays itself in the body. It is told by its age: every such
+    value has a serial number, and one older than the specialization
+    is the program's.
+  - *Measured.* The engine over Allegretto's whole grammar:
+    `specialize` ends in 410 steps, where it did not end in
+    60,000,000. The fixed text of 266 lines reads in 3,439,440 steps
+    where the engine takes 3,464,040: under one per cent saved. The
+    gain is step B's.
+  - *The cases.* Four of the six to-do tests of
+    `next/ext/specialize.test.ts` pass and lost their mark; the two
+    left are step B's. One limit was a placeholder set too low, 60
+    parts for three more tests of a byte, and is 100: each test opens
+    `byte`, 28 parts. A test of the engine over the whole grammar is
+    added.
+  - *Faults.* Three deliberate faults, one at a time; each failed a
+    test.
+  - *Ruled on PR #333, 2026-12-07*: the limit of 100 parts stands;
+    the second fault is part of step A; the term "the program
+    around" is ratified.
 
 ## 8. Sessions
 
