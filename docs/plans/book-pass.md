@@ -2770,6 +2770,9 @@ its approval.
     by never ending. A test was sharpened first: the kernel makes one
     module of a text read twice, so that a text is read once is held
     by counting what `files` is asked for.
+  - *Ruled on PR #329, 2026-12-05*: findings name the file; a module a
+    `use` line loads may be read a second time, until it shows in a
+    measure; the term `made` is ratified.
 
 ## 8. Sessions
 
