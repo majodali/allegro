@@ -10,7 +10,7 @@ oracle:
   - npx tsx scripts/doc-ref-lint.ts
   - npm run lint:streams
   - npm test
-chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
+chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
 reserves: [B-184, B-186]
 boundary:
   - docs/book/**
@@ -599,6 +599,7 @@ are:
 | K13 (the first of two) | rebuild | `first(a, b)` and cancelling | done 2026-11-20: a 23rd kernel primitive on both variants, eight tests. The machine cancels what lost and keeps the answer of a named value in a list of its own, `kept`; the reference keeps nothing of what lost, and the tests say so |
 | K14 (sharing) | rebuild | structures and bits that share what an operation does not change | done 2026-11-20 on the machine: a list of 160,000 entries is built in 4.3 s and 800,005 steps, where steps and time grow with the size. Six tests. Found and fixed with it: every record of what an evaluation rests on was written at every depth of the stack |
 | K15 (specialization, and the switch) | rebuild | a waiting task read back as an expression; `specialize`; `sample`; `create.ts` gives the machine | `specialize` and `sample` done 2026-11-21 on both variants, as the 24th and 25th kernel primitives. Reading a waiting task back as an expression is dropped by ruling: specialization did not need it, and nothing else reads one. The switch done 2026-11-21: `next/kernel/create.ts` gives the machine, and `ALLEGRO_KERNEL=reference` gives the reference, which the kernel's tests still run on |
+| K16 (partial evaluation and specialization that end on real programs) | rebuild | a specializer that ends where a function calls itself with nothing more known, and reuses what it made for the same known arguments; partial evaluation brought to the same; filed 2026-12-06 by ruling, with B-206 (a specializer that ends on the engine) | a proposal first. Then: the engine specialized over Allegretto's whole grammar, which `specialize` gives up on today after 30,000,000 steps; the steps it saves, measured |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
 | E2 (what the engine stands on) | rebuild | a test runner for Allegretto modules under `next/ext/`; a map and a set written in Allegretto; shipped primitives for terminals, the first of them one that measures a run of characters of a class | done 2026-11-24: the runner `next/ext/ext.test.ts`, `next/ext/lib/map.alg` and `set.alg` with their test modules, and the primitives `text.byte`, `text.span`, `text.starts`, `text.until`; a map of 10,000 entries is built and read in 4,652,564 steps, 4.75 times the steps of one of 2,500 |
 | E3 (the engine: every parse) | rebuild | a grammar as a value in the seven rule forms; terminals as functions; every parse of a text, with no meaning given to the order of alternatives; the farthest point where no parse goes on; an analysis of the grammar for the characters each alternative can start with and for the rules worth remembering; the engine specialized over a grammar | done 2026-11-25: `class.alg`, `grammar.alg`, `analysis.alg`, `engine.alg` and `flat.alg` under `next/ext/lib/`, each with a test module; **the speed target is met: a module of 207 lines is read in 2,280,434 steps and about 7 seconds**; the engine specialized over a grammar is measured and gains little (§7) |
@@ -608,7 +609,7 @@ are:
 | E7 (Allegretto read by the engine) | rebuild | Allegretto's grammar as a value; the text of a module gives the description of its function, its declarations and the number of its keys | first part done 2026-11-28: `next/ext/lib/allegretto.alg` gives the tree of a text, and both readers give the same tree for all 165 texts the bootstrap reads (`next/ext/readers.ts`). Second part done 2026-11-29: `next/ext/lib/meaning.alg` gives the description, the declarations and the count of keys, and for all 172 texts the bootstrap emits the module is the bootstrap's by identity, with the same places (`next/ext/modules.ts`). Open: the speed target, missed with the whole grammar (§7); the imported modules and the shipped primitives are handed to the rules, until the loader of E9 |
 | E8 (a text that changes its grammar) | rebuild | `parser.extend` as a capability; `use`; parsing and evaluation taking turns | its tests; what milestone 6 of `docs/plans/rebuild.md` needs from this stream. First part done 2026-12-01: `use m.a` read in turns with the grammar, in a block too; a notation's part reads its module whatever the text binds (`next/ext/use.test.ts`). Second part done 2026-12-04: a notation that only adds needs no `changing`, and each line after a `use` is compared with its reading in the grammar before; the parser's state has parts by name, and a notation's terminal is held to the parts it adds. Open: the right to change the grammar as a capability of the launcher |
 | E9 (the loader) | rebuild | finding a text through a capability, having it parsed, making the module; imports by identity; a cycle refused | its tests; a program of several files runs from its texts. Done 2026-12-05: `next/ext/lib/loader.alg`, with the capabilities `files` and `modules` and the kernel primitive `made` (`next/ext/loader.test.ts`). Open: the acceptance stream's launcher loads through the bootstrap's driver until E11 |
-| E10 (the engine shipped built) | rebuild | the engine and the loader as a saved program, with the engine specialized over Allegretto's grammar; the engine reads its own text | speed measured and reported; the engine's own text read by the engine gives the engine |
+| E10 (the engine shipped built) | rebuild | the engine and the loader as a saved program; the engine reads its own text. Specializing the engine over Allegretto's grammar is taken out by ruling of 2026-12-06 and is the business of K16 (partial evaluation and specialization that end on real programs) | speed measured and reported; the engine's own text read by the engine gives the engine. Done 2026-12-06: `next/ext/built.ts`, `next/ext/save.ts`, `next/ext/build.ts` (`next/ext/built.test.ts`) |
 | E11 (the bootstrap retired) | rebuild | with the acceptance stream, whose plan has a chunk for it: `next/bootstrap/` is deleted | the maintainer: milestone 8 |
 | CH0 (the tour) | 2 | Ten choices that define Allegro | the tour, after phase 1, from the ruled decisions and the maintainer's motivations |
 | CH1 to CH33 (the chapters) | 2 | each chapter of the contents, in order | IR, prose and code changes under §2.7 |
@@ -2773,6 +2774,79 @@ its approval.
   - *Ruled on PR #329, 2026-12-05*: findings name the file; a module a
     `use` line loads may be read a second time, until it shows in a
     measure; the term `made` is ratified.
+- **2026-12-06 — rulings on the proposal for chunk E10** (the review
+  session). Measured before it was put: what the row asks cannot all be
+  built.
+  - *Specializing is taken out of E10.* `specialize` on the engine with
+    Allegretto's whole grammar, the text unknown, was given 30,000,000
+    steps, 82 seconds, and answered with a failure. On three grammars
+    of a rule or two it saves 7 to 22 of every 100 steps. The
+    maintainer: "We need a separate chunk on making PE and
+    specialization more sophisticated." Filed as B-206 (a specializer
+    that ends on the engine) and as chunk K16 (partial evaluation and
+    specialization that end on real programs) of §5.
+  - *Built* is the platform's modules as saved programs, one record
+    each, written by a function that saves what the kernel holds.
+  - *The records are in no repository.* A command builds them, a
+    launcher builds them on first use, and they are kept beside the
+    project.
+  - *The engine reads itself* where the loader, started from records,
+    loads its own texts and each module it makes is the one it was
+    started from, by identity. A command, since it takes minutes; the
+    suite does it for small modules.
+  - *The text primitives* are taken now. The review session had called
+    them the largest gain in sight; a first measure gave 4 of every
+    100 steps, and said so.
+- **2026-12-06 — chunk E10: the engine shipped built** (the review
+  session).
+  - *The saver*, `next/ext/save.ts`. It has the kernel describe a
+    function under the inspection right and writes each form of the
+    description as one node of a record. It is in `next/ext/` and
+    changes nothing of the data form, whose file is a contract between
+    the streams. What cannot be built again, a capability or a part of
+    another module, is not saved.
+  - *The records*, `next/ext/built.ts`. Kept under `dist/next-built/`,
+    which is not committed, in a file named by a hash of the platform's
+    texts: a change to any text is another file. Where there is none,
+    the bootstrap's driver makes the records, in about a second, and
+    they are written.
+  - *The runner* starts from the records: it loads each, checks it is
+    the module it says it is, and instantiates the loader with its two
+    capabilities. The small module in Allegretto that stood between
+    the runner and the loader is gone; the runner reads what the
+    loader gives through the kernel's interface.
+  - *The engine builds the platform*, `next/ext/build.ts`. One loading
+    of a text that imports every module of the platform, each read
+    from its own text by the engine, each saved as `modules.make` is
+    handed it. Fourteen modules, each the module the loader was
+    started from by identity, each record loaded again in a kernel of
+    its own the same module: 74,133,419 steps, 337 seconds. The
+    records are then the platform's, made by the engine.
+  - *And again, from its own records.* Started from the records the
+    engine made, with the bootstrap no part of it, the same command
+    gives the same fourteen modules in the same 74,133,419 steps.
+  - *Speed.* The terminals of `grammar.alg`, and Allegretto's own for
+    space, comments, names and numbers, read with `text.byte`,
+    `text.span`, `text.starts` and `text.until`. The fixed text: 2,088,216
+    steps where it took 2,558,315 with the flat grammar, 18 of every
+    100 fewer; 3,563,450 where it took 4,209,044 with the whole
+    grammar, 15 fewer. Most of it came from Allegretto's own
+    terminals, and not from the grammar module's, which the first
+    measure had tried alone. The test's limits are lowered to
+    2,200,000 and 3,750,000. Starting from records takes about 0.3
+    seconds where the bootstrap takes 1.3 to make them.
+  - *Compared again*, since every terminal changed: the two readers
+    give the same tree for 207 of 216 texts and both refuse 9; the two
+    emitters give the same module for 196 and both refuse 20.
+  - *Faults.* Seven deliberate faults in the saver, one at a time;
+    all seven failed a test.
+  - *Not here.* The bootstrap still makes the first records, and the
+    acceptance stream's launcher still loads through its driver: both
+    are E11's.
+  - *Ruled on PR #330, 2026-12-06*: the chunk K16 (partial evaluation
+    and specialization that end on real programs) and B-206 (a
+    specializer that ends on the engine) stand as filed; the speed
+    test's lowered limits stand; the saver stays in `next/ext/`.
 
 ## 8. Sessions
 

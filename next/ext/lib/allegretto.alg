@@ -81,20 +81,20 @@ spaced = grammar.spaced
 
 // The position after spaces, tabs and comments. A comment between
 // strokes and stars may run over lines.
+// The space, the tab and the return, as a class written in pairs of bytes; 13 is the return, which a text cannot mark.
+blank_pairs = "  \t\t" ++ bits.slice(13, 56, 8) ++ bits.slice(13, 56, 8)
 blank(text, at) => blank_on(text, at, byte(text, at))
 blank_on(text, at, b) =>
-  if b == 32 || b == 9 || b == 13 then blank(text, at + 1)
+  if b == 32 || b == 9 || b == 13 then blank(text, at + grammar.spans(text, at, blank_pairs))
   else if b == 47 then comment(text, at, byte(text, at + 1))
   else at
 comment(text, at, b) =>
   if b == 47 then blank(text, line_end(text, at + 2))
   else if b == 42 then blank(text, comment_end(text, at + 2))
   else at
-line_end(text, at) => if byte(text, at) == 10 || byte(text, at) == -1 then at else line_end(text, at + 1)
-comment_end(text, at) =>
-  if byte(text, at) == -1 then at
-  else if byte(text, at) == 42 && byte(text, at + 1) == 47 then at + 2
-  else comment_end(text, at + 1)
+line_end(text, at) => at + grammar.reach(text, at, "\n")
+comment_end(text, at) => closed_at(text, at + grammar.reach(text, at, "*/"))
+closed_at(text, p) => if byte(text, p) == -1 then p else p + 2
 
 o = offside.made(blank)
 
@@ -110,7 +110,11 @@ letters = class.made(class.pairs("azAZ__"))
 word_bytes = class.made(class.pairs("azAZ__09"))
 digits = class.made(class.pairs("09"))
 hex_digits = class.made(class.pairs("09afAF"))
-span(text, c, at, n) => if class.has(c, byte(text, at + n)) then span(text, c, at, n + 1) else n
+// The bytes of a class from `at + n` on, and the n before them: the class as pairs of bytes.
+span(text, pairs, at, n) => n + grammar.spans(text, at + n, pairs)
+word_pairs = "azAZ__09"
+digit_pairs = "09"
+hex_pairs = "09afAF"
 
 sign(t) => spaced(grammar.lit(t))
 // The sign of one byte b: a brace cannot be written in a text.
@@ -121,7 +125,7 @@ whole_word(match) => (text, at) => not_longer(text, at, match(text, at))
 not_longer(text, at, n) => if n < 0 || class.has(word_bytes, byte(text, at + n)) then -1 else n
 
 // A name: letters, digits and underscores, the first no digit, and no reserved word.
-plain_name = giving(grammar.unless(grammar.term("a name", (text, at) => if class.has(letters, byte(text, at)) then span(text, word_bytes, at, 1) else -1, true, class.pairs("azAZ__"), false), `keywords), (v, at) => {name: v, at: at})
+plain_name = giving(grammar.unless(grammar.term("a name", (text, at) => if class.has(letters, byte(text, at)) then span(text, word_pairs, at, 1) else -1, true, class.pairs("azAZ__"), false), `keywords), (v, at) => {name: v, at: at})
 name = spaced(plain_name)
 name_used = giving(name, (v, at) => {k: `name, name: v.name, at: at})
 
@@ -129,9 +133,9 @@ name_used = giving(name, (v, at) => {k: `name, name: v.name, at: at})
 number = spaced(giving(grammar.term("a number", (text, at) => a_number(text, at), true, class.pairs("09"), false), (v, at) => numbered(v, at)))
 a_number(text, at) =>
   if !class.has(digits, byte(text, at)) then -1
-  else if byte(text, at) == 48 && (byte(text, at + 1) == 120 || byte(text, at + 1) == 88) && class.has(hex_digits, byte(text, at + 2)) then span(text, hex_digits, at, 3)
-  else fraction(text, at, span(text, digits, at, 1))
-fraction(text, at, n) => if byte(text, at + n) == 46 && class.has(digits, byte(text, at + n + 1)) then n + 1 + span(text, digits, at + n + 1, 1) else n
+  else if byte(text, at) == 48 && (byte(text, at + 1) == 120 || byte(text, at + 1) == 88) && class.has(hex_digits, byte(text, at + 2)) then span(text, hex_pairs, at, 3)
+  else fraction(text, at, span(text, digit_pairs, at, 1))
+fraction(text, at, n) => if byte(text, at + n) == 46 && class.has(digits, byte(text, at + n + 1)) then n + 1 + span(text, digit_pairs, at + n + 1, 1) else n
 // `written` is the digits as written, kept for a minus before the number.
 numbered(v, at) =>
   if point_in(v, 0) >= 0 then {k: `float, value: float_of(v, point_in(v, 0)), at: at, written: v, bare: true}
@@ -161,7 +165,7 @@ unmarked(v, from, i, out) =>
 marked_byte(b) => if b == 34 then "\"" else if b == 92 then "\\" else if b == 110 then "\n" else if b == 116 then "\t" else refuse("a text marks a byte that is none of the four")
 
 // A symbol as data: the mark and any word, a reserved one among them. 96 is the mark.
-marked = spaced(giving(grammar.term("a symbol", (text, at) => if byte(text, at) == 96 && class.has(letters, byte(text, at + 1)) then span(text, word_bytes, at, 2) else -1, true, class.with_range(class.no_ranges, 96, 96), false), (v, at) => {k: `symbol, name: bits.slice(v, 8, bits.length(v) - 8), at: at}))
+marked = spaced(giving(grammar.term("a symbol", (text, at) => if byte(text, at) == 96 && class.has(letters, byte(text, at + 1)) then span(text, word_pairs, at, 2) else -1, true, class.with_range(class.no_ranges, 96, 96), false), (v, at) => {k: `symbol, name: bits.slice(v, 8, bits.length(v) - 8), at: at}))
 
 // ---- Brackets ----
 
