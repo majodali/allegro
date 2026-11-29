@@ -1,5 +1,5 @@
-// What the specializer does today, on small programs: where it ends, where
-// it does not, and where it ends having specialized nothing.
+// What the specializer does, on small programs: where it ends, and where
+// it ends having specialized nothing.
 //
 // Whose: the kernel stream (lane R). Chunk K16 of docs/plans/book-pass.md
 // section 5, its diagnosis; the note is
@@ -8,6 +8,10 @@
 // A test marked to-do here states what the specializer is to do and does
 // not do yet. It fails today, and the suite does not count it. Each prints
 // what it measured. A test with no mark holds what works today.
+//
+// Step A of the chunk (2026-12-07) mended the second fault below: what
+// the specializer left is final, and is not evaluated again. Its four
+// tests lost their to-do mark then. The first fault is step B's.
 //
 // Three measures are taken of a specialization:
 //   - the steps `specialize` took, or that it did not end in its budget;
@@ -158,35 +162,71 @@ test("a known program run on an unknown number is left as the program's own arit
   assert.ok(m.made * 2 <= m.original, shown(m));
 });
 
-// ---- Second fault: what is left of an argument is evaluated again at each place the
-// parameter stands, and each time the calls it left as calls are opened one level further.
-// Where the function calls itself from one place, what is left grows by a level for each
-// use. Where it calls itself from several places the levels multiply: `blank` used twice
-// leaves 5,867 parts, and used three times does not end.
+// ---- Second fault, mended in step A: what was left of an argument was evaluated again at
+// each place the parameter stands, and each time the calls it left as calls were opened one
+// level further. Where a function calls itself from several places the levels multiplied:
+// `blank` used twice left 5,867 parts, and used three times did not end.
 
-test("a value that is not known and is used four times stands once in what is left", { todo: "K16: what is left is not evaluated again" }, (t) => {
+test("a value that is not known and is used four times stands once in what is left", (t) => {
   const [one, four] = [measure("skip_tested_1", 100_000), measure("skip_tested_4", 100_000)];
   t.diagnostic(`used once: ${shown(one)}; used four times: ${shown(four)}`);
   assert.ok(four.ends && four.same, shown(four));
-  // Three more tests of a byte are some thirty parts. Today each brings 98: `skip` again, opened further.
-  assert.ok(four.parts - one.parts < 60, `${four.parts - one.parts} parts more for three more uses`);
+  // The limit was 60 while this test was to-do, a placeholder set before `byte` was counted:
+  // each test of a byte opens `byte`, 28 parts, so three more are 84. Before step A each
+  // brought 98, `skip` again and opened further. The whole of `skip` is 91 parts: three
+  // more uses must bring less than one more `skip` each would.
+  assert.ok(four.parts - one.parts < 100, `${four.parts - one.parts} parts more for three more uses`);
+  assert.ok(four.steps < 1_000, shown(four));
 });
 
-test("a value read by a function that calls itself from several places, used twice, is left small", { todo: "K16: what is left is not evaluated again" }, (t) => {
+test("a value read by a function that calls itself from several places, used twice, is left small", (t) => {
   const [one, two] = [measure("blank_tested_1", 100_000), measure("blank_tested_2", 100_000)];
   t.diagnostic(`used once: ${shown(one)}; used twice: ${shown(two)}`);
   assert.ok(two.ends && two.same, shown(two));
   assert.ok(two.parts < one.parts * 2, `${two.parts} parts where one use leaves ${one.parts}`);
 });
 
-test("the same value used three times: specializing ends", { todo: "K16: what is left is not evaluated again" }, (t) => {
+test("the same value used three times: specializing ends", (t) => {
   const m = measure("blank_tested_3", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.steps < 1_000 && m.parts < 1_000, shown(m));
 });
 
-test("the terminal that begins a module in the flat grammar: specializing ends", { todo: "K16: what is left is not evaluated again" }, (t) => {
+test("the terminal that begins a module in the flat grammar: specializing ends", (t) => {
   const m = measure("first_column", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.steps < 1_000 && m.parts < 1_000, shown(m));
+});
+
+// ---- The engine. Before step A the engine specialized over Allegretto's grammar did not
+// end in 60,000,000 steps. It ends now. It gains almost nothing yet: the grammar is the
+// known argument of functions that call themselves, which is the first fault.
+
+test("the engine specialized over Allegretto's whole grammar ends, and reads a text as the engine does", (t) => {
+  const text = ["capability output", "import engine", "import allegretto", "p = engine.prepared(allegretto.language)", "export reader = text => engine.parses(p, text)", "export ways(a) => if is_failure(a) then 0 - 1 else length(a.readings)", "length(l) => if count(l) == 0 then 0 else 1 + length(l.t)", ""].join("\n");
+  const e = emitted(text, "next/ext/lib/specialized_engine.alg");
+  if ("findings" in e) throw new Error(e.findings.join("; "));
+  const k = createKernel();
+  const byHash = new Map([...shippedByName.values()].map((p) => [p.hash, p] as const));
+  const prims = new Map([...e.imports, e.program].flatMap((d) => d.needs).map((n) => [n.hash, k.primitiveFunction(byHash.get(n.hash)!)] as const));
+  for (const d of e.imports) load(k, d, prims);
+  const m = k.current(k.evaluate(k.expression(load(k, e.program, prims), [k.structure([])]), { steps: 1e7 }).value);
+  const member = (name: string): Value => k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === name)![1];
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 100_000);
+  const done = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("reader"), k.bits(b)]), { steps: 1e7 });
+  assert.equal(k.kind(k.current(done.value)), "composed-function", `does not end in ${done.steps} steps`);
+  const read = (reader: Value, source: string): { ways: bigint; steps: number } => {
+    const r = k.evaluate(k.expression(reader, [k.bits(new TextEncoder().encode(source))]), { steps: 1e8 });
+    const c = k.bitsOf(k.current(k.evaluate(k.expression(member("ways"), [r.value]), { steps: 1e8 }).value)).bytes;
+    return { ways: new DataView(c.buffer, c.byteOffset, 8).getBigInt64(0), steps: r.steps };
+  };
+  for (const source of ["capability output\nx = 1 + 2 * 3\nf(a) =>\n  b = a\n  b\noutput.write(int.text(f(x)))\n", "x = = 1\n"]) {
+    const [plain, made] = [read(member("reader"), source), read(done.value, source)];
+    t.diagnostic(`specialize: ${done.steps} steps; a reading: ${made.steps} steps where the engine takes ${plain.steps}`);
+    assert.equal(made.ways, plain.ways);
+    assert.ok(made.steps <= plain.steps);
+  }
 });

@@ -574,6 +574,19 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-07 — The specializer ends on the engine (the book
+  pass).** Step A of chunk K16 (partial evaluation and specialization
+  that end on real programs), on the machine kernel. What the
+  specializer left of a value is final for that specialization and is
+  not evaluated again; a value of the program around the function
+  stays itself in the body made and is not worked out at every call.
+  The engine specialized over Allegretto's whole grammar ends in 410
+  steps, where it did not end in 60,000,000. It saves under one per
+  cent of a reading yet: the gain is step B's. Four of the six to-do
+  tests of `next/ext/specialize.test.ts` pass; one test of the engine
+  is added. The reference kernel keeps its earlier `specialize`, by
+  ruling. Tests: 1 new, 4 no longer to-do.
+
 - **2026-12-07 — The specializer diagnosed (the book pass).** Chunk
   K16 (partial evaluation and specialization that end on real
   programs) opens with a diagnosis and no change to the kernel. Two faults are found on small programs. A call to a function

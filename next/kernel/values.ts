@@ -157,6 +157,9 @@ export class Decided {
  * by every use of the parameter, so it is evaluated at most once.
  */
 export class Lazy {
+  /** How many were made before this one: which of two is the older. */
+  static made = 0;
+  readonly serial = Lazy.made++;
   done = false;
   /** True while it is being evaluated: needing it again then means it needs itself. */
   busy = false;

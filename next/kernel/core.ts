@@ -716,12 +716,19 @@ export const createCore = () => {
    * must be worked out afresh at every call. So one that is used once is written where it
    * is used, and one used more than once is bound in a block around the body, which gives
    * every call a value of its own, still evaluated at most once.
+   *
+   * `before`, where given, is the count of such values made when the evaluation began. An
+   * older one is no part of what the evaluation made: it is a value of the program around,
+   * worked out at most once whoever needs it. It stays itself in the body. Written out, it
+   * would be worked out again at every call.
    */
-  const asBody = (left: V): V => {
+  const asBody = (left: V, before?: number): V => {
+    const around = (v: Lazy): boolean => before !== undefined && v.serial < before;
     const uses = new Map<Lazy, number>();
     const count = (v: V, inside: Set<V>): void => {
       if (v instanceof Lazy) {
         if (v.done) return count(v.value, inside);
+        if (around(v)) return;
         uses.set(v, (uses.get(v) ?? 0) + 1);
         if (uses.get(v) === 1) count(v.value, inside);
       } else if (v instanceof Expr) {
@@ -741,6 +748,7 @@ export const createCore = () => {
     const plain = (v: V): V => {
       if (v instanceof Lazy) {
         if (v.done) return plain(v.value);
+        if (around(v)) return v;
         if ((uses.get(v) ?? 0) < 2) return plain(v.value);
         let name = names.get(v);
         if (name === undefined) {
