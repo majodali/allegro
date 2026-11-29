@@ -2962,6 +2962,10 @@ its approval.
     1,000 and 2,500 levels on this host. `next/kernel/interface.ts`
     said only the reference kernel had a limit of its own; it says
     now what each has.
+  - *Ruled on PR #334, 2026-12-07*: the depth of 64 stands; the
+    corrected sentence of the interface stands; B-207 (the walks over
+    an expression made iterative) is scheduled after step B; step B
+    begins after this PR merges.
 
 ## 8. Sessions
 
