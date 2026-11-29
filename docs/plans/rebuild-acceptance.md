@@ -4332,3 +4332,18 @@ PR #283 on 2026-11-20, for the work after milestone 3.
   main, and the kernel stream may remove its reading of
   `ALLEGRO_KERNEL`. When PR #321 has merged it may remove
   `Kernel.check`.
+- **2026-11-29 — The emitter writes the kernel primitive `made`.**
+  The kernel stream's PR #329 (the module loader) added the kernel
+  primitive `made` and asked this stream to add it to `KERNEL_NAMES`
+  and `KERNEL_WRITTEN` of `next/bootstrap/emit.ts`. It is added, with
+  one test: the record applies it, and an identity the kernel made no
+  module under is a refutation. The emitter's test "what waits, against
+  the kernel on this base" has nothing to do again. This follows the
+  maintainer's ruling that this stream adds such names to its emitter,
+  so the chunk merges on green. Read from the kernel stream's merges of
+  2026-11-25 to 2026-11-29 and answered here: `Kernel.check` and the
+  reading of `ALLEGRO_KERNEL` are removed on their side; no comment of
+  this stream says the reference kernel is the default. Still open with
+  them: whether `capability`, `input` and `key` become reserved words,
+  which this stream puts to the maintainer with chunk Q14 (the
+  commands); and the corpus runner's fixed budget of 1,000,000 steps.

@@ -1796,6 +1796,14 @@ Plan `docs/plans/rebuild-acceptance.md`; lane Q; merge on green where a
 chunk's row says so. Opened 2026-11-13 with the plan; entries newest
 first, directly below this line.
 
+### 2026-11 — The emitter writes the kernel primitive `made` (B-196)
+
+The kernel stream's module loader added the kernel primitive `made`,
+which finds the module function the kernel made under an identity. The
+bootstrap's emitter writes it by its name, as it writes `specialize`
+and `sample`, so its test of what the kernel has and the emitter does
+not write passes with nothing to do.
+
 ### 2026-11 — A check on ordinary evaluation, and the checks a project chooses (B-196, chunk Q13 (check and run as configurations, and what a result holds), part 7)
 
 B-196 (the rebuild's acceptance side). A check is now evaluations the
