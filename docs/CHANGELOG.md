@@ -574,6 +574,20 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — The module loader, written in Allegretto (chunk E9 of
+  the book pass).** `next/ext/lib/loader.alg` takes the name of a file
+  and gives its module: it reads through the capability `files`, has
+  the engine read the text in turns with its grammar, loads what the
+  text needs first, has the meaning rules write the function, and makes
+  the module through the capability `modules`. A module is found beside
+  the text that names it, then among the platform's, handed over
+  already made. One text is read once and is one module; a circle of
+  texts is refused. `modules.make` answers with the module's identity,
+  since a primitive function returns data, and a new kernel primitive,
+  `made(identity)`, gives the module. With the loader, a module that is
+  used may have a key, and the reader's stand-in for a loader is gone.
+  10 tests in `next/ext/loader.test.ts`; a program of three files gives
+  the bootstrap's module by identity.
 - **2026-12-04 — The parser's state has parts by name (chunk E8 of the
   book pass, second part, second half).** A grammar says which parts it
   has (`grammar.with_part`); a terminal that keeps a state names the

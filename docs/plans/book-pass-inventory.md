@@ -569,6 +569,7 @@ They came together over years of exploration into most of what Allegro is today.
 #### Host code reaches a program only as primitive functions
 - Decides: code in the host's language cannot be checked by the kernel, so it enters in one form: as a primitive function, a function whose body is host code. A primitive function is effectful or pure. A capability is a named set of effectful ones: an extension may declare it, and a configuration supplies it. A primitive function takes data and returns data. It cannot write metadata, so it cannot forge a type, a proof or the result of any analysis. Its purity is declared and assumed, where a composed function's is decided from what it holds. A claim about what a primitive returns is either checked when the data arrives or reported as assumed.
 - Status: partly built; ruled 2026-11-11 (DR1)
+- Notes (2026-12-05, a module is no data): the rule "a primitive function takes data and returns data" was met when the loader came to make a module through a capability: the capability's part is a primitive function, and a module is a function. Considered: an exception for a module the kernel itself made (set aside: the point of the rule is to have none); making a module a kernel primitive any code may call (set aside: making changes the kernel, and was ruled a capability). Ruled: the capability makes the module and answers with its identity, which is data; a kernel primitive, `made(identity)`, gives the module made under an identity to whoever knows it. That grants nothing new: a module function holds no capability, its keys are inside its own body, and an import is handed the same function by the same identity. The maintainer: a low risk solution that can be adapted if need be.
 - Type: capability
 - Rationale kind: technical
 - Depends on: Everything above the kernel is an extension, and there is one way to extend; Phases are configuration; Claims are evaluated like everything else
@@ -1994,7 +1995,8 @@ They came together over years of exploration into most of what Allegro is today.
 
 #### A module is an extension that arrives as a file
 - Decides: the module loader is itself an extension: it finds a file, has it parsed, evaluates it and yields an extension. A module refers to another module's bindings by naming the module; the values are handed to it, never fetched at the place of use. Importing bindings and changing the grammar a text is read in are two separate things a file can ask for. A program's main file is loaded as a module, by the same loader.
-- Status: partly built (modules load from files and bindings are handed in; the loader is host code); ruled 2026-11-12 (DR3)
+- Status: partly built (the loader is written in Allegretto, `next/ext/lib/loader.alg`, and loads a program of several files from its texts; the acceptance stream's launcher still loads through the bootstrap's driver, which is host code); ruled 2026-11-12 (DR3)
+- Notes (2026-12-05, the loader in Allegretto): built as chunk E9 of the book pass. One text is one module however many texts import it; a module is found beside the text that names it, and then among the platform's modules, which are handed to the loader already made; a text of the program's own hides a platform module of the same name. All three were ruled in the proposal for the chunk.
 - Type: capability
 - Rationale kind: technical
 - Depends on: What the kernel requires of an extension; Parsing is evaluation; A capability is granted, never acquired; A text can change the grammar it is read in
@@ -2026,7 +2028,7 @@ They came together over years of exploration into most of what Allegro is today.
 
 #### The parser engine and the module loader are written in Allegretto
 - Decides: the platform's parser engine and its module loader are written in Allegretto, test first and in small steps, with their type checks and other claims written out as calls. They rest on nothing of the standard language.
-- Status: open; ruled 2026-11-16
+- Status: partly built (the engine, the reader, the meaning rules and the loader are written in Allegretto under `next/ext/lib/`; they are themselves read by the bootstrap until they ship built); ruled 2026-11-16
 - Type: implementation
 - Rationale kind: technical
 - Depends on: Allegretto is a small language for the kernel and nothing else; The platform's parser engine ships already built; A module is an extension that arrives as a file
@@ -2039,7 +2041,7 @@ They came together over years of exploration into most of what Allegro is today.
 
 #### A key is made with the module that holds it
 - Decides: when a module is made, the kernel derives the module's identity from its content, and makes the module's keys from that identity. A key is a structure that says which module and which slot, carrying a mark that only the kernel writes and that is never carried onto another value. Anyone can build a structure with the same entries; it is not a key. Whether a value is a key, and whether two are the same key, are questions for the kernel, never answered by comparing content. The same module has the same keys in every kernel and every phase, and after it is saved and loaded. No other content has them. A holder of a key can derive further keys from data. A module's identity covers its code and what it declares: each parameter's role and name, and for an import the identity of the module imported. So it covers, through its imports, everything the module depends on, and the same code connected otherwise is another module with other keys.
-- Status: partly built (the reference kernel makes modules and keys; deriving a key from data is not built); ruled 2026-11-15
+- Status: partly built (both kernel variants make modules and keys, and give the module made under an identity with the primitive `made`; deriving a key from data is not built); ruled 2026-11-15
 - Type: capability
 - Rationale kind: technical
 - Depends on: A module is an extension that arrives as a file; Authority is an unforgeable value; The same program and the same information give the same result; Reading an expression never yields authority; Trust in a value needs no seal
@@ -2055,7 +2057,8 @@ They came together over years of exploration into most of what Allegro is today.
 
 #### The loader reaches files through a capability
 - Decides: reading a file is an effect. The configuration grants the loader the capability to read; the loader acquires nothing. It looks in the program's own library directory, then the platform's, and a cycle of modules is an error. A browser supplies a different capability to the same loader.
-- Status: partly built (the loader takes its file reader as an option; the browser has its own loading code); ruled 2026-11-12 (DR3)
+- Status: partly built (the loader written in Allegretto declares the capability `files`, whose part `read` gives a text, or a failure where there is none or it may not be read, `next/ext/capabilities.ts`; the launchers do not hand it yet, and the browser has its own loading code); ruled 2026-11-12 (DR3)
+- Notes (2026-12-05, two capabilities): ruled in the proposal for chunk E9. `files` has one part, `read(name)`. The loader is handed a second capability, `modules`, with one part, `make(function, keys, declares)`: making a module is an effect, since the kernel then has the module and an import of its identity finds it, so a program that is not handed `modules` makes none. The loader performs no other effect. The search order of this entry is realised as: beside the text that names the module, then the platform's.
 - Type: capability
 - Rationale kind: technical
 - Depends on: A module is an extension that arrives as a file; A capability is granted, never acquired; A capability is supplied per target; Host code reaches a program only as primitive functions
