@@ -44,20 +44,20 @@ opt = grammar.opt
 // The position after spaces, tabs and comments, on one line. 32 is the
 // space, 9 the tab, 13 the return, 47 the stroke, 42 the star, 10 the
 // end of a line.
+// The space, the tab and the return, as a class written in pairs of bytes; 13 is the return, which a text cannot mark.
+blank_pairs = "  \t\t" ++ bits.slice(13, 56, 8) ++ bits.slice(13, 56, 8)
 blank(text, at) => blank_on(text, at, byte(text, at))
 blank_on(text, at, b) =>
-  if b == 32 || b == 9 || b == 13 then blank(text, at + 1)
+  if b == 32 || b == 9 || b == 13 then blank(text, at + grammar.spans(text, at, blank_pairs))
   else if b == 47 then comment(text, at, byte(text, at + 1))
   else at
 comment(text, at, b) =>
   if b == 47 then blank(text, line_end(text, at + 2))
   else if b == 42 then blank(text, comment_end(text, at + 2))
   else at
-line_end(text, at) => if byte(text, at) == 10 || byte(text, at) == -1 then at else line_end(text, at + 1)
-comment_end(text, at) =>
-  if byte(text, at) == -1 then at
-  else if byte(text, at) == 42 && byte(text, at + 1) == 47 then at + 2
-  else comment_end(text, at + 1)
+line_end(text, at) => at + grammar.reach(text, at, "\n")
+comment_end(text, at) => closed_at(text, at + grammar.reach(text, at, "*/"))
+closed_at(text, p) => if byte(text, p) == -1 then p else p + 2
 
 // How many bytes of space there are from `at`: the space on this line,
 // and where the line ends there and the next line with anything on it
@@ -99,7 +99,11 @@ sign_of(b) => sign(bits.slice(b, 56, 8))
 letters = class.made(class.pairs("azAZ__"))
 word_bytes = class.made(class.pairs("azAZ__09"))
 digits = class.made(class.pairs("09"))
-span(text, c, at, n) => if class.has(c, byte(text, at + n)) then span(text, c, at, n + 1) else n
+// The bytes of a class from `at + n` on, and the n before them: the class as pairs of bytes.
+span(text, pairs, at, n) => n + grammar.spans(text, at + n, pairs)
+word_pairs = "azAZ__09"
+digit_pairs = "09"
+hex_pairs = "09afAF"
 
 // A word written out, with no letter or digit after it.
 word(t) => spaced(grammar.term(t, whole_word(grammar.lit(t).match), true, grammar.lit(t).ranges, false))
@@ -108,13 +112,13 @@ not_longer(text, at, n) => if n < 0 || class.has(word_bytes, byte(text, at + n))
 
 // A name: letters, digits and underscores, the first no digit, and not
 // one of the words that are forms: the reserved set `forms`.
-name = spaced(grammar.unless(grammar.term("a name", (text, at) => if class.has(letters, byte(text, at)) then span(text, word_bytes, at, 1) else -1, true, class.pairs("azAZ__"), false), `forms))
+name = spaced(grammar.unless(grammar.term("a name", (text, at) => if class.has(letters, byte(text, at)) then span(text, word_pairs, at, 1) else -1, true, class.pairs("azAZ__"), false), `forms))
 
 // A number: digits and letters after a digit, and a point with digits after it.
 number = spaced(grammar.term("a number", (text, at) => a_number(text, at), true, class.pairs("09"), false))
-a_number(text, at) => if class.has(digits, byte(text, at)) then fraction(text, at, span(text, word_bytes, at, 1)) else -1
+a_number(text, at) => if class.has(digits, byte(text, at)) then fraction(text, at, span(text, word_pairs, at, 1)) else -1
 fraction(text, at, n) =>
-  if byte(text, at + n) == 46 && class.has(digits, byte(text, at + n + 1)) then n + 1 + span(text, digits, at + n + 1, 1)
+  if byte(text, at + n) == 46 && class.has(digits, byte(text, at + n + 1)) then n + 1 + span(text, digit_pairs, at + n + 1, 1)
   else n
 
 // A text between quotes. 34 is the quote and 92 the stroke that makes
@@ -127,7 +131,7 @@ closing(text, at, n) =>
   else closing(text, at, n + 1)
 
 // A symbol as data: the mark and any word. 96 is the mark.
-marked = spaced(grammar.term("a symbol", (text, at) => if byte(text, at) == 96 && class.has(letters, byte(text, at + 1)) then span(text, word_bytes, at, 2) else -1, true, class.with_range(class.no_ranges, 96, 96), false))
+marked = spaced(grammar.term("a symbol", (text, at) => if byte(text, at) == 96 && class.has(letters, byte(text, at + 1)) then span(text, word_pairs, at, 2) else -1, true, class.with_range(class.no_ranges, 96, 96), false))
 
 // ---- The rules ----
 

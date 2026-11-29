@@ -61,10 +61,17 @@
 // claimed to have one result at most wherever it is read.
 //
 // This module makes the forms, and the terminals most grammars need.
-// The terminals read a text with the kernel's primitives on bits. The
-// shipped primitives text.span, text.starts and text.until do the same
-// in one step each, and take their place when a text can name them.
+// The terminals read a text with the shipped primitives text.byte,
+// text.span, text.starts and text.until, each one step. (Until chunk
+// E10 they read with the kernel's primitives on bits, a byte at a time.)
 import class
+
+// The four shipped primitives a terminal stands on, each one step, bound here by other names: `text` is
+// what the functions below call the text they read.
+byte_at = text.byte
+starts_at = text.starts
+span_at = text.span
+until_at = text.until
 
 export grammar(start, rules) => {start: start, rules: rules, state: [], reserved: [], space: no_space, space_reads: false, space_part: [], settled: []}
 no_space = (text, at, state) => 0
@@ -128,21 +135,26 @@ given(g, f) =>
   else {op: g.op, gives: f, item: g.item}
 
 // The byte of a text at a byte position, or -1 at its end.
-export byte(text, at) => if at * 8 >= bits.length(text) then -1 else bits.int(bits.slice(text, at * 8, 8))
+export byte(text, at) => if at * 8 >= bits.length(text) then -1 else byte_at(text, at)
+// How many bytes of a text, from a position on, are of a class written as pairs of bytes (class.alg): one step.
+export spans(text, at, pairs) => if at * 8 > bits.length(text) then 0 else span_at(text, at, pairs)
+// How many bytes of a text, from a position on, stand before the next place the text `stop` begins, or before
+// the end of the text where it begins nowhere: one step.
+export reach(text, at, stop) => if at * 8 > bits.length(text) then 0 else until_at(text, at, stop)
 
 // ---- Terminals ----
 
 // The text t, written out. Its name is the text.
 export lit(t) => term(t, literal(t, bits.length(t)), true, class.with_range(class.no_ranges, first_byte(t), first_byte(t)), bits.length(t) == 0)
 first_byte(t) => if bits.length(t) == 0 then 0 else bits.int(bits.slice(t, 0, 8))
-literal(t, n) => (text, at) => if starts(text, at * 8, t, n) then n / 8 else -1
+literal(t, n) => (text, at) => if at * 8 <= bits.length(text) && starts_at(text, at, t) then n / 8 else -1
 starts(text, i, t, n) => i + n <= bits.length(text) && bits.slice(text, i, n) == t
 
 // One byte or more of a class, as many as there are. `pairs` is the
 // class as a text of pairs of bytes (class.alg).
-export run(name, pairs) => term(name, counted(class.made(class.pairs(pairs)), 1), true, class.pairs(pairs), false)
+export run(name, pairs) => term(name, (text, at) => at_least(spans(text, at, pairs), 1), true, class.pairs(pairs), false)
 // The same, and no byte at all is a match too.
-export many(name, pairs) => term(name, counted(class.made(class.pairs(pairs)), 0), false, class.no_ranges, true)
+export many(name, pairs) => term(name, (text, at) => spans(text, at, pairs), false, class.no_ranges, true)
 // Exactly one byte of a class.
 export one(name, pairs) => term(name, single(class.made(class.pairs(pairs))), true, class.pairs(pairs), false)
 counted(c, least) => (text, at) => at_least(span(text, c, at, 0), least)
@@ -154,7 +166,7 @@ single(c) => (text, at) => if class.has(c, byte(text, at)) then 1 else -1
 // of the text where it begins nowhere. It reads no byte where `stop`
 // begins at once.
 export until(name, stop) => term(name, before(stop, bits.length(stop)), false, class.no_ranges, true)
-before(stop, n) => (text, at) => gap(text, stop, n, at, 0)
+before(stop, n) => (text, at) => if n == 0 then gap(text, stop, n, at, 0) else reach(text, at, stop)
 gap(text, stop, n, at, k) =>
   if (at + k) * 8 >= bits.length(text) || starts(text, (at + k) * 8, stop, n) then k
   else gap(text, stop, n, at, k + 1)
