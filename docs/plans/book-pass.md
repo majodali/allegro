@@ -2941,6 +2941,27 @@ its approval.
   - *Ruled on PR #333, 2026-12-07*: the limit of 100 parts stands;
     the second fault is part of step A; the term "the program
     around" is ratified.
+- **2026-12-07 — chunk K16, the host's stack** (the review session).
+  K16 (partial evaluation and specialization that end on real
+  programs), between its steps A and B.
+  - *Ruled, on what was measured.* The reference kernel stays as it
+    is: it evaluates on the host's stack by design, and
+    `x => power(x, 1000)` as written answers "limit" on it; the
+    earlier ruling that it be mended is reversed. On the machine the
+    evaluator is mended now; the other walks over an expression are
+    scheduled as B-207 (the walks over an expression made iterative);
+    in step B the specializer keeps what it makes shallow, binding an
+    inner part to a name past a stated depth.
+  - *Built.* `next/kernel/machine.ts` counts the evaluations that
+    stand one inside another on the host's stack, and past 64 hands
+    the evaluation to the run loop, as it does a call. An expression
+    nested 1,000 deep in its own arguments runs and is specialized;
+    before, it answered "limit" at about 650. Handing over is no
+    step: the counts of steps do not change.
+  - *What is left.* The walks that are not evaluation fail between
+    1,000 and 2,500 levels on this host. `next/kernel/interface.ts`
+    said only the reference kernel had a limit of its own; it says
+    now what each has.
 
 ## 8. Sessions
 

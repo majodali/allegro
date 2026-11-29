@@ -3790,3 +3790,30 @@ test("`made` gives the module this kernel made under an identity, and refutes wh
   // It makes nothing: a function that is no module is not found by any text.
   assert.equal(k.moduleOf(k.composedFunction([], byte(k, 1))), undefined);
 });
+
+// Chunk K16 of the book pass, the host's stack (2026-12-07). The machine keeps a function that
+// calls itself off the host's stack, and from this date an expression nested in its own
+// arguments too. A ruled difference: the reference kernel evaluates on the host's stack, by
+// design, and may answer "limit" here with its budget unspent (next/kernel/interface.ts,
+// `Advance.ended`). The walks over an expression that are not evaluation (tying its names,
+// putting arguments in place, describing) still stand on the host's stack on both kernels,
+// and fail some thousands of levels deep: B-207 (the walks over an expression made iterative).
+test("an expression nested a thousand deep in its own arguments is evaluated", () => {
+  const { k, add, call } = setup();
+  const x = k.param("x");
+  let body: Value = x;
+  for (let i = 0; i < 1000; i++) body = call(add, x, body);
+  const f = k.composedFunction([x], body);
+  const r = k.evaluate(call(f, byte(k, 1)), { steps: 100_000 });
+  if (/^reference-/.test(k.variant)) {
+    assert.ok(r.ended === "limit" || (r.ended === "complete" && num(k, r.value) === 1001 % 256));
+    return;
+  }
+  assert.equal(r.ended, "complete");
+  assert.equal(num(k, r.value), 1001 % 256);
+  assert.equal(r.steps, 1001, "handing an evaluation to the run loop is no step");
+  // Ahead of what is done, the same: the function specialized is the function, and answers as it does.
+  const made = k.evaluate(call(k.kernelPrimitive("specialize"), f, k.bits(Uint8Array.of(0, 1, 0, 0))), { steps: 1_000_000 });
+  assert.equal(k.kind(made.value), "composed-function");
+  assert.equal(num(k, k.evaluate(call(made.value, byte(k, 2)), { steps: 100_000 }).value), 2002 % 256);
+});

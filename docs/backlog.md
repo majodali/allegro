@@ -3974,6 +3974,23 @@ table and the stream plans.
   (`docs/plans/book-pass.md` §7, the note of 2026-12-03). Its chunk is
   K16 (partial evaluation and specialization that end on real programs) of
   `docs/plans/book-pass.md` §5.
+- [ ] **B-207** (the walks over an expression made iterative) · L0 ·
+  Filed 2026-12-07 by the maintainer's ruling on the host-stack part of
+  chunk K16 (partial evaluation and specialization that end on real
+  programs): "we should schedule moving the other walkers to being
+  iterative, rather than waiting for deeper expressions." The machine
+  kernel evaluates off the host's stack. The walks over an expression
+  that are not evaluation still call themselves once a level, and fail
+  with the answer "limit" where an expression is nested some thousands
+  deep in its own arguments: in `next/kernel/core.ts`, `tie`,
+  `substitute`, `supply`, `asBody`, `freeNames`, `contentOf`,
+  `markAll`, `describe` and the walk that lists what a description
+  mentions; in `next/ext/save.ts`, the saver. Wanted: each walks with a
+  stack of its own, on both kernels, and a test nests an expression
+  100,000 deep through each. The loader of
+  `next/kernel/saved-program.ts` reads a flat list and needs nothing.
+  The reference kernel's evaluation stays on the host's stack, by
+  ruling: that is its design.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations
