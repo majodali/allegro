@@ -43,6 +43,12 @@ const HELPERS = [
   "run(p, x) => if p.k == `end then x else run(p.next, step(p, x))",
   "step(op, x) => if op.k == `add then x + op.n else if op.k == `mul then x * op.n else x",
   "prog = {k: `add, n: 3, next: {k: `mul, n: 2, next: {k: `add, n: 1, next: {k: `mul, n: 5, next: {k: `end}}}}}",
+  // A known pattern matched against a text that is not known: "//", then spaces, then "x".
+  "match(p, t, at) => if p.k == `end then at else if p.k == `many then (if byte(t, at) == p.b then match(p, t, at + 1) else match(p.next, t, at)) else if byte(t, at) == p.b then match(p.next, t, at + 1) else 0 - 1",
+  "pat = {k: `b, b: 47, next: {k: `b, b: 47, next: {k: `many, b: 32, next: {k: `b, b: 120, next: {k: `end}}}}}",
+  // The same pattern as a row, walked by a number.
+  "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
+  "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
 ];
 
 /** A case: a function of one parameter, and arguments on which the function made must answer as the original does. */
@@ -57,7 +63,10 @@ const CASES = {
   blank_tested_3: ["t => t3(t, blank(t, 0))", ['"  x"', '"x"']],
   first_column: ["t => first_column(t, 0, 0, blank(t, 0))", ['"x"', '" x"', '""']],
   power_known: ["x => power(x, 5)", ["3", "2"]],
+  power_thousand: ["x => power(x, 1000)", ["1", "3"]],
   program_known: ["x => run(prog, x)", ["3", "10"]],
+  match_parts: ["t => match(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '"//  y"', '""']],
+  match_index: ["t => match_at(row, 0, t, 0)", ['"//   x"', '"//x"', '"/ x"', '"//  y"', '""']],
 } as const satisfies Record<string, readonly [string, readonly string[]]>;
 type Name = keyof typeof CASES;
 
@@ -147,7 +156,7 @@ for (const name of ["byte_known", "skip", "blank", "skip_tested_1", "blank_teste
 // So a function that calls itself with an argument that is known is left as it was written:
 // nothing of the known argument is used.
 
-test("a power with a known exponent is left with no call and no test of the exponent", { todo: "K16: a call with known arguments is opened into a copy of its own" }, (t) => {
+test("a power with a known exponent is left with no call and no test of the exponent", (t) => {
   const m = measure("power_known", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
@@ -155,7 +164,7 @@ test("a power with a known exponent is left with no call and no test of the expo
   assert.ok(m.made * 2 <= m.original, shown(m));
 });
 
-test("a known program run on an unknown number is left as the program's own arithmetic", { todo: "K16: a call with known arguments is opened into a copy of its own" }, (t) => {
+test("a known program run on an unknown number is left as the program's own arithmetic", (t) => {
   const m = measure("program_known", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
@@ -229,4 +238,36 @@ test("the engine specialized over Allegretto's whole grammar ends, and reads a t
     assert.equal(made.ways, plain.ways);
     assert.ok(made.steps <= plain.steps);
   }
+});
+
+// ---- Step B, the second half: a call under a condition not decided, to a function being
+// opened, goes to a copy made for the arguments that are known.
+
+test("a known pattern walked by its parts: no test of the pattern is left", (t) => {
+  const m = measure("match_parts", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // What is left reads the text's bytes, and those steps stay: six of every ten at most.
+  assert.ok(m.made * 10 <= m.original * 6, shown(m));
+});
+
+// The stated limit of the rule: a number worked out anew under a condition not decided
+// becomes unknown, and what is read by it with it.
+test("the same pattern walked by a number", { todo: "the stated limit of rule B2: an index worked out anew becomes unknown" }, (t) => {
+  const m = measure("match_index", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made * 10 <= m.original * 6, shown(m));
+});
+
+// All or nothing: a known number of a thousand is opened a thousand times, or the answer is
+// "limit". What is made is a thousand short lines, each bound to a name, and not one
+// expression a thousand deep: such a one the kernel could not tie, describe or run.
+test("a power with an exponent of a thousand is opened whole, and what is made runs", (t) => {
+  const m = measure("power_thousand", 1_000_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made * 2 <= m.original, shown(m));
+  const short = measure("power_thousand", 2_000);
+  assert.ok(!short.ends, "a budget that does not cover it gives no function");
 });
