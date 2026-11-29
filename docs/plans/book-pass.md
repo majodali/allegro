@@ -2938,6 +2938,9 @@ its approval.
     added.
   - *Faults.* Three deliberate faults, one at a time; each failed a
     test.
+  - *Ruled on PR #333, 2026-12-07*: the limit of 100 parts stands;
+    the second fault is part of step A; the term "the program
+    around" is ratified.
 
 ## 8. Sessions
 
