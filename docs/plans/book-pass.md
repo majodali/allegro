@@ -2864,6 +2864,10 @@ its approval.
   - *The record.*
     `docs/records/book-pass/k16-specializer-diagnosis.md`, with the
     measures. No kernel file changed.
+  - *Ruled on PR #332, 2026-12-07*: the two faults are the scope of
+    the design; the thresholds of the to-do tests are placeholders
+    and promise no speed; the term "parts left" is ratified. The
+    cases are basic and none needs a deeper look before the design.
 
 ## 8. Sessions
 
