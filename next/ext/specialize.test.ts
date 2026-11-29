@@ -1,0 +1,192 @@
+// What the specializer does today, on small programs: where it ends, where
+// it does not, and where it ends having specialized nothing.
+//
+// Whose: the kernel stream (lane R). Chunk K16 of docs/plans/book-pass.md
+// section 5, its diagnosis; the note is
+// docs/records/book-pass/k16-specializer-diagnosis.md.
+//
+// A test marked to-do here states what the specializer is to do and does
+// not do yet. It fails today, and the suite does not count it. Each prints
+// what it measured. A test with no mark holds what works today.
+//
+// Three measures are taken of a specialization:
+//   - the steps `specialize` took, or that it did not end in its budget;
+//   - the parts left: the forms in the description of the function made;
+//   - the steps a run of the function made takes, beside the original's.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { emitted } from "../corpus/allegretto.js";
+import { createKernel } from "../kernel/create.js";
+import type { Kernel, Value } from "../kernel/interface.js";
+import { load } from "../kernel/saved-program.js";
+import { shippedByName } from "../prims/index.js";
+
+/** The functions the cases are written with. The first six are the terminals of next/ext/lib/flat.alg, cut down. */
+const HELPERS = [
+  "byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))",
+  "skip(t, at) => if byte(t, at) == 32 then skip(t, at + 1) else at",
+  "blank(t, at) => blank_on(t, at, byte(t, at))",
+  "blank_on(t, at, b) => if b == 32 then blank(t, at + 1) else if b == 47 then comment(t, at, byte(t, at + 1)) else at",
+  "comment(t, at, b) => if b == 47 then blank(t, line_end(t, at + 2)) else at",
+  "line_end(t, at) => if byte(t, at) == 10 || byte(t, at) == 0 - 1 then at else line_end(t, at + 1)",
+  "first_column(t, at, q, r) => if byte(t, r) == 10 then first_column(t, at, r + 1, blank(t, r + 1)) else if byte(t, r) == 0 - 1 then r - at else if byte(t, q) == 32 then 0 - 1 else r - at",
+  "t1(t, r) => if byte(t, r) == 10 then 1 else 3",
+  "t2(t, r) => if byte(t, r) == 10 then 1 else if byte(t, r) == 11 then 2 else 3",
+  "t3(t, r) => if byte(t, r) == 10 then 1 else if byte(t, r) == 11 then 2 else if byte(t, r) == 12 then 4 else 3",
+  "t4(t, r) => if byte(t, r) == 10 then 1 else if byte(t, r) == 11 then 2 else if byte(t, r) == 12 then 4 else if byte(t, r) == 13 then 5 else 3",
+  "power(x, n) => if n == 0 then 1 else x * power(x, n - 1)",
+  "run(p, x) => if p.k == `end then x else run(p.next, step(p, x))",
+  "step(op, x) => if op.k == `add then x + op.n else if op.k == `mul then x * op.n else x",
+  "prog = {k: `add, n: 3, next: {k: `mul, n: 2, next: {k: `add, n: 1, next: {k: `mul, n: 5, next: {k: `end}}}}}",
+];
+
+/** A case: a function of one parameter, and arguments on which the function made must answer as the original does. */
+const CASES = {
+  byte_known: ["t => byte(t, 0)", ['"x"', '""']],
+  skip: ["t => skip(t, 0)", ['"  x"', '"x"', '""']],
+  skip_tested_1: ["t => t1(t, skip(t, 0))", ['"  x"', '"x"']],
+  skip_tested_4: ["t => t4(t, skip(t, 0))", ['"  x"', '"x"']],
+  blank: ["t => blank(t, 0)", ['"  x"', '"// a"', '""']],
+  blank_tested_1: ["t => t1(t, blank(t, 0))", ['"  x"', '"x"']],
+  blank_tested_2: ["t => t2(t, blank(t, 0))", ['"  x"', '"x"']],
+  blank_tested_3: ["t => t3(t, blank(t, 0))", ['"  x"', '"x"']],
+  first_column: ["t => first_column(t, 0, 0, blank(t, 0))", ['"x"', '" x"', '""']],
+  power_known: ["x => power(x, 5)", ["3", "2"]],
+  program_known: ["x => run(prog, x)", ["3", "10"]],
+} as const satisfies Record<string, readonly [string, readonly string[]]>;
+type Name = keyof typeof CASES;
+
+const lines = [
+  "capability output",
+  ...HELPERS,
+  ...Object.entries(CASES).flatMap(([n, [f, given]]) => [`export case_${n} = ${f}`, ...given.map((a, i) => `export case_${n}_given_${i} = ${a}`)]),
+  "",
+];
+
+interface Measured {
+  /** False when `specialize` did not end in its budget. */
+  readonly ends: boolean;
+  /** The steps `specialize` took. */
+  readonly steps: number;
+  /** The forms in the description of the function made. */
+  readonly parts: number;
+  /** The steps the original takes over the case's arguments, and the function made. */
+  readonly original: number;
+  readonly made: number;
+  /** True when the function made answers as the original on each argument. */
+  readonly same: boolean;
+}
+
+const kernelWith = (): { k: Kernel; member: (name: string) => Value } => {
+  const e = emitted(lines.join("\n"), "next/ext/lib/specialize_cases.alg");
+  if ("findings" in e) throw new Error(e.findings.join("; "));
+  const k = createKernel();
+  const byHash = new Map([...shippedByName.values()].map((p) => [p.hash, p] as const));
+  const prims = new Map([...e.imports, e.program].flatMap((d) => d.needs).map((n) => [n.hash, k.primitiveFunction(byHash.get(n.hash)!)] as const));
+  const m = k.current(k.evaluate(k.expression(load(k, e.program, prims), [k.structure([])]), { steps: 1e7 }).value);
+  const member = (name: string): Value => {
+    const found = k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === name);
+    if (found === undefined) throw new Error(`no ${name}`);
+    return found[1];
+  };
+  return { k, member };
+};
+
+const measure = (name: Name, budget: number): Measured => {
+  const { k, member } = kernelWith();
+  const f = member(`case_${name}`);
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, budget);
+  const done = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [f, k.bits(b)]), { steps: budget * 10 });
+  const ends = k.kind(k.current(done.value)) === "composed-function";
+  if (!ends) return { ends, steps: done.steps, parts: 0, original: 0, made: 0, same: false };
+  const parts = (v: Value): number => {
+    const s = k.current(k.evaluate(v).value);
+    if (k.kind(s) !== "structure") return 0;
+    const entries = k.entriesOf(s);
+    const named = (key: Value | null): string | undefined => (key !== null && k.kind(key) === "symbol" ? k.symbolName(key) : undefined);
+    let n = entries.some(([key]) => named(key) === "form") ? 1 : 0;
+    for (const [key, x] of entries) if (named(key) !== "at") n += parts(x);
+    return n;
+  };
+  const described = k.evaluate(k.expression(k.kernelPrimitive("describe"), [k.inspectionRight(), done.value]), { steps: 1e8 });
+  let original = 0;
+  let made = 0;
+  let same = true;
+  CASES[name][1].forEach((_, i) => {
+    const a = member(`case_${name}_given_${i}`);
+    const [r0, r1] = [k.evaluate(k.expression(f, [a]), { steps: 1e7 }), k.evaluate(k.expression(done.value, [a]), { steps: 1e7 })];
+    original += r0.steps;
+    made += r1.steps;
+    const [v0, v1] = [k.current(r0.value), k.current(r1.value)];
+    same &&= k.kind(v0) === "bits" && k.kind(v1) === "bits" && Buffer.from(k.bitsOf(v0).bytes).equals(Buffer.from(k.bitsOf(v1).bytes));
+  });
+  return { ends, steps: done.steps, parts: parts(described.value), original, made, same };
+};
+
+const shown = (m: Measured): string =>
+  m.ends ? `ends in ${m.steps} steps, ${m.parts} parts left, a run takes ${m.made} steps where the original takes ${m.original}` : `does not end in ${m.steps} steps`;
+
+// ---- What works today.
+
+for (const name of ["byte_known", "skip", "blank", "skip_tested_1", "blank_tested_1"] as const) {
+  test(`specializing ${name} ends, and the function made answers as the original`, (t) => {
+    const m = measure(name, 100_000);
+    t.diagnostic(shown(m));
+    assert.ok(m.ends && m.same, shown(m));
+    assert.ok(m.made <= m.original);
+  });
+}
+
+// ---- First fault: a call to a function being opened is never opened, whatever it is given.
+// So a function that calls itself with an argument that is known is left as it was written:
+// nothing of the known argument is used.
+
+test("a power with a known exponent is left with no call and no test of the exponent", { todo: "K16: a call with known arguments is opened into a copy of its own" }, (t) => {
+  const m = measure("power_known", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // x * x * x * x * x * 1 is five multiplications; the original also tests the exponent six times and calls itself five.
+  assert.ok(m.made * 2 <= m.original, shown(m));
+});
+
+test("a known program run on an unknown number is left as the program's own arithmetic", { todo: "K16: a call with known arguments is opened into a copy of its own" }, (t) => {
+  const m = measure("program_known", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made * 2 <= m.original, shown(m));
+});
+
+// ---- Second fault: what is left of an argument is evaluated again at each place the
+// parameter stands, and each time the calls it left as calls are opened one level further.
+// Where the function calls itself from one place, what is left grows by a level for each
+// use. Where it calls itself from several places the levels multiply: `blank` used twice
+// leaves 5,867 parts, and used three times does not end.
+
+test("a value that is not known and is used four times stands once in what is left", { todo: "K16: what is left is not evaluated again" }, (t) => {
+  const [one, four] = [measure("skip_tested_1", 100_000), measure("skip_tested_4", 100_000)];
+  t.diagnostic(`used once: ${shown(one)}; used four times: ${shown(four)}`);
+  assert.ok(four.ends && four.same, shown(four));
+  // Three more tests of a byte are some thirty parts. Today each brings 98: `skip` again, opened further.
+  assert.ok(four.parts - one.parts < 60, `${four.parts - one.parts} parts more for three more uses`);
+});
+
+test("a value read by a function that calls itself from several places, used twice, is left small", { todo: "K16: what is left is not evaluated again" }, (t) => {
+  const [one, two] = [measure("blank_tested_1", 100_000), measure("blank_tested_2", 100_000)];
+  t.diagnostic(`used once: ${shown(one)}; used twice: ${shown(two)}`);
+  assert.ok(two.ends && two.same, shown(two));
+  assert.ok(two.parts < one.parts * 2, `${two.parts} parts where one use leaves ${one.parts}`);
+});
+
+test("the same value used three times: specializing ends", { todo: "K16: what is left is not evaluated again" }, (t) => {
+  const m = measure("blank_tested_3", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("the terminal that begins a module in the flat grammar: specializing ends", { todo: "K16: what is left is not evaluated again" }, (t) => {
+  const m = measure("first_column", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});

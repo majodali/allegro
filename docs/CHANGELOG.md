@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-07 — The specializer diagnosed (the book pass).** Chunk
+  K16 (partial evaluation and specialization that end on real
+  programs) opens with a diagnosis and no change to the kernel. Two faults are found on small programs. A call to a function
+  being opened is never opened, so a known argument of a function that
+  calls itself is not used. What is left of an argument is evaluated
+  again at each use, a level further each time; where a function calls
+  itself from several places the specializer does not end.
+  `next/ext/specialize.test.ts` holds five tests of what works and six
+  marked to-do that fail today; the suite does not count a to-do test.
+  The record is `docs/records/book-pass/k16-specializer-diagnosis.md`.
+  Tests: 11 new, 6 of them to-do.
+
 - **2026-12-06 — The engine and the loader are built, and the engine
   reads its own text (chunk E10 of the book pass).** The platform's
   fourteen modules are saved programs, one record each
