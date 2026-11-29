@@ -54,8 +54,16 @@ export function filesRead(readText: ReadText): PrimitiveDeclaration {
   };
 }
 
-/** The part `make` of `modules`, for one kernel. */
-export function modulesParts(kernel: Kernel): readonly PrimitiveDeclaration[] {
+/** What `modules.make` was handed and made: the function as built, before it was a module, and the module's identity. */
+export interface Made {
+  readonly identity: string;
+  readonly fn: Value;
+  readonly keys: number;
+  readonly declares: readonly Declaration[];
+}
+
+/** The part `make` of `modules`, for one kernel. `made` is told of each module made: whoever saves modules listens there. */
+export function modulesParts(kernel: Kernel, made?: (m: Made) => void): readonly PrimitiveDeclaration[] {
   const text = (v: Value, what: string): string => {
     if (kernel.kind(v) !== "bits") throw new Refusal(`${what} is a text`);
     return decoder.decode(kernel.bitsOf(v).bytes);
@@ -78,7 +86,9 @@ export function modulesParts(kernel: Kernel): readonly PrimitiveDeclaration[] {
             return (identity === undefined ? { role, name } : { role, name, identity }) as Declaration;
           });
         try {
-          return kernel.bits(encoder.encode(kernel.moduleOf(kernel.module(args[0], keys, declares)) as string));
+          const identity = kernel.moduleOf(kernel.module(args[0], keys, declares)) as string;
+          made?.({ identity, fn: args[0], keys, declares });
+          return kernel.bits(encoder.encode(identity));
         } catch (x) {
           // What the kernel refuses to make a module of: a function that is not closed, declarations that fit none.
           if (x instanceof InterfaceError) throw new Refusal(x.message);

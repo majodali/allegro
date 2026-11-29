@@ -574,6 +574,21 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-06 — The engine and the loader are built, and the engine
+  reads its own text (chunk E10 of the book pass).** The platform's
+  fourteen modules are saved programs, one record each
+  (`next/ext/built.ts`), and a loader is started from the records with
+  no text read. `next/ext/save.ts` writes a record of a function the
+  kernel holds, where only the bootstrap could write one.
+  `npx tsx next/ext/build.ts` has the engine build every module of the
+  platform from its own text: each is the module it was started from,
+  by identity, in 74,133,419 steps. The records are kept under `dist/`,
+  named by a hash of the texts, and are in no repository. The
+  terminals read with the shipped text primitives: the fixed text
+  takes 2,088,216 steps where it took 2,558,315, and 3,563,450 where
+  it took 4,209,044. Not done, by ruling: the engine specialized over
+  a grammar, which the kernel's specializer does not end on; it is
+  B-206 (a specializer that ends on the engine).
 - **2026-12-05 — The module loader, written in Allegretto (chunk E9 of
   the book pass).** `next/ext/lib/loader.alg` takes the name of a file
   and gives its module: it reads through the capability `files`, has

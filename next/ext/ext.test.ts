@@ -142,7 +142,8 @@ test("the speed target, with the grammar of flat Allegretto: a module of 200 lin
   assert.deepEqual(run.lines, ["1"], "the text reads one way");
   console.log(`engine: ${MODULE.split("\n").length} lines, ${MODULE.length} bytes, read in ${run.steps} steps and ${run.ms} ms`);
   // The steps do not depend on the machine the test runs on, so they are what is held tight.
-  assert.ok(run.steps < 2_600_000, `${run.steps} steps`);
+  // (2,600,000 until chunk E10, where the terminals went onto the text primitives: 2,088,216 steps where it took 2,558,315.)
+  assert.ok(run.steps < 2_200_000, `${run.steps} steps`);
   // The time does: the machine that runs the suite for a pull request took 13.4 seconds for these steps where the
   // one the target was measured on takes 6 to 7, and failed two pull requests that changed nothing here. So the
   // time is held only where it is asked for, with ALLEGRO_SPEED=1, on a machine one knows. (Until 2026-12-02 this
@@ -161,7 +162,8 @@ test("the same module with Allegretto's whole grammar: read one way, the steps h
   assert.equal(run.end, "completed");
   assert.deepEqual(run.lines, ["1"], "the text reads one way");
   console.log(`engine, whole grammar: ${MODULE.split("\n").length} lines, ${MODULE.length} bytes, read in ${run.steps} steps and ${run.ms} ms`);
-  assert.ok(run.steps < 4_300_000, `${run.steps} steps`);
+  // (4,300,000 until chunk E10: 3,563,450 steps where it took 4,209,044.)
+  assert.ok(run.steps < 3_750_000, `${run.steps} steps`);
 });
 
 test("a text of twice the length takes about twice the steps", async () => {

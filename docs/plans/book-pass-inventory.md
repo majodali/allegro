@@ -1978,7 +1978,8 @@ They came together over years of exploration into most of what Allegro is today.
 
 #### The platform's parser engine ships already built
 - Decides: the engine the platform ships is written in Allegro and delivered as expressions, with its inbuilt grammar definitions as data, so that nothing has to be parsed before a parser exists. There is no parser generator: a parser for one grammar is the engine partially evaluated over that grammar.
-- Status: open (the engine is host code); ruled 2026-11-12 (DR3)
+- Status: partly built (the engine, the loader and what they are written with are built as saved programs, one record each, and a loader is started from the records with no text read, `next/ext/built.ts`; the first records are made by the bootstrap, and the engine makes the same from its own texts, `next/ext/build.ts`; the engine is not partially evaluated over a grammar: the kernel's specializer does not end on it); ruled 2026-11-12 (DR3)
+- Notes (2026-12-06, built, and not specialized): chunk E10 of the book pass. Ruled in its proposal: the records are in no repository, since a command and a launcher make them and what is not committed cannot be stale; they are kept under a name that is a hash of the texts. "A parser for one grammar is the engine partially evaluated over that grammar" is not met: `specialize` on the engine with Allegretto's whole grammar was given 30,000,000 steps and gave up. That is B-206 (a specializer that ends on the engine) and chunk K16 (partial evaluation and specialization that end on real programs).
 - Type: implementation — how "No parser is privileged" is realised for the first parser
 - Rationale kind: technical
 - Depends on: No parser is privileged; What the kernel requires of an extension; No interface limits optimization; Any parsing algorithm will do that meets five conditions
