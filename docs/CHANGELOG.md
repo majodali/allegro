@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-07 — The machine evaluates nested expressions off the
+  host's stack (the book pass).** Part of chunk K16 (partial
+  evaluation and specialization that end on real programs), between
+  its steps A and B. An expression nested in its own arguments was
+  evaluated on the host's stack, and answered "limit" about 650
+  levels deep with its budget unspent. The machine now hands such an
+  evaluation to its run loop past 64 levels, as it does a call. The
+  reference kernel evaluates on the host's stack by design and stays
+  so, by ruling. The other walks over an expression are B-207 (the
+  walks over an expression made iterative). Tests: 1 new, on both
+  kernels.
+
 - **2026-12-07 — The specializer ends on the engine (the book
   pass).** Step A of chunk K16 (partial evaluation and specialization
   that end on real programs), on the machine kernel. What the

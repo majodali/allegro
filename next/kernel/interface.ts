@@ -337,8 +337,12 @@ export interface Advance {
   /**
    * "complete": everything that was ready has been evaluated again.
    * "limit": the kernel reached a limit of its own in the middle of the
-   * call. Only the reference kernel has one: its host's stack. An
-   * evaluation whose budget is spent does not end the call: see `limited`.
+   * call: its host's stack. The reference kernel evaluates on it, and
+   * meets it where a function calls itself a thousand or so deep. The
+   * machine evaluates off it; it meets it only where an expression is
+   * nested some thousands deep in its own arguments, in the walks that
+   * are not evaluation. An evaluation whose budget is spent does not end
+   * the call: see `limited`.
    * "paused": the call's slice was spent; call `advance` again to go on.
    */
   readonly ended: "complete" | "limit" | "paused";
