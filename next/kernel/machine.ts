@@ -261,6 +261,26 @@ export const createMachine: CreateKernel = () => {
    * A call it left as a call would otherwise be opened one level further at every use.
    */
   let finals: Set<Lazy> | undefined;
+  /**
+   * While a function is specialized: which values are the program's and not the function's.
+   * One made before the specialization began is. So is one made while such a value was
+   * worked out: a value of the program first needed during the specialization is the
+   * program's still, with every part of it. `before` is the count of values made when the
+   * specialization began; `ranges` are the counts between which a value of the program was
+   * worked out, in order and apart; `within` is how many such stand one inside another now.
+   */
+  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number } | undefined;
+  const ofProgram = (p: NonNullable<typeof programs>, v: Lazy): boolean => {
+    if (v.serial < p.before) return true;
+    let [lo, hi] = [0, p.ranges.length - 1];
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (v.serial < p.ranges[mid][0]) hi = mid - 1;
+      else if (v.serial >= p.ranges[mid][1]) lo = mid + 1;
+      else return true;
+    }
+    return false;
+  };
   /** In a speculative evaluation: how many conditions it could not decide enclose what is being evaluated. */
   let unsure = 0;
   /**
@@ -1172,12 +1192,20 @@ export const createMachine: CreateKernel = () => {
     v.busy = true;
     const mine = new Map<string, Rest>();
     let r: V;
+    // A value of the program, worked out while a function is specialized: what is made meanwhile is the program's.
+    const p = programs;
+    const outermost = p !== undefined && p.within === 0 && ofProgram(p, v);
+    const from = Lazy.made;
+    if (p !== undefined && (outermost || p.within > 0)) p.within++;
+    const counted = p !== undefined && p.within > 0;
     try {
       const c = framed(passGen(() => evaluate(v.value, v.scope)), { pass: true });
       c.collector = mine;
       r = yield c;
     } finally {
       v.busy = false;
+      if (counted) p.within--;
+      if (outermost && Lazy.made > from) p.ranges.push([from, Lazy.made]);
     }
     const rests = [...mine.values()];
     rests.forEach(rest);
@@ -1426,7 +1454,7 @@ export const createMachine: CreateKernel = () => {
       // call stays a call only under a condition it could not decide, where a run might
       // not make it. A call a run would make is opened as a run would open it, a function that
       // calls itself among them, so a claim that rests on such a call is decided or refuted.
-      const leftAsCall = ahead && (reaching === undefined || unsure > 0) && opening.includes(fn);
+      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && opening.includes(fn);
       if (observed() && !leftAsCall) tell(v, { kind: "call", function: out(fn) });
       if (!leftAsCall) reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
@@ -1628,12 +1656,14 @@ export const createMachine: CreateKernel = () => {
    * parameters whose body is what is left, of the module that made the original.
    */
   const specialized = (f: Fn, allowed: number, scope: ScopeV): Step => {
-    const [outer, wasAhead, wasSpeculative, wasFinals] = [budget, ahead, speculative, finals];
+    const [outer, wasAhead, wasSpeculative, wasFinals, wasUnsure] = [budget, ahead, speculative, finals, unsure];
+    unsure = 0;
     budget = Math.min(outer, spent + allowed);
     ahead = true;
     speculative = true;
     finals = new Set();
-    const before = Lazy.made;
+    const wasPrograms = programs;
+    const mine = (programs = { before: Lazy.made, ranges: [], within: 0 });
     // The body is evaluated with parameters of its own. What is left may hold the original
     // function, as a call to itself that was not opened, and the two must not share theirs.
     const params = f.params.map((p) => new Param(p.name));
@@ -1654,11 +1684,13 @@ export const createMachine: CreateKernel = () => {
       ahead = wasAhead;
       speculative = wasSpeculative;
       finals = wasFinals;
+      unsure = wasUnsure;
+      programs = wasPrograms;
       opening.pop();
     }
     // A body refuted whatever its parameters is a refutation of the whole.
     if (left instanceof Refuted) return left;
-    const made = new Fn(params, asBody(left, before));
+    const made = new Fn(params, asBody(left, (v) => ofProgram(mine, v)));
     made.owner = f.owner;
     return close(made, scope);
   };
