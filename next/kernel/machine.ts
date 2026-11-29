@@ -249,6 +249,13 @@ export const createMachine: CreateKernel = () => {
   /** True while a function is specialized: both branches of a conditional whose condition is unknown are evaluated. */
   let speculative = false;
   /**
+   * How many evaluations stand one inside another on the host's stack. An expression nested
+   * in its own arguments is evaluated so. Past NESTED, the evaluation is handed to `run`,
+   * which starts it from its own place on the host's stack, and the count begins again.
+   */
+  let nesting = 0;
+  const NESTED = 64;
+  /**
    * While a function is specialized: the values evaluated ahead that came to something not
    * known. Each is final for that specialization: what is left of it is not evaluated again.
    * A call it left as a call would otherwise be opened one level further at every use.
@@ -708,11 +715,15 @@ export const createMachine: CreateKernel = () => {
         }
         marks = merge(call.marks, marks);
         if (call.thunk !== undefined) {
+          const was = nesting;
+          nesting = 0;
           try {
             item = call.thunk();
           } catch (e) {
             failed = true;
             error = e;
+          } finally {
+            nesting = was;
           }
           continue;
         }
@@ -1078,12 +1089,18 @@ export const createMachine: CreateKernel = () => {
 
   /** What an evaluation leaves in place of a part is that part's writer's: a residual keeps its mark. */
   const evaluate = (v: V, scope: ScopeV): Step => {
-    const r = evaluated(v, scope);
-    if (r instanceof Call) {
-      r.marks = merge(r.marks, marksOf(v));
-      return r;
+    if (nesting >= NESTED && v instanceof Expr) return bounce(() => evaluate(v, scope));
+    nesting++;
+    try {
+      const r = evaluated(v, scope);
+      if (r instanceof Call) {
+        r.marks = merge(r.marks, marksOf(v));
+        return r;
+      }
+      return keep(v, r);
+    } finally {
+      nesting--;
     }
-    return keep(v, r);
   };
   const evaluated = (v: V, scope: ScopeV): Step => {
     if (v instanceof Sym) return evaluate(new NameRef(scope, v), scope);
