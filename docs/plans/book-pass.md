@@ -2847,6 +2847,23 @@ its approval.
     and specialization that end on real programs) and B-206 (a
     specializer that ends on the engine) stand as filed; the speed
     test's lowered limits stand; the saver stays in `next/ext/`.
+- **2026-12-07 — chunk K16: the diagnosis** (the review session).
+  K16 (partial evaluation and specialization that end on real
+  programs) opens with what `specialize` does today, before any
+  design. Ruled on the proposal: specialization only, the machine
+  kernel first, well-defined cases with near-term value.
+  - *Two faults.* A call to a function being opened is never opened,
+    so a known argument of a function that calls itself is not used. What is left
+    of an argument is evaluated again at each use, each time a level
+    further; where a function calls itself from several places the
+    levels multiply and the specializer does not end.
+  - *The cases.* `next/ext/specialize.test.ts`: five tests hold what
+    works, six are marked to-do and fail today. The smallest case that
+    does not end is the terminal that begins a module in
+    `next/ext/lib/flat.alg`, held without the engine.
+  - *The record.*
+    `docs/records/book-pass/k16-specializer-diagnosis.md`, with the
+    measures. No kernel file changed.
 
 ## 8. Sessions
 
