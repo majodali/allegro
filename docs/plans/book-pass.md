@@ -2843,6 +2843,10 @@ its approval.
   - *Not here.* The bootstrap still makes the first records, and the
     acceptance stream's launcher still loads through its driver: both
     are E11's.
+  - *Ruled on PR #330, 2026-12-06*: the chunk K16 (partial evaluation
+    and specialization that end on real programs) and B-206 (a
+    specializer that ends on the engine) stand as filed; the speed
+    test's lowered limits stand; the saver stays in `next/ext/`.
 
 ## 8. Sessions
 
