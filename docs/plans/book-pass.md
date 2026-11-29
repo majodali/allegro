@@ -2868,6 +2868,36 @@ its approval.
     the design; the thresholds of the to-do tests are placeholders
     and promise no speed; the term "parts left" is ratified. The
     cases are basic and none needs a deeper look before the design.
+- **2026-12-07 — rulings on the design for chunk K16** (the review
+  session). K16 (partial evaluation and specialization that end on
+  real programs) is built in two steps, a PR each. The description
+  forms stay as they are; forms that would let more be optimized, and
+  one model for descriptions and expressions, are for later.
+  - *Step A, ending.* Rule A1: what the specializer left is **final**,
+    not evaluated again in that specialization. Rule A2: an unknown
+    argument used more than once is held once, as a function applied
+    to it; a structure whose shape is known is not held whole. Equal
+    expressions are not joined: that is optimization, not
+    specialization. After step A the engine over Allegretto's whole
+    grammar is measured and reported.
+  - *Step B, gain.* Rule B1: a **copy** per function as written and
+    known arguments; a call with the same known arguments goes to the
+    same copy; a copy with nothing known is the function as written.
+    Rule B2: under an undecided condition a known argument stays
+    known only if it is a part of a value known when the
+    specialization began, or equals the open copy's; otherwise it
+    becomes unknown. The engine walks a rule's items as a **chain**,
+    `{h, t}`, made when the grammar is prepared, so that each step is
+    a part of the grammar.
+  - *The budget.* All or nothing: a specialization that does not fit
+    its budget answers "limit". `x => power(x, 1000)` is a measured
+    case of step B.
+  - *New cases for step B.* `match` over a known pattern walked by
+    its parts, to pass; the same walked by index, left to-do as the
+    stated limit of rule B2.
+  - *The reference kernel* keeps its present `specialize`. The two
+    kernels agree on what the function made answers, not on its
+    shape.
 
 ## 8. Sessions
 
