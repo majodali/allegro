@@ -606,6 +606,15 @@ test("specialize and sample are the kernel's primitives of those names: the reco
   assert.equal(run("input see\nsee(specialize(1, 10))").refuted, true);
 });
 
+test("made is the kernel's primitive of that name: the record applies it, and an identity the kernel made no module under is a refutation", () => {
+  const text = 'input see\nsee(made("sha256:none"))';
+  const doc = emitted(text);
+  assert.ok(doc.nodes.some((n) => n.k === "kernel" && n.name === "made"), "the record names the kernel primitive made");
+  assert.ok(doc.nodes.some(kernelNamed(doc, "made")), "the record applies made");
+  // The kernel made no module under this identity.
+  assert.equal(run(text).refuted, true);
+});
+
 test("a computed key in a structure literal is put: {a: e, [k]: f} is put({a: e}, k, f), and an entry after it is put too", () => {
   const text = 'input see\nk = symbol("z")\ns = {a: 1, [k]: 2, b: 3}\nsee(s.z)\nsee(s.b)\nsee(spelling(key(s, 1)))\nsee(count(s))';
   const doc = emitted(text);
