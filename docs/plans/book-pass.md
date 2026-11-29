@@ -2898,6 +2898,14 @@ its approval.
   - *The reference kernel* keeps its present `specialize`. The two
     kernels agree on what the function made answers, not on its
     shape.
+  - *The host stack.* A run of an expression nested about a thousand
+    deep in its own arguments answers "limit" with its budget
+    unspent: the machine evaluates a primitive's arguments, and ties
+    a body's names, on the host stack. A function calling itself is
+    not affected. Ruled: the order is step A, then a kernel chunk
+    that takes nested expressions off the host stack, then step B;
+    the reference kernel is checked and mended in that chunk; the
+    cause is removed and no new answer is added.
 
 ## 8. Sessions
 
