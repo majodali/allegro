@@ -585,8 +585,13 @@ name.
   in 225 where 420. The engine over Allegretto's whole grammar still
   saves under one per cent: its table of what is remembered, its one
   structure for what is known and what is not, and its walk by a
-  number stand in the way, and are the next proposal. Tests: 7 new,
-  2 no longer to-do, 1 new to-do.
+  number stand in the way, and are a later proposal. A fault on main
+  since 2026-11-21 is held on both kernels: where what is left reads
+  a name of a block evaluated while specializing, the function made
+  gave no value, and the function as written is now given back. The
+  engine is such a case and is given back as written; one assertion
+  of `next/ext/ext.test.ts` is "the same or fewer" steps by ruling.
+  Tests: 12 new, 2 no longer to-do, 1 new to-do.
 
 - **2026-12-07 — The machine evaluates nested expressions off the
   host's stack (the book pass).** Part of chunk K16 (partial

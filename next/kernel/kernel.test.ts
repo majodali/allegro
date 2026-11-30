@@ -3817,3 +3817,23 @@ test("an expression nested a thousand deep in its own arguments is evaluated", (
   assert.equal(k.kind(made.value), "composed-function");
   assert.equal(num(k, k.evaluate(call(made.value, byte(k, 2)), { steps: 100_000 }).value), 2002 % 256);
 });
+
+// Chunk K16 of the book pass (2026-12-07). A fault of `specialize` on both kernels since
+// 2026-11-21: where what is left read a name of a block evaluated while specializing, the
+// function made gave no value, because the scope the name is read in holds the
+// specialization's own unknowns and no call fills them. Both kernels now give back the
+// function as written there. Writing the block out in what is left is the mend to come.
+test("a function written in a block of the body, left in what is specialized: the answer is the original's", () => {
+  const { k, dec, isZero, call, kp } = setup();
+  const [t, n] = [k.param("t"), k.param("n")];
+  const walk = k.symbol("m.walk");
+  // f = t => { walk = n => if isZero(n) then t else walk(dec(n)); walk(t) }
+  const inner = k.composedFunction([n], call(kp("if"), call(isZero, n), t, call(walk, call(dec, n))));
+  const f = k.composedFunction([t], call(kp("block"), k.structure([[walk, inner]]), call(walk, t)));
+  assert.equal(num(k, k.evaluate(call(f, byte(k, 3))).value), 3);
+  const made = k.evaluate(call(kp("specialize"), f, k.bits(Uint8Array.of(0, 1, 0, 0))), { steps: 100_000 });
+  assert.equal(k.kind(made.value), "composed-function");
+  const r = k.evaluate(call(made.value, byte(k, 3)), { steps: 100_000 });
+  assert.equal(k.kind(r.value), "bits", "what is made gives a value");
+  assert.equal(num(k, r.value), 3);
+});

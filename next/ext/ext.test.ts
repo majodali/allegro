@@ -243,7 +243,12 @@ test("the engine specialized over a grammar reads the same, in fewer steps; how 
     const special = reading(k, k.current(made.value), ways, text);
     assert.equal(plain.trees, trees, name);
     assert.equal(special.trees, trees, name);
-    assert.ok(special.steps < plain.steps, `${name}: ${special.steps} steps specialized, ${plain.steps} plain`);
+    // Until 2026-12-07 this held `special.steps < plain.steps`. It is `<=` by ruling of that date
+    // (PR #335): the engine's context reads itself by a name of a block, what is left of it read
+    // that name in a scope made while specializing, and the function made was not sound. The
+    // specializer now gives the engine back as written, so the steps are the same. `<` comes
+    // back when the block is written out in what is left (chunk K16 of the book pass).
+    assert.ok(special.steps <= plain.steps, `${name}: ${special.steps} steps specialized, ${plain.steps} plain`);
     console.log(`specialized: ${name}: ${plain.steps} steps plain, ${special.steps} specialized, ${made.steps} to specialize`);
   }
 });

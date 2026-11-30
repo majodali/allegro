@@ -3012,6 +3012,31 @@ its approval.
     items goes with them; keeping what is made shallow stays out; no
     copy is made inside a value of the program; the cost of finding a
     copy waits for the engine proposal; the term "anew" is ratified.
+- **2026-12-07 — chunk K16, step B: three faults** (the review
+  session). Found after PR #335 was opened, by cases written for the
+  engine proposal. Each gave a function that gives no value.
+  - *An older fault, on main since 2026-11-21, both kernels.* Where
+    what is left reads a name of a block that was evaluated while
+    specializing (a function written in the block, or a value that
+    reads itself by its name), the scope the name is read in holds
+    the specialization's own unknowns, and no call fills them. Both
+    kernels now give back the function as written there. The mend
+    proper, writing the block out in what is left, gets a proposal of
+    its own, before the engine's.
+  - *Two faults of the copies.* A copy is bound outside every other
+    copy. A structure made anew is now kept known only if it holds
+    nothing unknown; a function written during the specialization
+    gets no copy and is never kept known.
+  - *The engine* reads its context by a name of a block, so it is
+    given back as written. Its earlier specializations compared equal
+    on the readings checked and were not sound; the 7 to 22 per cent
+    measured at chunk E10 came partly from them.
+  - *One assertion changed, by ruling.* `next/ext/ext.test.ts` held
+    that the engine specialized takes fewer steps; it holds "the same
+    or fewer" until the block is written out.
+  - *Ruled on PR #335, 2026-12-08*: all of the above, and the
+    reference kernel takes the same safety net though it keeps its
+    `specialize` otherwise.
 
 ## 8. Sessions
 
