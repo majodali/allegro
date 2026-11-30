@@ -3037,6 +3037,36 @@ its approval.
   - *Ruled on PR #335, 2026-12-08*: all of the above, and the
     reference kernel takes the same safety net though it keeps its
     `specialize` otherwise.
+- **2026-12-08 — chunk K16: a block is written out in what is left**
+  (the review session). K16 (partial evaluation and specialization
+  that end on real programs), the machine kernel.
+  - *Ruled on the proposal.* A scope made while specializing, and
+    read by what is left, is written out as a block in the function
+    made; in the body in which the scope was made, the top function's
+    or one copy's; each name as `kernel.scope.N.name`. A name of one
+    body read from another is a fault of the kernel, said aloud, and
+    no function as written is given back in silence. The reference
+    kernel keeps the safety net only. After this: the engine
+    proposal, then B-207 (the walks over an expression made
+    iterative).
+  - *Built.* `asBody` in `next/kernel/core.ts` is told of the blocks
+    evaluated meanwhile and binds each name read, once, in the block
+    around the body, to what is left of what it was bound to; a value
+    bound to a name and used directly is written once, under the
+    name. `next/kernel/machine.ts` records the body in which each
+    block was evaluated. The number N is never used twice in a
+    kernel.
+  - *Measured.* `t => local_loop(t)`: a new function, a run 46 steps
+    where the original takes 82. The engine is specialized into a new
+    function again: over three small grammars a reading takes 206,
+    975 and 470 steps where the engine takes 293, 1,045 and 591, and
+    the whole readings compare equal.
+  - *Not built.* A clause for a structure wholly known that holds a
+    function of a block: no case could be made that needs it, and it
+    was taken out.
+  - *Faults.* Six deliberate faults and a control; five failed a
+    test, one after a case was added for it. The sixth is the clause
+    taken out.
 
 ## 8. Sessions
 

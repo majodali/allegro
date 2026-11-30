@@ -68,6 +68,15 @@ const HELPERS = [
   "knotty(t) =>\n  c = {text: t, len: bits.length(t) / 8, rows: tab(c, 0)}\n  spaces(c, c.rows, 0)",
   "tab(c, at) => if at >= c.len then [] else {h: byte(c.text, at), t: tab(c, at + 1)}",
   "spaces(c, r, n) => if count(r) == 0 then n + c.len else spaces(c, r.t, if r.h == 32 then n + 1 else n)",
+  // A structure, every entry known, that holds a function written in a block and reading the block's names.
+  "held(t) =>\n  base = byte(t, 0)\n  step = at => if at < 3 && byte(t, at) == base then step(at + 1) else at\n  use({go: step}, 1)",
+  "use(h, from) => h.go(from)",
+  // The same handed to a function that calls itself, so the structure is looked at when every entry of it is known.
+  "held_far(t) =>\n  base = line_end(t, 0)\n  step = at => if at < base && byte(t, at) == 97 then step(at + 1) else at\n  use_far({go: step}, t, 0) + base - base",
+  "use_far(h, t, at) => if byte(t, at) == 120 then h.go(at + 1) else if byte(t, at) == 0 - 1 then 0 - 1 else use_far(h, t, at + 1)",
+  // A structure written with a function in it that holds the body's unknown.
+  "holds(t) => apply_held({f: x => x + byte(t, 0)}, t, 0)",
+  "apply_held(h, t, at) => if byte(t, at) == 32 then apply_held(h, t, at + 1) else h.f(at)",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -93,6 +102,9 @@ const CASES = {
   anew_inner: ["t => outer(pat_inner, t, 0)", ['"/  /   "', '"//"', '"/ x"', '""']],
   knotty: ["t => knotty(t)", ['" a b "', '"x"', '""']],
   local_loop: ["t => local_loop(t)", ['"   x"', '"x"', '""']],
+  held: ["t => held(t)", ['"aaab"', '"ab"', '""']],
+  holds: ["t => holds(t)", ['"  x"', '"x"', '""']],
+  held_far: ["t => held_far(t)", ['"  xaab"', '"xa"', '"aaa"', '""']],
   anew_function: ["t => outer_fn(pat_inner, t, 0)", ['"/  /  "', '"/ /  "', '"//"', '"/ x"', '""']],
   match_past: ["t => match_past(pat_past, t, 0)", ['"//"', '"/x"', '""']],
   match_wide: ["t => match_wide(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '""']],
@@ -256,6 +268,8 @@ test("the engine specialized over Allegretto's whole grammar ends, and reads a t
   new DataView(b.buffer).setUint32(0, 100_000);
   const done = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("reader"), k.bits(b)]), { steps: 1e7 });
   assert.equal(k.kind(k.current(done.value)), "composed-function", `does not end in ${done.steps} steps`);
+  // The engine's context reads itself by a name of a block. The block is written out, and the function made is a new one.
+  assert.notEqual(k.current(done.value), k.current(member("reader")), "the function as written was given back");
   const read = (reader: Value, source: string): { ways: bigint; steps: number } => {
     const r = k.evaluate(k.expression(reader, [k.bits(new TextEncoder().encode(source))]), { steps: 1e8 });
     const c = k.bitsOf(k.current(k.evaluate(k.expression(member("ways"), [r.value]), { steps: 1e8 }).value)).bytes;
@@ -337,16 +351,42 @@ test("a function written in a copy's body gets no copy of its own outside it", (
   const m = measure("anew_function", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
+  // The block is written out inside the copy in whose body it was evaluated.
+  assert.ok(m.made < m.original, shown(m));
 });
 
 test("a function written in the body that calls itself: what is made answers as the original", (t) => {
   const m = measure("local_loop", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
+  // From 2026-12-08 the block is written out in what is made, and a new function is made:
+  // it takes fewer steps. Before, the function as written was given back.
+  assert.ok(m.made < m.original, shown(m));
 });
 
 test("a structure that reads itself by its name in a block: what is made answers as the original", (t) => {
   const m = measure("knotty", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("a structure wholly known that holds a function of a block: the block is written out all the same", (t) => {
+  const m = measure("held", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("the same, handed on to a function that calls itself; and a value read by its name and directly is worked out once", (t) => {
+  const m = measure("held_far", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // `base` is read by its name in `step` and directly at the end. Written once, under the
+  // name, a run takes 556 steps. Written twice it is worked out twice, 778, more than the original's 633.
+  assert.ok(m.made <= m.original, shown(m));
+});
+
+test("a structure written with a function in it that holds the body's unknown", (t) => {
+  const m = measure("holds", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
 });

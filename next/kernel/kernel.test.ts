@@ -3836,4 +3836,8 @@ test("a function written in a block of the body, left in what is specialized: th
   const r = k.evaluate(call(made.value, byte(k, 3)), { steps: 100_000 });
   assert.equal(k.kind(r.value), "bits", "what is made gives a value");
   assert.equal(num(k, r.value), 3);
+  // From 2026-12-08 the machine writes the block out in what it makes, and makes a new
+  // function. A ruled difference: the reference kernel still gives back the function as written.
+  if (/^reference-/.test(k.variant)) assert.equal(made.value, f);
+  else assert.notEqual(made.value, f);
 });
