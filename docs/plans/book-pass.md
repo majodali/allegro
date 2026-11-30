@@ -3071,6 +3071,51 @@ its approval.
     `next/ext/ext.test.ts` stays "the same or fewer", as a safeguard;
     the wording of the fault stands; the clause stays out; the engine
     proposal is next.
+- **2026-12-08 — rulings on the engine proposal** (the review
+  session). Chunk K16 (partial evaluation and specialization that end
+  on real programs). Measured first: specializing the engine over the
+  flat grammar, 15 calls reach the rule for copies and none is the
+  engine's reading; the reading sits in the entries of the table of
+  what is remembered, which nothing needs while specializing. Ruled,
+  "something of an experiment": three steps, a PR each, each opening
+  with small cases as to-do tests.
+  - *Step 1, the kernel, a third rule.* A value **left unevaluated** in
+    what is left, an entry of a structure or an argument nothing
+    read, is evaluated ahead before the function is made, as under a
+    condition not decided; again until none is left; within the
+    budget, all or nothing.
+  - *Step 2, the engine's text.* The rules travel as a parameter of
+    their own, apart from the context; a rule's items are a chain.
+  - *Step 3, the measure of "done".* The engine specialized over
+    Allegretto's whole grammar, compared tree by tree with the engine
+    over the corpus, and the steps saved reported.
+- **2026-12-08 — the engine, step 1: what is left unevaluated** (the
+  review session). Chunk K16 (partial evaluation and specialization
+  that end on real programs), the machine kernel; the rule is the
+  third of step B's, after B1 and B2.
+  - *Built.* Before the function is made, each value left
+    unevaluated in what is left, the top function's body and each
+    copy's, is evaluated ahead as under a condition not decided;
+    again until none is left; within the budget.
+  - *One thing found by a case.* Such a value stands outside the
+    calls that were open when it was written. A function that hands
+    itself on in a structure, `{h: …, t: tab(c, at + 1)}`, was opened
+    without end. So in such a value every call goes to the rule for
+    copies, whether or not its function is being opened: with an
+    argument known it gets a copy, with none it stays a call of the
+    function as written.
+  - *Measured.* Four small cases, a structure whose entries only a
+    run chooses between: a run takes seven of every ten steps or
+    fewer. The engine over the flat grammar: 60 copies where one was
+    made, and a reading 4,440 steps where the engine takes 4,579.
+    Over Allegretto's whole grammar the fixed text reads in 3,437,589
+    steps where the engine takes 3,464,040. The specializer now
+    reaches the reading; the rules are lost at each rule reference,
+    as foreseen, which is step 2.
+  - *Not built.* The record of the body a left value was found in:
+    no case could be made that needs it.
+  - *Faults.* Five deliberate faults and a control; all five failed
+    a test, one after a case was added for it.
 
 ## 8. Sessions
 

@@ -77,6 +77,14 @@ const HELPERS = [
   // A structure written with a function in it that holds the body's unknown.
   "holds(t) => apply_held({f: x => x + byte(t, 0)}, t, 0)",
   "apply_held(h, t, at) => if byte(t, at) == 32 then apply_held(h, t, at + 1) else h.f(at)",
+  // Rule B3. A structure whose entries nothing needs while specializing: which is read is known only at a run.
+  "cells(t) => {a: match(pat, t, 0), b: match(pat_spaces, t, 0)}",
+  // A structure in a structure: evaluating the outer entry leaves the inner ones.
+  "nest(t) => {a: {x: match(pat, t, 0), y: match(pat_inner, t, 0)}, b: {x: match(pat_spaces, t, 0), y: 0}}",
+  // The same built by a function that calls itself a known number of times.
+  "rows_of(t, at, out) => if at > 2 then out else rows_of(t, at + 1, put(out, [], match(pat_inner, t, at)))",
+  // The same built over a length that is not known, by a copy: the entries are in the copy's body.
+  "build(p, t, at, out) => if at >= bits.length(t) / 8 then out else build(p, t, at + 1, put(out, [], match(p, t, at)))",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -103,6 +111,10 @@ const CASES = {
   knotty: ["t => knotty(t)", ['" a b "', '"x"', '""']],
   local_loop: ["t => local_loop(t)", ['"   x"', '"x"', '""']],
   held: ["t => held(t)", ['"aaab"', '"ab"', '""']],
+  cells: ["t => get(cells(t), if byte(t, 0) == 32 then `b else `a)", ['"//   x"', '"  "', '"/ x"', '" x"']],
+  nested: ["t => get(get(nest(t), if byte(t, 0) == 32 then `b else `a), if byte(t, 1) == 32 then `y else `x)", ['"//   x"', '"  "', '"/ x"', '" x"', '"//"']],
+  rows_known: ["t => get(rows_of(t, 0, []), if byte(t, 0) == 47 then 0 else if byte(t, 1) == 47 then 1 else 2)", ['"//x"', '"x//"', '"xx//"', '"xxx"']],
+  rows_copy: ["t => get(build(pat_inner, t, 0, []), if byte(t, 0) == 47 then 0 else 1)", ['"//x"', '"x//"', '"xx"']],
   holds: ["t => holds(t)", ['"  x"', '"x"', '""']],
   held_far: ["t => held_far(t)", ['"  xaab"', '"xa"', '"aaa"', '""']],
   anew_function: ["t => outer_fn(pat_inner, t, 0)", ['"/  /  "', '"/ /  "', '"//"', '"/ x"', '""']],
@@ -389,4 +401,37 @@ test("a structure written with a function in it that holds the body's unknown", 
   const m = measure("holds", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
+});
+
+// ---- Rule B3 (2026-12-08): what is left unevaluated is specialized too. An entry of a
+// structure that nothing needs while specializing was left as written, a call of the
+// function as written. The engine's reading sits in such entries: the table of what is
+// remembered. Each is now evaluated ahead before the function is made.
+
+test("the entries of a structure that only a run chooses between are specialized", (t) => {
+  const m = measure("cells", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made * 10 <= m.original * 7, shown(m));
+});
+
+test("the same, the structure built by a function that calls itself a known number of times", (t) => {
+  const m = measure("rows_known", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made * 10 <= m.original * 7, shown(m));
+});
+
+test("the same, the structure built by a copy over a length that is not known", (t) => {
+  const m = measure("rows_copy", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made * 10 <= m.original * 7, shown(m));
+});
+
+test("a structure in a structure: what evaluating one entry leaves is taken in turn", (t) => {
+  const m = measure("nested", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made * 10 <= m.original * 7, shown(m));
 });

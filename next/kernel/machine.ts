@@ -278,6 +278,8 @@ export const createMachine: CreateKernel = () => {
    * name the copy is bound to; `left` is what is left of the body, once it is evaluated.
    */
   interface Copy { readonly fn: Fn; readonly args: readonly (V | undefined)[]; readonly params: Param[]; readonly ref: Param; left?: V }
+  /** True while a value left unevaluated is evaluated ahead at the end of a specialization, outside any copy's body. */
+  let forcing = false;
   /** How many scopes have been numbered for writing out: a number is never used twice, so a function made and specialized again keeps its names apart. */
   let scopesNumbered = 0;
   /** For each function being opened ahead, in step with `opening`: what its call was given, where a call opened it. */
@@ -1483,7 +1485,11 @@ export const createMachine: CreateKernel = () => {
       // not make it. A call a run would make is opened as a run would open it, a function that
       // calls itself among them, so a claim that rests on such a call is decided or refuted.
       // A specialization is held to the same, and a call it leaves goes to a copy: see `copied`.
-      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && opening.includes(fn);
+      // In a value left unevaluated (`forcing`), every call is such a call, whether or not the
+      // function is being opened: the value stands outside the calls that were open when it
+      // was written, and a function that hands itself on in such a value would be opened
+      // without end.
+      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && (opening.includes(fn) || (forcing && programs !== undefined && programs.within === 0));
       if (observed() && !leftAsCall) tell(v, { kind: "call", function: out(fn) });
       if (!leftAsCall) reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
@@ -1726,12 +1732,14 @@ export const createMachine: CreateKernel = () => {
     const env = new Map(fn.params.map((q, i) => [q, args[i] ?? copy.params[next++]] as const));
     // The copy's body is a body: what it does first, it does whenever it is called. So the
     // conditions that enclose this call do not enclose it.
-    const [was, wasCurrent] = [unsure, p.current];
+    const [was, wasCurrent, wasForcing] = [unsure, p.current, forcing];
     unsure = 0;
     p.current = copy;
+    forcing = false;
     return after(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), fn.params.map((_, i) => args[i] ?? UNKNOWN_ARGUMENT)), undefined), (left) => {
       unsure = was;
       p.current = wasCurrent;
+      forcing = wasForcing;
       copy.left = left;
       return new Expr(copy.ref, rest);
     });
@@ -1798,6 +1806,66 @@ export const createMachine: CreateKernel = () => {
     let left: V;
     try {
       left = run(evaluate(body, scope));
+      // What is left unevaluated is specialized too. An entry of a structure that nothing
+      // needed here, or an argument nothing read, is still as it was written: a call in it is
+      // a call of the function as written. A run may need it. So each is evaluated ahead now,
+      // as under a condition not decided, since a run may also not need it: a call in it to a
+      // function being opened goes to a copy. Evaluating one may leave more, in what it
+      // leaves or in a copy it makes; they are taken in turn until none is left. It performs
+      // nothing, and a refutation it comes to is held until something needs the value.
+      const taken = new Set<Lazy>();
+      const seenParts = new Set<V>();
+      const leftUnevaluated = (v: V, found: Lazy[]): void => {
+        if (v instanceof NameRef) {
+          const b = bindingOf(v);
+          if (b !== undefined && mine.scopes.has(b.scope) && !seenParts.has(b.binding.value as V)) leftUnevaluated(b.binding.value as V, found);
+          return;
+        }
+        if (!(v instanceof Lazy || v instanceof Expr || v instanceof Struct || v instanceof Fn)) return;
+        if (v instanceof Lazy) {
+          if (ofProgram(mine, v)) return;
+          if (!v.done && !v.busy && !finals?.has(v)) {
+            if (!taken.has(v)) found.push(v);
+            return;
+          }
+          if (seenParts.has(v)) return;
+          seenParts.add(v);
+          return leftUnevaluated(v.value, found);
+        }
+        if (seenParts.has(v)) return;
+        seenParts.add(v);
+        if (v instanceof Expr) [v.fn, ...v.args].forEach((x) => leftUnevaluated(x, found));
+        else if (v instanceof Struct) {
+          if (!settled.has(v)) v.entries.forEach(([, e]) => leftUnevaluated(e, found));
+        } else leftUnevaluated(v.body, found);
+      };
+      for (;;) {
+        // The top function's first, then each copy's, in the order they were made.
+        const bodies: V[] = [left, ...mine.made.filter((c) => c.left !== undefined).map((c) => c.left as V)];
+        let any = false;
+        for (const part of bodies) {
+          const found: Lazy[] = [];
+          seenParts.clear();
+          leftUnevaluated(part, found);
+          for (const l of found) {
+            if (taken.has(l)) continue;
+            taken.add(l);
+            any = true;
+            const wasUnsureHere = unsure;
+            unsure = 1;
+            forcing = true;
+            collectors.push(new Map());
+            try {
+              run(evaluate(l, l.scope));
+            } finally {
+              collectors.pop();
+              unsure = wasUnsureHere;
+              forcing = false;
+            }
+          }
+        }
+        if (!any) break;
+      }
     } catch (e) {
       // The budget of the specialization ran out: the answer is "limit", as an attempt's is.
       if ((e instanceof LimitReached && spent < outer) || e instanceof RangeError) {
@@ -1812,6 +1880,7 @@ export const createMachine: CreateKernel = () => {
       finals = wasFinals;
       unsure = wasUnsure;
       programs = wasPrograms;
+      forcing = false;
       opening.pop();
       openingWith.pop();
     }
