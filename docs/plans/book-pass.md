@@ -3067,6 +3067,10 @@ its approval.
   - *Faults.* Six deliberate faults and a control; five failed a
     test, one after a case was added for it. The sixth is the clause
     taken out.
+  - *Ruled on PR #336, 2026-12-08*: the assertion of
+    `next/ext/ext.test.ts` stays "the same or fewer", as a safeguard;
+    the wording of the fault stands; the clause stays out; the engine
+    proposal is next.
 
 ## 8. Sessions
 
