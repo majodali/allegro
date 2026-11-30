@@ -574,6 +574,19 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — The specializer writes a block out in what it
+  makes (the book pass).** Part of chunk K16 (partial evaluation and
+  specialization that end on real programs), on the machine kernel.
+  Where what is left reads a name of a block that was evaluated while
+  specializing, the name is bound, as `kernel.scope.N.name`, in a
+  block around the body in which its block was evaluated. The fault
+  held since 2026-12-07 by giving back the function as written is
+  mended: a function written in a block, and the engine, are
+  specialized into new functions again. A name of one body read from
+  another is a kernel fault. The reference kernel still gives back
+  the function as written, by ruling. Tests: 3 new, 4 with a
+  condition added.
+
 - **2026-12-07 — The specializer makes copies (the book pass).**
   Step B of chunk K16 (partial evaluation and specialization that end
   on real programs), on the machine kernel. While a function is

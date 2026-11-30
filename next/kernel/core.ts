@@ -709,6 +709,14 @@ export const createCore = () => {
 
   // ---- What is left, as a function's body ----------------------------------
 
+  /**
+   * What `asBody` is told of the blocks that were evaluated while what is left was worked
+   * out. `of` gives, for a name read in the scope of such a block, what it is written out
+   * as: `id` is the binding, the same for every reading of it, `name` the name it takes in
+   * the block around the body, `value` what it is bound to. It gives nothing for a name of
+   * the program.
+   */
+  interface Written { of(ref: NameRef): { id: object; name: Sym; value: V } | undefined }
   let sharedNames = 0;
   /**
    * What an evaluation left, made fit to be a function's body. What is left holds values
@@ -722,10 +730,23 @@ export const createCore = () => {
    * whoever needs it. It stays itself in the body. Written out, it would be worked out again
    * at every call.
    */
-  const asBody = (left: V, around: (v: Lazy) => boolean = () => false): V => {
+  const asBody = (left: V, around: (v: Lazy) => boolean = () => false, written?: Written): V => {
     const uses = new Map<Lazy, number>();
+    // The names of blocks evaluated meanwhile that what is left reads, each once, by the
+    // binding it reads: the name it is written out under, and what it is bound to.
+    const out = new Map<object, { name: Sym; value: V }>();
+    const names = new Map<Lazy, Sym>();
     const count = (v: V, inside: Set<V>): void => {
-      if (v instanceof Lazy) {
+      if (v instanceof NameRef) {
+        const w = written?.of(v);
+        if (w === undefined || out.has(w.id)) return;
+        out.set(w.id, w);
+        // A value bound to the name is written once, under the name, wherever else it is used.
+        if (w.value instanceof Lazy && !w.value.done) {
+          names.set(w.value, w.name);
+          count(w.value.value, inside);
+        } else count(w.value, inside);
+      } else if (v instanceof Lazy) {
         if (v.done) return count(v.value, inside);
         if (around(v)) return;
         uses.set(v, (uses.get(v) ?? 0) + 1);
@@ -738,22 +759,25 @@ export const createCore = () => {
         inside.delete(v);
       } else if (v instanceof Struct) {
         if (!settled.has(v)) v.entries.forEach(([, e]) => count(e, inside));
-      } else if (v instanceof Fn) count(v.body, inside);
-      else if (v instanceof Decided) count(v.inner, inside);
+      } else if (v instanceof Fn) {
+        if (inside.has(v)) return;
+        inside.add(v);
+        count(v.body, inside);
+        inside.delete(v);
+      } else if (v instanceof Decided) count(v.inner, inside);
     };
     count(left, new Set());
-    const names = new Map<Lazy, Sym>();
     const bound: (readonly [V, V])[] = [];
     const plain = (v: V): V => {
+      if (v instanceof NameRef) return written?.of(v)?.name ?? v;
       if (v instanceof Lazy) {
         if (v.done) return plain(v.value);
         if (around(v)) return v;
-        if ((uses.get(v) ?? 0) < 2) return plain(v.value);
         let name = names.get(v);
-        if (name === undefined) {
-          names.set(v, (name = intern(`kernel.shared.${++sharedNames}`)));
-          bound.push([name, plain(v.value)]);
-        }
+        if (name !== undefined) return name;
+        if ((uses.get(v) ?? 0) < 2) return plain(v.value);
+        names.set(v, (name = intern(`kernel.shared.${++sharedNames}`)));
+        bound.push([name, plain(v.value)]);
         return name;
       }
       if (v instanceof Expr) {
@@ -773,6 +797,8 @@ export const createCore = () => {
       return v;
     };
     const body = plain(left);
+    // Each name read is bound in the block, to what is left of what it was bound to.
+    for (const w of out.values()) bound.push([w.name, w.value instanceof Lazy && !w.value.done ? plain(w.value.value) : plain(w.value)]);
     return bound.length === 0 ? body : new Expr(kernelPrims.get("block") as V, [new Struct(bound), body]);
   };
 

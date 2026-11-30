@@ -269,7 +269,7 @@ export const createMachine: CreateKernel = () => {
    * specialization began; `ranges` are the counts between which a value of the program was
    * worked out, in order and apart; `within` is how many such stand one inside another now.
    */
-  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: WeakSet<ScopeV>; readonly copies: Map<Fn, Copy[]>; readonly made: Copy[] } | undefined;
+  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Copy | undefined; readonly n: number }>; current: Copy | undefined; readonly copies: Map<Fn, Copy[]>; readonly made: Copy[] } | undefined;
   /**
    * A copy: the function the specializer makes for one function as written and the arguments
    * of it that are known. `args` holds a value where the argument is known and nothing where
@@ -278,6 +278,8 @@ export const createMachine: CreateKernel = () => {
    * name the copy is bound to; `left` is what is left of the body, once it is evaluated.
    */
   interface Copy { readonly fn: Fn; readonly args: readonly (V | undefined)[]; readonly params: Param[]; readonly ref: Param; left?: V }
+  /** How many scopes have been numbered for writing out: a number is never used twice, so a function made and specialized again keeps its names apart. */
+  let scopesNumbered = 0;
   /** For each function being opened ahead, in step with `opening`: what its call was given, where a call opened it. */
   const openingWith: (readonly V[] | undefined)[] = [];
   const ofProgram = (p: NonNullable<typeof programs>, v: Lazy): boolean => {
@@ -1291,7 +1293,8 @@ export const createMachine: CreateKernel = () => {
         const bindings = v.args[0];
         if (!(bindings instanceof Struct)) return new Refuted("a block's bindings are written as a structure", undefined);
         const inner = new ScopeV(scope);
-        if (programs !== undefined && programs.within === 0) programs.scopes.add(inner);
+        // The body being specialized when the block is evaluated is where its names are written out.
+        if (programs !== undefined && programs.within === 0) programs.scopes.set(inner, { owner: programs.current, n: ++scopesNumbered });
         for (const [k, e] of bindings.entries) {
           const name = k === null ? undefined : seen(k);
           if (!(name instanceof Sym)) return new Refuted("each binding of a block is keyed by a symbol", undefined);
@@ -1723,10 +1726,12 @@ export const createMachine: CreateKernel = () => {
     const env = new Map(fn.params.map((q, i) => [q, args[i] ?? copy.params[next++]] as const));
     // The copy's body is a body: what it does first, it does whenever it is called. So the
     // conditions that enclose this call do not enclose it.
-    const was = unsure;
+    const [was, wasCurrent] = [unsure, p.current];
     unsure = 0;
+    p.current = copy;
     return after(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), fn.params.map((_, i) => args[i] ?? UNKNOWN_ARGUMENT)), undefined), (left) => {
       unsure = was;
+      p.current = wasCurrent;
       copy.left = left;
       return new Expr(copy.ref, rest);
     });
@@ -1747,17 +1752,6 @@ export const createMachine: CreateKernel = () => {
     if (visiting.has(x)) return true;
     visiting.add(x);
     return x.entries.every(([, e]) => contained(p, e, visiting));
-  };
-  /** True where a name in the value is read in a scope made during the specialization. */
-  const readsScopeOf = (p: NonNullable<typeof programs>, v: V, visited: Set<V>): boolean => {
-    if (v instanceof NameRef) return p.scopes.has(v.scope);
-    if (!(v instanceof Expr || v instanceof Struct || v instanceof Fn || v instanceof Lazy)) return false;
-    if (visited.has(v)) return false;
-    visited.add(v);
-    if (v instanceof Lazy) return !ofProgram(p, v) && readsScopeOf(p, v.value, visited);
-    if (v instanceof Fn) return readsScopeOf(p, v.body, visited);
-    if (v instanceof Struct) return !settled.has(v) && v.entries.some(([, e]) => readsScopeOf(p, e, visited));
-    return readsScopeOf(p, v.fn, visited) || v.args.some((a) => readsScopeOf(p, a, visited));
   };
   /** True of a function as written that holds something put into it: an argument, or a parameter that is not its own. */
   const capturing = new WeakMap<Fn, boolean>();
@@ -1794,7 +1788,7 @@ export const createMachine: CreateKernel = () => {
     speculative = true;
     finals = new Set();
     const wasPrograms = programs;
-    const mine: NonNullable<typeof programs> = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new WeakSet(), copies: new Map(), made: [] });
+    const mine: NonNullable<typeof programs> = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, copies: new Map(), made: [] });
     // The body is evaluated with parameters of its own. What is left may hold the original
     // function, as a call to itself that was not opened, and the two must not share theirs.
     const params = f.params.map((p) => new Param(p.name));
@@ -1824,25 +1818,38 @@ export const createMachine: CreateKernel = () => {
     // A body refuted whatever its parameters is a refutation of the whole.
     if (left instanceof Refuted) return left;
     const around = (v: Lazy): boolean => ofProgram(mine, v);
-    let whole = asBody(left, around);
+    // What is left may read a name of a block that was evaluated here: a function written in
+    // the block, or a value that reads itself by its name. The scope the name is read in was
+    // made while specializing; its unknowns are this specialization's own, and no call puts
+    // a value in their place. So the name is written out: bound, under a name of its own, in
+    // a block around the body in which its block was evaluated, to what is left of what it
+    // was bound to. (From 2026-11-21 to 2026-12-07 the name was left as it stood and the
+    // function made gave no value; from then to 2026-12-08 the function as written was given back.)
+    const writtenIn = (body: Copy | undefined) => ({
+      of: (ref: NameRef) => {
+        const found = bindingOf(ref);
+        const made = found === undefined ? undefined : mine.scopes.get(found.scope);
+        if (found === undefined || made === undefined) return undefined; // a name of the program
+        // A name of one body read from another cannot be written out in either. No case is
+        // known. It is a fault of the specializer, and is said, not passed over.
+        if (made.owner !== body) throw new KernelFault(`specializing, the name ${ref.sym.fqn} of a block evaluated in one body is read from another`);
+        const value = found.binding.value;
+        return { id: found.binding, name: intern(`kernel.scope.${made.n}.${ref.sym.fqn}`), value: value instanceof Fn ? close(value, found.scope) : value };
+      },
+    });
+    let whole = asBody(left, around, writtenIn(undefined));
     if (mine.made.length > 0) {
       // The copies are bound in a block around the body, each to a name, and each call to a
       // copy, which held a stand-in until now, reads that name.
       const names = new Map(mine.made.map((c) => [c.ref, intern(c.ref.name)] as const));
       const memo = new Map<V, V>();
       const bound = mine.made.map((c) => {
-        const copy = new Fn(c.params, substitute(asBody(c.left as V, around), names, memo));
+        const copy = new Fn(c.params, substitute(asBody(c.left as V, around, writtenIn(c)), names, memo));
         copy.owner = c.fn.owner;
         return [names.get(c.ref) as V, copy as V] as const;
       });
       whole = new Expr(kernelPrims.get("block") as V, [new Struct(bound), substitute(whole, names, memo)]);
     }
-    // What is left may hold a function written in a block that was evaluated here. Such a
-    // function reads its block through the scope made while specializing, where the unknowns
-    // are this specialization's own and no call can put a value in their place. A function
-    // made around it would answer wrongly. The function as written answers rightly: it is
-    // given back, specialized in nothing. (Until 2026-12-07 the wrong function was given.)
-    if (readsScopeOf(mine, whole, new Set())) return f;
     const made = new Fn(params, whole);
     made.owner = f.owner;
     return close(made, scope);
