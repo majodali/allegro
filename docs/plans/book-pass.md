@@ -2966,6 +2966,77 @@ its approval.
     corrected sentence of the interface stands; B-207 (the walks over
     an expression made iterative) is scheduled after step B; step B
     begins after this PR merges.
+- **2026-12-07 — chunk K16, step B: copies** (the review session).
+  K16 (partial evaluation and specialization that end on real
+  programs), the machine kernel only.
+  - *Built.* While a function is specialized, a call to a function
+    being opened is opened under decided conditions, as a run opens
+    it. Under a condition not decided it goes to a copy made for the
+    arguments that are known (rules B1 and B2). The copies are bound
+    by name in a block around the body made. A value made anew stays
+    known where the open call of the function was given the same.
+  - *A third case of the program's values.* A value of the program
+    first needed during a specialization is the program's with every
+    part made while it was worked out; and no copy is made inside it.
+  - *Measured, small cases.* `x => power(x, 5)`: a run takes 12 steps
+    where the original takes 70. A known program on an unknown
+    number: 10 where 110. A known pattern walked by its parts: 225
+    where 420. `x => power(x, 1000)`: 2,004 where 12,010.
+  - *Measured, the engine.* Over Allegretto's whole grammar the fixed
+    text reads in 3,438,850 steps where the engine takes 3,464,040:
+    still under one per cent. Three causes, none the specializer's
+    rules. A rule that is remembered is read through the table of
+    what is remembered, whose entries are made as calls of the
+    function as written and are never evaluated ahead. The engine
+    carries what is known, the rules, and what is not, the text, in
+    one structure, and makes that structure anew for a rule read in
+    turns. It walks a rule's items by a number.
+  - *Not built.* The engine's chain of items, ruled with step B, is
+    left: alone it changes nothing measurable, and it belongs with
+    the two other causes. Keeping what is made shallow was built and
+    taken out: a power of 1,500 runs without it, and at 2,000 the
+    answer is "limit" with it or without, because the walks that
+    make the body fail first. That is B-207 (the walks over an
+    expression made iterative).
+  - *The cases.* `next/ext/specialize.test.ts`: 18 tests, one to-do,
+    the pattern walked by a number, which is the stated limit of
+    rule B2.
+  - *Faults.* Nine deliberate faults and a control; all nine failed
+    a test. Three were missed at first and a case was added for each.
+    One, every known argument kept, did not fail but ran past four
+    minutes under a budget of 100,000 steps: finding a copy compares
+    against every copy of the function, and the budget counts steps
+    and not that.
+  - *Ruled on PR #335, 2026-12-07*: the engine's three causes get a
+    proposal of their own before anything is built; the chain of
+    items goes with them; keeping what is made shallow stays out; no
+    copy is made inside a value of the program; the cost of finding a
+    copy waits for the engine proposal; the term "anew" is ratified.
+- **2026-12-07 — chunk K16, step B: three faults** (the review
+  session). Found after PR #335 was opened, by cases written for the
+  engine proposal. Each gave a function that gives no value.
+  - *An older fault, on main since 2026-11-21, both kernels.* Where
+    what is left reads a name of a block that was evaluated while
+    specializing (a function written in the block, or a value that
+    reads itself by its name), the scope the name is read in holds
+    the specialization's own unknowns, and no call fills them. Both
+    kernels now give back the function as written there. The mend
+    proper, writing the block out in what is left, gets a proposal of
+    its own, before the engine's.
+  - *Two faults of the copies.* A copy is bound outside every other
+    copy. A structure made anew is now kept known only if it holds
+    nothing unknown; a function written during the specialization
+    gets no copy and is never kept known.
+  - *The engine* reads its context by a name of a block, so it is
+    given back as written. Its earlier specializations compared equal
+    on the readings checked and were not sound; the 7 to 22 per cent
+    measured at chunk E10 came partly from them.
+  - *One assertion changed, by ruling.* `next/ext/ext.test.ts` held
+    that the engine specialized takes fewer steps; it holds "the same
+    or fewer" until the block is written out.
+  - *Ruled on PR #335, 2026-12-08*: all of the above, and the
+    reference kernel takes the same safety net though it keeps its
+    `specialize` otherwise.
 
 ## 8. Sessions
 

@@ -43,6 +43,34 @@ const HELPERS = [
   "run(p, x) => if p.k == `end then x else run(p.next, step(p, x))",
   "step(op, x) => if op.k == `add then x + op.n else if op.k == `mul then x * op.n else x",
   "prog = {k: `add, n: 3, next: {k: `mul, n: 2, next: {k: `add, n: 1, next: {k: `mul, n: 5, next: {k: `end}}}}}",
+  // A known pattern matched against a text that is not known: "//", then spaces, then "x".
+  "match(p, t, at) => if p.k == `end then at else if p.k == `many then (if byte(t, at) == p.b then match(p, t, at + 1) else match(p.next, t, at)) else if byte(t, at) == p.b then match(p.next, t, at + 1) else 0 - 1",
+  "pat_inner = {k: `b, b: 47, next: {k: `b, b: 47, next: {k: `end}}}",
+  "pat = {k: `b, b: 47, next: {k: `b, b: 47, next: {k: `many, b: 32, next: {k: `b, b: 120, next: {k: `end}}}}}",
+  // A value made anew in the body and handed down unchanged.
+  "spaced(c, t, at) => if byte(t, at) == c.b then spaced(c, t, at + 1) else at + c.more",
+  // A pattern with a part that reads nothing: a call under a decided condition inside a copy.
+  "match_past(p, t, at) => if p.k == `end then at else if p.k == `nothing then match_past(p.next, t, at) else if byte(t, at) == p.b then match_past(p.next, t, at + 1) else 0 - 1",
+  "pat_past = {k: `b, b: 47, next: {k: `nothing, next: {k: `nothing, next: {k: `nothing, next: {k: `b, b: 47, next: {k: `end}}}}}}",
+  // A value of the program first needed under a condition not decided, while the function it calls is being opened.
+  "match_wide(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then match_wide(p.next, t, at + width) else 0 - 1",
+  "width = match_wide({k: `end}, \"\", 1)",
+  // A structure made in a copy's body from the copy's own unknown, handed to a function that calls itself with it.
+  "outer(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then outer(p.next, t, inner({from: at, step: 1}, t, at + 1)) else 0 - 1",
+  "inner(c, t, at) => if byte(t, at) == 32 then inner(c, t, at + c.step) else at + c.from - c.from",
+  // A function written in a copy's body, which reads the copy's own unknown and calls itself over a known pattern.
+  "outer_fn(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then outer_fn(p.next, t, local(t, at + 1)) else 0 - 1",
+  "local(t, from) =>\n  walk = (q, at) => if q.k == `end then at - from + from else if byte(t, at) == q.b then walk(q.next, at + 1) else from\n  walk(pat_spaces, from)",
+  "pat_spaces = {k: `b, b: 32, next: {k: `b, b: 32, next: {k: `end}}}",
+  // A function written in the body, which calls itself and reads the body's unknown.
+  "local_loop(t) =>\n  walk = at => if byte(t, at) == 32 then walk(at + 1) else at\n  walk(0)",
+  // A structure that reads itself by its name in the block, as the engine's context does.
+  "knotty(t) =>\n  c = {text: t, len: bits.length(t) / 8, rows: tab(c, 0)}\n  spaces(c, c.rows, 0)",
+  "tab(c, at) => if at >= c.len then [] else {h: byte(c.text, at), t: tab(c, at + 1)}",
+  "spaces(c, r, n) => if count(r) == 0 then n + c.len else spaces(c, r.t, if r.h == 32 then n + 1 else n)",
+  // The same pattern as a row, walked by a number.
+  "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
+  "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
 ];
 
 /** A case: a function of one parameter, and arguments on which the function made must answer as the original does. */
@@ -57,7 +85,17 @@ const CASES = {
   blank_tested_3: ["t => t3(t, blank(t, 0))", ['"  x"', '"x"']],
   first_column: ["t => first_column(t, 0, 0, blank(t, 0))", ['"x"', '" x"', '""']],
   power_known: ["x => power(x, 5)", ["3", "2"]],
+  power_thousand: ["x => power(x, 1000)", ["1", "3"]],
   program_known: ["x => run(prog, x)", ["3", "10"]],
+  match_parts: ["t => match(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '"//  y"', '""']],
+  match_index: ["t => match_at(row, 0, t, 0)", ['"//   x"', '"//x"', '"/ x"', '"//  y"', '""']],
+  anew_kept: ["t => spaced({b: 32, more: 7}, t, 0)", ['"   x"', '"x"', '""']],
+  anew_inner: ["t => outer(pat_inner, t, 0)", ['"/  /   "', '"//"', '"/ x"', '""']],
+  knotty: ["t => knotty(t)", ['" a b "', '"x"', '""']],
+  local_loop: ["t => local_loop(t)", ['"   x"', '"x"', '""']],
+  anew_function: ["t => outer_fn(pat_inner, t, 0)", ['"/  /  "', '"/ /  "', '"//"', '"/ x"', '""']],
+  match_past: ["t => match_past(pat_past, t, 0)", ['"//"', '"/x"', '""']],
+  match_wide: ["t => match_wide(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '""']],
 } as const satisfies Record<string, readonly [string, readonly string[]]>;
 type Name = keyof typeof CASES;
 
@@ -147,7 +185,7 @@ for (const name of ["byte_known", "skip", "blank", "skip_tested_1", "blank_teste
 // So a function that calls itself with an argument that is known is left as it was written:
 // nothing of the known argument is used.
 
-test("a power with a known exponent is left with no call and no test of the exponent", { todo: "K16: a call with known arguments is opened into a copy of its own" }, (t) => {
+test("a power with a known exponent is left with no call and no test of the exponent", (t) => {
   const m = measure("power_known", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
@@ -155,7 +193,7 @@ test("a power with a known exponent is left with no call and no test of the expo
   assert.ok(m.made * 2 <= m.original, shown(m));
 });
 
-test("a known program run on an unknown number is left as the program's own arithmetic", { todo: "K16: a call with known arguments is opened into a copy of its own" }, (t) => {
+test("a known program run on an unknown number is left as the program's own arithmetic", (t) => {
   const m = measure("program_known", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
@@ -229,4 +267,86 @@ test("the engine specialized over Allegretto's whole grammar ends, and reads a t
     assert.equal(made.ways, plain.ways);
     assert.ok(made.steps <= plain.steps);
   }
+});
+
+// ---- Step B, the second half: a call under a condition not decided, to a function being
+// opened, goes to a copy made for the arguments that are known.
+
+test("a known pattern walked by its parts: no test of the pattern is left", (t) => {
+  const m = measure("match_parts", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // What is left reads the text's bytes, and those steps stay: six of every ten at most.
+  assert.ok(m.made * 10 <= m.original * 6, shown(m));
+});
+
+// The stated limit of the rule: a number worked out anew under a condition not decided
+// becomes unknown, and what is read by it with it.
+test("the same pattern walked by a number", { todo: "the stated limit of rule B2: an index worked out anew becomes unknown" }, (t) => {
+  const m = measure("match_index", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made * 10 <= m.original * 6, shown(m));
+});
+
+// All or nothing: a known number of a thousand is opened a thousand times, or the answer is
+// "limit". Past some fifteen hundred on this host the answer is "limit" whatever the budget:
+// the walks that make a body of what is left stand on the host's stack, which is B-207 (the
+// walks over an expression made iterative). No function is made then, so none is made wrong.
+test("a power with an exponent of a thousand is opened whole, and what is made runs", (t) => {
+  const m = measure("power_thousand", 1_000_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made * 2 <= m.original, shown(m));
+  const short = measure("power_thousand", 2_000);
+  assert.ok(!short.ends, "a budget that does not cover it gives no function");
+});
+
+test("a value made anew and handed down unchanged stays known in the copy", (t) => {
+  const m = measure("anew_kept", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made * 10 <= m.original * 8, shown(m));
+  // With the value known, `c.b` and `c.more` are read while specializing: 69 parts. Left
+  // unknown, the call stays a call to the function as written and both are read at each run: 114.
+  assert.ok(m.parts < 100, shown(m));
+});
+
+test("inside a copy, a call under a decided condition is opened and makes no copy", (t) => {
+  const m = measure("match_past", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // The three parts that read nothing are passed while specializing, with no copy for each: 68
+  // parts. A copy for each is 83.
+  assert.ok(m.parts < 75, shown(m));
+});
+
+test("a value of the program first needed while a function is specialized is the program's still", (t) => {
+  const m = measure("match_wide", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("a structure made from a copy's own unknown does not leave the copy", (t) => {
+  const m = measure("anew_inner", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("a function written in a copy's body gets no copy of its own outside it", (t) => {
+  const m = measure("anew_function", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("a function written in the body that calls itself: what is made answers as the original", (t) => {
+  const m = measure("local_loop", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("a structure that reads itself by its name in a block: what is made answers as the original", (t) => {
+  const m = measure("knotty", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
 });

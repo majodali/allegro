@@ -261,6 +261,36 @@ export const createMachine: CreateKernel = () => {
    * A call it left as a call would otherwise be opened one level further at every use.
    */
   let finals: Set<Lazy> | undefined;
+  /**
+   * While a function is specialized: which values are the program's and not the function's.
+   * One made before the specialization began is. So is one made while such a value was
+   * worked out: a value of the program first needed during the specialization is the
+   * program's still, with every part of it. `before` is the count of values made when the
+   * specialization began; `ranges` are the counts between which a value of the program was
+   * worked out, in order and apart; `within` is how many such stand one inside another now.
+   */
+  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: WeakSet<ScopeV>; readonly copies: Map<Fn, Copy[]>; readonly made: Copy[] } | undefined;
+  /**
+   * A copy: the function the specializer makes for one function as written and the arguments
+   * of it that are known. `args` holds a value where the argument is known and nothing where
+   * it is not; `params` are the copy's own, one for each argument not known; `ref` stands for
+   * the copy in what is left until the function made is put together, where it becomes the
+   * name the copy is bound to; `left` is what is left of the body, once it is evaluated.
+   */
+  interface Copy { readonly fn: Fn; readonly args: readonly (V | undefined)[]; readonly params: Param[]; readonly ref: Param; left?: V }
+  /** For each function being opened ahead, in step with `opening`: what its call was given, where a call opened it. */
+  const openingWith: (readonly V[] | undefined)[] = [];
+  const ofProgram = (p: NonNullable<typeof programs>, v: Lazy): boolean => {
+    if (v.serial < p.before) return true;
+    let [lo, hi] = [0, p.ranges.length - 1];
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (v.serial < p.ranges[mid][0]) hi = mid - 1;
+      else if (v.serial >= p.ranges[mid][1]) lo = mid + 1;
+      else return true;
+    }
+    return false;
+  };
   /** In a speculative evaluation: how many conditions it could not decide enclose what is being evaluated. */
   let unsure = 0;
   /**
@@ -1137,6 +1167,10 @@ export const createMachine: CreateKernel = () => {
     if (v instanceof Fn) {
       const made = close(v, scope);
       reaching?.fns.push(made);
+      // A function written in a body that is being specialized holds an argument or an unknown
+      // of that body. A function of the program holds neither. (One that reads the body only
+      // through the names of a block evaluated there is met when the function is put together.)
+      if (programs !== undefined && programs.within === 0 && captures(v, [])) programs.anew.add(made);
       return made;
     }
     if (v instanceof Lazy) {
@@ -1156,6 +1190,7 @@ export const createMachine: CreateKernel = () => {
       if (settled.has(v) || built.has(v)) return v;
       const r = new Struct(v.entries.map(([k, e]) => [k, later(e, scope, "entry")] as const));
       built.add(r);
+      if (programs !== undefined && programs.within === 0) programs.anew.add(r);
       return r;
     }
     if (!(v instanceof Expr)) return v; // bits, a parameter, a primitive, a quotation, an outcome, a refutation
@@ -1166,18 +1201,35 @@ export const createMachine: CreateKernel = () => {
       return tallied(v, new Decided(TRUE, stored), []);
     }
     step();
-    return needed(evaluate(v.fn, scope), scope, (fn) => applied(v, fn, scope));
+    return needed(evaluate(v.fn, scope), scope, (fn) => {
+      const s = applied(v, fn, scope);
+      // While a function is specialized, what a primitive works out is a value made anew. What `get` gives is a part.
+      const p = programs;
+      if (p === undefined || p.within > 0 || !(fn instanceof Prim || (fn instanceof KernelPrim && ANEW.has(fn.name)))) return s;
+      return after(s, (r) => {
+        if (r instanceof Bits || r instanceof Struct) p.anew.add(r);
+        return r;
+      });
+    });
   };
   const lazyGen = function* (v: Lazy): Gen {
     v.busy = true;
     const mine = new Map<string, Rest>();
     let r: V;
+    // A value of the program, worked out while a function is specialized: what is made meanwhile is the program's.
+    const p = programs;
+    const outermost = p !== undefined && p.within === 0 && ofProgram(p, v);
+    const from = Lazy.made;
+    if (p !== undefined && (outermost || p.within > 0)) p.within++;
+    const counted = p !== undefined && p.within > 0;
     try {
       const c = framed(passGen(() => evaluate(v.value, v.scope)), { pass: true });
       c.collector = mine;
       r = yield c;
     } finally {
       v.busy = false;
+      if (counted) p.within--;
+      if (outermost && Lazy.made > from) p.ranges.push([from, Lazy.made]);
     }
     const rests = [...mine.values()];
     rests.forEach(rest);
@@ -1239,6 +1291,7 @@ export const createMachine: CreateKernel = () => {
         const bindings = v.args[0];
         if (!(bindings instanceof Struct)) return new Refuted("a block's bindings are written as a structure", undefined);
         const inner = new ScopeV(scope);
+        if (programs !== undefined && programs.within === 0) programs.scopes.add(inner);
         for (const [k, e] of bindings.entries) {
           const name = k === null ? undefined : seen(k);
           if (!(name instanceof Sym)) return new Refuted("each binding of a block is keyed by a symbol", undefined);
@@ -1426,14 +1479,15 @@ export const createMachine: CreateKernel = () => {
       // call stays a call only under a condition it could not decide, where a run might
       // not make it. A call a run would make is opened as a run would open it, a function that
       // calls itself among them, so a claim that rests on such a call is decided or refuted.
-      const leftAsCall = ahead && (reaching === undefined || unsure > 0) && opening.includes(fn);
+      // A specialization is held to the same, and a call it leaves goes to a copy: see `copied`.
+      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && opening.includes(fn);
       if (observed() && !leftAsCall) tell(v, { kind: "call", function: out(fn) });
       if (!leftAsCall) reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
       // as the value of its body goes round with no frame kept for each turn.
       if (!ahead) return bounce(() => evaluate(substitute(fn.body, env, new Map()), scope));
-      if (leftAsCall) return new Expr(fn, given);
-      return new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope)), undefined);
+      if (leftAsCall) return programs !== undefined && programs.within === 0 ? copied(programs, fn, given, scope) : new Expr(fn, given);
+      return new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined);
     }
     if (!(fn instanceof Prim)) {
       if (known(fn)) return new Refuted("a call on something that is not a function", fn);
@@ -1622,23 +1676,131 @@ export const createMachine: CreateKernel = () => {
     return new Expr(fn, [first, second instanceof Lazy || !(second instanceof Expr || second instanceof NameRef) ? second : later(second, scope, "kept")]);
   };
   /**
+   * A call, met while a function is specialized, to a function being opened, under a condition
+   * not decided. It goes to a copy of the function made for the arguments that are known.
+   *
+   * An argument stays known only if it cannot grow without end. A value that was there before
+   * the specialization, or a part of one, is such: there are finitely many. A value worked
+   * out anew is such only where the innermost call of the function now open was given the
+   * same. Any other becomes unknown: a counter that goes up under a condition not decided
+   * would make a copy for every number.
+   *
+   * With no argument left known, the copy is the function as written, and the call stays a
+   * call to it.
+   */
+  const copied = (p: NonNullable<typeof programs>, fn: Fn, given: readonly V[], scope: ScopeV): Step => {
+    // A function written during the specialization may read the unknowns of the body it was
+    // written in. A copy of it, bound outside that body, could not: it gets none.
+    if (p.anew.has(fn)) return new Expr(fn, given);
+    // Each argument is evaluated ahead, to learn whether it is known. It has no effect, and a
+    // refutation it comes to is held until something needs the argument.
+    for (const l of given) {
+      if (!(l instanceof Lazy) || l.done || l.busy || finals?.has(l)) continue;
+      collectors.push(new Map());
+      try {
+        run(evaluate(l, scope));
+      } finally {
+        collectors.pop();
+      }
+    }
+    let open: readonly V[] | undefined;
+    for (let i = opening.length - 1; i >= 0 && open === undefined; i--) if (opening[i] === fn) open = openingWith[i];
+    const args = given.map((l, i): V | undefined => {
+      const x = seen(l);
+      if (x instanceof Refuted || x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV || !known(x)) return undefined;
+      if (typeof x === "object" && x !== null && p.anew.has(x) && !(open !== undefined && sameInformation(open[i], x) && contained(p, x, new Set()))) return undefined;
+      return x;
+    });
+    if (args.every((a) => a === undefined)) return new Expr(fn, given);
+    const rest = given.filter((_, i) => args[i] === undefined);
+    const all = p.copies.get(fn) ?? [];
+    const found = all.find((c) => c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameInformation(a, args[i] as V))));
+    if (found !== undefined) return new Expr(found.ref, rest);
+    const copy: Copy = { fn, args, params: fn.params.filter((_, i) => args[i] === undefined).map((q) => new Param(q.name)), ref: new Param(`kernel.copy.${p.made.length + 1}`) };
+    p.copies.set(fn, [...all, copy]);
+    p.made.push(copy);
+    let next = 0;
+    const env = new Map(fn.params.map((q, i) => [q, args[i] ?? copy.params[next++]] as const));
+    // The copy's body is a body: what it does first, it does whenever it is called. So the
+    // conditions that enclose this call do not enclose it.
+    const was = unsure;
+    unsure = 0;
+    return after(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), fn.params.map((_, i) => args[i] ?? UNKNOWN_ARGUMENT)), undefined), (left) => {
+      unsure = was;
+      copy.left = left;
+      return new Expr(copy.ref, rest);
+    });
+  };
+  /**
+   * True of a value made anew that holds nothing unknown: bits, or a structure whose every
+   * entry is worked out and is such a value or a value that was there before. A copy is
+   * bound outside every other copy, and is called from anywhere. A value it is made for
+   * must not hold what only one place knows: an unknown of the copy in whose body it was
+   * made, or a function written there, which may read one.
+   */
+  const contained = (p: NonNullable<typeof programs>, v: V, visiting: Set<V>): boolean => {
+    const x = seen(v);
+    if (x instanceof Bits || x instanceof Prim || x instanceof KernelPrim || x instanceof Quoted || x instanceof Key) return true;
+    if (x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV || x instanceof Refuted || x instanceof Decided) return false;
+    if (!p.anew.has(x)) return true; // a structure or a function that was there before
+    if (!(x instanceof Struct)) return false; // a function written during the specialization
+    if (visiting.has(x)) return true;
+    visiting.add(x);
+    return x.entries.every(([, e]) => contained(p, e, visiting));
+  };
+  /** True where a name in the value is read in a scope made during the specialization. */
+  const readsScopeOf = (p: NonNullable<typeof programs>, v: V, visited: Set<V>): boolean => {
+    if (v instanceof NameRef) return p.scopes.has(v.scope);
+    if (!(v instanceof Expr || v instanceof Struct || v instanceof Fn || v instanceof Lazy)) return false;
+    if (visited.has(v)) return false;
+    visited.add(v);
+    if (v instanceof Lazy) return !ofProgram(p, v) && readsScopeOf(p, v.value, visited);
+    if (v instanceof Fn) return readsScopeOf(p, v.body, visited);
+    if (v instanceof Struct) return !settled.has(v) && v.entries.some(([, e]) => readsScopeOf(p, e, visited));
+    return readsScopeOf(p, v.fn, visited) || v.args.some((a) => readsScopeOf(p, a, visited));
+  };
+  /** True of a function as written that holds something put into it: an argument, or a parameter that is not its own. */
+  const capturing = new WeakMap<Fn, boolean>();
+  const captures = (v: V, own: readonly Param[]): boolean => {
+    if (v instanceof Lazy) return true;
+    if (v instanceof Param) return !own.includes(v);
+    if (v instanceof Expr) return captures(v.fn, own) || v.args.some((a) => captures(a, own));
+    if (v instanceof Struct) return !settled.has(v) && v.entries.some(([, e]) => captures(e, own));
+    if (!(v instanceof Fn)) return false;
+    if (own.length > 0) return captures(v.body, [...own, ...v.params]);
+    let r = capturing.get(v);
+    if (r === undefined) capturing.set(v, (r = captures(v.body, v.params)));
+    return r;
+  };
+  /** The kernel's primitives whose value is a value made anew. */
+  const ANEW = new Set(["join", "slice", "put", "build", "length", "count", "same", "kind", "key", "symbol", "spelling"]);
+  /** In `openingWith`, an argument of a copy that is not known: the same as no value. */
+  const UNKNOWN_ARGUMENT = new Param("kernel.unknown");
+
+  /**
    * A function's body evaluated with its parameters unknown, under a budget. Nothing is
-   * performed: an effect stays in what is left. A call to the function itself, met while
-   * its body is evaluated, is not opened again. The answer is a function of the same
-   * parameters whose body is what is left, of the module that made the original.
+   * performed: an effect stays in what is left. A call to a function being opened is opened
+   * under decided conditions, as a run would open it, and under a condition not decided goes
+   * to a copy made for the arguments that are known: see `copied`. The answer is a function
+   * of the same parameters whose body is what is left, with the copies bound by name in a
+   * block around it, of the module that made the original. A budget that does not cover the
+   * whole gives no function.
    */
   const specialized = (f: Fn, allowed: number, scope: ScopeV): Step => {
-    const [outer, wasAhead, wasSpeculative, wasFinals] = [budget, ahead, speculative, finals];
+    const [outer, wasAhead, wasSpeculative, wasFinals, wasUnsure] = [budget, ahead, speculative, finals, unsure];
+    unsure = 0;
     budget = Math.min(outer, spent + allowed);
     ahead = true;
     speculative = true;
     finals = new Set();
-    const before = Lazy.made;
+    const wasPrograms = programs;
+    const mine: NonNullable<typeof programs> = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new WeakSet(), copies: new Map(), made: [] });
     // The body is evaluated with parameters of its own. What is left may hold the original
     // function, as a call to itself that was not opened, and the two must not share theirs.
     const params = f.params.map((p) => new Param(p.name));
     const body = substitute(f.body, new Map(f.params.map((p, i) => [p, params[i]] as const)), new Map());
     opening.push(f);
+    openingWith.push(undefined);
     let left: V;
     try {
       left = run(evaluate(body, scope));
@@ -1654,11 +1816,34 @@ export const createMachine: CreateKernel = () => {
       ahead = wasAhead;
       speculative = wasSpeculative;
       finals = wasFinals;
+      unsure = wasUnsure;
+      programs = wasPrograms;
       opening.pop();
+      openingWith.pop();
     }
     // A body refuted whatever its parameters is a refutation of the whole.
     if (left instanceof Refuted) return left;
-    const made = new Fn(params, asBody(left, before));
+    const around = (v: Lazy): boolean => ofProgram(mine, v);
+    let whole = asBody(left, around);
+    if (mine.made.length > 0) {
+      // The copies are bound in a block around the body, each to a name, and each call to a
+      // copy, which held a stand-in until now, reads that name.
+      const names = new Map(mine.made.map((c) => [c.ref, intern(c.ref.name)] as const));
+      const memo = new Map<V, V>();
+      const bound = mine.made.map((c) => {
+        const copy = new Fn(c.params, substitute(asBody(c.left as V, around), names, memo));
+        copy.owner = c.fn.owner;
+        return [names.get(c.ref) as V, copy as V] as const;
+      });
+      whole = new Expr(kernelPrims.get("block") as V, [new Struct(bound), substitute(whole, names, memo)]);
+    }
+    // What is left may hold a function written in a block that was evaluated here. Such a
+    // function reads its block through the scope made while specializing, where the unknowns
+    // are this specialization's own and no call can put a value in their place. A function
+    // made around it would answer wrongly. The function as written answers rightly: it is
+    // given back, specialized in nothing. (Until 2026-12-07 the wrong function was given.)
+    if (readsScopeOf(mine, whole, new Set())) return f;
+    const made = new Fn(params, whole);
     made.owner = f.owner;
     return close(made, scope);
   };
@@ -1759,13 +1944,15 @@ export const createMachine: CreateKernel = () => {
     // It rests on something no answer will come for. What is left is attempted again.
     return new Expr(fn, [r, steps]);
   };
-  const openingGen = function* (fn: Fn, body: () => Step): Gen {
+  const openingGen = function* (fn: Fn, body: () => Step, given?: readonly V[]): Gen {
     opening.push(fn);
+    openingWith.push(given);
     try {
       const s = body();
       return s instanceof Call ? yield s : s;
     } finally {
       opening.pop();
+      openingWith.pop();
     }
   };
 

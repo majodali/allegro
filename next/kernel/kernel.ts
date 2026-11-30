@@ -254,6 +254,8 @@ export const createKernel: CreateKernel = () => {
   let cut = false;
   /** True while a function is specialized: both branches of a conditional whose condition is unknown are evaluated. */
   let speculative = false;
+  /** While a function is specialized: the scopes blocks made meanwhile, and the count of values made when it began. */
+  let scopesMade: { readonly scopes: WeakSet<ScopeV>; readonly before: number } | undefined;
   /** In a speculative evaluation: how many conditions it could not decide enclose what is being evaluated. */
   let unsure = 0;
   /**
@@ -461,6 +463,8 @@ export const createKernel: CreateKernel = () => {
         budget = Math.min(outer, spent + numberOf(budgetBits));
         ahead = true;
         speculative = true;
+        const wasMade = scopesMade;
+        const mine = (scopesMade = { scopes: new WeakSet<ScopeV>(), before: Lazy.made });
     // The body is evaluated with parameters of its own. What is left may hold the original
         // function, as a call to itself that was not opened, and the two must not share theirs.
         const params = f.params.map((p) => new Param(p.name));
@@ -479,10 +483,28 @@ export const createKernel: CreateKernel = () => {
           budget = outer;
           ahead = wasAhead;
           speculative = wasSpeculative;
+          scopesMade = wasMade;
           opening.pop();
         }
         // A body refuted whatever its parameters is a refutation of the whole.
         if (left instanceof Refuted) return left;
+        // What is left may read a name of a block that was evaluated here: a function written
+        // in the block, or a value that reads itself by its name. The scope it is read in was
+        // made while specializing; its unknowns are this specialization's own, and no call
+        // puts a value in their place. A function made around it would give no value. The
+        // function as written answers rightly, and is given back, specialized in nothing.
+        // (Until 2026-12-07 the other was given. The machine does the same: `readsScopeOf`.)
+        const readsScope = (x: V, visited: Set<V>): boolean => {
+          if (x instanceof NameRef) return mine.scopes.has(x.scope);
+          if (!(x instanceof Expr || x instanceof Struct || x instanceof Fn || x instanceof Lazy)) return false;
+          if (visited.has(x)) return false;
+          visited.add(x);
+          if (x instanceof Lazy) return x.serial >= mine.before && readsScope(x.value, visited);
+          if (x instanceof Fn) return readsScope(x.body, visited);
+          if (x instanceof Struct) return !settled.has(x) && x.entries.some(([, e]) => readsScope(e, visited));
+          return readsScope(x.fn, visited) || x.args.some((y) => readsScope(y, visited));
+        };
+        if (readsScope(left, new Set())) return f;
         const made = new Fn(params, asBody(left));
         made.owner = f.owner;
         return close(made, scope);
@@ -519,6 +541,7 @@ export const createKernel: CreateKernel = () => {
         const bindings = v.args[0];
         if (!(bindings instanceof Struct)) return new Refuted("a block's bindings are written as a structure", undefined);
         const inner = new ScopeV(scope);
+        scopesMade?.scopes.add(inner);
         for (const [k, e] of bindings.entries) {
           const name = k === null ? undefined : seen(k);
           if (!(name instanceof Sym)) return new Refuted("each binding of a block is keyed by a symbol", undefined);
