@@ -316,6 +316,18 @@ test("the engine specialized over Allegretto's whole grammar ends, and reads a t
     assert.equal(made.ways, plain.ways);
     assert.ok(made.steps <= plain.steps);
   }
+  // From 2026-12-10 the lines read in turns keep the grammar they began with as a parameter, so
+  // the lines after the first are read by specialized instances too. Before, a result carried
+  // the grammar of its next line in one structure with the context, the grammar was unknown from
+  // the second line on, and a text of many lines took the engine's own steps.
+  const lines = Array.from({ length: 12 }, (_, i) => `v${i} = f(${i}) + ${i} * 2`).join("\n") + "\n";
+  const [plain, made] = [read(member("reader"), lines), read(done.value, lines)];
+  t.diagnostic(`twelve lines: ${made.steps} steps where the engine takes ${plain.steps}`);
+  assert.equal(made.ways, plain.ways);
+  // These lines are rows of signs, which gain least: 193,057 steps where the engine takes 212,195. The fixed
+  // text of the speed test, mostly definitions, takes 2,016,698 where the engine takes 3,421,871. What is held
+  // here is that the lines after the first gain at all: before, they took the engine's own steps.
+  assert.ok(made.steps * 100 <= plain.steps * 95, `${made.steps} steps where the engine takes ${plain.steps}`);
 });
 
 // ---- Step B, the second half: a call under a condition not decided, to a function being
