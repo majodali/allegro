@@ -3393,6 +3393,10 @@ its approval.
     review session has not traced why. The two differ from the small
     grammars in rules that are remembered, read through the table,
     and in lines read in turns.
+  - *Ruled on PR #342, 2026-12-10*: the items stay beside the chain;
+    the prepared grammar as a parameter is named `q`; next, the
+    review session finds out why Allegretto's own grammars gain so
+    little.
 
 ## 8. Sessions
 
