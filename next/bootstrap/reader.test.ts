@@ -241,8 +241,8 @@ test("an import is a binding for the check of x <- e: a statement above the arro
 
 // ── Reserved words (chunk Q14 (the commands), part 1) ─────────────────
 
-test("capability and use are reserved: a binding, a function's name, a parameter, x <- e and a header's name are refused at the word", () => {
-  assert.deepEqual(RESERVED_NAMES, ["capability", "use"]);
+test("capability is reserved: a binding, a function's name, a parameter, x <- e and a header's name are refused at the word", () => {
+  assert.deepEqual(RESERVED_NAMES, ["capability"]);
   for (const word of RESERVED_NAMES) {
     const reserved = `not Allegretto: ${word} is a reserved word, and no name may be bound to it`;
     const cases: Array<[string, number, number]> = [
@@ -266,7 +266,7 @@ test("capability and use are reserved: a binding, a function's name, a parameter
 });
 
 test("a reserved word is refused in the form the parse refuses the grammar's own: not Allegretto, at the word", () => {
-  for (const text of ["none = 1", "use = 1"]) {
+  for (const text of ["none = 1", "capability = 1"]) {
     const [message] = refusal(text);
     assert.match(message, /^not Allegretto: /, text);
   }

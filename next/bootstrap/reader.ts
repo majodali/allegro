@@ -56,17 +56,18 @@
 // built.
 //
 // Reserved words (chunk Q14 (the commands), part 1; the maintainer's
-// confirmation of 2026-12-01). The words of `RESERVED_NAMES`, `capability`
-// and `use`, are no names: a text that binds one, as a binding, a
-// function's name, a parameter, `x <- e` or the name of a header line, is
-// refused at the word, with a finding of the form the parse gives the
+// confirmation of 2026-12-01). The words of `RESERVED_NAMES`, today
+// `capability` alone, are no names: a text that binds one, as a binding,
+// a function's name, a parameter, `x <- e` or the name of a header line,
+// is refused at the word, with a finding of the form the parse gives the
 // grammar's reserved words (`not Allegretto: ...`). The header lines
 // `capability name` and `input name` read as before, and an entry, a
-// symbol or a name that is read may still be spelled so. `input`, also ruled reserved, is not
-// yet: next/corpus/speed/parser.alg binds the name `input`, and every
-// text under next/ the bootstrap reads must read as before. `key` is no
-// reserved word: it is also the name Allegretto binds to a kernel
-// primitive.
+// symbol or a name that is read may still be spelled so. `input` and
+// `use`, also ruled reserved, are not yet, since every text under next/
+// the bootstrap reads must read as before: next/corpus/speed/parser.alg
+// binds the name `input`, and the text next/ext/specialize.test.ts
+// emits binds a function `use`. `key` is no reserved word: it is also
+// the name Allegretto binds to a kernel primitive.
 
 import { LADDER_TAG, parseAllegretto, type ParseTree } from "./allegretto-grammar.js";
 
@@ -206,7 +207,7 @@ export function locationAt(starts: readonly number[], index: number): { readonly
 }
 
 /** The words a text may not bind as a name (chunk Q14, part 1). */
-export const RESERVED_NAMES: readonly string[] = ["capability", "use"];
+export const RESERVED_NAMES: readonly string[] = ["capability"];
 
 class Refused extends Error {
   constructor(readonly finding: ReadFinding) {
