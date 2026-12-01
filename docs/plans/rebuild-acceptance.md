@@ -4403,3 +4403,95 @@ PR #283 on 2026-11-20, for the work after milestone 3.
   is then: metadata fields and their rules, the type chapters of Part
   IV as extensions, and the standard language's notation as a notation
   the engine reads.
+- **2026-12-01 — Q14, part 1: the entry `allegro`, with run, check and test.**
+  What is built: `npm run allegro` (`next/launch/allegro.ts`), the
+  lines a result shows (`next/launch/present.ts`), `npm run allegretto`
+  as another name for the entry, and one reserved word in the
+  bootstrap's reader. The prompt is part 2. The seven points of the
+  brief, as built:
+  1. **The entry.** `allegro <file>` applies the phases as resolved
+     before: the command line's `--phases`, the project's file's, else
+     `run`. `allegro run`, `allegro check` and `allegro test` set the
+     setting `phases` on the command line, so the result names the
+     command line as its source. A first argument that is exactly one of
+     the three words is the command; `./check` is a text. A command with
+     `--phases` is refused before anything is evaluated, with one line,
+     exit 1. With no argument at all the entry writes the usage and the
+     line "the prompt, which allegro starts with no argument, is not
+     built yet" to stderr and exits 2. Flags with no file stay a usage
+     error with exit 1, as they were: an existing test holds that.
+  2. **Another name.** `next/launch/allegretto.ts` calls `main` of the
+     entry under the name `npm run allegretto`, which its usage names.
+     The usage's first line still begins `usage: npm run allegretto --
+     <file.alg>`, as the existing tests read it. `npm run launch` prints
+     as before: `next/launch/terminal.ts` gains `launchOnTerminal`, what
+     `runOnTerminal` did up to the end, and `resolveOnTerminal` an
+     optional refusal, so the entry can write `--result` before it exits.
+  3. **The modules' lines.** One line for each module with a claim with
+     a place: its word, its file and its count, and the counts by word
+     where not every claim is decided. A module is the claim's
+     `ClaimResult.module`, or the place's source where the kernel names
+     none. The module run comes first: the last of `restsOn.modules`.
+     A module's word is `summaryOf` of its claims. Each entry of one list
+     is a claim of its own; an entry of the broader analysis is the
+     claim as written with its key and place, as the shipped checks
+     match them, and counts with the weaker of its two words. Claims with
+     no place are counted in a last line. Columns are three spaces apart.
+  4. **The detail.** `--claims` writes `file:line:column: <word>`, and in
+     a check `(as written)`, `(broader)` or `(as written, broader)`; a
+     claim with no place is `(no place): <word>`. `--untouched` reads the
+     check phase's result, so it works under `check,run` too; a function
+     is `function, 2 parameters, called` or `not called`; those with no
+     place are counted as `(no place): <n> untouched`. `--result <file>`
+     writes the outcome with `JSON.stringify`; the tests compare it with
+     the outcome the launcher returns in the test's own process, for a
+     run, a check, a test phase, the bare form and the launcher's
+     refusal. A refusal before the launcher is called (a finding of the
+     configuration, of the text, or of the entry) writes the findings in
+     the form of the launcher's own refusal: no line, the end `refused`,
+     the first finding as its reason. A usage error writes no file. A
+     file that cannot be written is one line after everything else, and
+     the exit code is then at least 1.
+  5. **What each command prints.** As the brief says. Under any command
+     but `check`, `--summary`, `--claims` and `--untouched` write to
+     stderr after the end, in that order. `--summary` under `check` adds
+     nothing.
+  6. **Reserved words.** `capability` alone is reserved
+     (`RESERVED_NAMES` of `next/bootstrap/reader.ts`): a binding, a
+     function's name, a parameter, `x <- e` or a header line's name is
+     refused at the word, `not Allegretto: capability is a reserved word,
+     and no name may be bound to it`. The grammar's own reserved words are
+     refused by the parse with the engine's message, which also begins
+     `not Allegretto:`; the reader has no finding of its own for them,
+     so this is the nearest form. The word stays readable as a name that
+     is read, an entry and a symbol, so the grammar's tests stand.
+     **`input` and `use` are not reserved**, since the brief requires
+     every text under `next/` that the bootstrap reads to read as before:
+     `next/corpus/speed/parser.alg` binds `input = "12 * (3 + 4) - 10 /
+     2"`, and `withInput` of `next/corpus/speed/programs.ts` replaces that
+     line; the text `next/ext/specialize.test.ts` emits binds the function
+     `use(h, from) => h.go(from)`, and with `use` reserved 37 tests of
+     that file fail. Reserving them needs those texts renamed, the second
+     in the kernel stream's lane: a maintainer's call. `key` is not
+     reserved, and a test holds that it still binds the kernel primitive.
+  7. **`CLAUDE.md`.** The block "The new tree (`next/`)" gains the line
+     of `npm run allegro`, and the line of `npm run allegretto` says it
+     is another name for it.
+  What the launcher's result could not give: nothing. Every line is
+  made from `LaunchOutcome` as it is. Existing lines changed: in
+  `next/launch/terminal.ts`, `runOnTerminal`'s body moved into
+  `launchOnTerminal`, and `resolveOnTerminal` takes its refusal as a
+  parameter whose default is the one it called; `next/launch/allegretto.ts`
+  is now the call of the entry. No existing test assertion changed.
+  Measured: every `.alg` under `next/` that the bootstrap read before
+  reads as before, 207 read and 9 refused, by a survey of the reader's
+  trees for the four words: only the two parser programs bind any, and
+  they bind `input`. The survey reads the `.alg` files only: the text
+  `next/ext/specialize.test.ts` builds was found by the suite.
+  `npm run test:next` runs 1,317 tests, 1,305 passing and 12 marked to
+  do, none failing; `npm run test:next:reference` runs 561, all passing.
+  29 are new: 9 of the modules' lines and 15 of the entry, on each
+  variant; 4 of the reserved word, on the machine; 1 of `key`, on each
+  variant. The commit that reserved `use` fails 37 tests of
+  `next/ext/specialize.test.ts` by itself; the commit after it holds
+  `use` back and restores them.

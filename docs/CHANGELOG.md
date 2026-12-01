@@ -1932,6 +1932,19 @@ Plan `docs/plans/rebuild-acceptance.md`; lane Q; merge on green where a
 chunk's row says so. Opened 2026-11-13 with the plan; entries newest
 first, directly below this line.
 
+### 2026-12 — The entry `allegro`: run, check and test (B-196, chunk Q14 (the commands), part 1)
+
+B-196 (the rebuild's acceptance side). `npm run allegro` is the new
+tree's one command for an Allegretto text. `allegro <file>` applies the
+project's phases, and `allegro run`, `allegro check` and `allegro test`
+name one. `allegro check` shows one line for each module: its word, its
+file and the count of its claims. `--claims`, `--untouched`, `--summary`
+and `--result <file>` show the rest of a result, and `--result` writes
+it whole as JSON. `npm run allegretto` is another name for it. The
+bootstrap's reader reserves `capability`. `input` and `use` wait: a
+speed test binds `input`, and a test of the kernel stream binds `use`.
+The prompt is the next chunk.
+
 ### 2026-11 — The emitter writes the kernel primitive `made` (B-196)
 
 The kernel stream's module loader added the kernel primitive `made`,
