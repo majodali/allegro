@@ -320,15 +320,16 @@ reversed(l, out) => if count(l) == 0 then out else reversed(l.t, {h: l.h, t: out
 // ---- Lines read in turns with the grammar ----
 //
 // As a repetition, with one thing more: each result not yet tried
-// further carries the context its next line is read in, `w`, which is
-// {c, g}: the context and this form as that context's grammar has it.
+// further carries the context its next line is read in, `w`: [] for the
+// context and grammar the lines began with, or {c, q, g, before} once a
+// line has changed the grammar.
 // A line that asks for a change is claimed to be the only reading of
 // the text so far: no other reading of the line ends where it ends. A
 // reading that ends elsewhere has read another text, and goes on in the
 // grammar as it was. The change is made when the result is tried
 // further, which every result is: so also for the last of its lines,
 // and a change that is refused refuses the reading wherever it is asked.
-lines_begun(c, q, g, st, p) => parts_ended(st, lines_grow(first_lines(c, q, g, p.rs, p.rs), [], p.far))
+lines_begun(c, q, g, st, p) => parts_ended(st, lines_grow(c, q, g, first_lines(c, q, g, p.rs, p.rs), [], p.far))
 // A part of the state that a change among these lines brought ends with them, as the change does: what is
 // read after the lines has the parts it had before them. Parts are only ever added, so a state with as many
 // parts as before has the same ones.
@@ -343,7 +344,14 @@ alone(rs, end) => ending_at(rs, end, 0) == 1
 ending_at(rs, end, n) => if count(rs) == 0 then n else ending_at(rs.t, end, if rs.h.end == end then n + 1 else n)
 first_lines(c, q, g, rs, every) =>
   if count(rs) == 0 then []
-  else {h: line_in(world({c: c, q: q, g: g, before: []}, g.asks(rs.h.value), every, rs.h.end), {end: rs.h.end, stop: rs.h.stop, state: rs.h.state, via: rs.h.via, value: {h: rs.h.value, t: []}}, g.asks(rs.h.value)), t: first_lines(c, q, g, rs.t, every)}
+  else {h: placed(c, q, g, [], g.asks(rs.h.value), every, rs.h.end, {end: rs.h.end, stop: rs.h.stop, state: rs.h.state, via: rs.h.via, value: {h: rs.h.value, t: []}}), t: first_lines(c, q, g, rs.t, every)}
+// A result with the context its next line is read in. `w` is [] where that is the lines' own, the context and
+// the grammar they began with, which every function here is handed as c, q and g. It is {c, q, g, before}
+// only once a line has changed the grammar. So where no line changes it, the grammar a line is read in is
+// the one handed down, known to whoever made a reader for it, and not one read back out of a result.
+placed(c, q, g, w, asked, every, end, r) =>
+  if count(asked) == 0 then {r: r, w: w}
+  else line_in(world(if count(w) == 0 then {c: c, q: q, g: g, before: []} else w, asked, every, end), r, asked)
 // A change may bring parts of the state the grammar before had not: each begins where the change is made.
 line_in(w, r, asked) => if count(asked) == 0 then {r: r, w: w} else {r: {end: r.end, stop: r.stop, state: begun_parts(r.state, w.q.state, 0), via: r.via, value: r.value}, w: w}
 begun_parts(st, parts, i) => if i == count(parts) then st else begun_parts(if has_part(st, key(parts, i), 0) then st else put(st, key(parts, i), get(parts, i)), parts, i + 1)
@@ -352,17 +360,17 @@ world(w, asked, every, end) => if count(asked) == 0 then w else then(claim(alone
 moved(w, to) => if is_failure(to) then refuse(to.reason) else same_lines(regrammared(w.c, to.prepared, to.held), to.prepared, w.g.rule, if count(to) > 2 && to.beside then [w] else [])
 same_lines(c, q, rule, before) => as_lines(c, q, get(q.rules, rule), before)
 as_lines(c, q, g, before) => if g.op == `turns then {c: c, q: q, g: g, before: before} else refuse("a change of the grammar left the rule of the lines being read no lines")
-lines_grow(todo, done, far) =>
+lines_grow(c, q, g, todo, done, far) =>
   if count(todo) == 0 then {rs: turned(done, []), far: far}
-  else lines_grown(todo.h, todo.t, done, far, next_line(todo.h.w.c, todo.h.w.q, todo.h.w.g, todo.h.r))
+  else lines_grown(c, q, g, todo.h, todo.t, done, far, if count(todo.h.w) == 0 then next_line(c, q, g, todo.h.r) else next_line(todo.h.w.c, todo.h.w.q, todo.h.w.g, todo.h.r))
 next_line(c, q, g, r) => if g.open || class.has(g.set, grammar.byte(c.text, r.end)) then read(c, q, g.more, r.end, r.state) else none_at(r.end)
-lines_grown(e, todo, done, far, p) => lines_grow(more_lines(e, compared(e, p.rs), todo, p.rs), {h: e.r, t: done}, most(far, p.far))
+lines_grown(c, q, g, e, todo, done, far, p) => lines_grow(c, q, g, more_lines(c, q, g, e, compared(e, p.rs), todo, p.rs), {h: e.r, t: done}, most(far, p.far))
 // Where the change that made this context asked for it (`beside`), the line is read in the context before
 // the change as well. Each reading the line had there must still be among its readings to the same end:
 // where the line is read to that end and none of the readings is alike, what the text meant has changed, and
 // that is refused. A reading the change adds beside one that stays is no harm here: if both live to the end,
 // the text reads two ways, and that is refused there. A reading of a part of a line counts as one.
-compared(e, rs) => if count(e.w.before) == 0 then rs else then(kept_all(e.w.c, next_line(e.w.before[0].c, e.w.before[0].q, e.w.before[0].g, e.r).rs, rs), rs)
+compared(e, rs) => if count(e.w) == 0 || count(e.w.before) == 0 then rs else then(kept_all(e.w.c, next_line(e.w.before[0].c, e.w.before[0].q, e.w.before[0].g, e.r).rs, rs), rs)
 kept_all(c, old, rs) => if count(old) == 0 then true else then(kept_one(c, old.h, rs, rs, []), kept_all(c, old.t, rs))
 // `other` is a reading to the same end that is not alike, where one was met.
 kept_one(c, o, rs, every, other) =>
@@ -395,10 +403,12 @@ alike(a, b) =>
 alike_from(a, b, i) => i == count(a) || (alike_keys(key(a, i), key(b, i)) && (is_place(key(a, i)) || alike(get(a, i), get(b, i))) && alike_from(a, b, i + 1))
 is_place(k) => kind(k) == `symbol && k == `at
 alike_keys(j, k) => kind(j) == kind(k) && (kind(j) != `symbol || j == k)
-more_lines(e, rs, todo, every) =>
+more_lines(c, q, g, e, rs, todo, every) =>
   if count(rs) == 0 then todo
-  else if rs.h.end > e.r.end then {h: line_in(world(e.w, e.w.g.asks(rs.h.value), every, rs.h.end), {end: rs.h.end, stop: rs.h.stop, state: rs.h.state, via: e.r.via || rs.h.via, value: {h: rs.h.value, t: e.r.value}}, e.w.g.asks(rs.h.value)), t: more_lines(e, rs.t, todo, every)}
-  else more_lines(e, rs.t, todo, every)
+  else if rs.h.end > e.r.end then {h: placed(c, q, g, e.w, asked_by(g, e, rs.h.value), every, rs.h.end, {end: rs.h.end, stop: rs.h.stop, state: rs.h.state, via: e.r.via || rs.h.via, value: {h: rs.h.value, t: e.r.value}}), t: more_lines(c, q, g, e, rs.t, todo, every)}
+  else more_lines(c, q, g, e, rs.t, todo, every)
+// What a line asks, by the form of the lines as the grammar it was read in has it.
+asked_by(g, e, value) => if count(e.w) == 0 then g.asks(value) else e.w.g.asks(value)
 
 maybe(at, st, p) => {rs: {h: {end: at, stop: at, state: st, via: false, value: []}, t: maybe_each(p.rs)}, far: p.far}
 maybe_each(rs) =>
