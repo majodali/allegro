@@ -49,16 +49,16 @@ const HELPERS = [
   "pat = {k: `b, b: 47, next: {k: `b, b: 47, next: {k: `many, b: 32, next: {k: `b, b: 120, next: {k: `end}}}}}",
   // A value made anew in the body and handed down unchanged.
   "spaced(c, t, at) => if byte(t, at) == c.b then spaced(c, t, at + 1) else at + c.more",
-  // A pattern with a part that reads nothing: a call under a decided condition inside a copy.
+  // A pattern with a part that reads nothing: a call under a decided condition inside a specialized instance.
   "match_past(p, t, at) => if p.k == `end then at else if p.k == `nothing then match_past(p.next, t, at) else if byte(t, at) == p.b then match_past(p.next, t, at + 1) else 0 - 1",
   "pat_past = {k: `b, b: 47, next: {k: `nothing, next: {k: `nothing, next: {k: `nothing, next: {k: `b, b: 47, next: {k: `end}}}}}}",
   // A value of the program first needed under a condition not decided, while the function it calls is being opened.
   "match_wide(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then match_wide(p.next, t, at + width) else 0 - 1",
   "width = match_wide({k: `end}, \"\", 1)",
-  // A structure made in a copy's body from the copy's own unknown, handed to a function that calls itself with it.
+  // A structure made in a specialized instance's body from the specialized instance's own unknown, handed to a function that calls itself with it.
   "outer(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then outer(p.next, t, inner({from: at, step: 1}, t, at + 1)) else 0 - 1",
   "inner(c, t, at) => if byte(t, at) == 32 then inner(c, t, at + c.step) else at + c.from - c.from",
-  // A function written in a copy's body, which reads the copy's own unknown and calls itself over a known pattern.
+  // A function written in a specialized instance's body, which reads the specialized instance's own unknown and calls itself over a known pattern.
   "outer_fn(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then outer_fn(p.next, t, local(t, at + 1)) else 0 - 1",
   "local(t, from) =>\n  walk = (q, at) => if q.k == `end then at - from + from else if byte(t, at) == q.b then walk(q.next, at + 1) else from\n  walk(pat_spaces, from)",
   "pat_spaces = {k: `b, b: 32, next: {k: `b, b: 32, next: {k: `end}}}",
@@ -83,8 +83,23 @@ const HELPERS = [
   "nest(t) => {a: {x: match(pat, t, 0), y: match(pat_inner, t, 0)}, b: {x: match(pat_spaces, t, 0), y: 0}}",
   // The same built by a function that calls itself a known number of times.
   "rows_of(t, at, out) => if at > 2 then out else rows_of(t, at + 1, put(out, [], match(pat_inner, t, at)))",
-  // The same built over a length that is not known, by a copy: the entries are in the copy's body.
+  // The same built over a length that is not known, by a specialized instance: the entries are in the specialized instance's body.
   "build(p, t, at, out) => if at >= bits.length(t) / 8 then out else build(p, t, at + 1, put(out, [], match(p, t, at)))",
+  // What a branch learns from its condition (2026-12-09).
+  "slashed(t) =>\n  slash = if byte(t, 0) == 47 then 1 else 0\n  if byte(t, 0) == 47 then slash + 10 else slash + 20",
+  "turned(t) => if 47 == byte(t, 0) then (if byte(t, 0) == 47 then 1 else 2) else (if byte(t, 0) != 47 then 4 else 3)",
+  "unequal(t) => if byte(t, 0) != 47 then (if byte(t, 0) == 47 then 1 else 2) else (if 47 == byte(t, 0) then 3 else 4)",
+  "valued(t) => if byte(t, 0) == 47 then (if byte(t, 0) == 48 then 1 else (if byte(t, 0) < 50 then 2 else 3)) else 4",
+  "costly(t, at, n) => if n == 0 then at else if byte(t, at) == 32 then costly(t, at + 1, n - 1) else costly(t, at, n - 1)",
+  "twice_used(t) =>\n  far = costly(t, 0, 3)\n  (if byte(t, 0) == 47 then far + 1 else 0) + far",
+  // A function that calls itself, reached from both branches of a test its own body makes again.
+  "signed_num(t, at) => if byte(t, at) == 45 then digits_of(t, at + 1, at) else digits_of(t, at, at)",
+  "digits_of(t, at, from) => if byte(t, at) >= 48 && byte(t, at) < 58 then digits_of(t, at + 1, from) else (if byte(t, from) == 45 then 0 - at else at)",
+  // Two arguments that are one expression at one call and two at another (2026-12-10).
+  "held_at(t, x, y, n) => if n == 0 then (if byte(t, x) == 45 then (if byte(t, y) == 45 then 1 else 2) else 3) else held_at(t, x, y, n - 1)",
+  "held_last(t, x, y, n) => if n == 0 then (if byte(t, y) == 45 then 1 else 2) else held_last(t, x, y, n - 1)",
+  "paired_last(t, a) => if byte(t, a) == 45 then held_last(t, a, a, bits.length(t) / 8 - 2) else 0",
+  "paired(t, a) => if byte(t, a) == 45 then held_at(t, a, a, bits.length(t) / 8 - 2) + held_at(t, a, a + 1, bits.length(t) / 8 - 2) else 0",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -111,6 +126,14 @@ const CASES = {
   knotty: ["t => knotty(t)", ['" a b "', '"x"', '""']],
   local_loop: ["t => local_loop(t)", ['"   x"', '"x"', '""']],
   held: ["t => held(t)", ['"aaab"', '"ab"', '""']],
+  slashed: ["t => slashed(t)", ['"/"', '"x"', '""']],
+  signed_num: ["t => signed_num(t, 0)", ['"-12"', '"12"', '"-"', '"x"', '""']],
+  paired: ["t => paired(t, skip(t, 0))", ['"-xab"', '"--ab"', '"xxab"', '" -xab"']],
+  paired_last: ["t => paired_last(t, skip(t, 0))", ['"-xab"', '"--ab"', '"xxab"', '" -xab"']],
+  turned: ["t => turned(t)", ['"/"', '"x"', '""']],
+  unequal: ["t => unequal(t)", ['"/"', '"x"', '""']],
+  valued: ["t => valued(t)", ['"/"', '"0"', '"x"', '""']],
+  twice_used: ["t => twice_used(t)", ['"/  x"', '"   x"', '"x"', '""']],
   cells: ["t => get(cells(t), if byte(t, 0) == 32 then `b else `a)", ['"//   x"', '"  "', '"/ x"', '" x"']],
   nested: ["t => get(get(nest(t), if byte(t, 0) == 32 then `b else `a), if byte(t, 1) == 32 then `y else `x)", ['"//   x"', '"  "', '"/ x"', '" x"', '"//"']],
   rows_known: ["t => get(rows_of(t, 0, []), if byte(t, 0) == 47 then 0 else if byte(t, 1) == 47 then 1 else 2)", ['"//x"', '"x//"', '"xx//"', '"xxx"']],
@@ -296,7 +319,7 @@ test("the engine specialized over Allegretto's whole grammar ends, and reads a t
 });
 
 // ---- Step B, the second half: a call under a condition not decided, to a function being
-// opened, goes to a copy made for the arguments that are known.
+// opened, goes to a specialized instance made for the arguments that are known.
 
 test("a known pattern walked by its parts: no test of the pattern is left", (t) => {
   const m = measure("match_parts", 100_000);
@@ -328,7 +351,7 @@ test("a power with an exponent of a thousand is opened whole, and what is made r
   assert.ok(!short.ends, "a budget that does not cover it gives no function");
 });
 
-test("a value made anew and handed down unchanged stays known in the copy", (t) => {
+test("a value made anew and handed down unchanged stays known in the specialized instance", (t) => {
   const m = measure("anew_kept", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
@@ -338,12 +361,12 @@ test("a value made anew and handed down unchanged stays known in the copy", (t) 
   assert.ok(m.parts < 100, shown(m));
 });
 
-test("inside a copy, a call under a decided condition is opened and makes no copy", (t) => {
+test("inside a specialized instance, a call under a decided condition is opened and makes no specialized instance", (t) => {
   const m = measure("match_past", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
-  // The three parts that read nothing are passed while specializing, with no copy for each: 68
-  // parts. A copy for each is 83.
+  // The three parts that read nothing are passed while specializing, with no specialized instance for each: 68
+  // parts. A specialized instance for each is 83.
   assert.ok(m.parts < 75, shown(m));
 });
 
@@ -353,17 +376,17 @@ test("a value of the program first needed while a function is specialized is the
   assert.ok(m.ends && m.same, shown(m));
 });
 
-test("a structure made from a copy's own unknown does not leave the copy", (t) => {
+test("a structure made from a specialized instance's own unknown does not leave the specialized instance", (t) => {
   const m = measure("anew_inner", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
 });
 
-test("a function written in a copy's body gets no copy of its own outside it", (t) => {
+test("a function written in a specialized instance's body gets no specialized instance of its own outside it", (t) => {
   const m = measure("anew_function", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
-  // The block is written out inside the copy in whose body it was evaluated.
+  // The block is written out inside the specialized instance in whose body it was evaluated.
   assert.ok(m.made < m.original, shown(m));
 });
 
@@ -422,7 +445,7 @@ test("the same, the structure built by a function that calls itself a known numb
   assert.ok(m.made * 10 <= m.original * 7, shown(m));
 });
 
-test("the same, the structure built by a copy over a length that is not known", (t) => {
+test("the same, the structure built by a specialized instance over a length that is not known", (t) => {
   const m = measure("rows_copy", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
@@ -434,4 +457,88 @@ test("a structure in a structure: what evaluating one entry leaves is taken in t
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
   assert.ok(m.made * 10 <= m.original * 7, shown(m));
+});
+
+// ---- What a branch learns from its condition (2026-12-09). Where both branches of a
+// conditional are evaluated, each knows how the condition came out: the condition itself,
+// and where it is an equality with a known value that held, the other side's value. An
+// answer is kept with the facts it used, and serves only where they hold.
+
+test("a value written before a conditional is worked out in each branch with what the branch knows", (t) => {
+  const m = measure("slashed", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // What is left is `if byte(t, 0) == 47 then 11 else 20`: one reading of the byte and one test.
+  assert.ok(m.parts < 30, shown(m));
+});
+
+test("equality is the same either way round, and what is learned of `!=` is learned of `==`", (t) => {
+  const m = measure("turned", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.parts < 30, shown(m));
+});
+
+test("where an equality with a known value held, the other side is that value: tests of it with other values are decided", (t) => {
+  const m = measure("valued", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // What is left is `if byte(t, 0) == 47 then 2 else 4`.
+  assert.ok(m.parts < 30, shown(m));
+});
+
+test("a value used in a branch and after it is still worked out once at a run", (t) => {
+  const m = measure("twice_used", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made <= m.original, shown(m));
+});
+
+test("a specialized instance reached from both branches of a test is evaluated knowing neither outcome", (t) => {
+  const m = measure("signed_num", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("a condition that is an inequality: what it teaches is learned of the equality", (t) => {
+  const m = measure("unequal", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // What is left is one test: `if byte(t, 0) != 47 then 2 else 3`.
+  assert.ok(m.parts < 35, shown(m));
+});
+
+// ---- A specialized instance for the knowledge that applies (2026-12-10). A function is
+// specialized first knowing nothing but its known arguments, and what its body looks up is
+// noted. Where the facts in force at a call are about what it looks up, an instance is made
+// for them. An instance made with one knowledge is never called where another applies.
+
+test("a function reached from both branches of a test its body makes again gets an instance for each outcome", (t) => {
+  const m = measure("signed_num", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // Each instance has lost the test at the end of the loop: 159 steps where one instance that knows neither outcome takes 175.
+  assert.ok(m.made < 170, shown(m));
+});
+
+test("a function that walks a text is not made again for each thing known of each place it has passed", (t) => {
+  const m = measure("skip", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // The facts about bytes already passed are about nothing the function looks up. Counted in, they gave 7,194 parts.
+  assert.ok(m.parts < 150 && m.steps < 500, shown(m));
+});
+
+test("what is known of one argument is known of another only where the two are one expression", (t) => {
+  const m = measure("paired", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("an expression that two arguments both are is said by either place: what is known of it applies whichever the body reads", (t) => {
+  const m = measure("paired_last", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // Said by the later place too, the fact applies and the test at the end of the loop is gone: 148 steps. Said by the first only, 178.
+  assert.ok(m.made < 165, shown(m));
 });

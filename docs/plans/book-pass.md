@@ -3152,6 +3152,209 @@ its approval.
     relation between neighbouring calls is known. Known arithmetic
     relations are to be material for the specializer. Not the first
     priority.
+- **2026-12-09 — the experiments, as they stand first** (the review
+  session). `next/ext/experiments.test.ts`: thirteen cases, each a
+  program, the same written by hand, and the ratio of the steps of
+  the function made to the hand's. For each, one test holds that the
+  three answer alike, and one, to-do where it fails, that the ratio
+  is at most 1.1. Nothing of the kernel changed.
+
+  | Case | Program | Made | Hand | Ratio |
+  |---|---|---|---|---|
+  | a floating-point literal, by the engine | 3,447 | 2,680 | 677 | 4.0 |
+  | sums and products with brackets, by the engine | 48,906 | 45,595 | 900 | 50.7 |
+  | a text after a known format | 129 | 15 | 12 | 1.3 |
+  | a small language with a loop | 415 | 66 | 55 | 1.2 |
+  | a structure compared with a known one | 84 | 57 | 27 | 2.1 |
+  | two known functions over a list | 334 | 331 | 128 | 2.6 |
+  | a sum against a running total | 670 | 668 | 670 | 1.0 |
+  | Fibonacci | 9,674 | 9,672 | 160 | 60.5 |
+  | a test made again where it is decided | 65 | 47 | 34 | 1.4 |
+  | a result of two known shapes, tested | 50 | 36 | 36 | 1.0 |
+  | arithmetic that comes to nothing | 15 | 12 | 3 | 4.0 |
+  | one byte read by four tests | 82 | 58 | 42 | 1.4 |
+  | rules in a structure that holds the text | 202 | 151 | 102 | 1.5 |
+
+  Two are on par already and show less than was meant: the sum, since
+  steps do not count calls kept waiting; and the result of two
+  shapes, since the use is in the body that made the result.
+  - *Ruled on PR #338, 2026-12-09*: the specializer is taught first
+    to learn from a condition, then to carry a use across a call to a
+    copy; a second measure is wanted beside steps, the calls kept
+    waiting; the cases stand as they are; B-208 (specialization and
+    partial evaluation made one) stands as filed.
+- **2026-12-09 — rulings: a second measure, and what is learned from
+  a condition** (the review session). Chunk K16 (partial evaluation
+  and specialization that end on real programs).
+  - *The second measure.* **Depth**: the most calls the machine kept
+    waiting at once during an evaluation, reported beside steps. An
+    optional addition to the kernel's interface.
+  - *What is learned.* Where both branches of a conditional are
+    evaluated, each knows how the condition came out: the condition
+    itself, true or false; and, where the condition is an equality
+    with a known value and it held, that the other side is that
+    value. Nothing else. Each such thing is a **fact**.
+  - *The same expression.* Judged on what is left after evaluating,
+    by content. Equality and inequality are commutative, and nothing
+    else is. An expression can be learned about if it performs no
+    effect; reading a cell is allowed, since a cell is filled once.
+  - *Where an answer is kept.* The maintainer set beside the
+    proposal the way of evaluating at each use, with what is known
+    there, which keeps nothing on a binding. Compared: that way
+    carries what a branch knows everywhere and leaves a loop over
+    unknown data unspecialized; keeping one answer on a value and one
+    copy for a function shares the work and specializes the loop, and
+    carries nothing a branch knows. Ruled: an answer is kept on the
+    value or the copy **with the facts it used**. It serves wherever
+    those facts hold; elsewhere the value is evaluated again and
+    another answer kept. A value that used no fact has one answer, as
+    before. A copy is kept by its known arguments and by the facts
+    its body used, stated in its own parameters, so the count of
+    copies is bounded by the conditions written in the function.
+  - *This replaces* the two limits first proposed, and the separate
+    step of carrying a use into the branches.
+  - *The order.* Values first, then copies, each with its cases,
+    measured between.
+- **2026-12-09 — the second measure, depth** (the review session).
+  Chunk K16 (partial evaluation and specialization that end on real
+  programs). `Result` in `next/kernel/interface.ts` gains `depth`,
+  optional: the most calls an evaluation kept waiting at once. The
+  machine gives it; the reference kernel does not. The experiments
+  print it and hold it beside steps: at most 1.1 times the hand's and
+  four calls more. The sum that calls itself and then adds goes 205
+  deep where the loop written by hand goes 6, and is to-do again. The
+  engine over the floating-point literal goes 134 deep where the
+  scanner written by hand goes 27.
+- **2026-12-09 — what a branch learns, for values** (the review
+  session). Chunk K16 (partial evaluation and specialization that end
+  on real programs), the machine kernel; the first of the two parts
+  ruled.
+  - *Built.* Where both branches of a conditional are evaluated,
+    each is evaluated with the facts of how the condition came out.
+    What is left of an application, a condition, or a value read is
+    looked up by its content among the facts in force. The facts an
+    evaluation uses are noted, and its answer is kept with them.
+  - *One thing decided by a measure.* An answer that rests on a fact
+    is kept only where it is known. Kept also where it was still an
+    expression, the engine over sums and products took 169,322 steps
+    where it had taken 45,595: a value used in a branch and after it
+    was then two things for a run to work out. Such a value is
+    evaluated once, as it is anywhere, knowing nothing of the branch.
+    This is less than the ruling allowed, and is the ask of the PR.
+  - *One fault found by a case, before it left the branch.* A name
+    of a block remembers its value once known. A value known only by
+    a fact was remembered there and read in the other branch: a
+    wrong answer, 21 for 20. Such a value is not remembered on the
+    binding.
+  - *Measured.* A test made again where it is decided: a run takes 25
+    steps where the one written by hand takes 34, since where the
+    test held the byte is known and not read again. A value written
+    before a conditional and used in both branches: what is left is
+    `if byte(t, 0) == 47 then 11 else 20`. The engine's cases do not
+    move: there the tests are across a call to a copy, which is the
+    second part.
+  - *Not here.* A copy's body is evaluated knowing nothing of the
+    branch that reached it.
+  - *Faults.* Ten deliberate faults and a control, run on a copy of
+    the tree. Nine failed a test, one after a case was added for it.
+    One lookup was shown to be done twice and one of the two was
+    taken out. The tenth, that a copy's body knows nothing of the
+    branch, was first kept on argument alone: a copy's parameters are
+    its own, so a fact about the caller's expressions matches nothing
+    in it. Asked for an example, the review session found what is no
+    parameter and yet not known: a cell not yet filled. A function
+    that tests a cell, reached from both branches of a test of the
+    same cell, got one copy that answered 10 whatever the cell held.
+    `next/kernel/kernel.test.ts` holds the case, and all ten faults
+    now fail a test.
+- **2026-12-10 — rulings on PRs #339 and #340** (the review session).
+  Chunk K16 (partial evaluation and specialization that end on real
+  programs).
+  - *An answer that rests on a fact is kept only where it is known*:
+    confirmed. The maintainer: this is why other transformations will
+    be needed; here the one needed is carrying the code after a
+    conditional, or before it, into its branches. A measure is to be
+    reported with its ideal beside it, so it can be judged whether
+    giving back the original is a fair result or more work is due.
+    On the example of the ask: the original 156 steps, an answer kept
+    wherever its facts hold 267, as built 144, written by hand 145.
+  - *The term "copy" is renamed "specialized instance"*: "a
+    specialized instance of `g` for `q` = 7". The names in a function
+    made are `kernel.specialized.N`, where they were `kernel.copy.N`.
+    Records before this date keep the old word.
+  - *What a specialized instance may know.* The maintainer: the fault
+    is that an instance made in one scope, with that scope's
+    knowledge, is used in another where the knowledge does not apply.
+    Ruled: a function is specialized first where it is defined, with
+    the knowledge available there, and then in any scope that uses it
+    where different knowledge applies. An instance made with one set
+    of applicable knowledge is never used where another applies. This
+    is the second part, and its rule.
+  - *The measure of the experiments.* In place of the ratio of the
+    function made to the one written by hand:
+    (log(made) − log(program)) / (log(hand) − log(program)), which is
+    0 where nothing was gained on the program and 1 where the hand's
+    was reached, in proportion. Steps and depth are each to score
+    above 0.9. Where the hand's is no better than the program's in
+    one of the two, the review session holds only that the function
+    made is no worse than the program there; that reading is an ask.
+  - *Ruled the same day*: that reading stands; and the review
+    session's reading of the rule for a specialized instance stands:
+    one instance for what is known where the function is defined;
+    another for a use where different knowledge applies; "applies"
+    means the facts its body consults, said in its own terms.
+- **2026-12-10 — a specialized instance for the knowledge that
+  applies** (the review session). Chunk K16 (partial evaluation and
+  specialization that end on real programs), the machine kernel; the
+  second of the two parts.
+  - *Built.* A function is specialized first knowing nothing but its
+    known arguments, and what its body looks up is noted, in its own
+    terms: with the place of each unknown argument where that
+    argument stands. At a call, the facts in force are said in those
+    terms; those about something the body looks up are the knowledge
+    that applies. With none, the call goes to the instance that knows
+    nothing. With some, it goes to an instance made for exactly that
+    knowledge, whose body is evaluated with those facts and no
+    others. Which arguments are one and the same expression is part
+    of the knowledge.
+  - *One thing decided by a case.* The first build took every fact
+    that could be said in the function's terms to apply. A function
+    that walks a text was then made again for each thing known of
+    each place it had passed: `skip` left 7,194 parts where it leaves
+    66, and two cases did not end. Hence "what its body looks up",
+    which bounds the instances of a function by the conditions
+    written in it.
+  - *A parameter stands for what it was given.* Inside an instance,
+    an unknown of its own has the content of what the call handed
+    over, so what the caller's branch knows of that is known of it.
+  - *Measured.* A function reached from both branches of a test its
+    own body makes again: a run takes 159 steps where one instance
+    took 175 and the original 269. `blank`: 138 where 157, the
+    original 175. The cell case of 2026-12-09 now gets an instance
+    for each outcome. The engine's cases do not move: 2,680 and
+    45,490 steps as before.
+  - *Why the engine does not move.* Its rules are found through the
+    context, which holds the text too and is not kept known; and its
+    results are structures a caller tests. Neither is a fact about a
+    condition. They are step 2 of the engine proposal and the
+    transformations the experiments name.
+  - *A value with nothing to compare is itself.* What is left of a
+    value may be a call left as a call, which has no content to
+    compare. The value is still one value, evaluated once, so it is
+    keyed by what it is. Without this nothing was learned about an
+    expression that reads the result of a call, and a case written to
+    show a clause showed nothing until a trace found why.
+  - *Faults.* Eight deliberate faults and a control, on a copy of the
+    tree. Seven fail a test, three after a case was added or mended.
+    One is not shown: that an instance made for some knowledge is
+    evaluated with those facts and no others. It makes the rule above
+    hold by construction, where the alternative rests on the argument
+    that no other fact is about anything the body looks up.
+  - *Ruled on PR #341, 2026-12-10*: "applies" means what the body
+    looks up; an instance made for some knowledge is evaluated with
+    those facts and no others; a value with nothing to compare is
+    keyed by what it is. Next is step 2 of the engine proposal: the
+    rules as a parameter of their own, and the chain of items.
 
 ## 8. Sessions
 

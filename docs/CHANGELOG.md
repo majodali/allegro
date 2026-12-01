@@ -574,6 +574,49 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — A specialized instance for the knowledge that
+  applies (the book pass).** Chunk K16 (partial evaluation and
+  specialization that end on real programs), on the machine kernel.
+  The term "copy" is "specialized instance" from this date, and the
+  names in a function made are `kernel.specialized.N`. A function is
+  specialized first knowing nothing but its known arguments; where
+  the facts in force at a call are about something its body looks up,
+  an instance is made for exactly that knowledge, and is never called
+  where another applies. The experiments are measured by how far the
+  function made has come from the program toward the one written by
+  hand, in proportion, to be above 0.9 in steps and in depth. Tests:
+  3 new.
+
+- **2026-12-09 — A branch knows how its condition came out (the book
+  pass).** Chunk K16 (partial evaluation and specialization that end
+  on real programs), on the machine kernel. While a function is
+  specialized, each branch of a conditional not decided is evaluated
+  with what the condition teaches: that it held or did not, and,
+  where it is an equality with a known value that held, the value of
+  the other side. Equality is the same either way round. An answer is
+  kept with the facts it used and serves only where they hold; it is
+  kept so only where it is known. A copy's body knows nothing of the
+  branch that reached it: that is the next part. Tests: 6 new; one
+  experiment is on par.
+
+- **2026-12-09 — The depth of an evaluation is measured (the book
+  pass).** Chunk K16 (partial evaluation and specialization that end
+  on real programs). The machine reports, beside steps, the most
+  calls an evaluation kept waiting at once: `Result.depth`, optional,
+  in `next/kernel/interface.ts`. The reference kernel gives none. The
+  experiments hold it beside steps. Tests: 1 new, on both kernels.
+
+- **2026-12-09 — Experiments in specialization (the book pass).**
+  Chunk K16 (partial evaluation and specialization that end on real
+  programs), by ruling: before the engine's own text is changed, a
+  suite of cases where a large gain is hoped for.
+  `next/ext/experiments.test.ts` holds thirteen, each a program, the
+  same written by hand, and the ratio of their steps. The function
+  made takes from 1.0 to 60 times the hand's steps; eleven of the
+  thirteen are to-do. No kernel file changes. B-208 (specialization
+  and partial evaluation made one) is filed as the goal. Tests: 27
+  new, 11 of them to-do.
+
 - **2026-12-08 — What is left unevaluated is specialized too (the
   book pass).** Part of chunk K16 (partial evaluation and
   specialization that end on real programs), on the machine kernel.
