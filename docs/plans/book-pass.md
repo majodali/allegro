@@ -3419,6 +3419,40 @@ its approval.
     grammar as parameters, and a result carries another only where a
     line has changed the grammar. Read with "no change", the next
     line is read in the parameters, which are known.
+  - *Ruled 2026-12-10*: the mend stands, in a PR of its own.
+- **2026-12-10 — the lines read in turns keep their own context and
+  grammar** (the review session). Chunk K16 (partial evaluation and
+  specialization that end on real programs); the engine's own text.
+  - *Built.* In `next/ext/lib/engine.alg` the functions that read
+    lines in turns are handed the context and the grammar the lines
+    began with. A result carries another, `w`, only once a line has
+    changed the grammar; until then `w` is empty and the next line is
+    read in what was handed down.
+  - *Nothing it reads changes.* Every test of the engine passes as it
+    stood. The fixed text takes 3,563,118 steps with the whole
+    grammar, where it took 3,565,414.
+    Over the corpus of 216 texts the engine and the bootstrap
+    reader give the same tree for 207, both refuse 9, and none
+    differ; the modules have the same identity for 196, both refuse
+    20, and none differ.
+  - *Measured, over the fixed text of 266 lines.*
+
+    | Grammar | The engine | Made, before | Made, now | By hand |
+    |---|---|---|---|---|
+    | flat Allegretto | 2,020,689 | 1,168,890 | 1,168,890 | not written |
+    | Allegretto whole | 3,421,871 | 3,416,231 | 2,016,698 | not written |
+
+    The whole grammar now gains as the flat does: forty-one steps in
+    a hundred fewer. Specializing it takes 108,577 steps and makes
+    1,043 specialized instances.
+  - *The gain is not even.* Twelve lines that are rows of signs,
+    `v0 = f(0) + 0 * 2`, take 193,057 steps where the engine takes
+    212,195: nine in a hundred fewer. With the engine as it was they
+    took 207,780. A test holds that such lines gain at all. Why rows
+    of signs gain least is not traced.
+  - *Ruled on PR #344, 2026-12-10*: the condition added to the test
+    stands; next is step 3 of the engine proposal, the measure of
+    "done".
 
 ## 8. Sessions
 

@@ -574,6 +574,17 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — The engine specialized over Allegretto's whole
+  grammar pays (the book pass).** Chunk K16 (partial evaluation and
+  specialization that end on real programs). The lines read in turns
+  carried the context and the grammar of each next line in one
+  structure with each result, so the grammar was unknown after the
+  first line and every line was read by the engine as written. They
+  now keep their own as parameters, and a result carries another only
+  once a line has changed the grammar. Over the fixed text of 266
+  lines the function made takes 2,016,698 steps where the engine
+  takes 3,421,871. Nothing the engine reads changes. Tests: none new.
+
 - **2026-12-10 — In the engine, what is known travels apart from the
   text (the book pass).** Chunk K16 (partial evaluation and
   specialization that end on real programs), step 2 of the engine. In
