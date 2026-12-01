@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-09 — A branch knows how its condition came out (the book
+  pass).** Chunk K16 (partial evaluation and specialization that end
+  on real programs), on the machine kernel. While a function is
+  specialized, each branch of a conditional not decided is evaluated
+  with what the condition teaches: that it held or did not, and,
+  where it is an equality with a known value that held, the value of
+  the other side. Equality is the same either way round. An answer is
+  kept with the facts it used and serves only where they hold; it is
+  kept so only where it is known. A copy's body knows nothing of the
+  branch that reached it: that is the next part. Tests: 6 new; one
+  experiment is on par.
+
 - **2026-12-09 — The depth of an evaluation is measured (the book
   pass).** Chunk K16 (partial evaluation and specialization that end
   on real programs). The machine reports, beside steps, the most

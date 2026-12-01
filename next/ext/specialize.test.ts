@@ -85,6 +85,15 @@ const HELPERS = [
   "rows_of(t, at, out) => if at > 2 then out else rows_of(t, at + 1, put(out, [], match(pat_inner, t, at)))",
   // The same built over a length that is not known, by a copy: the entries are in the copy's body.
   "build(p, t, at, out) => if at >= bits.length(t) / 8 then out else build(p, t, at + 1, put(out, [], match(p, t, at)))",
+  // What a branch learns from its condition (2026-12-09).
+  "slashed(t) =>\n  slash = if byte(t, 0) == 47 then 1 else 0\n  if byte(t, 0) == 47 then slash + 10 else slash + 20",
+  "turned(t) => if 47 == byte(t, 0) then (if byte(t, 0) == 47 then 1 else 2) else (if byte(t, 0) != 47 then 4 else 3)",
+  "valued(t) => if byte(t, 0) == 47 then (if byte(t, 0) == 48 then 1 else (if byte(t, 0) < 50 then 2 else 3)) else 4",
+  "costly(t, at, n) => if n == 0 then at else if byte(t, at) == 32 then costly(t, at + 1, n - 1) else costly(t, at, n - 1)",
+  "twice_used(t) =>\n  far = costly(t, 0, 3)\n  (if byte(t, 0) == 47 then far + 1 else 0) + far",
+  // A function that calls itself, reached from both branches of a test its own body makes again.
+  "signed_num(t, at) => if byte(t, at) == 45 then digits_of(t, at + 1, at) else digits_of(t, at, at)",
+  "digits_of(t, at, from) => if byte(t, at) >= 48 && byte(t, at) < 58 then digits_of(t, at + 1, from) else (if byte(t, from) == 45 then 0 - at else at)",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -111,6 +120,11 @@ const CASES = {
   knotty: ["t => knotty(t)", ['" a b "', '"x"', '""']],
   local_loop: ["t => local_loop(t)", ['"   x"', '"x"', '""']],
   held: ["t => held(t)", ['"aaab"', '"ab"', '""']],
+  slashed: ["t => slashed(t)", ['"/"', '"x"', '""']],
+  signed_num: ["t => signed_num(t, 0)", ['"-12"', '"12"', '"-"', '"x"', '""']],
+  turned: ["t => turned(t)", ['"/"', '"x"', '""']],
+  valued: ["t => valued(t)", ['"/"', '"0"', '"x"', '""']],
+  twice_used: ["t => twice_used(t)", ['"/  x"', '"   x"', '"x"', '""']],
   cells: ["t => get(cells(t), if byte(t, 0) == 32 then `b else `a)", ['"//   x"', '"  "', '"/ x"', '" x"']],
   nested: ["t => get(get(nest(t), if byte(t, 0) == 32 then `b else `a), if byte(t, 1) == 32 then `y else `x)", ['"//   x"', '"  "', '"/ x"', '" x"', '"//"']],
   rows_known: ["t => get(rows_of(t, 0, []), if byte(t, 0) == 47 then 0 else if byte(t, 1) == 47 then 1 else 2)", ['"//x"', '"x//"', '"xx//"', '"xxx"']],
@@ -434,4 +448,45 @@ test("a structure in a structure: what evaluating one entry leaves is taken in t
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
   assert.ok(m.made * 10 <= m.original * 7, shown(m));
+});
+
+// ---- What a branch learns from its condition (2026-12-09). Where both branches of a
+// conditional are evaluated, each knows how the condition came out: the condition itself,
+// and where it is an equality with a known value that held, the other side's value. An
+// answer is kept with the facts it used, and serves only where they hold.
+
+test("a value written before a conditional is worked out in each branch with what the branch knows", (t) => {
+  const m = measure("slashed", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // What is left is `if byte(t, 0) == 47 then 11 else 20`: one reading of the byte and one test.
+  assert.ok(m.parts < 30, shown(m));
+});
+
+test("equality is the same either way round, and what is learned of `!=` is learned of `==`", (t) => {
+  const m = measure("turned", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.parts < 30, shown(m));
+});
+
+test("where an equality with a known value held, the other side is that value: tests of it with other values are decided", (t) => {
+  const m = measure("valued", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // What is left is `if byte(t, 0) == 47 then 2 else 4`.
+  assert.ok(m.parts < 30, shown(m));
+});
+
+test("a value used in a branch and after it is still worked out once at a run", (t) => {
+  const m = measure("twice_used", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made <= m.original, shown(m));
+});
+
+test("a copy reached from both branches of a test is evaluated knowing neither outcome", (t) => {
+  const m = measure("signed_num", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
 });

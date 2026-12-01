@@ -3225,6 +3225,36 @@ its approval.
   deep where the loop written by hand goes 6, and is to-do again. The
   engine over the floating-point literal goes 134 deep where the
   scanner written by hand goes 27.
+- **2026-12-09 — what a branch learns, for values** (the review
+  session). Chunk K16 (partial evaluation and specialization that end
+  on real programs), the machine kernel; the first of the two parts
+  ruled.
+  - *Built.* Where both branches of a conditional are evaluated,
+    each is evaluated with the facts of how the condition came out.
+    What is left of an application, a condition, or a value read is
+    looked up by its content among the facts in force. The facts an
+    evaluation uses are noted, and its answer is kept with them.
+  - *One thing decided by a measure.* An answer that rests on a fact
+    is kept only where it is known. Kept also where it was still an
+    expression, the engine over sums and products took 169,322 steps
+    where it had taken 45,595: a value used in a branch and after it
+    was then two things for a run to work out. Such a value is
+    evaluated once, as it is anywhere, knowing nothing of the branch.
+    This is less than the ruling allowed, and is the ask of the PR.
+  - *One fault found by a case, before it left the branch.* A name
+    of a block remembers its value once known. A value known only by
+    a fact was remembered there and read in the other branch: a
+    wrong answer, 21 for 20. Such a value is not remembered on the
+    binding.
+  - *Measured.* A test made again where it is decided: a run takes 25
+    steps where the one written by hand takes 34, since where the
+    test held the byte is known and not read again. A value written
+    before a conditional and used in both branches: what is left is
+    `if byte(t, 0) == 47 then 11 else 20`. The engine's cases do not
+    move: there the tests are across a call to a copy, which is the
+    second part.
+  - *Not here.* A copy's body is evaluated knowing nothing of the
+    branch that reached it.
 
 ## 8. Sessions
 

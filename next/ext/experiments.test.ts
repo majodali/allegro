@@ -156,6 +156,7 @@ const CASES: Record<string, Case> = {
     asks: "learning from a condition",
     lines: [BYTE, "export spec = t => if byte(t, 0) == 47 then (if byte(t, 0) == 47 then 1 else 2) else (if byte(t, 0) == 47 then 3 else 4)", "export hand = t => if byte(t, 0) == 47 then 1 else 4"],
     given: ['"/"', '"x"', '""'],
+    onPar: "since 2026-12-09 a branch knows how its condition came out. The function made does better than the one written by hand: where the test held, the byte is known and is not read again",
   },
   into_branches: {
     what: "a result of one of two known shapes, tested by the caller",
