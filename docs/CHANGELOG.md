@@ -574,6 +574,17 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-09 — Experiments in specialization (the book pass).**
+  Chunk K16 (partial evaluation and specialization that end on real
+  programs), by ruling: before the engine's own text is changed, a
+  suite of cases where a large gain is hoped for.
+  `next/ext/experiments.test.ts` holds thirteen, each a program, the
+  same written by hand, and the ratio of their steps. The function
+  made takes from 1.0 to 60 times the hand's steps; eleven of the
+  thirteen are to-do. No kernel file changes. B-208 (specialization
+  and partial evaluation made one) is filed as the goal. Tests: 27
+  new, 11 of them to-do.
+
 - **2026-12-08 — What is left unevaluated is specialized too (the
   book pass).** Part of chunk K16 (partial evaluation and
   specialization that end on real programs), on the machine kernel.

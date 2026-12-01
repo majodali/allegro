@@ -3152,6 +3152,32 @@ its approval.
     relation between neighbouring calls is known. Known arithmetic
     relations are to be material for the specializer. Not the first
     priority.
+- **2026-12-09 — the experiments, as they stand first** (the review
+  session). `next/ext/experiments.test.ts`: thirteen cases, each a
+  program, the same written by hand, and the ratio of the steps of
+  the function made to the hand's. For each, one test holds that the
+  three answer alike, and one, to-do where it fails, that the ratio
+  is at most 1.1. Nothing of the kernel changed.
+
+  | Case | Program | Made | Hand | Ratio |
+  |---|---|---|---|---|
+  | a floating-point literal, by the engine | 3,447 | 2,680 | 677 | 4.0 |
+  | sums and products with brackets, by the engine | 48,906 | 45,595 | 900 | 50.7 |
+  | a text after a known format | 129 | 15 | 12 | 1.3 |
+  | a small language with a loop | 415 | 66 | 55 | 1.2 |
+  | a structure compared with a known one | 84 | 57 | 27 | 2.1 |
+  | two known functions over a list | 334 | 331 | 128 | 2.6 |
+  | a sum against a running total | 670 | 668 | 670 | 1.0 |
+  | Fibonacci | 9,674 | 9,672 | 160 | 60.5 |
+  | a test made again where it is decided | 65 | 47 | 34 | 1.4 |
+  | a result of two known shapes, tested | 50 | 36 | 36 | 1.0 |
+  | arithmetic that comes to nothing | 15 | 12 | 3 | 4.0 |
+  | one byte read by four tests | 82 | 58 | 42 | 1.4 |
+  | rules in a structure that holds the text | 202 | 151 | 102 | 1.5 |
+
+  Two are on par already and show less than was meant: the sum, since
+  steps do not count calls kept waiting; and the result of two
+  shapes, since the use is in the body that made the result.
 
 ## 8. Sessions
 
