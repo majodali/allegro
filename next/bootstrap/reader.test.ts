@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { read, type Expr, type Item, type Module } from "./reader.js";
+import { RESERVED_NAMES, read, type Expr, type Item, type Module } from "./reader.js";
 
 const moduleOf = (text: string): Module => {
   const r = read(text);
@@ -237,4 +237,49 @@ test("use is refused with its reason: its notation needs the parser engine writt
 test("an import is a binding for the check of x <- e: a statement above the arrow that needs it, through its with list, is refused", () => {
   assert.match(refusal("import lib with a: n\nsee(lib)\nn <- 1")[0], /^the statement at 2:1 needs n, which n <- … binds below it at 3:1/);
   moduleOf("import lib with a: n\nn <- 1\nsee(lib)");
+});
+
+// ── Reserved words (chunk Q14 (the commands), part 1) ─────────────────
+
+test("capability and use are reserved: a binding, a function's name, a parameter, x <- e and a header's name are refused at the word", () => {
+  assert.deepEqual(RESERVED_NAMES, ["capability", "use"]);
+  for (const word of RESERVED_NAMES) {
+    const reserved = `not Allegretto: ${word} is a reserved word, and no name may be bound to it`;
+    const cases: Array<[string, number, number]> = [
+      [`${word} = 1`, 1, 1],
+      [`export ${word} = 1`, 1, 8],
+      [`${word}(x) => x`, 1, 1],
+      [`f(a, ${word}) => a`, 1, 6],
+      [`g = (${word}) => 1`, 1, 6],
+      [`h = ${word} => 1`, 1, 5],
+      [`${word} <- f()`, 1, 1],
+      [`f() =>\n  ${word} = 1\n  2`, 2, 3],
+      [`input ${word}`, 1, 7],
+    ];
+    for (const [text, line, column] of cases) {
+      const r = read(text);
+      assert.equal(r.ok, false, text);
+      if (r.ok) continue;
+      assert.deepEqual(r.findings.map((f) => [f.at.line, f.at.column, f.message]), [[line, column, reserved]], text);
+    }
+  }
+});
+
+test("a reserved word is refused in the form the parse refuses the grammar's own: not Allegretto, at the word", () => {
+  for (const text of ["none = 1", "use = 1"]) {
+    const [message] = refusal(text);
+    assert.match(message, /^not Allegretto: /, text);
+  }
+});
+
+test("the header lines still read, and a reserved word may be spelled as an entry, a symbol or a name that is read", () => {
+  const m = moduleOf("capability output\ninput n\nkey k\nx = {use: 1, capability: 2}\ny = x.use\nz = `capability\nw = use(1)\n");
+  assert.deepEqual(m.headers.map((h) => [h.k, h.name.name]), [["capability", "output"], ["input", "n"], ["key", "k"]]);
+  assert.equal(m.items.length, 4);
+});
+
+test("key is no reserved word: it is bound, read and called as a name", () => {
+  moduleOf("key = 1");
+  moduleOf("f(key) => key");
+  assert.equal(exprOf("key(s, 0)").k, "apply");
 });
