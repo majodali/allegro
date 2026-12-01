@@ -3258,11 +3258,15 @@ its approval.
   - *Faults.* Ten deliberate faults and a control, run on a copy of
     the tree. Nine failed a test, one after a case was added for it.
     One lookup was shown to be done twice and one of the two was
-    taken out. The tenth is not shown by any case: that a copy's body
-    knows nothing of the branch. A copy's parameters are its own, so
-    a fact about the caller's expressions matches nothing in it; the
-    clause guards a fact about something that is no parameter, and is
-    kept on that argument.
+    taken out. The tenth, that a copy's body knows nothing of the
+    branch, was first kept on argument alone: a copy's parameters are
+    its own, so a fact about the caller's expressions matches nothing
+    in it. Asked for an example, the review session found what is no
+    parameter and yet not known: a cell not yet filled. A function
+    that tests a cell, reached from both branches of a test of the
+    same cell, got one copy that answered 10 whatever the cell held.
+    `next/kernel/kernel.test.ts` holds the case, and all ten faults
+    now fail a test.
 
 ## 8. Sessions
 

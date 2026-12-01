@@ -3863,3 +3863,32 @@ test("the depth of an evaluation: a function that calls itself and then adds goe
   assert.ok((deep.depth ?? 0) >= 100, `the sum's depth is ${deep.depth}`);
   assert.ok((flat.depth ?? 0) < 20, `the loop's depth is ${flat.depth}`);
 });
+
+// Chunk K16 of the book pass (2026-12-09). A copy is made once and called from anywhere, so
+// its body is evaluated knowing nothing of the branch that first reached it. A copy's
+// unknowns are its own parameters, and a fact about the caller's expressions matches none
+// of them. What is no parameter and yet not known is a cell not yet filled: a fact about
+// one would match inside a copy. Here `g` tests the cell `c`, and is reached from both
+// branches of a test of `c`. Evaluated with what the first branch knows, the one copy of
+// `g` would answer 10 whatever `c` turns out to be.
+for (const filled of [1, 2]) {
+  test(`a copy's body knows nothing of the branch that reached it: a cell tested outside and inside, filled with ${filled}`, () => {
+    const { k, dec, isZero, call, kp } = setup();
+    const c = k.cell();
+    const [t, q, n] = [k.param("t"), k.param("q"), k.param("n")];
+    const g = k.symbol("m.g");
+    const isOne = () => call(kp("same"), c, byte(k, 1));
+    // g = (q, n) => if isZero(n) then (if c == 1 then 10 else 20) else g(q, dec(n))
+    const gFn = k.composedFunction([q, n], call(kp("if"), call(isZero, n), call(kp("if"), isOne(), byte(k, 10), byte(k, 20)), call(g, q, call(dec, n))));
+    // f = t => if c == 1 then g(7, t) else g(7, t)
+    const f = k.composedFunction([t], call(kp("if"), isOne(), call(g, byte(k, 7), t), call(g, byte(k, 7), t)));
+    const inBlock = (body: Value) => call(kp("block"), k.structure([[g, gFn]]), body);
+    const made = k.evaluate(inBlock(call(kp("specialize"), f, k.bits(Uint8Array.of(0, 1, 0, 0)))), { steps: 100_000 });
+    if (/^reference-/.test(k.variant)) return; // the reference kernel's `specialize` learns nothing from a condition
+    assert.equal(k.kind(k.current(made.value)), "composed-function");
+    k.fill(c, byte(k, filled));
+    const [plain, special] = [k.evaluate(inBlock(call(f, byte(k, 3)))), k.evaluate(call(k.current(made.value), byte(k, 3)))];
+    assert.equal(num(k, k.current(plain.value)), filled === 1 ? 10 : 20);
+    assert.equal(num(k, k.current(special.value)), filled === 1 ? 10 : 20, "the function made answers as the original");
+  });
+}
