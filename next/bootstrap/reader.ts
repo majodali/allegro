@@ -207,7 +207,7 @@ export function locationAt(starts: readonly number[], index: number): { readonly
 }
 
 /** The words a text may not bind as a name (chunk Q14, part 1). */
-export const RESERVED_NAMES: readonly string[] = ["capability"];
+export const RESERVED_NAMES: readonly string[] = ["capability", "input"];
 
 class Refused extends Error {
   constructor(readonly finding: ReadFinding) {
