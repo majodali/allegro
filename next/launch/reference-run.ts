@@ -43,6 +43,7 @@ test("the helper gives the variant switched to, and refuses a name that is no va
 
 await import("./files.test.js");
 await import("./http.test.js");
+await import("./allegro.test.js");
 await import("./launcher.test.js");
 await import("./present.test.js");
 await import("./report.test.js");
