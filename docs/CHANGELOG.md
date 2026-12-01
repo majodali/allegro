@@ -574,6 +574,19 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — What is left unevaluated is specialized too (the
+  book pass).** Part of chunk K16 (partial evaluation and
+  specialization that end on real programs), on the machine kernel.
+  An entry of a structure that nothing needed while
+  specializing was left as written, a call of the function as
+  written; the engine's reading sits in such entries. Each is now
+  evaluated ahead before the function is made, as under a condition
+  not decided, until none is left. In such a value every call goes
+  to the rule for copies, so a function that hands itself on in a
+  structure is not opened without end. The engine over the flat
+  grammar gets 60 copies where it got one; its gain waits on the
+  engine's own text, the next step. Tests: 4 new.
+
 - **2026-12-08 — The specializer writes a block out in what it
   makes (the book pass).** Part of chunk K16 (partial evaluation and
   specialization that end on real programs), on the machine kernel.
