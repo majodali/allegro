@@ -277,7 +277,7 @@ export const createMachine: CreateKernel = () => {
    * specialization began; `ranges` are the counts between which a value of the program was
    * worked out, in order and apart; `within` is how many such stand one inside another now.
    */
-  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Copy | undefined; readonly n: number }>; current: Copy | undefined; readonly copies: Map<Fn, Copy[]>; readonly made: Copy[] } | undefined;
+  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Copy | undefined; readonly n: number }>; current: Copy | undefined; facts: Fact[]; readonly using: Set<Fact>[]; readonly answers: WeakMap<Lazy, { facts: readonly Fact[]; value: Lazy }[]>; readonly keys: WeakMap<Expr, number>; readonly copies: Map<Fn, Copy[]>; readonly made: Copy[] } | undefined;
   /**
    * A copy: the function the specializer makes for one function as written and the arguments
    * of it that are known. `args` holds a value where the argument is known and nothing where
@@ -285,6 +285,8 @@ export const createMachine: CreateKernel = () => {
    * the copy in what is left until the function made is put together, where it becomes the
    * name the copy is bound to; `left` is what is left of the body, once it is evaluated.
    */
+  /** One thing a branch has learned: the expression of this key has this value. */
+  interface Fact { readonly key: number; readonly value: V }
   interface Copy { readonly fn: Fn; readonly args: readonly (V | undefined)[]; readonly params: Param[]; readonly ref: Param; left?: V }
   /** True while a value left unevaluated is evaluated ahead at the end of a specialization, outside any copy's body. */
   let forcing = false;
@@ -1156,12 +1158,20 @@ export const createMachine: CreateKernel = () => {
         found.binding.rests.forEach(rest);
         return found.binding.memo;
       }
+      // While a function is specialized, a value known only by what a branch knows is not
+      // remembered on the binding: the binding is read from other branches too.
+      const used = new Set<Fact>();
+      const p = programs;
       return new Call(
         collectingGen(
-          () => evaluate(found.binding.value, found.scope),
+          () => {
+            p?.using.push(used);
+            return evaluate(found.binding.value, found.scope);
+          },
           (r, rests) => {
+            if (p !== undefined) p.using.splice(p.using.lastIndexOf(used), 1);
             rests.forEach(rest);
-            if (known(r)) {
+            if (known(r) && used.size === 0) {
               found.binding.memo = r;
               found.binding.rests = rests;
             }
@@ -1196,7 +1206,21 @@ export const createMachine: CreateKernel = () => {
       // A value that needs itself has no value: `n = n + 1`, read, would never end.
       // Unless a task that waits is working it out: then it is that task's to give, and still waits.
       if (v.busy) return taskOf.has(v) ? v : new Refuted("a value that needs itself to be known", undefined);
-      if (finals?.has(v)) return v;
+      if (finals?.has(v)) {
+        // What is left of it may be something a branch around this use knows the value of.
+        const told = consulted(v);
+        return told;
+      }
+      // An answer kept with the facts it used serves where those facts hold.
+      const answers = programs?.answers.get(v);
+      if (programs !== undefined && answers !== undefined) {
+        const p = programs;
+        const fit = answers.find((a) => a.facts.every((f) => holds(p, f)));
+        if (fit !== undefined) {
+          for (const used of p.using) fit.facts.forEach((f) => used.add(f));
+          return fit.value.done ? fit.value.value : fit.value;
+        }
+      }
       return framed(lazyGen(v), { lazy: v, pass: true });
     }
     if (v instanceof Struct) {
@@ -1220,8 +1244,11 @@ export const createMachine: CreateKernel = () => {
       const s = applied(v, fn, scope);
       // While a function is specialized, what a primitive works out is a value made anew. What `get` gives is a part.
       const p = programs;
-      if (p === undefined || p.within > 0 || !(fn instanceof Prim || (fn instanceof KernelPrim && ANEW.has(fn.name)))) return s;
-      return after(s, (r) => {
+      if (p === undefined) return s;
+      // What is left of an application may be something a branch around it knows the value of.
+      const told = p.facts.length === 0 ? s : after(s, (r) => (r instanceof Expr ? consulted(r) : r));
+      if (p.within > 0 || !(fn instanceof Prim || (fn instanceof KernelPrim && ANEW.has(fn.name)))) return told;
+      return after(told, (r) => {
         if (r instanceof Bits || r instanceof Struct) p.anew.add(r);
         return r;
       });
@@ -1237,6 +1264,10 @@ export const createMachine: CreateKernel = () => {
     const from = Lazy.made;
     if (p !== undefined && (outermost || p.within > 0)) p.within++;
     const counted = p !== undefined && p.within > 0;
+    // The facts this evaluation uses are noted: its answer is kept with them.
+    const used = new Set<Fact>();
+    const written = v.value;
+    p?.using.push(used);
     try {
       const c = framed(passGen(() => evaluate(v.value, v.scope)), { pass: true });
       c.collector = mine;
@@ -1245,6 +1276,33 @@ export const createMachine: CreateKernel = () => {
       v.busy = false;
       if (counted) p.within--;
       if (outermost && Lazy.made > from) p.ranges.push([from, Lazy.made]);
+      if (p !== undefined) p.using.splice(p.using.lastIndexOf(used), 1);
+    }
+    if (p !== undefined && used.size > 0) {
+      // The answer rests on what a branch knows. The value stays as it was written, for a use
+      // where that is not known.
+      v.value = written;
+      if (r instanceof Refuted || known(r)) {
+        // Known, it costs a run nothing: it is kept beside the value, a value of its own, with the facts it used.
+        const answer = new Lazy(r, v.scope);
+        answer.done = true;
+        p.answers.set(v, [...(p.answers.get(v) ?? []), { facts: [...used], value: answer }]);
+        return r;
+      }
+      // Still not known, it would be one more thing for a run to work out beside the value
+      // itself, where a use outside the branch needs that too: a run would do the work
+      // twice. So the value is evaluated as it is anywhere, once, knowing nothing of the branch.
+      const wasFacts = p.facts;
+      p.facts = [];
+      v.busy = true;
+      try {
+        const c = framed(passGen(() => evaluate(v.value, v.scope)), { pass: true });
+        c.collector = mine;
+        r = yield c;
+      } finally {
+        v.busy = false;
+        p.facts = wasFacts;
+      }
     }
     const rests = [...mine.values()];
     rests.forEach(rest);
@@ -1275,8 +1333,10 @@ export const createMachine: CreateKernel = () => {
       }
       if (fn.name === "if") {
         // The condition is needed; a branch is needed only if it is the one taken.
-        return needed(evaluate(v.args[0], scope), scope, (condition) => {
-          if (condition instanceof Refuted) return condition;
+        return needed(evaluate(v.args[0], scope), scope, (met) => {
+          if (met instanceof Refuted) return met;
+          // A condition already decided by what the branch around it knows is that.
+          const condition = consulted(met);
           const truth = truthOf(condition);
           if (observed() && (truth !== undefined || !known(condition))) tell(v, { kind: "branch", taken: truth === true ? "then" : truth === false ? "else" : speculative ? "both" : "neither" });
           if (truth === true) return evaluate(v.args[1], scope);
@@ -1288,14 +1348,20 @@ export const createMachine: CreateKernel = () => {
             // Counted until both branches are evaluated. A branch that is left waiting leaves the
             // count up, and what is evaluated after it is then held to the stricter rule.
             unsure++;
-            return after(evaluate(v.args[1], scope), (yes) =>
-              after(evaluate(v.args[2], scope), (no) => {
+            // Each branch is evaluated knowing how the condition came out.
+            const p = programs;
+            const before = p?.facts;
+            if (p !== undefined && before !== undefined) p.facts = [...before, ...learnt(p, condition, true)];
+            return after(evaluate(v.args[1], scope), (yes) => {
+              if (p !== undefined && before !== undefined) p.facts = [...before, ...learnt(p, condition, false)];
+              return after(evaluate(v.args[2], scope), (no) => {
+                if (p !== undefined && before !== undefined) p.facts = before;
                 unsure--;
                 found(yes, v.args[1]);
                 found(no, v.args[2]);
                 return new Expr(fn, [condition, yes, no]);
-              }),
-            );
+              });
+            });
           }
           return new Expr(fn, [condition, later(v.args[1], scope), later(v.args[2], scope)]);
         });
@@ -1695,6 +1761,113 @@ export const createMachine: CreateKernel = () => {
     if (!held && !ahead && known(second)) return second;
     return new Expr(fn, [first, second instanceof Lazy || !(second instanceof Expr || second instanceof NameRef) ? second : later(second, scope, "kept")]);
   };
+  // ---- What a branch learns from its condition -------------------------------------------
+  //
+  // While a function is specialized and both branches of a conditional are evaluated, each
+  // knows how the condition came out. A fact is one such thing: that an expression has a
+  // value. In the branch where the condition held, the condition is true, and where it is an
+  // equality with a known value, the other side is that value. In the other branch the
+  // condition is false, and nothing more is concluded.
+  //
+  // Two expressions are the same where what is left of them has the same content. Equality
+  // is the same either way round, and nothing else is. Only an expression that performs
+  // nothing can be learned about: one of pure primitives over parameters, known values and
+  // such expressions. Reading a cell is no effect: a cell is filled once.
+  //
+  // An answer is kept with the facts it used. A value evaluated in a branch may have used
+  // what the branch knows; its answer then serves only where those facts hold, and elsewhere
+  // the value is evaluated again. A value that used none has one answer, as it always had.
+
+  /** A number for each object, and one for each shape: two expressions of one content have one key. */
+  const numbered = new WeakMap<object, number>();
+  const shapes = new Map<string, number>();
+  let numbers = 0;
+  const numberOfObject = (o: object): number => {
+    let n = numbered.get(o);
+    if (n === undefined) numbered.set(o, (n = ++numbers));
+    return n;
+  };
+  const numberOfShape = (text: string): number => {
+    let n = shapes.get(text);
+    if (n === undefined) shapes.set(text, (n = ++numbers));
+    return n;
+  };
+  /** The kernel's primitives that compute and do nothing else, for this purpose: those of one step, and reading a part and choosing. */
+  const PERFORMS_NOTHING = new Set(["join", "length", "slice", "same", "count", "kind", "key", "symbol", "spelling", "get", "if"]);
+  /** Through the values evaluated ahead: what is left of one, or its value. One not yet evaluated is not seen through. */
+  const leftOf = (v: V): V | undefined => {
+    let x = v;
+    while (x instanceof Lazy) {
+      if (!x.done && !finals?.has(x)) return undefined;
+      x = x.value;
+    }
+    return x instanceof Decided ? leftOf(x.inner) : x;
+  };
+  /** The key of an expression's content, or nothing where it may perform something or is not yet evaluated. */
+  const keyOf = (p: NonNullable<typeof programs>, v: V, deep = 0): number | undefined => {
+    const x = leftOf(v);
+    if (x === undefined || deep > 400) return undefined;
+    if (x instanceof Bits) return x.bitLength <= 64 && x.whole ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
+    if (x instanceof Sym) return numberOfShape(`s${x.fqn}`);
+    if (x instanceof Param || x instanceof Prim || x instanceof KernelPrim || x instanceof Struct || x instanceof Fn || x instanceof Key || x instanceof CellV || x instanceof Quoted) return numberOfObject(x);
+    if (!(x instanceof Expr)) return undefined;
+    const kept = p.keys.get(x);
+    if (kept !== undefined) return kept;
+    const f = leftOf(x.fn);
+    if (!((f instanceof Prim && f.declaration.purity === "pure") || (f instanceof KernelPrim && PERFORMS_NOTHING.has(f.name)))) return undefined;
+    const parts: number[] = [];
+    for (const a of x.args) {
+      const k = keyOf(p, a, deep + 1);
+      if (k === undefined) return undefined;
+      parts.push(k);
+    }
+    // Equality is the same either way round.
+    if (f instanceof KernelPrim && f.name === "same") parts.sort((m, n) => m - n);
+    const key = numberOfShape(`(${numberOfObject(f)} ${parts.join(" ")})`);
+    p.keys.set(x, key);
+    return key;
+  };
+  /** What a branch learns: from the condition as it was left, and how it came out. */
+  const learnt = (p: NonNullable<typeof programs>, condition: V, held: boolean): Fact[] => {
+    const c = leftOf(condition);
+    if (!(c instanceof Expr)) return [];
+    const facts: Fact[] = [];
+    const key = keyOf(p, c);
+    if (key !== undefined) facts.push({ key, value: held ? TRUE : FALSE });
+    const f = leftOf(c.fn);
+    if (f instanceof KernelPrim && f.name === "same" && held && c.args.length === 2) {
+      const [a, b] = [leftOf(c.args[0]), leftOf(c.args[1])];
+      for (const [value, other] of [[a, b], [b, a]] as const) {
+        if (value === undefined || other === undefined || !(value instanceof Bits || value instanceof Sym || value instanceof Quoted) || known(other)) continue;
+        const k = keyOf(p, other);
+        if (k !== undefined) facts.push({ key: k, value });
+      }
+    }
+    // `a != b` is written as a choice between false and true on `a == b`: what is learned of it is learned of the equality.
+    if (f instanceof KernelPrim && f.name === "if" && c.args.length === 3) {
+      const [yes, no] = [leftOf(c.args[1]), leftOf(c.args[2])];
+      const [y, n] = [yes === undefined ? undefined : truthOf(yes), no === undefined ? undefined : truthOf(no)];
+      if (y !== undefined && n !== undefined && y !== n) facts.push(...learnt(p, c.args[0], held === y));
+    }
+    return facts;
+  };
+  /** What is known of an expression left, where a fact in force says: its value, and the fact is noted as used. Otherwise the expression. */
+  const consulted = (r: V): V => {
+    const p = programs;
+    if (p === undefined || p.facts.length === 0 || r instanceof Refuted) return r;
+    const x = leftOf(r);
+    if (!(x instanceof Expr)) return r;
+    const key = keyOf(p, x);
+    if (key === undefined) return r;
+    for (let i = p.facts.length - 1; i >= 0; i--) {
+      if (p.facts[i].key !== key) continue;
+      for (const used of p.using) used.add(p.facts[i]);
+      return p.facts[i].value;
+    }
+    return r;
+  };
+  const holds = (p: NonNullable<typeof programs>, fact: Fact): boolean => p.facts.some((f) => f === fact || (f.key === fact.key && sameInformation(f.value, fact.value)));
+
   /**
    * A call, met while a function is specialized, to a function being opened, under a condition
    * not decided. It goes to a copy of the function made for the arguments that are known.
@@ -1743,14 +1916,17 @@ export const createMachine: CreateKernel = () => {
     const env = new Map(fn.params.map((q, i) => [q, args[i] ?? copy.params[next++]] as const));
     // The copy's body is a body: what it does first, it does whenever it is called. So the
     // conditions that enclose this call do not enclose it.
-    const [was, wasCurrent, wasForcing] = [unsure, p.current, forcing];
+    const [was, wasCurrent, wasForcing, wasFacts] = [unsure, p.current, forcing, p.facts];
     unsure = 0;
     p.current = copy;
     forcing = false;
+    // A copy is called from anywhere: its body is evaluated knowing nothing of the branch that first reached it.
+    p.facts = [];
     return after(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), fn.params.map((_, i) => args[i] ?? UNKNOWN_ARGUMENT)), undefined), (left) => {
       unsure = was;
       p.current = wasCurrent;
       forcing = wasForcing;
+      p.facts = wasFacts;
       copy.left = left;
       return new Expr(copy.ref, rest);
     });
@@ -1807,7 +1983,7 @@ export const createMachine: CreateKernel = () => {
     speculative = true;
     finals = new Set();
     const wasPrograms = programs;
-    const mine: NonNullable<typeof programs> = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, copies: new Map(), made: [] });
+    const mine: NonNullable<typeof programs> = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, facts: [], using: [], answers: new WeakMap(), keys: new WeakMap(), copies: new Map(), made: [] });
     // The body is evaluated with parameters of its own. What is left may hold the original
     // function, as a call to itself that was not opened, and the two must not share theirs.
     const params = f.params.map((p) => new Param(p.name));
