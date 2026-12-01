@@ -3991,6 +3991,18 @@ table and the stream plans.
   `next/kernel/saved-program.ts` reads a flat list and needs nothing.
   The reference kernel's evaluation stays on the host's stack, by
   ruling: that is its design.
+- [ ] **B-208** (specialization and partial evaluation made one) ·
+  L0 · Filed 2026-12-09 by the maintainer's ruling: "Let's set a goal
+  to unify `specialize` and partial evaluation." The kernel has one
+  evaluator used two ways. In a run an unknown may still arrive, and
+  what is left is evaluated again when it does. In `specialize` an
+  unknown never arrives: what is left is final, and a loop closes on
+  a copy. Wanted: one account of the two, in the book and in the
+  kernel, in which a build phase that binds more names is a
+  specialization of the program on what that phase knows. The
+  experiments of chunk K16 (partial evaluation and specialization
+  that end on real programs) of `docs/plans/book-pass.md` come first;
+  what they show the specializer needs is this item's input.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations
