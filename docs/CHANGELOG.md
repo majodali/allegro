@@ -574,6 +574,13 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-09 — The depth of an evaluation is measured (the book
+  pass).** Chunk K16 (partial evaluation and specialization that end
+  on real programs). The machine reports, beside steps, the most
+  calls an evaluation kept waiting at once: `Result.depth`, optional,
+  in `next/kernel/interface.ts`. The reference kernel gives none. The
+  experiments hold it beside steps. Tests: 1 new, on both kernels.
+
 - **2026-12-09 — Experiments in specialization (the book pass).**
   Chunk K16 (partial evaluation and specialization that end on real
   programs), by ruling: before the engine's own text is changed, a

@@ -3841,3 +3841,25 @@ test("a function written in a block of the body, left in what is specialized: th
   if (/^reference-/.test(k.variant)) assert.equal(made.value, f);
   else assert.notEqual(made.value, f);
 });
+
+// Chunk K16 of the book pass (2026-12-09): a second measure beside steps. The depth of an
+// evaluation is the most calls it kept waiting at once. A ruled difference: the reference
+// kernel gives none, since its calls wait on the host's stack.
+test("the depth of an evaluation: a function that calls itself and then adds goes deep, a loop does not", () => {
+  const { k, add, dec, isZero, call, kp } = setup();
+  const [n, s] = [k.param("n"), k.param("s")];
+  const [sum, loop] = [k.symbol("m.sum"), k.symbol("m.loop")];
+  // sum = n => if isZero(n) then 0 else add(n, sum(dec(n)));  loop = (n, s) => if isZero(n) then s else loop(dec(n), add(s, n))
+  const sumFn = k.composedFunction([n], call(kp("if"), call(isZero, n), byte(k, 0), call(add, n, call(sum, call(dec, n)))));
+  const loopFn = k.composedFunction([n, s], call(kp("if"), call(isZero, n), s, call(loop, call(dec, n), call(add, s, n))));
+  const both = (body: Value) => call(kp("block"), k.structure([[sum, sumFn], [loop, loopFn]]), body);
+  const [deep, flat] = [k.evaluate(both(call(sum, byte(k, 100)))), k.evaluate(both(call(loop, byte(k, 100), byte(k, 0))))];
+  assert.equal(num(k, deep.value), 5050 % 256);
+  assert.equal(num(k, flat.value), 5050 % 256);
+  if (/^reference-/.test(k.variant)) {
+    assert.equal(deep.depth, undefined);
+    return;
+  }
+  assert.ok((deep.depth ?? 0) >= 100, `the sum's depth is ${deep.depth}`);
+  assert.ok((flat.depth ?? 0) < 20, `the loop's depth is ${flat.depth}`);
+});

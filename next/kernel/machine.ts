@@ -254,6 +254,14 @@ export const createMachine: CreateKernel = () => {
    * which starts it from its own place on the host's stack, and the count begins again.
    */
   let nesting = 0;
+  /**
+   * The frames kept waiting now in this piece of evaluation, and the most there were at once
+   * with the evaluations standing inside one another: the evaluation's depth. A measure
+   * beside steps: a function that calls itself and then goes on keeps a frame for each call,
+   * where a loop keeps none. Frames set aside to wait on a cell are not followed.
+   */
+  let standing = 0;
+  let deepest = 0;
   const NESTED = 64;
   /**
    * While a function is specialized: the values evaluated ahead that came to something not
@@ -768,6 +776,7 @@ export const createMachine: CreateKernel = () => {
           if (!res.done) {
             f.marks = marks;
             frames.push(f);
+            if (++standing + nesting > deepest) deepest = standing + nesting;
             marks = undefined;
           } else popBinds(f);
         } catch (e) {
@@ -789,11 +798,13 @@ export const createMachine: CreateKernel = () => {
         item = res.value;
         if (res.done) {
           frames.pop();
+          standing--;
           popBinds(f);
           marks = f.marks;
         }
       } catch (e) {
         frames.pop();
+        standing--;
         popBinds(f);
         failed = true;
         error = e;
@@ -1124,7 +1135,7 @@ export const createMachine: CreateKernel = () => {
   /** What an evaluation leaves in place of a part is that part's writer's: a residual keeps its mark. */
   const evaluate = (v: V, scope: ScopeV): Step => {
     if (nesting >= NESTED && v instanceof Expr) return bounce(() => evaluate(v, scope));
-    nesting++;
+    if (++nesting + standing > deepest) deepest = standing + nesting;
     try {
       const r = evaluated(v, scope);
       if (r instanceof Call) {
@@ -2242,6 +2253,8 @@ export const createMachine: CreateKernel = () => {
   /** Runs one piece of evaluation under a budget. A stack that runs out is a limit too. */
   const within = <T>(limits: Limits | undefined, body: () => T): { value: T | undefined; ended: "complete" | "limit"; steps: number } => {
     spent = 0;
+    standing = 0;
+    deepest = 0;
     budget = limits?.steps ?? Infinity;
     const was = evaluating;
     evaluating = true;
@@ -2326,7 +2339,7 @@ export const createMachine: CreateKernel = () => {
           return value;
         });
         const value = r.value ?? e;
-        return { value: out(value), ended: r.ended, steps: r.steps, refuted: value instanceof Refuted, claims: claimRecords(), refutations: reach.found, ...(untouched === undefined ? {} : { untouched }), ...(cut ? { cutShort: true as const } : {}) };
+        return { value: out(value), ended: r.ended, steps: r.steps, depth: deepest, refuted: value instanceof Refuted, claims: claimRecords(), refutations: reach.found, ...(untouched === undefined ? {} : { untouched }), ...(cut ? { cutShort: true as const } : {}) };
       } finally {
         ahead = wasAhead;
         speculative = wasSpeculative;
@@ -2403,6 +2416,7 @@ export const createMachine: CreateKernel = () => {
         value: out(value),
         ended: r.ended === "limit" ? "limit" : pausedNow ? "paused" : "complete",
         steps: r.steps,
+        depth: deepest,
         refuted: value instanceof Refuted,
         claims: claimRecords(),
         ...(cut ? { cutShort: true as const } : {}),

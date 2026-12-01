@@ -3215,6 +3215,16 @@ its approval.
     step of carrying a use into the branches.
   - *The order.* Values first, then copies, each with its cases,
     measured between.
+- **2026-12-09 — the second measure, depth** (the review session).
+  Chunk K16 (partial evaluation and specialization that end on real
+  programs). `Result` in `next/kernel/interface.ts` gains `depth`,
+  optional: the most calls an evaluation kept waiting at once. The
+  machine gives it; the reference kernel does not. The experiments
+  print it and hold it beside steps: at most 1.1 times the hand's and
+  four calls more. The sum that calls itself and then adds goes 205
+  deep where the loop written by hand goes 6, and is to-do again. The
+  engine over the floating-point literal goes 134 deep where the
+  scanner written by hand goes 27.
 
 ## 8. Sessions
 

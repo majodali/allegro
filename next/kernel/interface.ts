@@ -269,6 +269,12 @@ export interface Result {
   readonly ended: "complete" | "limit" | "paused";
   /** The number of steps spent. */
   readonly steps: number;
+  /**
+   * The depth of the evaluation: the most calls it kept waiting at once. The machine gives
+   * it. The reference kernel does not: its calls wait on the host's stack. It is a measure
+   * for comparing two ways of writing one thing, and no limit is set on it.
+   */
+  readonly depth?: number;
   /** True when a refutation is recorded on `value`: the program is wrong. */
   readonly refuted: boolean;
   /** The claims this call evaluated: one record for each claim as written. */

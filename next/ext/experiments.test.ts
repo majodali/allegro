@@ -6,11 +6,15 @@
 // which is specialized), and the same written by hand for the one known
 // thing (`hand`). The measure is a ratio of steps over the case's
 // arguments: the function made against the one written by hand. 1.0 is
-// on par.
+// on par. A second measure stands beside steps, by ruling of 2026-12-09:
+// depth, the most calls the kernel kept waiting at once. A function that
+// calls itself and then adds takes the steps of a loop and a hundred
+// times its depth.
 //
 // For each case one test holds what must hold today: the three answer
 // alike. A second, marked to-do, holds what is hoped for: the function
-// made takes at most 1.1 times the steps of the one written by hand. A
+// made takes at most 1.1 times the steps of the one written by hand, and
+// goes at most 1.1 times as deep and four calls more. A
 // to-do test fails today and the suite does not count it; each prints
 // its measure. The last test prints the whole table.
 //
@@ -140,7 +144,6 @@ const CASES: Record<string, Case> = {
     asks: "a proved law: that adding is associative",
     lines: ["sum_to(n) => if n == 0 then 0 else n + sum_to(n - 1)", "export spec = n => sum_to(n)", "acc(n, s) => if n == 0 then s else acc(n - 1, s + n)", "export hand = n => acc(n, 0)"],
     given: ["10", "100"],
-    onPar: "in steps the two are alike as written. What the loop saves is the calls kept waiting, and steps do not count those: this case wants a second measure",
   },
   fib: {
     what: "the Fibonacci numbers as first written, against a loop",
@@ -211,6 +214,8 @@ interface Measured {
   readonly hand: number;
   /** The steps `specialize` took. */
   readonly specializing: number;
+  /** The deepest any one argument took each: the program, the function made, the one written by hand. */
+  readonly depths: readonly [number, number, number];
 }
 
 const BUDGET = 3_000_000;
@@ -231,10 +236,10 @@ const measure = (name: Name): Measured => {
   const member = (n: string): Value => k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === n)![1];
   const [spec, hand] = [member("spec"), member("hand")];
   const given = c.given.map((_, i) => member(`given_${i}`));
-  const answer = (f: Value, a: Value): { text: string; steps: number } => {
+  const answer = (f: Value, a: Value): { text: string; steps: number; depth: number } => {
     const r = k.evaluate(k.expression(f, [a]), { steps: 1e8 });
     const v = k.current(r.value);
-    return { text: k.kind(v) === "bits" ? `${k.bitsOf(v).bitLength}:${Buffer.from(k.bitsOf(v).bytes).toString("hex")}` : `not a value (${r.ended}, ${k.kind(v)})`, steps: r.steps };
+    return { text: k.kind(v) === "bits" ? `${k.bitsOf(v).bitLength}:${Buffer.from(k.bitsOf(v).bytes).toString("hex")}` : `not a value (${r.ended}, ${k.kind(v)})`, steps: r.steps, depth: r.depth ?? 0 };
   };
   // What a program works out once, whoever asks, is worked out before the count: a grammar prepared, for one.
   for (const a of given) answer(spec, a);
@@ -243,22 +248,24 @@ const measure = (name: Name): Measured => {
   const done = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [spec, k.bits(b)]), { steps: BUDGET * 10 });
   const ends = k.kind(k.current(done.value)) === "composed-function";
   let [alike, program, made, handSteps] = [true, 0, 0, 0];
+  const depths: [number, number, number] = [0, 0, 0];
   for (const a of given) {
     const [p, h] = [answer(spec, a), answer(hand, a)];
-    const s = ends ? answer(done.value, a) : { text: p.text, steps: 0 };
+    const s = ends ? answer(done.value, a) : { text: p.text, steps: 0, depth: 0 };
+    [p.depth, s.depth, h.depth].forEach((d, i) => (depths[i] = Math.max(depths[i], d)));
     alike &&= p.text === h.text && p.text === s.text && !p.text.startsWith("not");
     program += p.steps;
     handSteps += h.steps;
     made += s.steps;
   }
-  const r = { ends, alike, program, made, hand: handSteps, specializing: done.steps };
+  const r = { ends, alike, program, made, hand: handSteps, specializing: done.steps, depths };
   measured.set(name, r);
   return r;
 };
 
 const ratio = (m: Measured): string => (m.made / m.hand).toFixed(1);
 const shown = (m: Measured): string =>
-  m.ends ? `the program ${m.program} steps, the function made ${m.made}, by hand ${m.hand}: ${ratio(m)} times the hand's; ${m.specializing} steps to specialize` : `does not end in ${m.specializing} steps`;
+  m.ends ? `the program ${m.program} steps, the function made ${m.made}, by hand ${m.hand}: ${ratio(m)} times the hand's; depth ${m.depths.join(", ")}; ${m.specializing} steps to specialize` : `does not end in ${m.specializing} steps`;
 
 for (const name of Object.keys(CASES)) {
   test(`${name}: the program, the function made and the one written by hand answer alike`, (t) => {
@@ -272,12 +279,13 @@ for (const name of Object.keys(CASES)) {
     const m = measure(name);
     t.diagnostic(shown(m));
     assert.ok(m.ends && m.alike && m.made * 10 <= m.hand * 11, shown(m));
+    assert.ok(m.depths[1] * 10 <= m.depths[2] * 11 + 40, shown(m));
   });
 }
 
 test("the table of the experiments", (t) => {
   for (const name of Object.keys(CASES)) {
     const m = measure(name);
-    t.diagnostic(`${name.padEnd(14)} program ${String(m.program).padStart(8)}  made ${String(m.made).padStart(8)}  hand ${String(m.hand).padStart(7)}  ratio ${ratio(m).padStart(6)}  ${CASES[name].what}`);
+    t.diagnostic(`${name.padEnd(14)} program ${String(m.program).padStart(8)}  made ${String(m.made).padStart(8)}  hand ${String(m.hand).padStart(7)}  ratio ${ratio(m).padStart(6)}  depth ${m.depths.map((d) => String(d).padStart(5)).join(" ")}  ${CASES[name].what}`);
   }
 });
