@@ -49,16 +49,16 @@ const HELPERS = [
   "pat = {k: `b, b: 47, next: {k: `b, b: 47, next: {k: `many, b: 32, next: {k: `b, b: 120, next: {k: `end}}}}}",
   // A value made anew in the body and handed down unchanged.
   "spaced(c, t, at) => if byte(t, at) == c.b then spaced(c, t, at + 1) else at + c.more",
-  // A pattern with a part that reads nothing: a call under a decided condition inside a copy.
+  // A pattern with a part that reads nothing: a call under a decided condition inside a specialized instance.
   "match_past(p, t, at) => if p.k == `end then at else if p.k == `nothing then match_past(p.next, t, at) else if byte(t, at) == p.b then match_past(p.next, t, at + 1) else 0 - 1",
   "pat_past = {k: `b, b: 47, next: {k: `nothing, next: {k: `nothing, next: {k: `nothing, next: {k: `b, b: 47, next: {k: `end}}}}}}",
   // A value of the program first needed under a condition not decided, while the function it calls is being opened.
   "match_wide(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then match_wide(p.next, t, at + width) else 0 - 1",
   "width = match_wide({k: `end}, \"\", 1)",
-  // A structure made in a copy's body from the copy's own unknown, handed to a function that calls itself with it.
+  // A structure made in a specialized instance's body from the specialized instance's own unknown, handed to a function that calls itself with it.
   "outer(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then outer(p.next, t, inner({from: at, step: 1}, t, at + 1)) else 0 - 1",
   "inner(c, t, at) => if byte(t, at) == 32 then inner(c, t, at + c.step) else at + c.from - c.from",
-  // A function written in a copy's body, which reads the copy's own unknown and calls itself over a known pattern.
+  // A function written in a specialized instance's body, which reads the specialized instance's own unknown and calls itself over a known pattern.
   "outer_fn(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then outer_fn(p.next, t, local(t, at + 1)) else 0 - 1",
   "local(t, from) =>\n  walk = (q, at) => if q.k == `end then at - from + from else if byte(t, at) == q.b then walk(q.next, at + 1) else from\n  walk(pat_spaces, from)",
   "pat_spaces = {k: `b, b: 32, next: {k: `b, b: 32, next: {k: `end}}}",
@@ -83,7 +83,7 @@ const HELPERS = [
   "nest(t) => {a: {x: match(pat, t, 0), y: match(pat_inner, t, 0)}, b: {x: match(pat_spaces, t, 0), y: 0}}",
   // The same built by a function that calls itself a known number of times.
   "rows_of(t, at, out) => if at > 2 then out else rows_of(t, at + 1, put(out, [], match(pat_inner, t, at)))",
-  // The same built over a length that is not known, by a copy: the entries are in the copy's body.
+  // The same built over a length that is not known, by a specialized instance: the entries are in the specialized instance's body.
   "build(p, t, at, out) => if at >= bits.length(t) / 8 then out else build(p, t, at + 1, put(out, [], match(p, t, at)))",
   // What a branch learns from its condition (2026-12-09).
   "slashed(t) =>\n  slash = if byte(t, 0) == 47 then 1 else 0\n  if byte(t, 0) == 47 then slash + 10 else slash + 20",
@@ -312,7 +312,7 @@ test("the engine specialized over Allegretto's whole grammar ends, and reads a t
 });
 
 // ---- Step B, the second half: a call under a condition not decided, to a function being
-// opened, goes to a copy made for the arguments that are known.
+// opened, goes to a specialized instance made for the arguments that are known.
 
 test("a known pattern walked by its parts: no test of the pattern is left", (t) => {
   const m = measure("match_parts", 100_000);
@@ -344,7 +344,7 @@ test("a power with an exponent of a thousand is opened whole, and what is made r
   assert.ok(!short.ends, "a budget that does not cover it gives no function");
 });
 
-test("a value made anew and handed down unchanged stays known in the copy", (t) => {
+test("a value made anew and handed down unchanged stays known in the specialized instance", (t) => {
   const m = measure("anew_kept", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
@@ -354,12 +354,12 @@ test("a value made anew and handed down unchanged stays known in the copy", (t) 
   assert.ok(m.parts < 100, shown(m));
 });
 
-test("inside a copy, a call under a decided condition is opened and makes no copy", (t) => {
+test("inside a specialized instance, a call under a decided condition is opened and makes no specialized instance", (t) => {
   const m = measure("match_past", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
-  // The three parts that read nothing are passed while specializing, with no copy for each: 68
-  // parts. A copy for each is 83.
+  // The three parts that read nothing are passed while specializing, with no specialized instance for each: 68
+  // parts. A specialized instance for each is 83.
   assert.ok(m.parts < 75, shown(m));
 });
 
@@ -369,17 +369,17 @@ test("a value of the program first needed while a function is specialized is the
   assert.ok(m.ends && m.same, shown(m));
 });
 
-test("a structure made from a copy's own unknown does not leave the copy", (t) => {
+test("a structure made from a specialized instance's own unknown does not leave the specialized instance", (t) => {
   const m = measure("anew_inner", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
 });
 
-test("a function written in a copy's body gets no copy of its own outside it", (t) => {
+test("a function written in a specialized instance's body gets no specialized instance of its own outside it", (t) => {
   const m = measure("anew_function", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
-  // The block is written out inside the copy in whose body it was evaluated.
+  // The block is written out inside the specialized instance in whose body it was evaluated.
   assert.ok(m.made < m.original, shown(m));
 });
 
@@ -438,7 +438,7 @@ test("the same, the structure built by a function that calls itself a known numb
   assert.ok(m.made * 10 <= m.original * 7, shown(m));
 });
 
-test("the same, the structure built by a copy over a length that is not known", (t) => {
+test("the same, the structure built by a specialized instance over a length that is not known", (t) => {
   const m = measure("rows_copy", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
@@ -487,7 +487,7 @@ test("a value used in a branch and after it is still worked out once at a run", 
   assert.ok(m.made <= m.original, shown(m));
 });
 
-test("a copy reached from both branches of a test is evaluated knowing neither outcome", (t) => {
+test("a specialized instance reached from both branches of a test is evaluated knowing neither outcome", (t) => {
   const m = measure("signed_num", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));

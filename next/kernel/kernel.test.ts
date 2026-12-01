@@ -3864,15 +3864,15 @@ test("the depth of an evaluation: a function that calls itself and then adds goe
   assert.ok((flat.depth ?? 0) < 20, `the loop's depth is ${flat.depth}`);
 });
 
-// Chunk K16 of the book pass (2026-12-09). A copy is made once and called from anywhere, so
-// its body is evaluated knowing nothing of the branch that first reached it. A copy's
+// Chunk K16 of the book pass (2026-12-09). A specialized instance is made once and called from anywhere, so
+// its body is evaluated knowing nothing of the branch that first reached it. A specialized instance's
 // unknowns are its own parameters, and a fact about the caller's expressions matches none
 // of them. What is no parameter and yet not known is a cell not yet filled: a fact about
-// one would match inside a copy. Here `g` tests the cell `c`, and is reached from both
-// branches of a test of `c`. Evaluated with what the first branch knows, the one copy of
+// one would match inside a specialized instance. Here `g` tests the cell `c`, and is reached from both
+// branches of a test of `c`. Evaluated with what the first branch knows, the one specialized instance of
 // `g` would answer 10 whatever `c` turns out to be.
 for (const filled of [1, 2]) {
-  test(`a copy's body knows nothing of the branch that reached it: a cell tested outside and inside, filled with ${filled}`, () => {
+  test(`a specialized instance's body knows nothing of the branch that reached it: a cell tested outside and inside, filled with ${filled}`, () => {
     const { k, dec, isZero, call, kp } = setup();
     const c = k.cell();
     const [t, q, n] = [k.param("t"), k.param("q"), k.param("n")];

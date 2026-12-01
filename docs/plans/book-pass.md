@@ -3267,6 +3267,37 @@ its approval.
     same cell, got one copy that answered 10 whatever the cell held.
     `next/kernel/kernel.test.ts` holds the case, and all ten faults
     now fail a test.
+- **2026-12-10 — rulings on PRs #339 and #340** (the review session).
+  Chunk K16 (partial evaluation and specialization that end on real
+  programs).
+  - *An answer that rests on a fact is kept only where it is known*:
+    confirmed. The maintainer: this is why other transformations will
+    be needed; here the one needed is carrying the code after a
+    conditional, or before it, into its branches. A measure is to be
+    reported with its ideal beside it, so it can be judged whether
+    giving back the original is a fair result or more work is due.
+    On the example of the ask: the original 156 steps, an answer kept
+    wherever its facts hold 267, as built 144, written by hand 145.
+  - *The term "copy" is renamed "specialized instance"*: "a
+    specialized instance of `g` for `q` = 7". The names in a function
+    made are `kernel.specialized.N`, where they were `kernel.copy.N`.
+    Records before this date keep the old word.
+  - *What a specialized instance may know.* The maintainer: the fault
+    is that an instance made in one scope, with that scope's
+    knowledge, is used in another where the knowledge does not apply.
+    Ruled: a function is specialized first where it is defined, with
+    the knowledge available there, and then in any scope that uses it
+    where different knowledge applies. An instance made with one set
+    of applicable knowledge is never used where another applies. This
+    is the second part, and its rule.
+  - *The measure of the experiments.* In place of the ratio of the
+    function made to the one written by hand:
+    (log(made) − log(program)) / (log(hand) − log(program)), which is
+    0 where nothing was gained on the program and 1 where the hand's
+    was reached, in proportion. Steps and depth are each to score
+    above 0.9. Where the hand's is no better than the program's in
+    one of the two, the review session holds only that the function
+    made is no worse than the program there; that reading is an ask.
 
 ## 8. Sessions
 
