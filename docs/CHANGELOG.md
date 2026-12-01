@@ -574,6 +574,22 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-11 — A call skips what holds none of its parameters
+  (the book pass).** Chunk K16 (partial evaluation and specialization
+  that end on real programs). Applying a function copied its whole
+  body at every call, and the body of a function made by `specialize`
+  is mostly known values and specialized instances that name none of
+  its parameters: on the fixed text of 266 lines the function made
+  took four tenths fewer steps than the engine and the same time.
+  Each expression, structure and function now keeps its span, the
+  least and the greatest number of a parameter beneath it, and a call
+  gives back any part whose span lies outside the parameters being
+  replaced. Results and steps are unchanged; the function made walks
+  4,120,209 nodes on that text where it walked 10,763,493, and reads
+  it in some 13 seconds where the engine takes some 15. Both kernels
+  have it: `next/kernel/core.ts`, tests in `next/kernel/core.test.ts`.
+  Plan `docs/plans/book-pass.md` section 7.
+
 - **2026-12-10 — The engine specialized over Allegretto's whole
   grammar pays (the book pass).** Chunk K16 (partial evaluation and
   specialization that end on real programs). The lines read in turns
