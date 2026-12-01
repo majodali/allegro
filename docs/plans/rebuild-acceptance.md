@@ -4406,7 +4406,7 @@ PR #283 on 2026-11-20, for the work after milestone 3.
 - **2026-12-01 — Q14, part 1: the entry `allegro`, with run, check and test.**
   What is built: `npm run allegro` (`next/launch/allegro.ts`), the
   lines a result shows (`next/launch/present.ts`), `npm run allegretto`
-  as another name for the entry, and one reserved word in the
+  as another name for the entry, and two reserved words in the
   bootstrap's reader. The prompt is part 2. The seven points of the
   brief, as built:
   1. **The entry.** `allegro <file>` applies the phases as resolved
@@ -4456,42 +4456,57 @@ PR #283 on 2026-11-20, for the work after milestone 3.
      but `check`, `--summary`, `--claims` and `--untouched` write to
      stderr after the end, in that order. `--summary` under `check` adds
      nothing.
-  6. **Reserved words.** `capability` alone is reserved
+  6. **Reserved words.** `capability` and `input` are reserved
      (`RESERVED_NAMES` of `next/bootstrap/reader.ts`): a binding, a
      function's name, a parameter, `x <- e` or a header line's name is
-     refused at the word, `not Allegretto: capability is a reserved word,
-     and no name may be bound to it`. The grammar's own reserved words are
+     refused at the word, `not Allegretto: input is a reserved word, and
+     no name may be bound to it`. The grammar's own reserved words are
      refused by the parse with the engine's message, which also begins
      `not Allegretto:`; the reader has no finding of its own for them,
-     so this is the nearest form. The word stays readable as a name that
-     is read, an entry and a symbol, so the grammar's tests stand.
-     **`input` and `use` are not reserved**, since the brief requires
-     every text under `next/` that the bootstrap reads to read as before:
-     `next/corpus/speed/parser.alg` binds `input = "12 * (3 + 4) - 10 /
-     2"`, and `withInput` of `next/corpus/speed/programs.ts` replaces that
-     line; the text `next/ext/specialize.test.ts` emits binds the function
-     `use(h, from) => h.go(from)`, and with `use` reserved 37 tests of
-     that file fail. Reserving them needs those texts renamed, the second
-     in the kernel stream's lane: a maintainer's call. `key` is not
-     reserved, and a test holds that it still binds the kernel primitive.
+     so this is the nearest form. The header lines `capability name` and
+     `input name` read as before, and each word stays readable as a name
+     that is read, an entry and a symbol, so the grammar's tests stand.
+     The one text under `next/` that bound `input` was this stream's:
+     `next/corpus/speed/parser.alg` and its twin
+     `next/corpus/speed/present/parser.alg` bound the parser's text as
+     `input`, and `withInput` of `next/corpus/speed/programs.ts` replaced
+     that line. Both now bind it as `given`, which neither tree reserves
+     and neither text used (`source` was set aside: the present tree reads
+     `source of x`), and `withInput` replaces `given = ...`. The twin
+     prints the same 12 lines on the present tree's file runner, before
+     and after, and `parser.alg` its three pinned lines. **`use` is not
+     reserved:** the text `next/ext/specialize.test.ts` emits binds the
+     function `use(h, from) => h.go(from)`, and with `use` reserved 37
+     tests of that file fail. That file is the kernel stream's; the
+     coordinating session carries it to them. `key` is not reserved, and
+     a test holds that it still binds the kernel primitive.
   7. **`CLAUDE.md`.** The block "The new tree (`next/`)" gains the line
      of `npm run allegro`, and the line of `npm run allegretto` says it
      is another name for it.
   What the launcher's result could not give: nothing. Every line is
   made from `LaunchOutcome` as it is. Existing lines changed: in
+  `next/corpus/speed/parser.alg` line 148 and
+  `next/corpus/speed/present/parser.alg` line 143 bind `given` where
+  they bound `input`, and the next line of each reads it; their header
+  comments and `withInput` name the line `given = ...`. In
   `next/launch/terminal.ts`, `runOnTerminal`'s body moved into
   `launchOnTerminal`, and `resolveOnTerminal` takes its refusal as a
   parameter whose default is the one it called; `next/launch/allegretto.ts`
   is now the call of the entry. No existing test assertion changed.
   Measured: every `.alg` under `next/` that the bootstrap read before
   reads as before, 207 read and 9 refused, by a survey of the reader's
-  trees for the four words: only the two parser programs bind any, and
-  they bind `input`. The survey reads the `.alg` files only: the text
+  trees for the four words: before the rename only the two parser
+  programs bound any, and they bound `input`; after it none does. The survey reads the `.alg` files only: the text
   `next/ext/specialize.test.ts` builds was found by the suite.
   `npm run test:next` runs 1,317 tests, 1,305 passing and 12 marked to
   do, none failing; `npm run test:next:reference` runs 561, all passing.
   29 are new: 9 of the modules' lines and 15 of the entry, on each
-  variant; 4 of the reserved word, on the machine; 1 of `key`, on each
-  variant. The commit that reserved `use` fails 37 tests of
+  variant; 4 of the reserved words, on the machine; 1 of `key`, on each
+  variant. The 12 marked to do are the kernel stream's, marked so on
+  `origin/main` as well, in files this chunk does not touch: 11 of
+  `next/ext/experiments.test.ts` ("<case>: the function made is on par
+  with the one written by hand", for each case with no `onPar`) and 1 of
+  `next/ext/specialize.test.ts` ("the same pattern walked by a
+  number"). The commit that reserved `use` fails 37 tests of
   `next/ext/specialize.test.ts` by itself; the commit after it holds
   `use` back and restores them.

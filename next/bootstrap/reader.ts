@@ -56,18 +56,17 @@
 // built.
 //
 // Reserved words (chunk Q14 (the commands), part 1; the maintainer's
-// confirmation of 2026-12-01). The words of `RESERVED_NAMES`, today
-// `capability` alone, are no names: a text that binds one, as a binding,
+// confirmation of 2026-12-01). The words of `RESERVED_NAMES`,
+// `capability` and `input`, are no names: a text that binds one, as a binding,
 // a function's name, a parameter, `x <- e` or the name of a header line,
 // is refused at the word, with a finding of the form the parse gives the
 // grammar's reserved words (`not Allegretto: ...`). The header lines
 // `capability name` and `input name` read as before, and an entry, a
-// symbol or a name that is read may still be spelled so. `input` and
-// `use`, also ruled reserved, are not yet, since every text under next/
-// the bootstrap reads must read as before: next/corpus/speed/parser.alg
-// binds the name `input`, and the text next/ext/specialize.test.ts
-// emits binds a function `use`. `key` is no reserved word: it is also
-// the name Allegretto binds to a kernel primitive.
+// symbol or a name that is read may still be spelled so. `use`, also
+// ruled reserved, is not yet: the text next/ext/specialize.test.ts emits
+// binds a function `use`, and that file is the kernel stream's, which
+// the coordinating session has carried to them. `key` is no reserved
+// word: it is also the name Allegretto binds to a kernel primitive.
 
 import { LADDER_TAG, parseAllegretto, type ParseTree } from "./allegretto-grammar.js";
 
