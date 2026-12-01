@@ -866,26 +866,70 @@ export const createCore = () => {
     return r;
   };
 
-  /** Puts arguments in place of parameters. */
+  /** Works out the span of a value, once: the least and the greatest number of a parameter beneath it. */
+  const spanned = (v: Expr | Struct | Fn): void => {
+    if (v.least !== -1) return;
+    let [least, greatest] = [Infinity, 0];
+    const take = (c: V | null): void => {
+      if (c instanceof Param) {
+        if (c.serial < least) least = c.serial;
+        if (c.serial > greatest) greatest = c.serial;
+      } else if (c instanceof Expr || c instanceof Struct || c instanceof Fn) {
+        spanned(c);
+        if (c.least < least) least = c.least;
+        if (c.greatest > greatest) greatest = c.greatest;
+      }
+    };
+    if (v instanceof Expr) {
+      take(v.fn);
+      for (const a of v.args) take(a);
+    } else if (v instanceof Fn) take(v.body);
+    else
+      for (const [k, e] of v.entries) {
+        take(k);
+        take(e);
+      }
+    v.least = least;
+    v.greatest = greatest;
+  };
+
+  /**
+   * Puts arguments in place of parameters. A part whose span lies wholly outside the numbers
+   * of the parameters being replaced holds none of them, and is given back as it is without
+   * being walked: the body of a function made by `specialize` holds known values and
+   * specialized instances that name none of its own parameters, and walking them at every
+   * call took more than the steps saved. A part whose span crosses those numbers is walked,
+   * whether or not it holds one of them.
+   */
   const substitute = (v: V, env: Map<Param, V>, memo: Map<V, V>): V => {
+    let [least, greatest] = [Infinity, 0];
+    for (const p of env.keys()) {
+      if (p.serial < least) least = p.serial;
+      if (p.serial > greatest) greatest = p.serial;
+    }
+    return substituteWithin(v, env, memo, least, greatest);
+  };
+  const substituteWithin = (v: V, env: Map<Param, V>, memo: Map<V, V>, least: number, greatest: number): V => {
     if (v instanceof Param) return env.get(v) ?? v;
     if (!(v instanceof Expr || v instanceof Struct || v instanceof Fn)) return v;
+    spanned(v);
+    if (v.least > greatest || v.greatest < least) return v;
     if (v instanceof Expr && restored.has(v)) return v;
     const done = memo.get(v);
     if (done !== undefined) return done;
     let r: V = v;
     if (v instanceof Expr) {
-      const fn = substitute(v.fn, env, memo);
-      const args = v.args.map((a) => substitute(a, env, memo));
+      const fn = substituteWithin(v.fn, env, memo, least, greatest);
+      const args = v.args.map((a) => substituteWithin(a, env, memo, least, greatest));
       if (fn !== v.fn || args.some((a, i) => a !== v.args[i])) r = new Expr(fn, args);
     } else if (v instanceof Struct) {
       if (!settled.has(v)) {
         // A key slot written as an entry's key takes the module's key, as it does anywhere else.
-        const entries = v.entries.map(([k, e]) => [k instanceof Param ? (env.get(k) ?? k) : k, substitute(e, env, memo)] as const);
+        const entries = v.entries.map(([k, e]) => [k instanceof Param ? (env.get(k) ?? k) : k, substituteWithin(e, env, memo, least, greatest)] as const);
         if (entries.some(([k, e], i) => e !== v.entries[i][1] || k !== v.entries[i][0])) r = new Struct(entries);
       }
     } else {
-      const body = substitute(v.body, env, memo);
+      const body = substituteWithin(v.body, env, memo, least, greatest);
       if (body !== v.body) {
         r = new Fn(v.params, body);
         if (settled.has(v)) settled.add(r);
