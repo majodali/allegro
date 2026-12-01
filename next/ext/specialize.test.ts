@@ -88,6 +88,7 @@ const HELPERS = [
   // What a branch learns from its condition (2026-12-09).
   "slashed(t) =>\n  slash = if byte(t, 0) == 47 then 1 else 0\n  if byte(t, 0) == 47 then slash + 10 else slash + 20",
   "turned(t) => if 47 == byte(t, 0) then (if byte(t, 0) == 47 then 1 else 2) else (if byte(t, 0) != 47 then 4 else 3)",
+  "unequal(t) => if byte(t, 0) != 47 then (if byte(t, 0) == 47 then 1 else 2) else (if 47 == byte(t, 0) then 3 else 4)",
   "valued(t) => if byte(t, 0) == 47 then (if byte(t, 0) == 48 then 1 else (if byte(t, 0) < 50 then 2 else 3)) else 4",
   "costly(t, at, n) => if n == 0 then at else if byte(t, at) == 32 then costly(t, at + 1, n - 1) else costly(t, at, n - 1)",
   "twice_used(t) =>\n  far = costly(t, 0, 3)\n  (if byte(t, 0) == 47 then far + 1 else 0) + far",
@@ -123,6 +124,7 @@ const CASES = {
   slashed: ["t => slashed(t)", ['"/"', '"x"', '""']],
   signed_num: ["t => signed_num(t, 0)", ['"-12"', '"12"', '"-"', '"x"', '""']],
   turned: ["t => turned(t)", ['"/"', '"x"', '""']],
+  unequal: ["t => unequal(t)", ['"/"', '"x"', '""']],
   valued: ["t => valued(t)", ['"/"', '"0"', '"x"', '""']],
   twice_used: ["t => twice_used(t)", ['"/  x"', '"   x"', '"x"', '""']],
   cells: ["t => get(cells(t), if byte(t, 0) == 32 then `b else `a)", ['"//   x"', '"  "', '"/ x"', '" x"']],
@@ -489,4 +491,12 @@ test("a copy reached from both branches of a test is evaluated knowing neither o
   const m = measure("signed_num", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
+});
+
+test("a condition that is an inequality: what it teaches is learned of the equality", (t) => {
+  const m = measure("unequal", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // What is left is one test: `if byte(t, 0) != 47 then 2 else 3`.
+  assert.ok(m.parts < 35, shown(m));
 });

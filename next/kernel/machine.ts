@@ -1333,10 +1333,10 @@ export const createMachine: CreateKernel = () => {
       }
       if (fn.name === "if") {
         // The condition is needed; a branch is needed only if it is the one taken.
-        return needed(evaluate(v.args[0], scope), scope, (met) => {
-          if (met instanceof Refuted) return met;
-          // A condition already decided by what the branch around it knows is that.
-          const condition = consulted(met);
+        return needed(evaluate(v.args[0], scope), scope, (condition) => {
+          if (condition instanceof Refuted) return condition;
+          // (A condition a branch around it knows the outcome of comes here already decided:
+          // it is looked up where what is left of it is made.)
           const truth = truthOf(condition);
           if (observed() && (truth !== undefined || !known(condition))) tell(v, { kind: "branch", taken: truth === true ? "then" : truth === false ? "else" : speculative ? "both" : "neither" });
           if (truth === true) return evaluate(v.args[1], scope);

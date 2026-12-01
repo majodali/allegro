@@ -3255,6 +3255,14 @@ its approval.
     second part.
   - *Not here.* A copy's body is evaluated knowing nothing of the
     branch that reached it.
+  - *Faults.* Ten deliberate faults and a control, run on a copy of
+    the tree. Nine failed a test, one after a case was added for it.
+    One lookup was shown to be done twice and one of the two was
+    taken out. The tenth is not shown by any case: that a copy's body
+    knows nothing of the branch. A copy's parameters are its own, so
+    a fact about the caller's expressions matches nothing in it; the
+    clause guards a fact about something that is no parameter, and is
+    kept on that argument.
 
 ## 8. Sessions
 
