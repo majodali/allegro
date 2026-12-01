@@ -574,6 +574,17 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — In the engine, what is known travels apart from the
+  text (the book pass).** Chunk K16 (partial evaluation and
+  specialization that end on real programs), step 2 of the engine. In
+  `next/ext/lib/engine.alg` the prepared grammar is a parameter of
+  its own beside the context, and a rule's items are walked as a
+  chain made when the grammar is prepared. Nothing the engine reads
+  changes. Specialized over a grammar, the engine now takes under
+  half the steps on small grammars: a floating-point literal in 1,455
+  where the engine takes 3,440 and a scanner written by hand 677.
+  Allegretto's own grammars gain little yet. Tests: none new.
+
 - **2026-12-10 — A specialized instance for the knowledge that
   applies (the book pass).** Chunk K16 (partial evaluation and
   specialization that end on real programs), on the machine kernel.

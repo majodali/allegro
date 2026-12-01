@@ -166,8 +166,8 @@ readied(rules, x, i, out) =>
 ready(g, x) =>
   if g.op == `term then {op: `term, acts: kind(g.gives) == `function, gives: g.gives, name: g.name, match: g.match, step: g.step, part: g.part, stateful: g.stateful, spaced: g.spaced, words: by_length(g.unless, x.reserved), known: g.known, ranges: g.ranges, empty: g.empty}
   else if g.op == `ref then {op: `ref, acts: kind(g.gives) == `function, gives: g.gives, name: g.name, kept: is_kept(x, g.name), grows: get(x.grows, g.name), settles: is_among(x.settled, g.name, 0)}
-  else if g.op == `seq then {op: `seq, acts: kind(g.gives) == `function, gives: g.gives, items: ready_items(g.items, 0, x, [])}
-  else if g.op == `alt then {op: `alt, acts: kind(g.gives) == `function, gives: g.gives, items: ready_choices(g.items, 0, x, [])}
+  else if g.op == `seq then with_chain(`seq, g, ready_items(g.items, 0, x, []))
+  else if g.op == `alt then with_chain(`alt, g, ready_choices(g.items, 0, x, []))
   else if g.op == `guard then {op: `guard, acts: kind(g.gives) == `function, gives: g.gives, item: ready(g.item, x), holds: g.holds}
   else if g.op == `turns then in_turns(g, begins(nothing_yet, grammar.seq([g.between, g.item]), x), x)
   else gated(g, begins(nothing_yet, g.item, x), x)
@@ -175,6 +175,10 @@ gated(g, b, x) => {op: g.op, acts: kind(g.gives) == `function, gives: g.gives, i
 // Lines read in turns: `more` is a line after the first, and `set` and `open` say how one begins.
 in_turns(g, b, x) => {op: `turns, acts: kind(g.gives) == `function, gives: g.gives, rule: g.rule, asks: g.asks, item: ready(g.item, x), more: ready(grammar.giving(grammar.seq([g.between, g.item]), (v, at) => v[1]), x), set: class.made(b.ranges), open: b.any || (can_be_empty(g.between, x.empties) && can_be_empty(g.item, x.empties))}
 is_among(names, name, i) => i < count(names) && (names[i] == name || is_among(names, name, i + 1))
+// The items as they were made ready, and the same as a chain, [] or {h, t}: the engine walks the chain part
+// by part, so each step is a part of the prepared grammar.
+with_chain(op, g, items) => {op: op, acts: kind(g.gives) == `function, gives: g.gives, items: items, chain: chained(items, 0)}
+chained(l, i) => if i == count(l) then [] else {h: l[i], t: chained(l, i + 1)}
 ready_items(items, i, x, out) =>
   if i == count(items) then out
   else ready_items(items, i + 1, x, put(out, [], ready(items[i], x)))
