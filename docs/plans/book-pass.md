@@ -3369,6 +3369,11 @@ its approval.
   - *Nothing it reads changes.* Every test of the engine passes as it
     stood. The steps of the fixed text are 2,089,248 with the flat
     grammar and 3,565,414 with the whole, within the limits held.
+    The two comparisons over the whole corpus were run again
+    (`npx tsx next/ext/readers.ts`, `npx tsx next/ext/modules.ts`):
+    of 216 texts the engine and the bootstrap reader give the same
+    tree for 207, both refuse 9, and none differ; the modules have
+    the same identity for 196, both refuse 20, and none differ.
   - *Measured, the engine specialized.*
 
     | Grammar | The engine | Made, before | Made, now | By hand |
