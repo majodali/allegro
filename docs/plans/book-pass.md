@@ -3355,6 +3355,70 @@ its approval.
     those facts and no others; a value with nothing to compare is
     keyed by what it is. Next is step 2 of the engine proposal: the
     rules as a parameter of their own, and the chain of items.
+- **2026-12-10 — the engine, step 2: what is known travels apart**
+  (the review session). Chunk K16 (partial evaluation and
+  specialization that end on real programs); the engine's own text.
+  - *Built.* In `next/ext/lib/engine.alg` the prepared grammar
+    travels as a parameter of its own, `q`, beside the context `c`:
+    the rules, the function for space and the state a reading begins
+    with are read from it, and the context no longer holds them.
+    Thirty-one functions gain the parameter. A prepared sequence or
+    alternative carries its items also as a chain, `chain`, made in
+    `next/ext/lib/analysis.alg`, and the engine walks the chain. The
+    items stay as they were beside it: a test reads them by number.
+  - *Nothing it reads changes.* Every test of the engine passes as it
+    stood. The steps of the fixed text are 2,089,248 with the flat
+    grammar and 3,565,414 with the whole, within the limits held.
+    The two comparisons over the whole corpus were run again
+    (`npx tsx next/ext/readers.ts`, `npx tsx next/ext/modules.ts`):
+    of 216 texts the engine and the bootstrap reader give the same
+    tree for 207, both refuse 9, and none differ; the modules have
+    the same identity for 196, both refuse 20, and none differ.
+  - *Measured, the engine specialized.*
+
+    | Grammar | The engine | Made, before | Made, now | By hand |
+    |---|---|---|---|---|
+    | a sequence | 292 | 206 | 112 | not written |
+    | a rule that names itself | 1,044 | 975 | 446 | not written |
+    | two readings | 590 | 470 | 270 | not written |
+    | a floating-point literal | 3,440 | 2,680 | 1,455 | 677 |
+    | sums and products with brackets | 48,790 | 45,490 | 28,972 | 900 |
+    | flat Allegretto, a line | 4,577 | 4,440 | 4,026 | not written |
+    | Allegretto whole, the fixed text | 3,464,943 | 3,437,589 | 3,429,811 | not written |
+
+    By the measure of the experiments the floating-point literal goes
+    from 0.15 to 0.53 and the sums from 0.02 to 0.13.
+  - *What it does not reach.* Allegretto's own grammars gain little:
+    twelve of every hundred steps on the flat, one on the whole. The
+    review session has not traced why. The two differ from the small
+    grammars in rules that are remembered, read through the table,
+    and in lines read in turns.
+  - *Ruled on PR #342, 2026-12-10*: the items stay beside the chain;
+    the prepared grammar as a parameter is named `q`; next, the
+    review session finds out why Allegretto's own grammars gain so
+    little.
+- **2026-12-10 — why Allegretto's whole grammar gains nothing** (the
+  review session). Chunk K16 (partial evaluation and specialization
+  that end on real programs). Found by counting, in a run, the calls
+  made to each function.
+  - *The flat grammar does gain.* The measure of "twelve in a
+    hundred" was taken on a text of one line. Over the fixed text of
+    266 lines the engine takes 2,020,689 steps and the function made
+    1,168,890: forty-two in a hundred fewer. Its calls go to
+    specialized instances.
+  - *The whole grammar does not: 3,424,167 and 3,416,231.* Its calls
+    go to the engine's functions as written, in the same numbers as
+    the engine's own. The cause is the lines read in turns. A line
+    may change the grammar, so each result of a line carries the
+    context and the grammar its next line is read in, as one
+    structure, `w`. That structure holds the context, which is not
+    known, so it is not known, and neither is the grammar read out of
+    it. After the first line every line is read by the engine as
+    written.
+  - *The mend, proposed.* The lines keep their own context and
+    grammar as parameters, and a result carries another only where a
+    line has changed the grammar. Read with "no change", the next
+    line is read in the parameters, which are known.
 
 ## 8. Sessions
 

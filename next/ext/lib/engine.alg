@@ -86,21 +86,25 @@ export parse(p, text) => parse_of(p, text, "")
 export parse_of(p, text, source) => only(parses_of(p, text, source))
 only(a) => if is_failure(a) then a else then(claim(count(a.readings.t) == 0), a.readings.h)
 
-// What a reading carries: the text, what it is called and its length in
-// bytes, the rules, the function for space, the state a reading begins
-// with, the table of what is remembered, and what the rules being read
-// in turns have so far at the position `seed_at`.
+// What a reading carries, `c`: the text, what it is called and its length
+// in bytes, the table of what is remembered, and what the rules being
+// read in turns have so far at the position `seed_at`. What is known
+// before any text is read travels beside it, `q`: the prepared grammar,
+// with its rules, its function for space and the state a reading begins
+// with. The two are apart so that a reader made for one grammar, by the
+// kernel's `specialize`, has the grammar known in every function: a
+// structure that held both would be as unknown as the text.
 context(p, text, source, held, change) => knot(p, text, source, bits.length(text) / 8, held, change)
 // The table reads the context it is part of.
 knot(p, text, source, len, held, change) =>
-  c = {text: text, source: source, len: len, lines: line_starts(text, len, 0, [0]), rules: p.rules, space: p.space, space_part: p.space_part, state: p.state, rows: rows(c, p.kept, 0, []), seed_at: -1, seeds: [], held: held, change: change}
+  c = {text: text, source: source, len: len, lines: line_starts(text, len, 0, [0]), rows: rows(c, p, p.kept, 0, []), seed_at: -1, seeds: [], held: held, change: change}
   c
 // The context of the same text with another grammar: its own table, and no rule being read in turns.
 regrammared(old, p, held) =>
-  c = {text: old.text, source: old.source, len: old.len, lines: old.lines, rules: p.rules, space: p.space, space_part: p.space_part, state: p.state, rows: rows(c, p.kept, 0, []), seed_at: -1, seeds: [], held: held, change: old.change}
+  c = {text: old.text, source: old.source, len: old.len, lines: old.lines, rows: rows(c, p, p.kept, 0, []), seed_at: -1, seeds: [], held: held, change: old.change}
   c
 
-read_all(c, p) => answer(c, read(c, p.top, 0, p.state))
+read_all(c, p) => answer(c, read(c, p, p.top, 0, p.state))
 answer(c, r) => answered(whole(r.rs, c.len), c, r)
 answered(values, c, r) =>
   if count(values) > 0 then {readings: values}
@@ -137,13 +141,13 @@ line_starts_next(text, len, i, out) => then(out, line_starts(text, len, i, out))
 // A rule remembered touches no state, so the state it is read with here
 // does not matter, and whoever reads an entry puts its own state on the
 // results.
-rows(c, kept, at, out) =>
+rows(c, q, kept, at, out) =>
   if count(kept) == 0 || at > c.len then out
-  else rows_next(c, kept, at, put(out, [], row(c, kept, at, 0, [])))
-rows_next(c, kept, at, out) => then(out, rows(c, kept, at + 1, out))
-row(c, kept, at, k, out) =>
+  else rows_next(c, q, kept, at, put(out, [], row(c, q, kept, at, 0, [])))
+rows_next(c, q, kept, at, out) => then(out, rows(c, q, kept, at + 1, out))
+row(c, q, kept, at, k, out) =>
   if k == count(kept) then out
-  else row(c, kept, at, k + 1, put(out, kept[k].name, body_of(c, kept[k].name, kept[k].grows, at, c.state)))
+  else row(c, q, kept, at, k + 1, put(out, kept[k].name, body_of(c, q, kept[k].name, kept[k].grows, at, q.state)))
 
 // ---- What a form gives at a position and a state: {rs, far} ----
 //
@@ -153,16 +157,16 @@ row(c, kept, at, k, out) =>
 // read in turns; and what the form gives. `far` is the farthest position
 // at which something tried here could not go on, or -1.
 
-read(c, g, at, st) => if g.acts then acted(c, g.gives, at, plain(c, g, at, st)) else plain(c, g, at, st)
-plain(c, g, at, st) =>
-  if g.op == `ref then rule(c, g, at, st)
-  else if g.op == `term then (if g.stateful then stepped(c, g, at, st, g.step(c.text, at, get(st, g.part))) else terminal(c, g, at, st, g.match(c.text, at)))
-  else if g.op == `seq then in_order(c, g.items, at, st)
-  else if g.op == `alt then branches(c, g.items, 0, at, st, grammar.byte(c.text, at))
-  else if g.op == `turns then lines_begun(c, g, st, read(c, g.item, at, st))
-  else if g.op == `star then grow(c, g, {h: {end: at, stop: at, state: st, via: false, value: []}, t: []}, [], -1)
-  else if g.op == `opt then maybe(at, st, gate(c, g, at, st))
-  else guarded(g.holds, at, st, read(c, g.item, at, st))
+read(c, q, g, at, st) => if g.acts then acted(c, g.gives, at, plain(c, q, g, at, st)) else plain(c, q, g, at, st)
+plain(c, q, g, at, st) =>
+  if g.op == `ref then rule(c, q, g, at, st)
+  else if g.op == `term then (if g.stateful then stepped(c, g, at, st, g.step(c.text, at, get(st, g.part))) else terminal(c, q, g, at, st, g.match(c.text, at)))
+  else if g.op == `seq then in_order(c, q, g.chain, at, st)
+  else if g.op == `alt then branches(c, q, g.chain, at, st, grammar.byte(c.text, at))
+  else if g.op == `turns then lines_begun(c, q, g, st, read(c, q, g.item, at, st))
+  else if g.op == `star then grow(c, q, g, {h: {end: at, stop: at, state: st, via: false, value: []}, t: []}, [], -1)
+  else if g.op == `opt then maybe(at, st, gate(c, q, g, at, st))
+  else guarded(g.holds, at, st, read(c, q, g.item, at, st))
 
 // What the function of a form makes of each result.
 acted(c, gives, at, p) => {rs: acted_each(c, gives, at, p.rs), far: p.far}
@@ -175,9 +179,9 @@ one_at(end, stop, st, value) => {rs: {h: {end: end, stop: stop, state: st, via: 
 
 // A terminal: what it read is no reserved word, and where it is spaced
 // the space after it is read too.
-terminal(c, g, at, st, n) =>
+terminal(c, q, g, at, st, n) =>
   if n < 0 || barred(g.words, c.text, at, n) then none_at(at)
-  else one_at(if g.spaced then at + n + c.space(c.text, at + n, if kind(c.space_part) == `symbol then get(st, c.space_part) else []) else at + n, at + n, st, bits.slice(c.text, at * 8, n * 8))
+  else one_at(if g.spaced then at + n + q.space(c.text, at + n, if kind(q.space_part) == `symbol then get(st, q.space_part) else []) else at + n, at + n, st, bits.slice(c.text, at * 8, n * 8))
 barred(words, text, at, n) => count(words) > n && among(get(words, n), bits.slice(text, at * 8, n * 8), 0)
 among(l, w, i) => i < count(l) && (get(l, i) == w || among(l, w, i + 1))
 // A terminal that steps is handed the one part of the state it names, and what it gives for the part is put back.
@@ -191,20 +195,20 @@ same_parts(a, b, i) => i == count(a) || (get(a, i) == get(b, key(a, i)) && same_
 // what the turn before gave. Where it is remembered, the table has it;
 // but not at a position where a rule is being read in turns, since what
 // a rule gives there is not settled.
-rule(c, g, at, st) => if g.settles then one_at_most(ruled(c, g, at, st)) else ruled(c, g, at, st)
+rule(c, q, g, at, st) => if g.settles then one_at_most(ruled(c, q, g, at, st)) else ruled(c, q, g, at, st)
 one_at_most(p) => then(claim(count(p.rs) == 0 || count(p.rs.t) == 0), p)
-ruled(c, g, at, st) => if g.grows then growing(c, g, at, st, seed_of(c, g.name, at)) else settled(c, g, at, st)
-settled(c, g, at, st) =>
+ruled(c, q, g, at, st) => if g.grows then growing(c, q, g, at, st, seed_of(c, g.name, at)) else settled(c, q, g, at, st)
+settled(c, q, g, at, st) =>
   if g.kept && at != c.seed_at then restated(st, get(get(c.rows, at), g.name))
-  else body_of(c, g.name, g.grows, at, st)
-growing(c, g, at, st, seed) =>
-  if count(seed) == 0 then settled(c, g, at, st)
+  else body_of(c, q, g.name, g.grows, at, st)
+growing(c, q, g, at, st, seed) =>
+  if count(seed) == 0 then settled(c, q, g, at, st)
   else if same_parts(seed.h.state, st, 0) then {rs: seed.h.rs, far: -1}
   else refuse("a rule is met again at one position with another state")
-body_of(c, name, grows, at, st) =>
-  if !grows then read(c, get(c.rules, name), at, st)
-  else if c.seed_at == at then in_turns(c, name, get(c.rules, name), at, st, [], 0, 0)
-  else from_new(c, name, get(c.rules, name), at, st)
+body_of(c, q, name, grows, at, st) =>
+  if !grows then read(c, q, get(q.rules, name), at, st)
+  else if c.seed_at == at then in_turns(c, q, name, get(q.rules, name), at, st, [], 0, 0)
+  else from_new(c, q, name, get(q.rules, name), at, st)
 
 // The results of the table, each with the state st and no mark.
 restated(st, p) => {rs: restated_each(st, p.rs), far: p.far}
@@ -226,14 +230,14 @@ restated_each(st, rs) =>
 // those of the turns before it that read no byte, `far` the farthest failure and k the turns. A
 // turn that adds a result when every byte left has been a turn reads
 // itself and nothing between.
-from_new(c, name, body, at, st) => begun(c, name, body, at, st, read(seeded(c, name, at, st, []), body, at, st))
-begun(c, name, body, at, st, p) => widen(c, name, body, at, st, unmarked(p.rs, false, []), unmarked(p.rs, false, []), [], p.far, 0)
-widen(c, name, body, at, st, all, fresh, zero, far, k) =>
+from_new(c, q, name, body, at, st) => begun(c, q, name, body, at, st, read(seeded(c, name, at, st, []), q, body, at, st))
+begun(c, q, name, body, at, st, p) => widen(c, q, name, body, at, st, unmarked(p.rs, false, []), unmarked(p.rs, false, []), [], p.far, 0)
+widen(c, q, name, body, at, st, all, fresh, zero, far, k) =>
   if count(fresh) == 0 then {rs: all, far: far}
   else if k > c.len - at + 1 then refuse("a rule reads itself and no byte between")
-  else widened(c, name, body, at, st, all, unread(fresh, at, zero), far, k, read(seeded(c, name, at, st, marked(fresh, zero)), body, at, st))
-widened(c, name, body, at, st, all, zero, far, k, p) => added(c, name, body, at, st, all, zero, most(far, p.far), k, unmarked(p.rs, true, []))
-added(c, name, body, at, st, all, zero, far, k, fresh) => widen(c, name, body, at, st, onto(fresh, all), fresh, zero, far, k + 1)
+  else widened(c, q, name, body, at, st, all, unread(fresh, at, zero), far, k, read(seeded(c, name, at, st, marked(fresh, zero)), q, body, at, st))
+widened(c, q, name, body, at, st, all, zero, far, k, p) => added(c, q, name, body, at, st, all, zero, most(far, p.far), k, unmarked(p.rs, true, []))
+added(c, q, name, body, at, st, all, zero, far, k, fresh) => widen(c, q, name, body, at, st, onto(fresh, all), fresh, zero, far, k + 1)
 // The results rs, unmarked, put before `out`: all of them, or with `only_new` those marked new.
 unmarked(rs, only_new, out) =>
   if count(rs) == 0 then out
@@ -249,14 +253,14 @@ onto(rs, out) => if count(rs) == 0 then out else onto(rs.t, {h: rs.h, t: out})
 // position: each turn is given every result so far, and ends when one
 // adds none. Marks pass through it untouched, so they stay the outer
 // rule's.
-in_turns(c, name, body, at, st, seed, n, k) => after_turn(c, name, body, at, st, n, k, read(seeded(c, name, at, st, seed), body, at, st))
-after_turn(c, name, body, at, st, n, k, p) => next_turn(c, name, body, at, st, n, k, p, length(p.rs, 0))
-next_turn(c, name, body, at, st, n, k, p, m) =>
+in_turns(c, q, name, body, at, st, seed, n, k) => after_turn(c, q, name, body, at, st, n, k, read(seeded(c, name, at, st, seed), q, body, at, st))
+after_turn(c, q, name, body, at, st, n, k, p) => next_turn(c, q, name, body, at, st, n, k, p, length(p.rs, 0))
+next_turn(c, q, name, body, at, st, n, k, p, m) =>
   if m == n then p
   else if k > c.len - at + 1 then refuse("a rule reads itself and no byte between")
-  else in_turns(c, name, body, at, st, p.rs, m, k + 1)
+  else in_turns(c, q, name, body, at, st, p.rs, m, k + 1)
 // The context with one more rule being read in turns at this position.
-seeded(c, name, at, st, seed) => {text: c.text, source: c.source, len: c.len, lines: c.lines, rules: c.rules, space: c.space, space_part: c.space_part, state: c.state, rows: c.rows, seed_at: at, seeds: {name: name, state: st, rs: seed, t: if c.seed_at == at then c.seeds else []}, held: c.held, change: c.change}
+seeded(c, name, at, st, seed) => {text: c.text, source: c.source, len: c.len, lines: c.lines, rows: c.rows, seed_at: at, seeds: {name: name, state: st, rs: seed, t: if c.seed_at == at then c.seeds else []}, held: c.held, change: c.change}
 // What a rule being read in turns at this position has so far, as {h}, or [].
 seed_of(c, name, at) => if at == c.seed_at then seed_in(c.seeds, name) else []
 seed_in(l, name) => if count(l) == 0 then [] else if l.name == name then {h: l} else seed_in(l.t, name)
@@ -264,17 +268,18 @@ seed_in(l, name) => if count(l) == 0 then [] else if l.name == name then {h: l} 
 // A sequence: for each result of an item, the items after it from where
 // that result ends, with the state it left. What it gives is built last
 // item first, and laid out as a structure when it is read.
-in_order(c, items, at, st) => as_seq(sequence(c, items, 0, at, st))
+in_order(c, q, items, at, st) => as_seq(sequence(c, q, items, at, st))
 as_seq(p) => {rs: as_seq_each(p.rs), far: p.far}
 as_seq_each(rs) => if count(rs) == 0 then [] else {h: {end: rs.h.end, stop: rs.h.stop, state: rs.h.state, via: rs.h.via, value: laid(rs.h.value, [])}, t: as_seq_each(rs.t)}
 laid(l, out) => if count(l) == 0 then out else laid(l.t, put(out, [], l.h))
-sequence(c, items, i, at, st) =>
-  if i == count(items) then one_at(at, at, st, [])
-  else chain(c, items, i, read(c, items[i], at, st))
-chain(c, items, i, p) => link(c, items, i, p.rs, p.far)
-link(c, items, i, rs, far) =>
+// `items` is the chain of the items still to read, made when the grammar was prepared: each step is a part of the grammar.
+sequence(c, q, items, at, st) =>
+  if count(items) == 0 then one_at(at, at, st, [])
+  else chain(c, q, items, read(c, q, items.h, at, st))
+chain(c, q, items, p) => link(c, q, items, p.rs, p.far)
+link(c, q, items, rs, far) =>
   if count(rs) == 0 then {rs: [], far: far}
-  else joined(rs.h, sequence(c, items, i + 1, rs.h.end, rs.h.state), link(c, items, i, rs.t, far))
+  else joined(rs.h, sequence(c, q, items.t, rs.h.end, rs.h.state), link(c, q, items, rs.t, far))
 joined(r, rest, more) => {rs: fronted(r, rest.rs, more.rs), far: most(rest.far, more.far)}
 // Where the items after read nothing, what was read ends where r ended.
 fronted(r, rs, more) =>
@@ -283,15 +288,15 @@ fronted(r, rs, more) =>
 
 // The item of a `star` or an `opt`, where the next byte is one it can
 // begin with or it is open.
-gate(c, g, at, st) => if g.open || class.has(g.set, grammar.byte(c.text, at)) then read(c, g.item, at, st) else none_at(at)
+gate(c, q, g, at, st) => if g.open || class.has(g.set, grammar.byte(c.text, at)) then read(c, q, g.item, at, st) else none_at(at)
 
 // The items of an `alt`: each that can begin with the byte b, or is open.
-branches(c, items, i, at, st, b) =>
-  if i == count(items) then none_at(at)
-  else branch(c, items, i, at, st, b, items[i])
-branch(c, items, i, at, st, b, it) =>
-  if it.open || class.has(it.set, b) then either(read(c, it.g, at, st), branches(c, items, i + 1, at, st, b))
-  else branches(c, items, i + 1, at, st, b)
+branches(c, q, items, at, st, b) =>
+  if count(items) == 0 then none_at(at)
+  else branch(c, q, items, at, st, b, items.h)
+branch(c, q, items, at, st, b, it) =>
+  if it.open || class.has(it.set, b) then either(read(c, q, it.g, at, st), branches(c, q, items.t, at, st, b))
+  else branches(c, q, items.t, at, st, b)
 either(p, q) => {rs: before(p.rs, q.rs), far: most(p.far, q.far)}
 before(rs, more) => if count(rs) == 0 then more else if count(more) == 0 then rs else {h: rs.h, t: before(rs.t, more)}
 
@@ -299,10 +304,10 @@ before(rs, more) => if count(rs) == 0 then more else if count(more) == 0 then rs
 // those that were; each holds what its items gave last first. A result
 // is tried further by reading the item where it ends, and a reading that
 // reads no byte is dropped, so the work ends.
-grow(c, g, todo, done, far) =>
+grow(c, q, g, todo, done, far) =>
   if count(todo) == 0 then {rs: turned(done, []), far: far}
-  else grown(c, g, todo.h, todo.t, done, far, gate(c, g, todo.h.end, todo.h.state))
-grown(c, g, r, todo, done, far, p) => grow(c, g, longer(p.rs, r, todo), {h: r, t: done}, most(far, p.far))
+  else grown(c, q, g, todo.h, todo.t, done, far, gate(c, q, g, todo.h.end, todo.h.state))
+grown(c, q, g, r, todo, done, far, p) => grow(c, q, g, longer(p.rs, r, todo), {h: r, t: done}, most(far, p.far))
 longer(rs, r, todo) =>
   if count(rs) == 0 then todo
   else if rs.h.end > r.end then {h: {end: rs.h.end, stop: rs.h.stop, state: rs.h.state, via: r.via || rs.h.via, value: {h: rs.h.value, t: r.value}}, t: longer(rs.t, r, todo)}
@@ -323,7 +328,7 @@ reversed(l, out) => if count(l) == 0 then out else reversed(l.t, {h: l.h, t: out
 // grammar as it was. The change is made when the result is tried
 // further, which every result is: so also for the last of its lines,
 // and a change that is refused refuses the reading wherever it is asked.
-lines_begun(c, g, st, p) => parts_ended(st, lines_grow(first_lines(c, g, p.rs, p.rs), [], p.far))
+lines_begun(c, q, g, st, p) => parts_ended(st, lines_grow(first_lines(c, q, g, p.rs, p.rs), [], p.far))
 // A part of the state that a change among these lines brought ends with them, as the change does: what is
 // read after the lines has the parts it had before them. Parts are only ever added, so a state with as many
 // parts as before has the same ones.
@@ -336,28 +341,28 @@ parts_of(st, state, i, out) => if i == count(st) then out else parts_of(st, stat
 // True where one result of rs, and no more, ends at `end`.
 alone(rs, end) => ending_at(rs, end, 0) == 1
 ending_at(rs, end, n) => if count(rs) == 0 then n else ending_at(rs.t, end, if rs.h.end == end then n + 1 else n)
-first_lines(c, g, rs, every) =>
+first_lines(c, q, g, rs, every) =>
   if count(rs) == 0 then []
-  else {h: line_in(world({c: c, g: g, before: []}, g.asks(rs.h.value), every, rs.h.end), {end: rs.h.end, stop: rs.h.stop, state: rs.h.state, via: rs.h.via, value: {h: rs.h.value, t: []}}, g.asks(rs.h.value)), t: first_lines(c, g, rs.t, every)}
+  else {h: line_in(world({c: c, q: q, g: g, before: []}, g.asks(rs.h.value), every, rs.h.end), {end: rs.h.end, stop: rs.h.stop, state: rs.h.state, via: rs.h.via, value: {h: rs.h.value, t: []}}, g.asks(rs.h.value)), t: first_lines(c, q, g, rs.t, every)}
 // A change may bring parts of the state the grammar before had not: each begins where the change is made.
-line_in(w, r, asked) => if count(asked) == 0 then {r: r, w: w} else {r: {end: r.end, stop: r.stop, state: begun_parts(r.state, w.c.state, 0), via: r.via, value: r.value}, w: w}
+line_in(w, r, asked) => if count(asked) == 0 then {r: r, w: w} else {r: {end: r.end, stop: r.stop, state: begun_parts(r.state, w.q.state, 0), via: r.via, value: r.value}, w: w}
 begun_parts(st, parts, i) => if i == count(parts) then st else begun_parts(if has_part(st, key(parts, i), 0) then st else put(st, key(parts, i), get(parts, i)), parts, i + 1)
 has_part(st, name, i) => i < count(st) && (key(st, i) == name || has_part(st, name, i + 1))
 world(w, asked, every, end) => if count(asked) == 0 then w else then(claim(alone(every, end)), moved(w, w.c.change(w.c.held, asked[0])))
-moved(w, to) => if is_failure(to) then refuse(to.reason) else same_lines(regrammared(w.c, to.prepared, to.held), w.g.rule, if count(to) > 2 && to.beside then [w] else [])
-same_lines(c, rule, before) => as_lines(c, get(c.rules, rule), before)
-as_lines(c, g, before) => if g.op == `turns then {c: c, g: g, before: before} else refuse("a change of the grammar left the rule of the lines being read no lines")
+moved(w, to) => if is_failure(to) then refuse(to.reason) else same_lines(regrammared(w.c, to.prepared, to.held), to.prepared, w.g.rule, if count(to) > 2 && to.beside then [w] else [])
+same_lines(c, q, rule, before) => as_lines(c, q, get(q.rules, rule), before)
+as_lines(c, q, g, before) => if g.op == `turns then {c: c, q: q, g: g, before: before} else refuse("a change of the grammar left the rule of the lines being read no lines")
 lines_grow(todo, done, far) =>
   if count(todo) == 0 then {rs: turned(done, []), far: far}
-  else lines_grown(todo.h, todo.t, done, far, next_line(todo.h.w.c, todo.h.w.g, todo.h.r))
-next_line(c, g, r) => if g.open || class.has(g.set, grammar.byte(c.text, r.end)) then read(c, g.more, r.end, r.state) else none_at(r.end)
+  else lines_grown(todo.h, todo.t, done, far, next_line(todo.h.w.c, todo.h.w.q, todo.h.w.g, todo.h.r))
+next_line(c, q, g, r) => if g.open || class.has(g.set, grammar.byte(c.text, r.end)) then read(c, q, g.more, r.end, r.state) else none_at(r.end)
 lines_grown(e, todo, done, far, p) => lines_grow(more_lines(e, compared(e, p.rs), todo, p.rs), {h: e.r, t: done}, most(far, p.far))
 // Where the change that made this context asked for it (`beside`), the line is read in the context before
 // the change as well. Each reading the line had there must still be among its readings to the same end:
 // where the line is read to that end and none of the readings is alike, what the text meant has changed, and
 // that is refused. A reading the change adds beside one that stays is no harm here: if both live to the end,
 // the text reads two ways, and that is refused there. A reading of a part of a line counts as one.
-compared(e, rs) => if count(e.w.before) == 0 then rs else then(kept_all(e.w.c, next_line(e.w.before[0].c, e.w.before[0].g, e.r).rs, rs), rs)
+compared(e, rs) => if count(e.w.before) == 0 then rs else then(kept_all(e.w.c, next_line(e.w.before[0].c, e.w.before[0].q, e.w.before[0].g, e.r).rs, rs), rs)
 kept_all(c, old, rs) => if count(old) == 0 then true else then(kept_one(c, old.h, rs, rs, []), kept_all(c, old.t, rs))
 // `other` is a reading to the same end that is not alike, where one was met.
 kept_one(c, o, rs, every, other) =>
