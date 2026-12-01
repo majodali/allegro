@@ -3350,6 +3350,11 @@ its approval.
     evaluated with those facts and no others. It makes the rule above
     hold by construction, where the alternative rests on the argument
     that no other fact is about anything the body looks up.
+  - *Ruled on PR #341, 2026-12-10*: "applies" means what the body
+    looks up; an instance made for some knowledge is evaluated with
+    those facts and no others; a value with nothing to compare is
+    keyed by what it is. Next is step 2 of the engine proposal: the
+    rules as a parameter of their own, and the chain of items.
 
 ## 8. Sessions
 
