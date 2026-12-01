@@ -96,7 +96,9 @@ const HELPERS = [
   "signed_num(t, at) => if byte(t, at) == 45 then digits_of(t, at + 1, at) else digits_of(t, at, at)",
   "digits_of(t, at, from) => if byte(t, at) >= 48 && byte(t, at) < 58 then digits_of(t, at + 1, from) else (if byte(t, from) == 45 then 0 - at else at)",
   // Two arguments that are one expression at one call and two at another (2026-12-10).
-  "held_at(t, x, y, n) => if n == 0 then (if byte(t, y) == 45 then 1 else 2) else held_at(t, x, y, n - 1)",
+  "held_at(t, x, y, n) => if n == 0 then (if byte(t, x) == 45 then (if byte(t, y) == 45 then 1 else 2) else 3) else held_at(t, x, y, n - 1)",
+  "held_last(t, x, y, n) => if n == 0 then (if byte(t, y) == 45 then 1 else 2) else held_last(t, x, y, n - 1)",
+  "paired_last(t, a) => if byte(t, a) == 45 then held_last(t, a, a, bits.length(t) / 8 - 2) else 0",
   "paired(t, a) => if byte(t, a) == 45 then held_at(t, a, a, bits.length(t) / 8 - 2) + held_at(t, a, a + 1, bits.length(t) / 8 - 2) else 0",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
@@ -127,6 +129,7 @@ const CASES = {
   slashed: ["t => slashed(t)", ['"/"', '"x"', '""']],
   signed_num: ["t => signed_num(t, 0)", ['"-12"', '"12"', '"-"', '"x"', '""']],
   paired: ["t => paired(t, skip(t, 0))", ['"-xab"', '"--ab"', '"xxab"', '" -xab"']],
+  paired_last: ["t => paired_last(t, skip(t, 0))", ['"-xab"', '"--ab"', '"xxab"', '" -xab"']],
   turned: ["t => turned(t)", ['"/"', '"x"', '""']],
   unequal: ["t => unequal(t)", ['"/"', '"x"', '""']],
   valued: ["t => valued(t)", ['"/"', '"0"', '"x"', '""']],
@@ -530,4 +533,12 @@ test("what is known of one argument is known of another only where the two are o
   const m = measure("paired", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
+});
+
+test("an expression that two arguments both are is said by either place: what is known of it applies whichever the body reads", (t) => {
+  const m = measure("paired_last", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // Said by the later place too, the fact applies and the test at the end of the loop is gone: 148 steps. Said by the first only, 178.
+  assert.ok(m.made < 165, shown(m));
 });

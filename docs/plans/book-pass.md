@@ -3338,6 +3338,18 @@ its approval.
     results are structures a caller tests. Neither is a fact about a
     condition. They are step 2 of the engine proposal and the
     transformations the experiments name.
+  - *A value with nothing to compare is itself.* What is left of a
+    value may be a call left as a call, which has no content to
+    compare. The value is still one value, evaluated once, so it is
+    keyed by what it is. Without this nothing was learned about an
+    expression that reads the result of a call, and a case written to
+    show a clause showed nothing until a trace found why.
+  - *Faults.* Eight deliberate faults and a control, on a copy of the
+    tree. Seven fail a test, three after a case was added or mended.
+    One is not shown: that an instance made for some knowledge is
+    evaluated with those facts and no others. It makes the rule above
+    hold by construction, where the alternative rests on the argument
+    that no other fact is about anything the body looks up.
 
 ## 8. Sessions
 

@@ -1819,6 +1819,15 @@ export const createMachine: CreateKernel = () => {
   };
   /** The key of an expression's content, or nothing where it may perform something or is not yet evaluated. */
   const keyOf = (p: NonNullable<typeof programs>, v: V, deep = 0): number | undefined => {
+    const content = contentKeyOf(p, v, deep);
+    if (content !== undefined) return content;
+    // What is left of a value may be something with no content to compare: a call left as a
+    // call, say. The value is still one value, evaluated once: it is itself wherever it is read.
+    let [x, innermost]: [V, Lazy | undefined] = [v, undefined];
+    while (x instanceof Lazy && (x.done || finals?.has(x))) [innermost, x] = [x, x.value];
+    return innermost !== undefined && !(x instanceof Lazy) ? numberOfObject(innermost) : undefined;
+  };
+  const contentKeyOf = (p: NonNullable<typeof programs>, v: V, deep: number): number | undefined => {
     const x = leftOf(v);
     if (x === undefined || deep > 400) return undefined;
     if (x instanceof Bits) return x.bitLength <= 64 && x.whole ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
@@ -1882,7 +1891,7 @@ export const createMachine: CreateKernel = () => {
     // The instance that knows nothing, while its body is evaluated, notes what is looked up.
     const asker = p.asking[p.asking.length - 1];
     if (asker !== undefined) {
-      const text = saidIn(p, asker.places, x);
+      const text = saidIn(p, [], x, asker.params)[0];
       if (text !== undefined) asker.asks.add(text);
     }
     for (let i = p.facts.length - 1; i >= 0; i--) {
@@ -1898,28 +1907,32 @@ export const createMachine: CreateKernel = () => {
    * say the same of what they hand over. Nothing where the expression mentions an unknown of
    * the caller's that is not handed over, or may perform something.
    */
-  const saidIn = (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], v: V, deep = 0): string | undefined => {
-    if (deep > 400) return undefined;
-    const k = keyOf(p, v);
-    const at = k === undefined ? -1 : places.indexOf(k);
-    if (at >= 0) return `p${at}`;
+  const saidIn = (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], v: V, own?: readonly Param[], deep = 0): string[] => {
+    if (deep > 400) return [];
     const x = leftOf(v);
-    if (x === undefined) return undefined;
+    // In an instance's own body, its unknowns are said by their own places, whatever they stand for.
+    if (own !== undefined && x instanceof Param && own.includes(x)) return [`p${own.indexOf(x)}`];
+    const k = keyOf(p, v);
+    // At a call, an expression that is what several arguments are can be said by the place of any of them: lowest first.
+    const at = k === undefined || own !== undefined ? [] : places.flatMap((q, i) => (q === k ? [`p${i}`] : []));
+    if (at.length > 0) return at;
+    if (x === undefined) return [];
     if (x instanceof Param) {
       const given = p.standsFor.get(x);
-      return given === undefined ? undefined : saidIn(p, places, given, deep + 1);
+      return given === undefined ? [] : saidIn(p, places, given, own, deep + 1);
     }
-    if (!(x instanceof Expr)) return k === undefined ? undefined : `k${k}`;
+    if (!(x instanceof Expr)) return k === undefined ? [] : [`k${k}`];
     const f = leftOf(x.fn);
-    if (!((f instanceof Prim && f.declaration.purity === "pure") || (f instanceof KernelPrim && PERFORMS_NOTHING.has(f.name)))) return undefined;
-    const parts: string[] = [];
+    if (!((f instanceof Prim && f.declaration.purity === "pure") || (f instanceof KernelPrim && PERFORMS_NOTHING.has(f.name)))) return [];
+    let ways: string[][] = [[]];
     for (const a of x.args) {
-      const t = saidIn(p, places, a, deep + 1);
-      if (t === undefined) return undefined;
-      parts.push(t);
+      const ts = saidIn(p, places, a, own, deep + 1);
+      if (ts.length === 0) return [];
+      // Every way of saying each part, up to a few: the first is the one with the lowest places.
+      ways = ways.flatMap((w) => ts.map((t) => [...w, t])).slice(0, 8);
     }
-    if (f instanceof KernelPrim && f.name === "same") parts.sort();
-    return `(${numberOfObject(f)} ${parts.join(" ")})`;
+    const same = f instanceof KernelPrim && f.name === "same";
+    return ways.map((parts) => `(${numberOfObject(f)} ${(same ? [...parts].sort() : parts).join(" ")})`);
   };
   /**
    * The knowledge that applies to a call of a function: the facts in force about what the
@@ -1933,10 +1946,10 @@ export const createMachine: CreateKernel = () => {
     const lines = new Set<string>();
     const facts: Fact[] = [];
     for (const f of p.facts) {
-      const text = saidIn(p, places, f.about);
+      const texts = saidIn(p, places, f.about);
       const value = keyOf(p, f.value);
-      if (text === undefined || value === undefined || !asks.has(text)) continue;
-      lines.add(`${text}=${value}`);
+      if (texts.length === 0 || value === undefined || !texts.some((t) => asks.has(t))) continue;
+      lines.add(`${texts[0]}=${value}`);
       facts.push(f);
     }
     if (lines.size === 0) return { text: "", facts: [] };
