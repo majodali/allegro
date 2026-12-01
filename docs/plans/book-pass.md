@@ -3183,6 +3183,38 @@ its approval.
     copy; a second measure is wanted beside steps, the calls kept
     waiting; the cases stand as they are; B-208 (specialization and
     partial evaluation made one) stands as filed.
+- **2026-12-09 — rulings: a second measure, and what is learned from
+  a condition** (the review session). Chunk K16 (partial evaluation
+  and specialization that end on real programs).
+  - *The second measure.* **Depth**: the most calls the machine kept
+    waiting at once during an evaluation, reported beside steps. An
+    optional addition to the kernel's interface.
+  - *What is learned.* Where both branches of a conditional are
+    evaluated, each knows how the condition came out: the condition
+    itself, true or false; and, where the condition is an equality
+    with a known value and it held, that the other side is that
+    value. Nothing else. Each such thing is a **fact**.
+  - *The same expression.* Judged on what is left after evaluating,
+    by content. Equality and inequality are commutative, and nothing
+    else is. An expression can be learned about if it performs no
+    effect; reading a cell is allowed, since a cell is filled once.
+  - *Where an answer is kept.* The maintainer set beside the
+    proposal the way of evaluating at each use, with what is known
+    there, which keeps nothing on a binding. Compared: that way
+    carries what a branch knows everywhere and leaves a loop over
+    unknown data unspecialized; keeping one answer on a value and one
+    copy for a function shares the work and specializes the loop, and
+    carries nothing a branch knows. Ruled: an answer is kept on the
+    value or the copy **with the facts it used**. It serves wherever
+    those facts hold; elsewhere the value is evaluated again and
+    another answer kept. A value that used no fact has one answer, as
+    before. A copy is kept by its known arguments and by the facts
+    its body used, stated in its own parameters, so the count of
+    copies is bounded by the conditions written in the function.
+  - *This replaces* the two limits first proposed, and the separate
+    step of carrying a use into the branches.
+  - *The order.* Values first, then copies, each with its cases,
+    measured between.
 
 ## 8. Sessions
 
