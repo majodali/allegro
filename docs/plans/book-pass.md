@@ -3298,6 +3298,46 @@ its approval.
     above 0.9. Where the hand's is no better than the program's in
     one of the two, the review session holds only that the function
     made is no worse than the program there; that reading is an ask.
+  - *Ruled the same day*: that reading stands; and the review
+    session's reading of the rule for a specialized instance stands:
+    one instance for what is known where the function is defined;
+    another for a use where different knowledge applies; "applies"
+    means the facts its body consults, said in its own terms.
+- **2026-12-10 — a specialized instance for the knowledge that
+  applies** (the review session). Chunk K16 (partial evaluation and
+  specialization that end on real programs), the machine kernel; the
+  second of the two parts.
+  - *Built.* A function is specialized first knowing nothing but its
+    known arguments, and what its body looks up is noted, in its own
+    terms: with the place of each unknown argument where that
+    argument stands. At a call, the facts in force are said in those
+    terms; those about something the body looks up are the knowledge
+    that applies. With none, the call goes to the instance that knows
+    nothing. With some, it goes to an instance made for exactly that
+    knowledge, whose body is evaluated with those facts and no
+    others. Which arguments are one and the same expression is part
+    of the knowledge.
+  - *One thing decided by a case.* The first build took every fact
+    that could be said in the function's terms to apply. A function
+    that walks a text was then made again for each thing known of
+    each place it had passed: `skip` left 7,194 parts where it leaves
+    66, and two cases did not end. Hence "what its body looks up",
+    which bounds the instances of a function by the conditions
+    written in it.
+  - *A parameter stands for what it was given.* Inside an instance,
+    an unknown of its own has the content of what the call handed
+    over, so what the caller's branch knows of that is known of it.
+  - *Measured.* A function reached from both branches of a test its
+    own body makes again: a run takes 159 steps where one instance
+    took 175 and the original 269. `blank`: 138 where 157, the
+    original 175. The cell case of 2026-12-09 now gets an instance
+    for each outcome. The engine's cases do not move: 2,680 and
+    45,490 steps as before.
+  - *Why the engine does not move.* Its rules are found through the
+    context, which holds the text too and is not kept known; and its
+    results are structures a caller tests. Neither is a fact about a
+    condition. They are step 2 of the engine proposal and the
+    transformations the experiments name.
 
 ## 8. Sessions
 

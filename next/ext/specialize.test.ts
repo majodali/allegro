@@ -95,6 +95,9 @@ const HELPERS = [
   // A function that calls itself, reached from both branches of a test its own body makes again.
   "signed_num(t, at) => if byte(t, at) == 45 then digits_of(t, at + 1, at) else digits_of(t, at, at)",
   "digits_of(t, at, from) => if byte(t, at) >= 48 && byte(t, at) < 58 then digits_of(t, at + 1, from) else (if byte(t, from) == 45 then 0 - at else at)",
+  // Two arguments that are one expression at one call and two at another (2026-12-10).
+  "held_at(t, x, y, n) => if n == 0 then (if byte(t, y) == 45 then 1 else 2) else held_at(t, x, y, n - 1)",
+  "paired(t, a) => if byte(t, a) == 45 then held_at(t, a, a, bits.length(t) / 8 - 2) + held_at(t, a, a + 1, bits.length(t) / 8 - 2) else 0",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -123,6 +126,7 @@ const CASES = {
   held: ["t => held(t)", ['"aaab"', '"ab"', '""']],
   slashed: ["t => slashed(t)", ['"/"', '"x"', '""']],
   signed_num: ["t => signed_num(t, 0)", ['"-12"', '"12"', '"-"', '"x"', '""']],
+  paired: ["t => paired(t, skip(t, 0))", ['"-xab"', '"--ab"', '"xxab"', '" -xab"']],
   turned: ["t => turned(t)", ['"/"', '"x"', '""']],
   unequal: ["t => unequal(t)", ['"/"', '"x"', '""']],
   valued: ["t => valued(t)", ['"/"', '"0"', '"x"', '""']],
@@ -499,4 +503,31 @@ test("a condition that is an inequality: what it teaches is learned of the equal
   assert.ok(m.ends && m.same, shown(m));
   // What is left is one test: `if byte(t, 0) != 47 then 2 else 3`.
   assert.ok(m.parts < 35, shown(m));
+});
+
+// ---- A specialized instance for the knowledge that applies (2026-12-10). A function is
+// specialized first knowing nothing but its known arguments, and what its body looks up is
+// noted. Where the facts in force at a call are about what it looks up, an instance is made
+// for them. An instance made with one knowledge is never called where another applies.
+
+test("a function reached from both branches of a test its body makes again gets an instance for each outcome", (t) => {
+  const m = measure("signed_num", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // Each instance has lost the test at the end of the loop: 159 steps where one instance that knows neither outcome takes 175.
+  assert.ok(m.made < 170, shown(m));
+});
+
+test("a function that walks a text is not made again for each thing known of each place it has passed", (t) => {
+  const m = measure("skip", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // The facts about bytes already passed are about nothing the function looks up. Counted in, they gave 7,194 parts.
+  assert.ok(m.parts < 150 && m.steps < 500, shown(m));
+});
+
+test("what is known of one argument is known of another only where the two are one expression", (t) => {
+  const m = measure("paired", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
 });

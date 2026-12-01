@@ -574,6 +574,19 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — A specialized instance for the knowledge that
+  applies (the book pass).** Chunk K16 (partial evaluation and
+  specialization that end on real programs), on the machine kernel.
+  The term "copy" is "specialized instance" from this date, and the
+  names in a function made are `kernel.specialized.N`. A function is
+  specialized first knowing nothing but its known arguments; where
+  the facts in force at a call are about something its body looks up,
+  an instance is made for exactly that knowledge, and is never called
+  where another applies. The experiments are measured by how far the
+  function made has come from the program toward the one written by
+  hand, in proportion, to be above 0.9 in steps and in depth. Tests:
+  3 new.
+
 - **2026-12-09 — A branch knows how its condition came out (the book
   pass).** Chunk K16 (partial evaluation and specialization that end
   on real programs), on the machine kernel. While a function is

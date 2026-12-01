@@ -277,7 +277,7 @@ export const createMachine: CreateKernel = () => {
    * specialization began; `ranges` are the counts between which a value of the program was
    * worked out, in order and apart; `within` is how many such stand one inside another now.
    */
-  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Specialized | undefined; readonly n: number }>; current: Specialized | undefined; facts: Fact[]; readonly using: Set<Fact>[]; readonly answers: WeakMap<Lazy, { facts: readonly Fact[]; value: Lazy }[]>; readonly keys: WeakMap<Expr, number>; readonly instancesMade: Map<Fn, Specialized[]>; readonly made: Specialized[] } | undefined;
+  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Specialized | undefined; readonly n: number }>; current: Specialized | undefined; facts: Fact[]; readonly standsFor: Map<Param, V>; readonly asking: Specialized[]; readonly using: Set<Fact>[]; readonly answers: WeakMap<Lazy, { facts: readonly Fact[]; value: Lazy }[]>; readonly keys: WeakMap<Expr, number>; readonly instancesMade: Map<Fn, Specialized[]>; readonly made: Specialized[] } | undefined;
   /**
    * A specialized instance: the function the specializer makes for one function as written and the arguments
    * of it that are known. `args` holds a value where the argument is known and nothing where
@@ -286,8 +286,22 @@ export const createMachine: CreateKernel = () => {
    * name the specialized instance is bound to; `left` is what is left of the body, once it is evaluated.
    */
   /** One thing a branch has learned: the expression of this key has this value. */
-  interface Fact { readonly key: number; readonly value: V }
-  interface Specialized { readonly fn: Fn; readonly args: readonly (V | undefined)[]; readonly params: Param[]; readonly ref: Param; left?: V }
+  interface Fact { readonly key: number; readonly value: V; readonly about: V }
+  interface Specialized {
+    readonly fn: Fn;
+    readonly args: readonly (V | undefined)[];
+    /** The knowledge it was made with, as `knowing` writes it: none for the instance that knows nothing. */
+    readonly knowing: string;
+    readonly params: Param[];
+    readonly ref: Param;
+    left?: V;
+    /** For the instance that knows nothing: what its body looked up, in its own terms. Only of these can knowledge apply to the function. */
+    readonly asks: Set<string>;
+    /** The keys of what its unknown arguments were at the call it was made at. */
+    readonly places: readonly (number | undefined)[];
+    /** True once its body is evaluated. */
+    whole: boolean;
+  }
   /** True while a value left unevaluated is evaluated ahead at the end of a specialization, outside any specialized instance's body. */
   let forcing = false;
   /** How many scopes have been numbered for writing out: a number is never used twice, so a function made and specialized again keeps its names apart. */
@@ -1246,7 +1260,7 @@ export const createMachine: CreateKernel = () => {
       const p = programs;
       if (p === undefined) return s;
       // What is left of an application may be something a branch around it knows the value of.
-      const told = p.facts.length === 0 ? s : after(s, (r) => (r instanceof Expr ? consulted(r) : r));
+      const told = p.facts.length === 0 && p.asking.length === 0 ? s : after(s, (r) => (r instanceof Expr ? consulted(r) : r));
       if (p.within > 0 || !(fn instanceof Prim || (fn instanceof KernelPrim && ANEW.has(fn.name)))) return told;
       return after(told, (r) => {
         if (r instanceof Bits || r instanceof Struct) p.anew.add(r);
@@ -1809,7 +1823,13 @@ export const createMachine: CreateKernel = () => {
     if (x === undefined || deep > 400) return undefined;
     if (x instanceof Bits) return x.bitLength <= 64 && x.whole ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
     if (x instanceof Sym) return numberOfShape(`s${x.fqn}`);
-    if (x instanceof Param || x instanceof Prim || x instanceof KernelPrim || x instanceof Struct || x instanceof Fn || x instanceof Key || x instanceof CellV || x instanceof Quoted) return numberOfObject(x);
+    if (x instanceof Param) {
+      // A specialized instance's own unknown stands, for the call it was made at, for what it was given there:
+      // so what the caller's branch knows of that is known of it.
+      const given = p.standsFor.get(x);
+      return (given === undefined ? undefined : keyOf(p, given, deep + 1)) ?? numberOfObject(x);
+    }
+    if (x instanceof Prim || x instanceof KernelPrim || x instanceof Struct || x instanceof Fn || x instanceof Key || x instanceof CellV || x instanceof Quoted) return numberOfObject(x);
     if (!(x instanceof Expr)) return undefined;
     const kept = p.keys.get(x);
     if (kept !== undefined) return kept;
@@ -1833,14 +1853,14 @@ export const createMachine: CreateKernel = () => {
     if (!(c instanceof Expr)) return [];
     const facts: Fact[] = [];
     const key = keyOf(p, c);
-    if (key !== undefined) facts.push({ key, value: held ? TRUE : FALSE });
+    if (key !== undefined) facts.push({ key, value: held ? TRUE : FALSE, about: c });
     const f = leftOf(c.fn);
     if (f instanceof KernelPrim && f.name === "same" && held && c.args.length === 2) {
       const [a, b] = [leftOf(c.args[0]), leftOf(c.args[1])];
       for (const [value, other] of [[a, b], [b, a]] as const) {
         if (value === undefined || other === undefined || !(value instanceof Bits || value instanceof Sym || value instanceof Quoted) || known(other)) continue;
         const k = keyOf(p, other);
-        if (k !== undefined) facts.push({ key: k, value });
+        if (k !== undefined) facts.push({ key: k, value, about: other });
       }
     }
     // `a != b` is written as a choice between false and true on `a == b`: what is learned of it is learned of the equality.
@@ -1854,17 +1874,74 @@ export const createMachine: CreateKernel = () => {
   /** What is known of an expression left, where a fact in force says: its value, and the fact is noted as used. Otherwise the expression. */
   const consulted = (r: V): V => {
     const p = programs;
-    if (p === undefined || p.facts.length === 0 || r instanceof Refuted) return r;
+    if (p === undefined || (p.facts.length === 0 && p.asking.length === 0) || r instanceof Refuted) return r;
     const x = leftOf(r);
     if (!(x instanceof Expr)) return r;
     const key = keyOf(p, x);
     if (key === undefined) return r;
+    // The instance that knows nothing, while its body is evaluated, notes what is looked up.
+    const asker = p.asking[p.asking.length - 1];
+    if (asker !== undefined) {
+      const text = saidIn(p, asker.places, x);
+      if (text !== undefined) asker.asks.add(text);
+    }
     for (let i = p.facts.length - 1; i >= 0; i--) {
       if (p.facts[i].key !== key) continue;
       for (const used of p.using) used.add(p.facts[i]);
       return p.facts[i].value;
     }
     return r;
+  };
+  /**
+   * An expression said in the terms of a function called: with the place of each unknown
+   * argument where that argument stands, so that two calls that hand over different things
+   * say the same of what they hand over. Nothing where the expression mentions an unknown of
+   * the caller's that is not handed over, or may perform something.
+   */
+  const saidIn = (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], v: V, deep = 0): string | undefined => {
+    if (deep > 400) return undefined;
+    const k = keyOf(p, v);
+    const at = k === undefined ? -1 : places.indexOf(k);
+    if (at >= 0) return `p${at}`;
+    const x = leftOf(v);
+    if (x === undefined) return undefined;
+    if (x instanceof Param) {
+      const given = p.standsFor.get(x);
+      return given === undefined ? undefined : saidIn(p, places, given, deep + 1);
+    }
+    if (!(x instanceof Expr)) return k === undefined ? undefined : `k${k}`;
+    const f = leftOf(x.fn);
+    if (!((f instanceof Prim && f.declaration.purity === "pure") || (f instanceof KernelPrim && PERFORMS_NOTHING.has(f.name)))) return undefined;
+    const parts: string[] = [];
+    for (const a of x.args) {
+      const t = saidIn(p, places, a, deep + 1);
+      if (t === undefined) return undefined;
+      parts.push(t);
+    }
+    if (f instanceof KernelPrim && f.name === "same") parts.sort();
+    return `(${numberOfObject(f)} ${parts.join(" ")})`;
+  };
+  /**
+   * The knowledge that applies to a call of a function: the facts in force about what the
+   * function's body looks up. `asks` is what the body looked up when it was evaluated
+   * knowing nothing. A fact about anything else cannot touch the function, and is left out:
+   * without that, a function that walks a text would be made again for each thing known of
+   * each place it has passed. With the facts goes which arguments are one and the same
+   * expression, since what is known of one is then known of the other.
+   */
+  const knowing = (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], asks: ReadonlySet<string>): { text: string; facts: Fact[] } => {
+    const lines = new Set<string>();
+    const facts: Fact[] = [];
+    for (const f of p.facts) {
+      const text = saidIn(p, places, f.about);
+      const value = keyOf(p, f.value);
+      if (text === undefined || value === undefined || !asks.has(text)) continue;
+      lines.add(`${text}=${value}`);
+      facts.push(f);
+    }
+    if (lines.size === 0) return { text: "", facts: [] };
+    const alike = places.map((k, i) => (k === undefined ? i : places.indexOf(k))).join(",");
+    return { text: `${[...lines].sort().join(";")}|${alike}`, facts };
   };
   const holds = (p: NonNullable<typeof programs>, fact: Fact): boolean => p.facts.some((f) => f === fact || (f.key === fact.key && sameInformation(f.value, fact.value)));
 
@@ -1904,32 +1981,53 @@ export const createMachine: CreateKernel = () => {
       if (typeof x === "object" && x !== null && p.anew.has(x) && !(open !== undefined && sameInformation(open[i], x) && contained(p, x, new Set()))) return undefined;
       return x;
     });
-    if (args.every((a) => a === undefined)) return new Expr(fn, given);
     const rest = given.filter((_, i) => args[i] === undefined);
-    const all = p.instancesMade.get(fn) ?? [];
-    const found = all.find((c) => c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameInformation(a, args[i] as V))));
-    if (found !== undefined) return new Expr(found.ref, rest);
-    const instance: Specialized = { fn, args, params: fn.params.filter((_, i) => args[i] === undefined).map((q) => new Param(q.name)), ref: new Param(`kernel.specialized.${p.made.length + 1}`) };
-    p.instancesMade.set(fn, [...all, instance]);
-    p.made.push(instance);
-    let next = 0;
-    const env = new Map(fn.params.map((q, i) => [q, args[i] ?? instance.params[next++]] as const));
-    // The specialized instance's body is a body: what it does first, it does whenever it is called. So the
-    // conditions that enclose this call do not enclose it.
-    const [was, wasCurrent, wasForcing, wasFacts] = [unsure, p.current, forcing, p.facts];
-    unsure = 0;
-    p.current = instance;
-    forcing = false;
-    // A specialized instance is called from anywhere: its body is evaluated knowing nothing of the branch that first reached it.
-    p.facts = [];
-    return after(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), fn.params.map((_, i) => args[i] ?? UNKNOWN_ARGUMENT)), undefined), (left) => {
-      unsure = was;
-      p.current = wasCurrent;
-      forcing = wasForcing;
-      p.facts = wasFacts;
-      instance.left = left;
-      return new Expr(instance.ref, rest);
-    });
+    // With nothing known of the arguments and nothing known around the call, the call stays a call of the function as written.
+    if (p.facts.length === 0 && args.every((a) => a === undefined)) return new Expr(fn, given);
+    const places = rest.map((a) => keyOf(p, a));
+    const sameArguments = (c: Specialized): boolean => c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameInformation(a, args[i] as V)));
+    // Evaluates the body of a new instance, knowing the facts given and no others.
+    const made = (knowingText: string, facts: Fact[], general: boolean, then: (instance: Specialized) => Step): Step => {
+      const instance: Specialized = { fn, args, knowing: knowingText, params: fn.params.filter((_, i) => args[i] === undefined).map((q) => new Param(q.name)), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), places, whole: false };
+      instance.params.forEach((q, i) => p.standsFor.set(q, rest[i]));
+      p.instancesMade.set(fn, [...(p.instancesMade.get(fn) ?? []), instance]);
+      p.made.push(instance);
+      let next = 0;
+      const env = new Map(fn.params.map((q, i) => [q, args[i] ?? instance.params[next++]] as const));
+      // The instance's body is a body: what it does first, it does whenever it is called. So the
+      // conditions that enclose this call do not enclose it. And it knows what it was made
+      // to know and nothing else of the branch that reached it: it is called from elsewhere.
+      const [was, wasCurrent, wasForcing, wasFacts] = [unsure, p.current, forcing, p.facts];
+      unsure = 0;
+      p.current = instance;
+      forcing = false;
+      p.facts = facts;
+      if (general) p.asking.push(instance);
+      return after(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), fn.params.map((_, i) => args[i] ?? UNKNOWN_ARGUMENT)), undefined), (left) => {
+        unsure = was;
+        p.current = wasCurrent;
+        forcing = wasForcing;
+        p.facts = wasFacts;
+        if (general) p.asking.splice(p.asking.lastIndexOf(instance), 1);
+        instance.left = left;
+        instance.whole = true;
+        return then(instance);
+      });
+    };
+    // A function is specialized first knowing nothing but its known arguments, and what its
+    // body looks up is noted. Then, where knowledge applies to a call, an instance is made
+    // for that knowledge. An instance made with one knowledge is never called where another applies.
+    const chosen = (general: Specialized): Step => {
+      const applies = knowing(p, places, general.asks);
+      if (applies.text === "") return new Expr(general.ref, rest);
+      const found = (p.instancesMade.get(fn) ?? []).find((c) => c.knowing === applies.text && sameArguments(c));
+      if (found !== undefined) return new Expr(found.ref, rest);
+      return made(applies.text, applies.facts, false, (instance) => new Expr(instance.ref, rest));
+    };
+    const general = (p.instancesMade.get(fn) ?? []).find((c) => c.knowing === "" && sameArguments(c));
+    if (general === undefined) return made("", [], true, chosen);
+    // Met while its own body is still being evaluated, the instance that knows nothing serves: it is right anywhere.
+    return general.whole ? chosen(general) : new Expr(general.ref, rest);
   };
   /**
    * True of a value made anew that holds nothing unknown: bits, or a structure whose every
@@ -1983,7 +2081,7 @@ export const createMachine: CreateKernel = () => {
     speculative = true;
     finals = new Set();
     const wasPrograms = programs;
-    const mine: NonNullable<typeof programs> = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, facts: [], using: [], answers: new WeakMap(), keys: new WeakMap(), instancesMade: new Map(), made: [] });
+    const mine: NonNullable<typeof programs> = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, facts: [], standsFor: new Map(), asking: [], using: [], answers: new WeakMap(), keys: new WeakMap(), instancesMade: new Map(), made: [] });
     // The body is evaluated with parameters of its own. What is left may hold the original
     // function, as a call to itself that was not opened, and the two must not share theirs.
     const params = f.params.map((p) => new Param(p.name));
