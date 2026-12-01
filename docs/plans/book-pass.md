@@ -3397,6 +3397,28 @@ its approval.
     the prepared grammar as a parameter is named `q`; next, the
     review session finds out why Allegretto's own grammars gain so
     little.
+- **2026-12-10 — why Allegretto's whole grammar gains nothing** (the
+  review session). Chunk K16 (partial evaluation and specialization
+  that end on real programs). Found by counting, in a run, the calls
+  made to each function.
+  - *The flat grammar does gain.* The measure of "twelve in a
+    hundred" was taken on a text of one line. Over the fixed text of
+    266 lines the engine takes 2,020,689 steps and the function made
+    1,168,890: forty-two in a hundred fewer. Its calls go to
+    specialized instances.
+  - *The whole grammar does not: 3,424,167 and 3,416,231.* Its calls
+    go to the engine's functions as written, in the same numbers as
+    the engine's own. The cause is the lines read in turns. A line
+    may change the grammar, so each result of a line carries the
+    context and the grammar its next line is read in, as one
+    structure, `w`. That structure holds the context, which is not
+    known, so it is not known, and neither is the grammar read out of
+    it. After the first line every line is read by the engine as
+    written.
+  - *The mend, proposed.* The lines keep their own context and
+    grammar as parameters, and a result carries another only where a
+    line has changed the grammar. Read with "no change", the next
+    line is read in the parameters, which are known.
 
 ## 8. Sessions
 
