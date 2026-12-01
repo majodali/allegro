@@ -215,7 +215,7 @@ in the part of Q12 that follows what it waits on.
 | Milestone | From the kernel stream | From this stream |
 |---|---|---|
 | 3 | chunks K12 (the interface made one) to K15 (specialization, and the switch) of `docs/plans/book-pass.md` §5 | Q9; the bench run on both variants at each of those chunks |
-| 4 | the chapters of Part IV on types, as extensions in `next/ext/`; the forms of the standard language's notation, ruled as Allegretto's were | Q10, Q11, and Q12 for milestone 4 |
+| 4 | the chapters of Part IV on types, as extensions in `next/ext/`; metadata fields and their rules, which the types ride on; the standard language's notation, written once as a notation the engine reads (question B1 of §6, ruled 2026-12-01) | Q10, Q11, and Q12 for milestone 4 |
 | 5 | the rest of Part IV: refinements, claims and proofs, laws, effects, contracts, termination | Q13, Q14, Q15, Q16, and Q12 for milestone 5 |
 | 6 | a text that changes the grammar it is read in, read on the kernel | Q17, and Q12 for milestone 6 |
 | 7 | nothing new is named | Q18, Q19, and Q12 for milestone 7 |
@@ -228,7 +228,7 @@ in the part of Q12 that follows what it waits on.
 |---|---|---|---|
 | Q9 | **The launcher on the one interface.** This stream's side of chunk K12: `fill` takes up what waited, `scope()` is gone, and `steps` on `advance` is removed if the maintainer confirms it. One pull request on each side | `npm run test:next` on both variants; `npm run harness:next` on both | the maintainer: a contract change |
 | Q10 | **The decision map made current.** Each row of this stream moved to the state its unit has earned, with the unit named. The stored `cases` lists go: the check derives them from the corpus, where each case already lists its decisions. From this chunk on, a chunk moves its rows in its own pull request (program plan §8, item 6) | `npm run lint:decisions` | merge on green; the dropped lists are question B4 (the map's stored lists of cases) of §6 |
-| Q11 | **The standard language's notation in the bootstrap.** A grammar for the present parser engine, a reader and an emitter for the forms the kernel stream rules, as Q5 built Allegretto's. The emitter writes each form as what the forms document says it stands for. It reads the fixed notation only: a text that changes the grammar is read on the kernel: question B1 (how a text in the standard language is read) of §6 | the forms document's examples emit and run; `npm run test:next` | the maintainer: the notation is a contract |
+| Q11 | **A text in the standard language, read by the engine.** By the ruling on question B1 (how a text in the standard language is read) of §6, the bootstrap gains no second grammar. The commands and the corpus runner read a text through the kernel stream's engine and loader, with the capabilities `files` and `modules`, where the text is in the standard language or changes its grammar. The bootstrap keeps reading Allegretto's fixed notation until Q20. The notation itself is the kernel stream's | a program that changes its grammar runs by the command and by the harness; the examples of the standard language's forms run | the maintainer: a contract change |
 | Q12 | **The cases of each milestone, realised.** In parts, one for each milestone and source. A pinned program is run on the new tree as it stands and compared with its pins by class. A test is restated as a program that shows what it asserts. A case that only host code can show is counted as question B2 (cases only host code can show) of §6 has it. Subagents do the restating; this session reviews every program against its case | the harness's line for the milestone: every case due is realised | merge on green; a change of class or milestone is the maintainer's; each milestone is the maintainer's |
 | Q13 | **Check and run as configurations, and what a result holds.** Under `next/tools/`. A configuration from its sources in their ruled order: the command line, a project's file, the environment, what the launcher holds. Check, with no capability but the loader's file reading. Run, with the ceiling's capabilities. A pipeline whose residual the next evaluation takes, in one execution. The result as data: each claim as written, with its counts of decided, assumed, undecided and refuted, the reasons, and what the outcomes rest on; and the source of each configuration value. It closes B-059 (the project root file) | tests of each rule; the result of a fixture program, compared field by field | the maintainer: the result's form is what every tool reads |
 | Q14 | **The commands.** Each names a configuration and a way of presenting its result: `allegro` with a file runs it, with no argument it starts a prompt, and one command for each of check and the listings of Q15. A module's summary is one word, the weakest strength among its claims. The prompt is a module, on one kernel that serves every entry. The default configuration is the standard language | each command on fixture programs; the prompt's cases of the corpus | the maintainer for the commands' names; then merge on green |
@@ -242,7 +242,8 @@ in the part of Q12 that follows what it waits on.
 | Q22 | **The present tree's end.** With the kernel stream. A last recorded run of the comparison and of the bench against the present tree. Then the comparison's present side, the present suite's gate and its ratchets go, CI runs the new tree's gate alone, and the directories are deleted. Who deletes which directory is named when this chunk is in sight: the lanes split them | every case that survives or changes is realised; the new tree's gate | the maintainer: milestone 9 |
 
 **Order.** Q9 follows the kernel stream's chunk. Q10, Q13 and Q16 wait
-on nothing and start first. Q11 waits on the forms. Q12 for a milestone
+on nothing and start first. Q11 waits on nothing more of the kernel
+stream: the engine and the loader are built. Q12 for a milestone
 waits on Q11 and on the kernel stream's chapters for it. Q14 follows
 Q13, and Q15 follows Q14. Q17 to Q19 wait on their milestones'
 notation. Q20 and Q22 are joint.
@@ -335,6 +336,13 @@ PR #283 on 2026-11-20, for the work after milestone 3.
   needs the kernel stream to rule the forms and to have its engine read
   a text that changes its grammar by milestone 6. Both readers must
   agree before milestone 8, which Q20 checks.
+  **Ruled 2026-12-01: (b).** The maintainer: "Let's go with the engine
+  reading Allegro Standard." The kernel stream built the engine and
+  the loader ahead of milestone 8, and a text can change its grammar,
+  so the notation is written once. The cost is time: the engine reads
+  a module of 200 lines in seconds where the bootstrap takes
+  milliseconds, until the kernel stream's work on specialization
+  closes that. Q11 is restated for it.
 - **B2 — How a case that only host code can show is counted.** 19 of
   the 25 cases of milestone 1 and 14 of the 131 of milestone 3 are not
   realised by a program. Most wait on something not yet built: metadata
@@ -4347,3 +4355,51 @@ PR #283 on 2026-11-20, for the work after milestone 3.
   them: whether `capability`, `input` and `key` become reserved words,
   which this stream puts to the maintainer with chunk Q14 (the
   commands); and the corpus runner's fixed budget of 1,000,000 steps.
+- **2026-12-01 — Q14's eight asks confirmed, and the engine reads the standard language.**
+  This stream put a proposal for chunk Q14 (the commands) to the
+  maintainer in session on 2026-11-29, with eight asks and a
+  recommendation for each. The maintainer, in session, on 2026-12-01:
+  "All asks in the Q14 proposal confirmed with your recommendations."
+  What that settles:
+  1. One entry, `allegro`. With a file it applies the project's phases,
+     and runs it where none is set. `allegro run`, `allegro check` and
+     `allegro test` name a phase. With no argument it starts a prompt.
+     The flags of the two older commands stay.
+  2. What `allegro check` shows: one line for each module, its word
+     first, where a module's word is the weakest over both lists of
+     claims. `--claims` lists every claim, `--untouched` what was not
+     gone into, and `--result <file>` writes the whole result as JSON
+     on every command. The findings stay on stderr.
+  3. A run shows the program's output and nothing more. `--summary`
+     adds the modules' lines on stderr.
+  4. The prompt. Each entry is a module that sees what earlier entries
+     bound, a name may be bound again, and one kernel serves the
+     session. An entry that ends in an expression prints its value as
+     the notation writes a literal. A refuted entry prints its reason
+     and place, and the session goes on. An entry is one line, or runs
+     to the next empty line where the line ends in `=>`, `=` or an open
+     bracket. `:quit` or the end of input ends it.
+  5. `allegro` reads Allegretto until the standard language exists in
+     the new tree.
+  6. `npm run launch` stays for saved programs, and `npm run
+     allegretto` is another name for `allegro` until the tests have
+     moved.
+  7. `capability`, `input` and `use` are reserved in the bootstrap's
+     reader. `key` goes back to the kernel stream, since it is also the
+     name Allegretto binds to a kernel primitive.
+  8. Two chunks: the entry with run, check and test; then the prompt,
+     with the four cases of the corpus that wait on it.
+  The same day the maintainer ruled question B1 (how a text in the
+  standard language is read) of §6, which this stream had asked to be
+  looked at again now that the kernel stream's engine exists: "Let's go
+  with the engine reading Allegro Standard." §6 records the ruling, and
+  three passages of §5 are restated for it: chunk Q11's row, the row of
+  milestone 4 in what each milestone needs, and the order. Q11 was "the
+  standard language's notation in the bootstrap". It is now the
+  commands and the runner reading through the engine and the loader.
+  Part of what chunk Q20 (the bootstrap retired) was to do, the driver
+  giving way to the loader, comes forward into it for texts the
+  bootstrap cannot read. What the kernel stream owes for milestone 4
+  is then: metadata fields and their rules, the type chapters of Part
+  IV as extensions, and the standard language's notation as a notation
+  the engine reads.
