@@ -3450,6 +3450,9 @@ its approval.
     212,195: nine in a hundred fewer. With the engine as it was they
     took 207,780. A test holds that such lines gain at all. Why rows
     of signs gain least is not traced.
+  - *Ruled on PR #344, 2026-12-10*: the condition added to the test
+    stands; next is step 3 of the engine proposal, the measure of
+    "done".
 
 ## 8. Sessions
 
