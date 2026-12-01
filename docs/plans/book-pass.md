@@ -3431,6 +3431,10 @@ its approval.
   - *Nothing it reads changes.* Every test of the engine passes as it
     stood. The fixed text takes 3,563,118 steps with the whole
     grammar, where it took 3,565,414.
+    Over the corpus of 216 texts the engine and the bootstrap
+    reader give the same tree for 207, both refuse 9, and none
+    differ; the modules have the same identity for 196, both refuse
+    20, and none differ.
   - *Measured, over the fixed text of 266 lines.*
 
     | Grammar | The engine | Made, before | Made, now | By hand |
