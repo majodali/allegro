@@ -3178,6 +3178,11 @@ its approval.
   Two are on par already and show less than was meant: the sum, since
   steps do not count calls kept waiting; and the result of two
   shapes, since the use is in the body that made the result.
+  - *Ruled on PR #338, 2026-12-09*: the specializer is taught first
+    to learn from a condition, then to carry a use across a call to a
+    copy; a second measure is wanted beside steps, the calls kept
+    waiting; the cases stand as they are; B-208 (specialization and
+    partial evaluation made one) stands as filed.
 
 ## 8. Sessions
 
