@@ -1,6 +1,6 @@
 ---
 type: stream-plan
-status: draft
+status: active
 backlog: B-210
 lane: R
 merge: merge-on-green
@@ -10,6 +10,7 @@ oracle:
   - npm run lint:lanes
   - npm run lint:streams
   - npx tsx next/prims/reference-score.ts
+  - npx tsx next/prims/mends-score.ts
 chunks: [A0, A1, A2, A3]
 reserves: [B-210]
 boundary:
@@ -22,15 +23,16 @@ boundary:
 
 # Four pieces of work decided by a harness, each reviewed before the next — the harness-decided trials
 
-> **Status: draft** — written 2026-12-02 by the review session at the
+> **Status: active** — written 2026-12-02 by the review session at the
 > maintainer's instruction of the same day, after the review of the
 > reference-definitions trial
-> (`docs/plans/reference-definitions-trial.md`, closed). It becomes
-> active when the maintainer merges this plan's pull request, which
-> ratifies the rulings of §7 as recommended and the merge policy of
-> the header under deviation D-2 (merge-on-green streams) of
-> `docs/classification.md`. The status line and the header's `status`
-> say the same thing.
+> (`docs/plans/reference-definitions-trial.md`, closed). It became
+> active at the merge of its pull request, #366, which ratified the
+> rulings of §7 as recommended and the merge policy of the header
+> under deviation D-2 (merge-on-green streams) of
+> `docs/classification.md`. A0 merged in pull request #367 on
+> 2026-12-02 at 20:54Z, which starts the clock of ruling S6. The
+> status line and the header's `status` say the same thing.
 >
 > **Reader**: the session that runs a trial, starting with no
 > context, and the maintainer who watches it. Assumed known: the
@@ -275,7 +277,13 @@ maintainer's estimate.
 trial's and the book pass's, and says what it would change for the
 next.
 
-*Nothing is recorded yet.*
+**Trial A.**
+
+- Started 2026-12-02T20:54Z (the merge of PR #367, A0). Stop by
+  2026-12-03T20:54Z, or at six pull requests (S6).
+- Scores at the start: `mends-score.ts` 0 of 5;
+  `reference-score.ts` 30 of 30.
+- Pull requests so far: one (the one that sets this record going).
 
 ## 9. Sessions
 
