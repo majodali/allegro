@@ -246,8 +246,9 @@ caught that neither did.
   the trial counts toward the fifteen, PR #353 first among them.
 - *Dates.* The dates of 2026-12-12 in this plan (§1, §2, R7, R8) and
   in the trial's changelog section were written before the merge of
-  PR #350, which GitHub's clock puts on 2026-12-02. They are left as
-  written: they stand in ruled text. See the parked asks.
+  PR #350, which GitHub's clock puts on 2026-12-02. The plan's stand
+  in ruled text and are left as written; the changelog's are left for
+  the same correction. See the parked asks.
 - *Edits beside §4's words.* PR #353 edits this plan's header and
   status line and the plan's row of `docs/plans/README.md`, which §4
   does not list. The warrants: §3 has the score command join the
@@ -256,7 +257,8 @@ caught that neither did.
   documents under streams" of `CLAUDE.md` lets a stream edit its own
   row of the manifest.
 
-One row for each pull request of the trial, added when it merges.
+One row for each pull request of the trial, added by the next pull
+request after it merges.
 
 | PR | Chunk | Score after | Review rounds | Findings by kind | Rework |
 |---|---|---|---|---|---|
