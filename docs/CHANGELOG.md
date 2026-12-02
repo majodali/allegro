@@ -2710,6 +2710,17 @@ green with a review round, under deviation D-2 (merge-on-green
 streams). Opened 2026-12-12 with the plan; entries newest first,
 directly below this line.
 
+- **2026-12-02 — Chunk T4: an integer's text and a text's integer
+  (B-209 (the reference-definitions trial)).** `int.text` and
+  `text.int` each have a reference definition, on a shared text
+  `decimal.alg`. A digit is taken from a number by a long division
+  whose quotient is four bits; a text of digits is read by ten times
+  the number so far and the next digit, over its last 19 bytes, the
+  bytes before them all "0". `integer.alg` gains `moved`, the one shift
+  that four texts had each written out. The score is 25 of 30. One ask
+  is parked in §7: the host answers for a text that begins with a byte
+  order mark. The record of §7 has the row of PR #360.
+
 - **2026-12-02 — Chunk T5: the float tests, the negation and the two
   conversions (B-209 (the reference-definitions trial)).** `float.neg`,
   `float.eq`, `float.lt`, `float.le`, `float.gt`, `float.ge`,

@@ -17,7 +17,7 @@ export size(t) => bits.slice(0, 0, 3) ++ bits.slice(bits.length(t), 0, 61)
 
 // The count of bits before the place i: i moved three places toward the
 // most significant end. i is at least zero and at most the size of a text.
-export bit(i) => bits.slice(i, 3, 61) ++ bits.slice(0, 0, 3)
+export bit(i) => integer.moved(i, 3)
 
 // The byte of t at the place i, as an integer from 0 to 255. t is whole
 // bytes, and i is at least zero and less than size(t).

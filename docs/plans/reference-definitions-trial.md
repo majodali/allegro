@@ -276,6 +276,7 @@ request after it merges.
 | #355 | T1 | 7 of 30 | 3 | hard to read 4, wrong 1 (an observation: sturdier on a small host stack; nothing wrong at the default); outside the boundary 0, a use not allowed 0, untrue report 0 | 3 commits (1 mend, a merge of main, the record) |
 | #357 | T2 | 10 of 30 | 3 | hard to read 4, untrue report or not shown 2; outside the boundary 0, a use not allowed 0, wrong 0 | 3 commits (2 mends, a merge of main) |
 | #358 | T3 | 15 of 30 | 5 | hard to read 4, untrue report or not shown 6, and the cost of long texts parked as ask 2; outside the boundary 0, a use not allowed 0, wrong 0 | 7 commits (3 mends, 3 merges, the record) |
+| #360 | T5 | 23 of 30 | 3 | hard to read 5; outside the boundary 0, a use not allowed 0, wrong 0, untrue report 0; the worker's question on NaN bit patterns a note, not parked | 6 commits (2 mends, 2 merges of main, 2 of record) |
 
 **Parked asks.**
 
@@ -303,6 +304,17 @@ request after it merges.
    stack is the kernel stream's to mend. The two primitives are
    counted in the score meanwhile, as the harness counts them. Found
    by the worker and measured by the reviewer of chunk T3.
+3. *A byte order mark before a number.* The host code of `text.int`
+   decodes its text as UTF-8 before it reads it, and the decoder drops
+   one byte order mark, the bytes EF BB BF, at the start. So the host
+   answers 12 for those three bytes and "12", where its stated meaning
+   refuses "any other text" than digits after an optional minus. The
+   definition follows the code, as §1 defines agreeing, and `text.int`
+   is counted in the score. No list of the harness holds the case.
+   The maintainer says whether the host's answer is meant. If it is
+   not, the host code changes, with its hash, and the definition
+   loses one line. Found by the worker of chunk T4 and confirmed by
+   its reviewer.
 
 ## 8. Sessions
 
