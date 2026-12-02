@@ -153,3 +153,50 @@ export sum(a, b) =>
   else if !floats.is_finite(b) then b
   else if integer.less(floats.size(a), floats.size(b)) then finite_sum(b, a)
   else finite_sum(a, b)
+
+// ---- The product ----
+
+// Long multiplication of the whole number a by the bits b, the last bit of b
+// first. `partial` is the sum so far, 64 bits. At each bit of b, a is added
+// to it where the bit is 1; the last bit of the sum is then a finished digit
+// of the product, and the sum goes on without it, one place down. It gives
+// the last sum and the finished digits, as many as b has bits: the sum
+// followed by the digits is a times b, and what `partial` held at first on
+// top of that. a is 64 bits and less than 2 to the 63rd, and `partial` is at
+// most a, so no sum passes 64 bits. The number of b's bits is a power of
+// two, and they are worked half by half, the lower half first.
+// `then` puts each sum first: put off, they would be a chain 64 deep.
+multiplied(a, b, partial) =>
+  if bits.length(b) == 1 then finished(if b then integer.sum(partial, a, false) else partial)
+  else
+    low = multiplied(a, integer.lower(b), partial)
+    high = multiplied(a, integer.upper(b), low.partial)
+    then(low.partial, then(high.partial, {partial: high.partial, digits: high.digits ++ low.digits}))
+
+// A sum after one bit of the multiplier: its last bit is a finished digit,
+// and the rest go on, one place down.
+finished(total) => {partial: false ++ bits.slice(total, 0, 63), digits: bits.slice(total, 63, 1)}
+
+// The product of two numbers whose first digits are 1, as a float with the
+// sign given. The digits are multiplied as whole numbers, x's moved down a
+// place so that a sum has room, into 128 bits: the 64 of the last sum and 64
+// finished below them. Each number is at least 1 and below 2 times its power
+// of two; the place x's digits were moved and the second digit before the
+// point make the first of the 128 stand two powers above the two powers
+// together, which is the two exponents less 1021. The upper 64 bits are the
+// digits, and the last of them stands for the lower 64.
+// `then` puts each value first that a sum reads.
+finite_product(negative, x, y) =>
+  both = integer.sum(x.exponent, y.exponent, false)
+  exponent = then(both, integer.sum(both, integer.flipped(1021), true))
+  wide = multiplied(lowered(x.digits, 1), y.digits, 0)
+  digits = noted(wide.partial, wide.digits != 0)
+  then(x.exponent, then(y.exponent, then(exponent, then(wide.partial, rounded(negative, exponent, digits)))))
+
+// The product of two floats that are numbers. It is negative where one of
+// them is. An infinity times zero has no product; times anything else it is
+// an infinity. Zero times anything finite is zero.
+export product(a, b) =>
+  if !floats.is_finite(a) || !floats.is_finite(b) then (if floats.size(a) == 0 || floats.size(b) == 0 then made_nan else infinity(floats.sign(a) != floats.sign(b)))
+  else if floats.size(a) == 0 || floats.size(b) == 0 then zero(floats.sign(a) != floats.sign(b))
+  else finite_product(floats.sign(a) != floats.sign(b), normal_of(a), normal_of(b))
