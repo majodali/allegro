@@ -10,7 +10,7 @@ import bytes
 export definition(t, at, second) =>
   whole = bytes.held(t)
   start = bytes.held(second)
-  from = bytes.place(at, whole)
-  left = bytes.difference(bytes.size(whole), from)
+  from = bytes.position(at, whole)
+  left = integer.difference(bytes.size(whole), from)
   room = !integer.less(left, bytes.size(start))
   room && bits.slice(whole, bytes.bit(from), bits.length(start)) == start

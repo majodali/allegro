@@ -3,19 +3,14 @@
 // A number below zero is written as a minus and the number negated. The
 // least integer has no positive counterpart, so its text is written out.
 import integer
-import bytes
 import decimal
 
-// The integer n with its bits moved `places` places toward the most
-// significant end: n doubled that many times. `places` is at most 64.
-doubled(n, places) => bits.slice(n ++ bits.slice(0, 0, places), places, 64)
-
 // Whether the integer `amount` goes into the integer n, and what is left of
-// n: n less the amount where it goes, n where it does not. Both are at
-// least zero.
+// n: n less the amount where it goes, n where it does not. `n` and `amount`
+// are at least zero.
 taken(n, amount) =>
   if integer.less(n, amount) then {goes: false, left: n}
-  else {goes: true, left: bytes.difference(n, amount)}
+  else {goes: true, left: integer.difference(n, amount)}
 
 // The digit of n at the place of `unit`, as a byte of text, and what is
 // left of n below that place. `unit` is a power of ten, and n is at least
@@ -27,10 +22,10 @@ taken(n, amount) =>
 // greatest unit, 1000000000000000000, is still an integer.
 // `then` puts what is left first each time, in order, so that no
 // comparison finds it put off.
-digit(n, unit) =>
-  eight = taken(n, doubled(unit, 3))
-  four = taken(eight.left, doubled(unit, 2))
-  two = taken(four.left, doubled(unit, 1))
+digit_byte(n, unit) =>
+  eight = taken(n, integer.moved(unit, 3))
+  four = taken(eight.left, integer.moved(unit, 2))
+  two = taken(four.left, integer.moved(unit, 1))
   one = taken(two.left, unit)
   byte = bits.slice("0", 0, 4) ++ eight.goes ++ four.goes ++ two.goes ++ one.goes
   then(eight.left, then(four.left, then(two.left, then(one.left, {text: byte, left: one.left}))))
@@ -41,14 +36,12 @@ digit(n, unit) =>
 // is a power of ten. Where n has digits above that place, they come first.
 // The greatest place of an integer is that of 1000000000000000000: ten
 // times that is no integer, and is not asked for.
-// `then` puts what is left above first, so that the digit here does not
-// find it put off.
 places(n, unit) =>
-  if unit == 1000000000000000000 || integer.less(n, decimal.tenfold(unit)) then digit(n, unit)
+  if unit == 1000000000000000000 || integer.less(n, decimal.tenfold(unit)) then digit_byte(n, unit)
   else
     above = places(n, decimal.tenfold(unit))
-    here = digit(above.left, unit)
-    then(above.left, {text: above.text ++ here.text, left: here.left})
+    here = digit_byte(above.left, unit)
+    {text: above.text ++ here.text, left: here.left}
 
 // `integer.less` refuses what is not an integer.
 export definition(x) =>

@@ -12,7 +12,7 @@ import type { Cell, ClaimRecord, Declaration, Entry, Kernel, KeyDescription, Kin
 import { InterfaceError } from "./interface.js";
 import { sha256Text } from "./hash.js";
 import { walked, type Walk } from "./walk.js";
-import { Bits, CellV, Decided, Expr, Fn, INSPECT, KERNEL_PRIMITIVES, KernelPrim, Key, Lazy, NameRef, Param, Prim, Quoted, Refuted, Struct, Sym } from "./values.js";
+import { Bits, CellV, Decided, Expr, Fn, INSPECT, KERNEL_PRIMITIVES, KernelPrim, Key, Lazy, NameRef, Param, Prim, Quoted, Refuted, Struct, Sym, Writer } from "./values.js";
 import type { Binding, Group, ScopeV, V } from "./values.js";
 
 /** The state and the functions of one kernel that are no evaluation. */
@@ -657,6 +657,8 @@ export const createCore = () => {
     if (to !== from && from instanceof Fn && to instanceof Fn) writtenFrom.set(to, writtenOf(from));
     if (to !== from && (to instanceof Expr || to instanceof Struct || to instanceof Fn) && to.owner === undefined && (from instanceof Expr || from instanceof Struct || from instanceof Fn))
       to.owner = from.owner;
+    // And what it carries: a copy of a value that carries fields carries them.
+    if (to !== from && (to instanceof Struct || to instanceof Fn) && to.fields === undefined && (from instanceof Struct || from instanceof Fn) && from.fields !== undefined) to.fields = from.fields;
     // And the place it was written at: what a copy or an evaluation leaves of a part is still that part.
     if (to !== from && (to instanceof Expr || to instanceof Struct || to instanceof Fn) && to.at === undefined && (from instanceof Expr || from instanceof Struct || from instanceof Fn))
       to.at = from.at;
@@ -1071,6 +1073,8 @@ export const createCore = () => {
   const sameInformation = (a: V, b: V): boolean => {
     const [x, y] = [seen(a), seen(b)];
     if (x === y) return true;
+    // Two values of the same bits that carry different fields do not carry the same information.
+    if (carriedBy(x) !== carriedBy(y)) return false;
     return x instanceof Bits && y instanceof Bits && x.bitLength === y.bitLength && bitList(x).every((bit, i) => bit === bitList(y)[i]);
   };
 
@@ -1079,6 +1083,159 @@ export const createCore = () => {
     if (!(s instanceof Bits) || s.bitLength !== 1) return undefined;
     return (s.bytes[0] & 1) === 1;
   };
+
+  // ---- Metadata fields ---------------------------------------------------------
+  //
+  // Chunk K17 of docs/plans/book-pass.md; the design is
+  // docs/records/book-pass/k17-metadata-fields-proposal.md, as ruled 2026-12-12. A value that
+  // is bits, a structure or a function may carry fields. A field is registered by one owner,
+  // with its rule, and registering gives the writer. The kernel asks a field's rule where a
+  // primitive function is applied to something that carries the field, and nowhere else.
+
+  /** A field as registered: who owns it, its rule, and its writer. */
+  interface Field { readonly name: Sym; readonly owner: string; readonly rule: Fn; readonly writer: Writer }
+  const fields = new Map<Sym, Field>();
+  /** True once a field is registered: until then no value carries one, and nothing looks. */
+  const fieldsExist = (): boolean => fields.size > 0;
+  /** The steps a rule is given at each run: how "a rule always ends" is held. */
+  const RULE_BUDGET = 10_000;
+  /** The kernel's primitives that compute on data, at whose application a rule is asked; a pure primitive and a capability's operation are the others. */
+  const RULED = new Set(["join", "length", "slice", "same", "count", "kind", "key", "symbol", "spelling"]);
+
+  /** What a value carries: its fields, or undefined where it carries none or is of a kind that carries none. */
+  const carriedBy = (v: V): ReadonlyMap<Sym, V> | undefined => {
+    const s = seen(v);
+    return s instanceof Bits || s instanceof Struct || s instanceof Fn ? s.fields : undefined;
+  };
+  /** A value of the same kind and the same content that carries exactly `carried`. The value given is not changed. */
+  const carrying = (s: Bits | Struct | Fn, carried: ReadonlyMap<Sym, V> | undefined): V => {
+    let r: Bits | Struct | Fn;
+    if (s instanceof Bits) r = s.again();
+    else if (s instanceof Struct) {
+      r = new Struct(s.entries);
+      if (settled.has(s)) settled.add(r);
+      if (built.has(s)) built.add(r);
+    } else {
+      r = new Fn(s.params, s.body);
+      if (settled.has(s)) settled.add(r);
+      const identity = moduleIds.get(s);
+      if (identity !== undefined) moduleIds.set(r, identity);
+      const declares = moduleDeclares.get(s);
+      if (declares !== undefined) moduleDeclares.set(r, declares);
+    }
+    keep(s, r);
+    r.fields = carried !== undefined && carried.size > 0 ? carried : undefined;
+    return r;
+  };
+
+  /**
+   * Why a function cannot be a field's rule, or undefined where it can. A rule holds no
+   * capability and no value not yet known, and no function it holds reaches itself. The walk
+   * goes through the functions the rule's names are bound to. A name whose value is not yet
+   * worked out is walked as it is written, so a call hidden there is not seen: the budget of
+   * each run is what holds a rule to its end.
+   */
+  const unfitAsRule = (rule: Fn): string | undefined => {
+    const open = new Set<Fn>();
+    const done = new Set<V>();
+    const walk = function* (v: V): Walk<string | undefined> {
+      if (v instanceof Prim) return v.declaration.purity === "effectful" ? "it holds a capability" : undefined;
+      if (v instanceof CellV) return v.filled ? ((yield walk(v.value as V)) as string | undefined) : "it holds a value that is not yet known";
+      if (v instanceof Lazy || v instanceof Decided || v instanceof Quoted) return (yield walk(v instanceof Lazy ? v.value : v.inner)) as string | undefined;
+      if (v instanceof NameRef) {
+        const found = bindingOf(v);
+        return found === undefined ? undefined : ((yield walk(boundValue(found))) as string | undefined);
+      }
+      if (v instanceof Fn) {
+        if (open.has(v)) return "a function it holds calls itself";
+        if (done.has(v)) return undefined;
+        open.add(v);
+        const why = (yield walk(v.body)) as string | undefined;
+        open.delete(v);
+        done.add(v);
+        return why;
+      }
+      if (!(v instanceof Expr || v instanceof Struct) || done.has(v)) return undefined;
+      done.add(v);
+      for (const part of v instanceof Expr ? [v.fn, ...v.args] : v.entries.map(([, e]) => e)) {
+        const why = (yield walk(part)) as string | undefined;
+        if (why !== undefined) return why;
+      }
+      return undefined;
+    };
+    return walked(walk(rule));
+  };
+
+  /** `register(name, rule)`, its arguments evaluated: the writer of the field, or a refutation. `by` is the module whose code registers. */
+  const registered = (by: string, nameGiven: V, ruleGiven: V): V => {
+    const [name, rule] = [seen(nameGiven), seen(ruleGiven)];
+    if (!(name instanceof Sym)) return new Refuted("a field is registered under a symbol", nameGiven);
+    if (!(rule instanceof Fn)) return new Refuted("a field's rule is a composed function", ruleGiven);
+    const had = fields.get(name);
+    // A second instance of the module is the same owner, and registers nothing new.
+    if (had !== undefined) return had.owner === by ? had.writer : new Refuted(`the field ${name.fqn} is registered by another module`, undefined);
+    if (rule.params.length !== 1) return new Refuted("a field's rule takes one structure: what the function applied and each argument carry", ruleGiven);
+    const why = unfitAsRule(rule);
+    if (why !== undefined) return new Refuted(`the function cannot be the rule of the field ${name.fqn}: ${why}`, ruleGiven);
+    const writer = new Writer(name);
+    fields.set(name, { name, owner: by, rule, writer });
+    return writer;
+  };
+
+  /** A writer applied, its first argument evaluated and known: the value carrying the field with `x`. */
+  const written = (writer: Writer, value: V, x: V): V => {
+    const s = seen(value);
+    if (!(s instanceof Bits || s instanceof Struct || s instanceof Fn)) return new Refuted(`a field is carried by bits, a structure or a function, and this is of kind ${kindOf(value)}`, value);
+    const carried = new Map(s.fields ?? []);
+    carried.set(writer.field, x);
+    return carrying(s, carried);
+  };
+
+  /** One entry where something is carried, none where nothing is: how a rule is told, and how it answers. */
+  const maybe = (x: V | undefined): Struct => {
+    const s = new Struct(x === undefined ? [] : [[null, x]]);
+    settled.add(s);
+    built.add(s);
+    return s;
+  };
+
+  /**
+   * What a primitive function gave, with the fields its rules give it. `run` evaluates an
+   * expression to its end. A rule is asked only for a field that the function or an argument
+   * carries: so no rule can put its field on a value made from values that had none. What
+   * the primitive gave carries exactly what the rules answer, and nothing else: a primitive
+   * that hands back one of its arguments does not hand back that argument's fields with it.
+   */
+  const ruled = (fn: V, args: readonly V[], result: V, run: (e: V) => V): V => {
+    const names: Sym[] = [];
+    for (const v of [fn, ...args]) for (const name of carriedBy(v)?.keys() ?? []) if (!names.includes(name)) names.push(name);
+    if (names.length === 0 || result instanceof Refuted || !known(result)) return result;
+    const carried = new Map<Sym, V>();
+    for (const name of names) {
+      const field = fields.get(name) as Field;
+      const on = keyed([["fn", maybe(carriedBy(fn)?.get(name))], ["args", list(args.map((a) => maybe(carriedBy(a)?.get(name))))]]);
+      built.add(on);
+      const answer = run(new Expr(kernelPrims.get("attempt") as V, [new Expr(field.rule, [on]), number(RULE_BUDGET)]));
+      if (answer instanceof Refuted) return answer;
+      const a = seen(answer);
+      const wrong = (why: string): Refuted => new Refuted(`the rule of the field ${name.fqn} ${why}`, undefined);
+      if (!known(answer) || !(a instanceof Struct)) return wrong("gave neither [] nor a structure of one entry");
+      const first = a.entries[0];
+      if (first !== undefined && first[0] !== null && seen(first[0]) === intern("failure")) {
+        const what = seen(first[1]);
+        return wrong(what instanceof Sym && what.fqn === "limit" ? `did not end in ${RULE_BUDGET} steps` : "was refuted");
+      }
+      if (a.entries.length > 1 || (first !== undefined && first[0] !== null)) return wrong("gave neither [] nor a structure of one entry");
+      if (first !== undefined) carried.set(name, first[1]);
+    }
+    const s = seen(result);
+    // A symbol and the other kinds carry no field yet: what a rule answers for one is not carried.
+    if (!(s instanceof Bits || s instanceof Struct || s instanceof Fn)) return result;
+    return carried.size === 0 && s.fields === undefined ? result : carrying(s, carried);
+  };
+  /** True where a rule may have to be asked at this application: a field is registered, the function is one rules are asked at, and something carries a field. */
+  const asksRules = (fn: V, args: readonly V[]): boolean =>
+    fields.size > 0 && (fn instanceof Prim || (fn instanceof KernelPrim && RULED.has(fn.name))) && (carriedBy(fn) !== undefined || args.some((a) => carriedBy(a) !== undefined));
 
   /**
    * The description of a value. `own` is the module whose functions may
@@ -1347,13 +1504,24 @@ export const createCore = () => {
       return rest;
     },
     fieldsOf: (v) => {
-      into(v, "the value");
-      return [];
+      const value = into(v, "the value");
+      // An extension's fields, in the order they were written, and then the kernel's own, under the kernel's names.
+      const names = [...(carriedBy(value)?.keys() ?? [])];
+      if (shared.outcomeOf(v) !== undefined) names.push(intern("kernel.outcome"));
+      if (seen(value) instanceof Key) names.push(intern("kernel.key"));
+      return names.map((n) => out(new Quoted(n)));
     },
     field: (v, field) => {
-      into(v, "the value");
-      into(field, "the field");
-      return undefined;
+      const value = into(v, "the value");
+      const name = seen(into(field, "the field"));
+      if (!(name instanceof Sym)) throw new InterfaceError("field: a field is named by a symbol");
+      if (name.fqn === "kernel.outcome") {
+        const outcome = shared.outcomeOf(v);
+        return outcome === undefined ? undefined : out(new Quoted(intern(outcome)));
+      }
+      if (name.fqn === "kernel.key") return seen(value) instanceof Key ? out(TRUE) : undefined;
+      const x = carriedBy(value)?.get(name);
+      return x === undefined ? undefined : out(x);
     },
     outcomeOf: (v): Outcome | undefined => {
       let s = into(v, "the value");
@@ -1459,6 +1627,7 @@ export const createCore = () => {
     restored, thenGroups, localKey, keep, writtenOf, asBody, tell, observed, aheadIs, tallies, waitingAt, waitingClaims, counted, tallyOf,
     tallied, claimRecords, supply, tie, close, substitute, heldByClaim, oneStep, sameInformation,
     truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites,
+    fieldsExist, carriedBy, registered, written, ruled, asksRules,
     shared,
   };
 };

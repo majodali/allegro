@@ -3,7 +3,7 @@
 import integer
 import floats
 
-// The whole part of the size of a float whose exponent number is from 1023
+// The whole part of the magnitude of a float whose exponent number is from 1023
 // to 1085, as an integer: the float is at least 1 and below 2 to the 63rd.
 // The float's digits are a 1 and the 52 bits of the fraction; with the
 // exponent number 1023 only the 1 is whole, and each exponent more makes one
@@ -19,14 +19,14 @@ whole(x) =>
 // 1085: its whole part, negated where the float is negative. `then` puts the
 // whole part first, so that its sum is over before the negation's begins.
 truncated(x) =>
-  size = whole(x)
-  then(size, if floats.sign(x) then integer.negated(size) else size)
+  magnitude = whole(x)
+  then(magnitude, if floats.sign(x) then integer.negated(magnitude) else magnitude)
 
 // The cases, by the float's exponent number. Below 1023 the float is between
 // -1 and 1, and truncates to 0. Up to 1085 its whole part fits. At 1086 and
-// above the float is 2 to the 63rd or more in size, an infinity or a NaN: of
-// these only -2 to the 63rd, the least integer, fits. What is not a float is
-// refused by `exponent_number`, which the first test reads.
+// above the float is 2 to the 63rd or more in magnitude, an infinity or a
+// NaN: of these only -2 to the 63rd, the least integer, fits. What is not a
+// float is refused by `exponent_number`, which the first test reads.
 export definition(x) =>
   if integer.less(floats.exponent_number(x), 1023) then 0
   else if integer.less(floats.exponent_number(x), 1086) then truncated(x)

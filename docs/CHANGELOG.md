@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-12 — Metadata fields and their rules in the kernel (the
+  book pass).** Chunk K17 (metadata fields and their rules), to
+  `docs/records/book-pass/k17-metadata-fields-proposal.md` as ruled.
+  Bits, a structure and a function may carry fields. An extension
+  registers a field with its rule and is given the writer; any code
+  reads a field with `carried`. Both kernels ask a rule only where a
+  primitive function is applied to something that carries its field,
+  so a rule cannot put its field on a value made from values that had
+  none. A rule is checked when it is registered and has a budget at
+  each run. A program that registers no field takes the steps it
+  took. Plan `docs/plans/book-pass.md` section 7.
+
 - **2026-12-12 — The harness of the reference definitions (the book
   pass).** Chunk T0 of `docs/plans/reference-definitions-trial.md`,
   under the maintainer's gate. `next/prims/reference.ts` checks a
@@ -2698,6 +2710,37 @@ green with a review round, under deviation D-2 (merge-on-green
 streams). Opened 2026-12-12 with the plan; entries newest first,
 directly below this line.
 
+- **2026-12-02 — Chunk T4: an integer's text and a text's integer
+  (B-209 (the reference-definitions trial)).** `int.text` and
+  `text.int` each have a reference definition, on a shared text
+  `decimal.alg`. A digit is taken from a number by a long division
+  whose quotient is four bits; a text of digits is read by ten times
+  the number so far and the next digit, over its last 19 bytes, the
+  bytes before them all "0". `integer.alg` gains `moved`, the one shift
+  that four texts had each written out. The score is 25 of 30. One ask
+  is parked in §7: the host answers for a text that begins with a byte
+  order mark. The record of §7 has the row of PR #360.
+
+- **2026-12-02 — Chunk T5: the float tests, the negation and the two
+  conversions (B-209 (the reference-definitions trial)).** `float.neg`,
+  `float.eq`, `float.lt`, `float.le`, `float.gt`, `float.ge`,
+  `int.float` and `float.int` each have a reference definition, on a
+  shared text `floats.alg`: the bits after a float's sign, read as an
+  integer, put the floats in order, so the tests are tests of integers;
+  `int.float` rounds to nearest, ties to even, by stepping to the next
+  float; `float.int` is one slice at a place the exponent gives. The
+  score is 23 of 30. A note on NaN bit patterns is in §7, with the row
+  of PR #358.
+
+- **2026-12-02 — Chunk T3: `bits.int` and four text primitives
+  (B-209 (the reference-definitions trial)).** `bits.int`, `text.byte`,
+  `text.span`, `text.starts` and `text.until` each have a reference
+  definition, the text ones on a shared text `bytes.alg`: a text is
+  held as whole bytes as the host holds it, and a position is checked
+  once. The score is 15 of 30. `integer.alg` gains `difference`, and
+  `int.sub` is that. One ask is parked in §7: how long a text a
+  definition must answer for. The record of §7 has the row of PR #357.
+
 - **2026-12-02 — Chunk T2: the product, the quotient and the
   remainder (B-209 (the reference-definitions trial)).** `int.mul`,
   `int.div` and `int.mod` each have a reference definition. The
@@ -2705,8 +2748,8 @@ directly below this line.
   bit that is 1. The quotient and the remainder are one long division
   of the two integers without their signs, in `integer.alg`, with the
   signs put back after. The score is 10 of 30. The score command now
-  takes about two and a half minutes: a division costs up to 500,000
-  steps of the 2,000,000 a list is given. The record of §7 has the
+  takes about two minutes and twenty seconds: a division costs up to
+  about 465,000 steps of the 2,000,000 a list is given. The record of §7 has the
   row of PR #355.
 
 - **2026-12-02 — Chunk T1: seven integer primitives defined (B-209
