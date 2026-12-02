@@ -225,7 +225,7 @@ export function argumentLists(name: string): Arg[][] {
 // ---- Running ------------------------------------------------------------------
 
 /** What a function gave for an argument list. */
-export type Given = { kind: "bits"; bytes: Uint8Array; bits: number } | { kind: "refused" } | { kind: "limit" } | { kind: "stack" } | { kind: "other"; what: string };
+export type Given = { kind: "bits"; bytes: Uint8Array; bits: number } | { kind: "refused" } | { kind: "limit" } | { kind: "host" } | { kind: "other"; what: string };
 
 const valueOf = (k: Kernel, a: Arg): Value => ("structure" in a ? k.structure([]) : k.bits(a.bytes, a.bits));
 
@@ -241,7 +241,7 @@ function given(k: Kernel, fn: Value, args: readonly Arg[], steps: number): Given
   // spent = budget before it throws, so it never leaves steps over. A run that stopped with steps
   // left was cut by the host: its stack, or another host range limit (the kernels turn every
   // RangeError into a limit, e.g. "Invalid array length" or "Invalid string length").
-  if (r.ended !== "complete") return r.steps < steps ? { kind: "stack" } : { kind: "limit" };
+  if (r.ended !== "complete") return r.steps < steps ? { kind: "host" } : { kind: "limit" };
   if (r.refuted) return { kind: "refused" };
   const v = k.current(r.value);
   if (k.kind(v) !== "bits") return { kind: "other", what: `a value of kind ${k.kind(v)}` };
@@ -261,7 +261,7 @@ function shownGiven(g: Given): string {
     case "bits": return shownArg(g);
     case "other": return g.what;
     case "limit": return `no answer in ${BUDGET} steps`;
-    case "stack": return "ran out of the host's stack or another host range limit";
+    case "host": return "ran out of the host's stack or another host range limit";
     case "refused": return "a refusal";
   }
 }
