@@ -1,6 +1,6 @@
 // float.div: the quotient of two binary64 floats, rounded to nearest, ties to
 // even; division by zero follows IEEE 754. Where either is a NaN the host
-// gives that NaN, and of two the first.
+// gives the one NaN, 7FF8000000000000.
 // `numbers` reads both, so what is not a float is refused.
 import floats
 import float_arithmetic

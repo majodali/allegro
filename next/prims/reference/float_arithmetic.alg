@@ -22,14 +22,10 @@ import floats
 
 // ---- What is not a number ----
 
-// What is not a number, as the host gives it: always the one bit pattern
-// 7FF8000000000000, the usual NaN with the sign clear, whatever the operands
-// were and wherever the NaN came from: an operation that has no answer (the
-// difference of two infinities, zero times an infinity, zero divided by zero,
-// an infinity divided by an infinity), or a float that is a NaN, of any sign,
-// fraction or signalling bit, on either side. Only a change of sign, which is
-// no such operation, keeps a NaN's bits.
+// What is not a number: always 7FF8000000000000, whatever the operands. Only a
+// change of sign keeps a NaN's bits.
 export nan = 0x7FF8000000000000
+
 // ---- Numbers: taken from a float, moved, and rounded to a float ----
 
 // The size of a finite float as a number. A float at or above the least
