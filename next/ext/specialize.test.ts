@@ -58,6 +58,9 @@ const HELPERS = [
   // The same, where knowing the value decides a condition: not known, the branch that reads further is kept.
   "match_ahead(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then match_ahead(p.next, t, at + (if ahead == 1 then 1 else costly(t, at, 9))) else 0 - 1",
   "ahead = match_ahead({k: `end}, \"\", 1)",
+  // The same, where a call to the function being opened follows the value in the one branch: the conditions around count again after it.
+  "hold(t, at) => if byte(t, at) == 32 then (if steady == 1 then hold(t, at + 1) else 0 - 1) else at",
+  "steady = hold(\"\", 1)",
   // A structure made in a specialized instance's body from the specialized instance's own unknown, handed to a function that calls itself with it.
   "outer(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then outer(p.next, t, inner({from: at, step: 1}, t, at + 1)) else 0 - 1",
   "inner(c, t, at) => if byte(t, at) == 32 then inner(c, t, at + c.step) else at + c.from - c.from",
@@ -147,6 +150,7 @@ const CASES = {
   match_past: ["t => match_past(pat_past, t, 0)", ['"//"', '"/x"', '""']],
   match_wide: ["t => match_wide(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '""']],
   match_ahead: ["t => match_ahead(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '""']],
+  hold: ["t => hold(t, 0)", ['"   x"', '"x"', '""']],
 } as const satisfies Record<string, readonly [string, readonly string[]]>;
 type Name = keyof typeof CASES;
 
@@ -332,9 +336,9 @@ test("the engine specialized over Allegretto's whole grammar ends, and reads a t
   const [plain, made] = [read(member("reader"), lines), read(done.value, lines)];
   t.diagnostic(`twelve lines: ${made.steps} steps where the engine takes ${plain.steps}`);
   assert.equal(made.ways, plain.ways);
-  // These lines are rows of signs, which gain least: 193,057 steps where the engine takes 212,195. The fixed
-  // text of the speed test, mostly definitions, takes 2,016,698 where the engine takes 3,421,871. What is held
-  // here is that the lines after the first gain at all: before, they took the engine's own steps.
+  // On 2026-12-10 these lines, rows of signs, took 193,057 steps where the engine takes 212,195, and were
+  // thought to gain least. That was the fault mended on 2026-12-11 (a value of the program first needed while
+  // specializing): they take 124,452 now. What is held here is that the lines after the first gain at all.
   assert.ok(made.steps * 100 <= plain.steps * 95, `${made.steps} steps where the engine takes ${plain.steps}`);
 });
 
@@ -405,6 +409,14 @@ test("a value of the program first needed under a condition not decided is known
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
   assert.ok(m.parts < 200, shown(m));
+});
+
+test("after a value of the program is worked out, the conditions around count again: the call that follows goes to a specialized instance", (t) => {
+  const m = measure("hold", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // 66 parts. With the conditions around forgotten after the value, the function is opened once more: 88.
+  assert.ok(m.parts < 80, shown(m));
 });
 
 test("a structure made from a specialized instance's own unknown does not leave the specialized instance", (t) => {
