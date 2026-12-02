@@ -17,7 +17,7 @@ found(t, from, stop, last) =>
 export definition(t, at, second) =>
   whole = bytes.held(t)
   stop = bytes.held(second)
-  from = bytes.place(at, whole)
-  last = bytes.difference(bytes.size(whole), bytes.size(stop))
+  from = bytes.position(at, whole)
+  last = integer.difference(bytes.size(whole), bytes.size(stop))
   end = found(whole, from, stop, last)
-  if bits.length(stop) == 0 then refuse("the text to stop at is empty") else bytes.difference(end, from)
+  if bits.length(stop) == 0 then refuse("the text to stop at is empty") else integer.difference(end, from)

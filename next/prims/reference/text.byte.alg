@@ -8,5 +8,5 @@ import bytes
 
 export definition(t, at) =>
   whole = bytes.held(t)
-  from = bytes.place(at, whole)
+  from = bytes.position(at, whole)
   if from == bytes.size(whole) then integer.flipped(0) else bytes.byte(whole, from)
