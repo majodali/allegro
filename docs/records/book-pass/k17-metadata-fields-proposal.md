@@ -1,10 +1,11 @@
 # Metadata fields and their rules in the kernel: a proposal
 
-> **Status: a proposal** — written 2026-12-12 by the review session
-> for chunk K17 (metadata fields and their rules) of
+> **Status: ruled** — written 2026-12-12 by the review session for
+> chunk K17 (metadata fields and their rules) of
 > `docs/plans/book-pass.md`, at the maintainer's instruction of the
-> same day. Nothing in it is built. Each ask of §6 is the
-> maintainer's to rule; the rulings are recorded in the plan's §7.
+> same day. The maintainer took all eight asks of §6 as recommended,
+> the same day, on PR #354; the rulings are recorded in the plan's
+> §7. The build follows this text.
 >
 > **Reader**: the maintainer ruling on §6. Assumed known: the eight
 > decisions of the chapter "Metadata" of

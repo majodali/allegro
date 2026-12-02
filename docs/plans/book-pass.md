@@ -3612,6 +3612,15 @@ its approval.
   fields on what is not yet known, the kernel's own three fields as
   fields with rules, and origins to later chunks. Eight asks.
   Nothing is built.
+  - *Ruled on PR #354, 2026-12-12*: all eight asks as recommended.
+    The primitives are `register` and `carried`; a rule takes and
+    gives a structure, `[x]` or `[]`; a rule is asked only where a
+    primitive function is applied to an input that carries its
+    field; a rule is checked at registration and given a budget at
+    each run; bits, structures and functions carry fields now, and
+    telling apart ignores them; the kernel's own fields stay as held
+    and are shown through the interface; fields on what is not yet
+    known wait; the term "carried" is ratified.
 
 ## 8. Sessions
 
