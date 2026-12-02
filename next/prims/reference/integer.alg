@@ -70,18 +70,20 @@ export negated(x) => sum(flipped(x), 0, true)
 // its own bits.
 magnitude(x) => if negative(x) then negated(x) else x
 
-// One place of a long division without signs. `partial` is twice a remainder
-// plus the dividend's next bit, and less than twice b. Where b goes into it,
+// One place of a long division without signs. b is 64 bits, not zero and at
+// most 2 to the 63rd, as a magnitude is. `partial` is twice a remainder plus
+// the dividend's next bit, and less than twice b. Where b goes into it,
 // the quotient's bit is 1 and b is taken away.
 place(partial, b) =>
   if below(partial, b) then {quotient: false, remainder: partial}
   else {quotient: true, remainder: sum(partial, flipped(b), true)}
 
 // Long division without signs of the bits a, the most significant first, by
-// b, which is 64 bits and not zero. `rest` is the remainder of the bits
-// before a, 64 bits and less than b: so its first bit is 0, and dropping it
-// doubles `rest`. The length of a is a power of two. It gives a quotient as
-// long as a and a remainder of 64 bits.
+// b, which is 64 bits, not zero and at most 2 to the 63rd, as a magnitude
+// is. `rest` is the remainder of the bits before a, 64 bits and less than b:
+// so its first bit is 0, and dropping it doubles `rest`. The length of a is
+// a power of two. It gives a quotient as long as a and a remainder of 64
+// bits.
 // `then` puts each remainder first: put off, they would be a chain 64 deep.
 divided(a, b, rest) =>
   if bits.length(a) == 1 then place(bits.slice(rest, 1, 63) ++ a, b)
@@ -93,9 +95,13 @@ divided(a, b, rest) =>
 // The quotient of the integer a by the integer b, truncated toward zero and
 // wrapping, and the remainder, which has a's sign; refused where b is zero.
 // The two are divided without their signs. The quotient is negative where
-// the signs differ, and the remainder where a is negative.
+// the signs differ, and the remainder where a is negative. What is not an
+// integer is refused: b at once, by `word`, and a by `negative` when an
+// entry of the answer is read.
 export division(a, b) =>
   if word(b) == 0 then refuse("the divisor is zero")
   else
     parts = divided(magnitude(a), magnitude(b), 0)
-    {quotient: if negative(a) == negative(b) then parts.quotient else negated(parts.quotient), remainder: if negative(a) then negated(parts.remainder) else parts.remainder}
+    quotient = if negative(a) == negative(b) then parts.quotient else negated(parts.quotient)
+    remainder = if negative(a) then negated(parts.remainder) else parts.remainder
+    {quotient: quotient, remainder: remainder}
