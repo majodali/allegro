@@ -823,33 +823,65 @@ export const createCore = () => {
     return fn !== v.fn || args.some((a, i) => a !== v.args[i]) ? new Expr(fn, args) : v;
   };
 
-  const tie = (v: V, scope: ScopeV, memo: Map<V, V>, skip?: ReadonlySet<Sym>): V => {
-    const done = memo.get(v);
-    if (done !== undefined) return done;
-    if (v instanceof Expr && restored.has(v)) return v;
-    let r: V = v;
-    if (v instanceof Sym) r = skip?.has(v) ? v : new NameRef(scope, v);
-    else if (v instanceof Expr) {
+  /**
+   * Ties the free names of an expression to a scope. It walks with a stack of its own, so an
+   * expression nested deep in its own parts is tied without the host's stack.
+   */
+  const tie = (root: V, scope: ScopeV, rootMemo: Map<V, V>, rootSkip?: ReadonlySet<Sym>): V => {
+    // What needs no walk is answered at once; `undefined` says the value is walked.
+    const at = (v: V, memo: Map<V, V>, skip: ReadonlySet<Sym> | undefined): V | undefined => {
+      const done = memo.get(v);
+      if (done !== undefined) return done;
+      if (v instanceof Expr) return restored.has(v) ? v : undefined;
+      if ((v instanceof Struct || v instanceof Fn) && !settled.has(v)) return undefined;
+      const r = v instanceof Sym && !skip?.has(v) ? new NameRef(scope, v) : v;
+      memo.set(v, r);
+      return r;
+    };
+    const first = at(root, rootMemo, rootSkip);
+    if (first !== undefined) return first;
+    interface Frame { v: Expr | Struct | Fn; memo: Map<V, V>; skip: ReadonlySet<Sym> | undefined; within: Map<V, V>; inner: ReadonlySet<Sym> | undefined; next: number; made: V[] }
+    const frame = (v: Expr | Struct | Fn, memo: Map<V, V>, skip: ReadonlySet<Sym> | undefined): Frame => {
       // The names a block binds are its own: they are tied when the block is evaluated.
-      const names = blockNames(v);
-      const inner = names === undefined ? skip : new Set([...(skip ?? []), ...names]);
-      const within = names === undefined ? memo : new Map<V, V>();
-      const fn = tie(v.fn, scope, memo, skip);
-      const args = v.args.map((a) => tie(a, scope, within, inner));
-      if (fn !== v.fn || args.some((a, i) => a !== v.args[i])) r = new Expr(fn, args);
-    } else if (v instanceof Struct && !settled.has(v)) {
-      const entries = v.entries.map(([k, e]) => [k, tie(e, scope, memo, skip)] as const);
-      if (entries.some(([, e], i) => e !== v.entries[i][1])) r = new Struct(entries);
-    } else if (v instanceof Fn && !settled.has(v)) {
-      const body = tie(v.body, scope, memo, skip);
-      r = body === v.body ? v : new Fn(v.params, body);
-      // A function written inside a block may use the block's names, which are tied when
-      // the block is evaluated; until then it is not finished.
-      if (skip === undefined || skip.size === 0) settled.add(r);
+      const names = v instanceof Expr ? blockNames(v) : undefined;
+      return { v, memo, skip, within: names === undefined ? memo : new Map<V, V>(), inner: names === undefined ? skip : new Set([...(skip ?? []), ...names]), next: 0, made: [] };
+    };
+    const stack: Frame[] = [frame(root as Expr | Struct | Fn, rootMemo, rootSkip)];
+    for (;;) {
+      const f = stack[stack.length - 1];
+      const v = f.v;
+      const n = v instanceof Expr ? v.args.length + 1 : v instanceof Fn ? 1 : v.entries.length;
+      if (f.next < n) {
+        const first = !(v instanceof Expr) || f.next === 0;
+        const c = v instanceof Expr ? (f.next === 0 ? v.fn : v.args[f.next - 1]) : v instanceof Fn ? v.body : v.entries[f.next][1];
+        const [memo, skip] = first ? [f.memo, f.skip] : [f.within, f.inner];
+        const r = at(c, memo, skip);
+        if (r === undefined) stack.push(frame(c as Expr | Struct | Fn, memo, skip));
+        else {
+          f.made.push(r);
+          f.next++;
+        }
+        continue;
+      }
+      let r: V = v;
+      if (v instanceof Expr) {
+        if (f.made[0] !== v.fn || v.args.some((a, i) => a !== f.made[i + 1])) r = new Expr(f.made[0], f.made.slice(1));
+      } else if (v instanceof Struct) {
+        if (v.entries.some(([, e], i) => e !== f.made[i])) r = new Struct(v.entries.map(([k], i) => [k, f.made[i]] as const));
+      } else {
+        r = f.made[0] === v.body ? v : new Fn(v.params, f.made[0]);
+        // A function written inside a block may use the block's names, which are tied when
+        // the block is evaluated; until then it is not finished.
+        if (f.skip === undefined || f.skip.size === 0) settled.add(r as Fn);
+      }
+      keep(v, r);
+      f.memo.set(v, r);
+      stack.pop();
+      if (stack.length === 0) return r;
+      const parent = stack[stack.length - 1];
+      parent.made.push(r);
+      parent.next++;
     }
-    keep(v, r);
-    memo.set(v, r);
-    return r;
   };
 
   /** A function value, evaluated in a scope: its free names now mean what they mean there. */
@@ -866,31 +898,39 @@ export const createCore = () => {
     return r;
   };
 
-  /** Works out the span of a value, once: the least and the greatest number of a parameter beneath it. */
-  const spanned = (v: Expr | Struct | Fn): void => {
-    if (v.least !== -1) return;
-    let [least, greatest] = [Infinity, 0];
-    const take = (c: V | null): void => {
+  /**
+   * Works out the span of a value, once: the least and the greatest number of a parameter
+   * beneath it. A part is spanned before what holds it, by a stack kept here.
+   */
+  const spanned = (root: Expr | Struct | Fn): void => {
+    if (root.least !== -1) return;
+    interface Frame { v: Expr | Struct | Fn; parts: readonly (V | null)[]; next: number; least: number; greatest: number }
+    // The parts are read once, when the walk comes to the value.
+    const frame = (v: Expr | Struct | Fn): Frame => ({ v, parts: v instanceof Expr ? [v.fn, ...v.args] : v instanceof Fn ? [v.body] : v.entries.flat(), next: 0, least: Infinity, greatest: 0 });
+    const stack: Frame[] = [frame(root)];
+    while (stack.length > 0) {
+      const f = stack[stack.length - 1];
+      if (f.next === f.parts.length) {
+        f.v.least = f.least;
+        f.v.greatest = f.greatest;
+        stack.pop();
+        continue;
+      }
+      const c = f.parts[f.next];
       if (c instanceof Param) {
-        if (c.serial < least) least = c.serial;
-        if (c.serial > greatest) greatest = c.serial;
+        if (c.serial < f.least) f.least = c.serial;
+        if (c.serial > f.greatest) f.greatest = c.serial;
       } else if (c instanceof Expr || c instanceof Struct || c instanceof Fn) {
-        spanned(c);
-        if (c.least < least) least = c.least;
-        if (c.greatest > greatest) greatest = c.greatest;
+        // A part not yet spanned is spanned first, and looked at again after.
+        if (c.least === -1) {
+          stack.push(frame(c));
+          continue;
+        }
+        if (c.least < f.least) f.least = c.least;
+        if (c.greatest > f.greatest) f.greatest = c.greatest;
       }
-    };
-    if (v instanceof Expr) {
-      take(v.fn);
-      for (const a of v.args) take(a);
-    } else if (v instanceof Fn) take(v.body);
-    else
-      for (const [k, e] of v.entries) {
-        take(k);
-        take(e);
-      }
-    v.least = least;
-    v.greatest = greatest;
+      f.next++;
+    }
   };
 
   /**
@@ -899,45 +939,67 @@ export const createCore = () => {
    * being walked: the body of a function made by `specialize` holds known values and
    * specialized instances that name none of its own parameters, and walking them at every
    * call took more than the steps saved. A part whose span crosses those numbers is walked,
-   * whether or not it holds one of them.
+   * whether or not it holds one of them. The walk keeps a stack of its own.
    */
-  const substitute = (v: V, env: Map<Param, V>, memo: Map<V, V>): V => {
+  const substitute = (root: V, env: Map<Param, V>, memo: Map<V, V>): V => {
     let [least, greatest] = [Infinity, 0];
     for (const p of env.keys()) {
       if (p.serial < least) least = p.serial;
       if (p.serial > greatest) greatest = p.serial;
     }
-    return substituteWithin(v, env, memo, least, greatest);
-  };
-  const substituteWithin = (v: V, env: Map<Param, V>, memo: Map<V, V>, least: number, greatest: number): V => {
-    if (v instanceof Param) return env.get(v) ?? v;
-    if (!(v instanceof Expr || v instanceof Struct || v instanceof Fn)) return v;
-    spanned(v);
-    if (v.least > greatest || v.greatest < least) return v;
-    if (v instanceof Expr && restored.has(v)) return v;
-    const done = memo.get(v);
-    if (done !== undefined) return done;
-    let r: V = v;
-    if (v instanceof Expr) {
-      const fn = substituteWithin(v.fn, env, memo, least, greatest);
-      const args = v.args.map((a) => substituteWithin(a, env, memo, least, greatest));
-      if (fn !== v.fn || args.some((a, i) => a !== v.args[i])) r = new Expr(fn, args);
-    } else if (v instanceof Struct) {
-      if (!settled.has(v)) {
+    // What needs no walk is answered at once; `undefined` says the value is walked.
+    const at = (v: V): V | undefined => {
+      if (v instanceof Param) return env.get(v) ?? v;
+      if (!(v instanceof Expr || v instanceof Struct || v instanceof Fn)) return v;
+      spanned(v);
+      if (v.least > greatest || v.greatest < least) return v;
+      if (v instanceof Expr ? restored.has(v) : v instanceof Struct && settled.has(v)) return v;
+      return memo.get(v);
+    };
+    const first = at(root);
+    if (first !== undefined) return first;
+    const nodes: (Expr | Struct | Fn)[] = [root as Expr | Struct | Fn];
+    const next: number[] = [0];
+    const made: V[][] = [[]];
+    for (;;) {
+      const top = nodes.length - 1;
+      const v = nodes[top];
+      const i = next[top];
+      const n = v instanceof Expr ? v.args.length + 1 : v instanceof Fn ? 1 : v.entries.length;
+      if (i < n) {
+        const c = v instanceof Expr ? (i === 0 ? v.fn : v.args[i - 1]) : v instanceof Fn ? v.body : v.entries[i][1];
+        const r = at(c);
+        if (r === undefined) {
+          nodes.push(c as Expr | Struct | Fn);
+          next.push(0);
+          made.push([]);
+        } else {
+          made[top].push(r);
+          next[top] = i + 1;
+        }
+        continue;
+      }
+      const parts = made[top];
+      let r: V = v;
+      if (v instanceof Expr) {
+        if (parts[0] !== v.fn || v.args.some((a, j) => a !== parts[j + 1])) r = new Expr(parts[0], parts.slice(1));
+      } else if (v instanceof Struct) {
         // A key slot written as an entry's key takes the module's key, as it does anywhere else.
-        const entries = v.entries.map(([k, e]) => [k instanceof Param ? (env.get(k) ?? k) : k, substituteWithin(e, env, memo, least, greatest)] as const);
-        if (entries.some(([k, e], i) => e !== v.entries[i][1] || k !== v.entries[i][0])) r = new Struct(entries);
+        const entries = v.entries.map(([k], j) => [k instanceof Param ? (env.get(k) ?? k) : k, parts[j]] as const);
+        if (entries.some(([k, e], j) => e !== v.entries[j][1] || k !== v.entries[j][0])) r = new Struct(entries);
+      } else if (parts[0] !== v.body) {
+        r = new Fn(v.params, parts[0]);
+        if (settled.has(v)) settled.add(r as Fn);
       }
-    } else {
-      const body = substituteWithin(v.body, env, memo, least, greatest);
-      if (body !== v.body) {
-        r = new Fn(v.params, body);
-        if (settled.has(v)) settled.add(r);
-      }
+      keep(v, r);
+      memo.set(v, r);
+      nodes.pop();
+      next.pop();
+      made.pop();
+      if (top === 0) return r;
+      made[top - 1].push(r);
+      next[top - 1]++;
     }
-    keep(v, r);
-    memo.set(v, r);
-    return r;
   };
 
   /**
