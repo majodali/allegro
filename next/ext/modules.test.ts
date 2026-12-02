@@ -16,7 +16,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
-import { comparedModules, shownEmitted, type ComparedModule } from "./modules.js";
+import { comparedModules, engineAhead, shownEmitted, type ComparedModule } from "./modules.js";
 import { texts } from "./readers.js";
 
 // These tests run on the machine alone. The reference kernel evaluates on the host's stack, which the engine
@@ -157,4 +157,24 @@ test("a difference between the emitters is found: one byte of a text changed giv
   ]).each;
   assert.ok(a.same && b.same && "identity" in a.engine && "identity" in b.engine);
   assert.notEqual(a.engine.identity, b.engine.identity);
+});
+
+// From 2026-12-12, chunk K17 (metadata fields and their rules): a text read by the engine may name
+// `register` and `carried` before the bootstrap's emitter writes them. Such a text is counted apart.
+test("the engine is ahead of the bootstrap only where the bootstrap refused nothing but the two names for fields, and the engine made the module", () => {
+  const [c] = comparedModules([{ file: "next/ext/examples/units.alg", text: fs.readFileSync("next/ext/examples/units.alg", "utf8") }]).each;
+  assert.equal(c.same, false, shownEmitted(c.bootstrap));
+  assert.ok(engineAhead(c), `${shownEmitted(c.bootstrap)} | ${shownEmitted(c.engine)}`);
+  const made = { identity: "sha256:0" } as ComparedModule["engine"];
+  const refused = (...why: string[]) => ({ refused: why }) as ComparedModule["bootstrap"];
+  const one = (bootstrap: ComparedModule["bootstrap"], engine: ComparedModule["engine"], same = false): ComparedModule => ({ file: "x.alg", bootstrap, engine, same, worded: false, placed: 0 });
+  assert.ok(engineAhead(one(refused("the name register is bound nowhere in the text"), made)));
+  // Another name, or another refusal beside it, is a difference.
+  assert.ok(!engineAhead(one(refused("the name registered is bound nowhere in the text"), made)));
+  assert.ok(!engineAhead(one(refused("the name carried is bound nowhere in the text", "the name x is bound nowhere in the text"), made)));
+  // Where the engine refused too, or the bootstrap made a module, it is not ahead.
+  assert.ok(!engineAhead(one(refused("the name carried is bound nowhere in the text"), refused("anything"))));
+  assert.ok(!engineAhead(one(made, made)));
+  assert.ok(!engineAhead(one(refused(), made)));
+  assert.ok(!engineAhead(one(refused("the name carried is bound nowhere in the text"), made, true)));
 });

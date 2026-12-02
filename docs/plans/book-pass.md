@@ -3664,6 +3664,68 @@ its approval.
     the four things the build added stand with it. Next: `register`
     and `carried` made writable in a text the engine reads. PR #352,
     whose lines reached `main` through PR #354, is closed.
+- **2026-12-12 — fields written in a text** (the review session).
+  Chunk K17 (metadata fields and their rules), the piece ruled on
+  PR #356.
+  - *As built.* The runner of `next/ext/run.ts` hands the loader the
+    names `register` and `carried` with the names the bootstrap's
+    emitter writes, so a text read by the engine may name them. An
+    example is `next/ext/examples/fields.main.alg` with the module
+    `next/ext/examples/units.alg`: the module owns the field `unit`
+    and keeps its writer, and the program reads what numbers and
+    their sums carry.
+  - *The comparison with the bootstrap.* The bootstrap refuses a
+    text that names either, since its emitter does not write them.
+    `next/ext/modules.ts` counts such a text apart, as one where the
+    engine is ahead of the bootstrap, and names it: it is no
+    difference between the two emitters, and it ends when the
+    acceptance stream's emitter writes the two names. A text refused
+    for anything else as well is a difference still.
+  - *Found, and traced.* `units.of(x)` is not read, because `of` is
+    a reserved word and a name is no reserved word, after a dot as
+    anywhere. Allegretto's grammar reserves fifteen words
+    (`next/ext/lib/allegretto.alg`, `language`). Seven have a form
+    in Allegretto: `if`, `else`, `import`, `export`, `true`, `false`,
+    `use`. Eight have none: `when`, `is`, `of`, `and`, `none`,
+    `error`, `instanceof`, `subtypeof`. They come from the present
+    tree's base grammar, whose forms for them were taken out of
+    Allegretto as the standard language's
+    (`next/ext/allegretto/forms.md` §5); the words stayed reserved,
+    and the bootstrap's reader reserves the same. So none of the
+    eight can be a name, a parameter or an entry read with a dot.
+  - *Ruled on PR #359, 2026-12-12*: the two primitives are writable
+    in a text as built, and the count of texts where the engine is
+    ahead of the bootstrap stands. The eight words are left
+    reserved, to be looked at again if needed. Next: the rest of
+    Part II.
+- **2026-12-12 — Part II against the new kernel: an audit** (the
+  review session). `docs/records/book-pass/part-2-audit.md`. Of the
+  39 decisions of Part II that read "none" in the decision map, 22
+  are built and have a test, and move to "written"; 6 are partly
+  built; 3 are not built; 8 say how the present tree's host code is
+  laid out and have nothing to build. The record gives an order for
+  what is left by how many cases of the corpus name each: a branch
+  that may not be taken, evaluated in a run without capabilities;
+  the bound of capabilities as a claim; origins; a session at a
+  prompt.
+  - *Ruled on PR #361, 2026-12-12*: the 22 rows stand as moved. The
+    first of the order is taken next: a branch that may not be
+    taken, with a proposal before any code. The eight decisions with
+    nothing to build stay "none" in the map until it has a state for
+    them.
+  - *Read before the proposal, the same day.* The 20 cases that name
+    "A branch that may not be taken is evaluated without
+    capabilities" were read one by one. What they ask of the kernel
+    is built: where a condition rests on a parameter a phase is not
+    given, both branches are evaluated and nothing is performed
+    (`speculative`, used by a check and by `specialize`). What is not
+    built is a run evaluating both branches of a condition that
+    waits on a late answer; one case of milestone 1 asks only that
+    neither branch's effect is performed there, which holds. Fourteen
+    of the 20 ask besides that a function "may use output" or that a
+    claim of purity is refuted: that is the bound of capabilities as
+    a claim, the second of the order. So the first is a ruling to
+    take and not a build; it is put to the maintainer.
 
 ## 8. Sessions
 
