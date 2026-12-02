@@ -5,25 +5,29 @@
 // A number is held here as an exponent and 64 digits. The digits are read in
 // binary with the point after the first, and the number is that times 2 to
 // the power (exponent less 1023). So where the first digit is 1, the exponent
-// is the exponent number of the float that begins with the same digits.
+// is the exponent number of the float that begins with the same digits. A
+// float keeps 53 digits, so a float's digits come first and the eleven after
+// them are room to round by.
 //
 // The last digit may also stand for digits dropped below it: it is set where
 // any of them was a 1. The number is then not the one written but one near
-// it, on either side, by less than the last place. Rounding asks only whether
-// anything after the half is a 1, so that is enough to round by wherever the
-// last digit comes after the half.
+// it, on either side, by less than the last place. Rounding reads the digit
+// after the last one kept (the half) and whether any digit after that is a
+// 1. So a last digit that stands for dropped digits rounds as they would,
+// wherever it comes after the half. Moving the digits down keeps this:
+// `lowered` sets the last digit again where a 1 falls off.
 
 import integer
 import floats
 
-// Zeros, n of them. n is at most 64.
-zeros(n) => bits.slice(0, 0, n)
-
 // ---- What is not a number ----
 
-// The NaN the host gives where an operation on numbers has no answer: the
-// difference of two infinities, zero times an infinity, zero divided by zero,
-// an infinity divided by an infinity. It is the usual NaN with the sign set.
+// The NaN given where an operation on numbers has no answer: the difference
+// of two infinities, zero times an infinity, zero divided by zero, an
+// infinity divided by an infinity. It is the NaN an x86-64 processor gives,
+// the usual NaN with the sign set, and the host's on such a processor. Which
+// NaN an operation gives is a parked ask of the plan
+// (docs/plans/reference-definitions-trial.md, section 7, ask 4).
 made_nan = floats.negated(0x7FF8000000000000)
 
 // A NaN as the host gives it back from an operation: its sign and fraction
@@ -36,7 +40,8 @@ quiet(x) => bits.slice(x, 0, 12) ++ true ++ bits.slice(x, 13, 51)
 // says it. One case is not settled by the host: of two NaNs with different
 // bits, its sum and its product give the second at first and, once its
 // engine has compiled the code again, the first. The definitions give the
-// second. Its difference and quotient always give the first.
+// second. Its difference and quotient always give the first. This case is
+// part of the same parked ask.
 export nan_of(first, second) => if floats.is_nan(first) then quiet(first) else quiet(second)
 
 // ---- Numbers: taken from a float, moved, and rounded to a float ----
@@ -45,27 +50,18 @@ export nan_of(first, second) => if floats.is_nan(first) then quiet(first) else q
 // power of two has a 1 before its fraction. Below it, a zero or a subnormal,
 // it has a 0 there and counts as if its exponent number were 1.
 number(x) =>
-  if floats.exponent(x) == zeros(11) then {exponent: 1, digits: false ++ floats.fraction(x) ++ zeros(11)}
-  else {exponent: floats.exponent_number(x), digits: true ++ floats.fraction(x) ++ zeros(11)}
-
-// The count of 0 bits before the first 1 of x, as bits: 6 bits for an x of
-// 64 bits, one for each halving. The length of x is a power of two, and x is
-// not all zeros. Where the upper half is all zeros, the count is half the
-// length and the count of the lower half: that is a 1 before the lower
-// half's count. Otherwise it is the upper half's count, after a 0.
-zeros_before(x) =>
-  if bits.length(x) == 1 then bits.slice(x, 0, 0)
-  else if integer.upper(x) == zeros(bits.length(integer.upper(x))) then true ++ zeros_before(integer.lower(x))
-  else false ++ zeros_before(integer.upper(x))
+  if floats.exponent(x) == integer.zeros(11) then {exponent: 1, digits: false ++ floats.fraction(x) ++ integer.zeros(11)}
+  else {exponent: floats.exponent_number(x), digits: true ++ floats.fraction(x) ++ integer.zeros(11)}
 
 // The same number with a 1 as its first digit: the digits are moved up past
 // the zeros before their first 1, and the exponent is less by as many.
-// The digits are not all zeros. `a + flipped(b) + 1` is a less b.
-// `then` puts the count first, so that the exponent's sum does not find it
-// put off.
+// The digits are not all zeros. `integer.zeros_before` gives the count as
+// six bits.
+// `then` puts the count first, so that the exponent's difference does not
+// find it put off.
 normal(exponent, digits) =>
-  shift = zeros(58) ++ zeros_before(digits)
-  then(shift, {exponent: integer.sum(exponent, integer.flipped(shift), true), digits: bits.slice(digits ++ 0, shift, 64)})
+  shift = integer.zeros(58) ++ integer.zeros_before(digits)
+  then(shift, {exponent: integer.difference(exponent, shift), digits: bits.slice(digits ++ 0, shift, 64)})
 
 // The size of a finite float that is not zero, as a number whose first digit
 // is 1.
@@ -80,8 +76,8 @@ noted(digits, dropped) => if dropped then bits.slice(digits, 0, 63) ++ true else
 // integer, zero or more; past 64 every digit has fallen off, as at 64.
 lowered(digits, places) =>
   n = if integer.less(64, places) then 64 else places
-  spread = zeros(n) ++ digits
-  noted(bits.slice(spread, 0, 64), bits.slice(spread, 64, n) != zeros(n))
+  spread = integer.zeros(n) ++ digits
+  noted(bits.slice(spread, 0, 64), bits.slice(spread, 64, n) != integer.zeros(n))
 
 // The float of a sign, 11 bits of exponent and digits, rounded to nearest,
 // ties to even. The first digit is not looked at: the exponent says whether
@@ -91,12 +87,12 @@ lowered(digits, places) =>
 nearest(negative, exponent, digits) =>
   odd = bits.slice(digits, 52, 1)
   half = bits.slice(digits, 53, 1)
-  more = bits.slice(digits, 54, 10) != zeros(10)
+  more = bits.slice(digits, 54, 10) != integer.zeros(10)
   floats.stepped(negative ++ exponent ++ bits.slice(digits, 1, 52), floats.rounds_away(odd, half, more))
 
 // An infinity and a zero, each with the sign given.
 infinity(negative) => negative ++ bits.slice(0x7FF0000000000000, 1, 63)
-zero(negative) => negative ++ zeros(63)
+zero(negative) => negative ++ integer.zeros(63)
 
 // The float nearest a number whose first digit is 1, with the sign given.
 // An exponent above 2046 is past every finite float: infinity. From 1 to
@@ -108,7 +104,7 @@ zero(negative) => negative ++ zeros(63)
 settled(negative, n) =>
   if integer.less(2046, n.exponent) then infinity(negative)
   else if integer.less(0, n.exponent) then nearest(negative, bits.slice(n.exponent, 53, 11), n.digits)
-  else nearest(negative, zeros(11), lowered(n.digits, integer.sum(1, integer.flipped(n.exponent), true)))
+  else nearest(negative, integer.zeros(11), lowered(n.digits, integer.difference(1, n.exponent)))
 
 // The float nearest a number, with the sign given. Digits that are all zeros
 // give a zero. Where the last digit stands for something dropped, fewer than
@@ -129,23 +125,27 @@ export rounded(negative, exponent, digits) =>
 // greater's and one more: each one's digits are moved down a place to leave
 // room for a carry, and the lesser's are moved down further by the
 // difference of the exponents. With the same sign the two are added, and
-// with different signs `below` is taken from `above`: `a + flipped(b) + 1`
-// is a less b. The sign is the greater's. Two of the same size and different
-// signs give zero, not negative zero.
-// Where the lesser's digits fall off the end, the last digit stands for
-// them: that happens only where the exponents differ by more than ten, and
-// then the first 1 of the answer is among its first three digits.
+// with different signs `below` is taken from `above`. The sign is the
+// greater's. Two of the same size and different signs give zero, not
+// negative zero.
+// Where the lesser's digits fall off the end, the last digit of `below`
+// stands for them: that happens only where the exponents differ by more than
+// ten, and then the first 1 of the answer is among its first three digits.
+// `above` ends in ten zeros, so the total's last digit is then a 1, and the
+// true total lies less than a last place from the one written, on either
+// side. A place where rounding turns, a float or halfway between two, is an
+// even number of last places, so the true total and the one written round
+// alike.
 // `then` puts each value first that a sum reads.
 finite_sum(greater, lesser) =>
   x = number(greater)
   y = number(lesser)
-  gap = integer.sum(x.exponent, integer.flipped(y.exponent), true)
+  gap = integer.difference(x.exponent, y.exponent)
   exponent = integer.sum(x.exponent, 1, false)
   above = lowered(x.digits, 1)
   below = then(gap, lowered(lowered(y.digits, 1), gap))
-  taken = integer.flipped(below)
   negative = floats.sign(greater)
-  total = if negative == floats.sign(lesser) then integer.sum(above, below, false) else then(taken, integer.sum(above, taken, true))
+  total = if negative == floats.sign(lesser) then integer.sum(above, below, false) else integer.difference(above, below)
   if floats.size(greater) == floats.size(lesser) && negative != floats.sign(lesser) then 0.0 else then(exponent, then(below, then(total, rounded(negative, exponent, total))))
 
 // The sum of two floats that are numbers. An infinity and anything finite,
@@ -183,15 +183,15 @@ finished(total) => {partial: false ++ bits.slice(total, 0, 63), digits: bits.sli
 // The product of two numbers whose first digits are 1, as a float with the
 // sign given. The digits are multiplied as whole numbers, x's moved down a
 // place so that a sum has room, into 128 bits: the 64 of the last sum and 64
-// finished below them. Each number is at least 1 and below 2 times its power
-// of two; the place x's digits were moved and the second digit before the
-// point make the first of the 128 stand two powers above the two powers
-// together, which is the two exponents less 1021. The upper 64 bits are the
-// digits, and the last of them stands for the lower 64.
+// finished below them. The two powers of two add: the exponents' sum less
+// 1023. A product of two numbers from 1 to 2 has two digits before the
+// point, and x's digits were moved down a place, so the first of the 128
+// bits stands two powers above that: the exponents' sum less 1021. The upper
+// 64 bits are the digits, and the last of them stands for the lower 64.
 // `then` puts each value first that a sum reads.
 finite_product(negative, x, y) =>
   both = integer.sum(x.exponent, y.exponent, false)
-  exponent = then(both, integer.sum(both, integer.flipped(1021), true))
+  exponent = then(both, integer.difference(both, 1021))
   wide = multiplied(lowered(x.digits, 1), y.digits, 0)
   digits = noted(wide.partial, wide.digits != 0)
   then(x.exponent, then(y.exponent, then(exponent, then(wide.partial, rounded(negative, exponent, digits)))))
@@ -206,40 +206,21 @@ export product(a, b) =>
 
 // ---- The quotient ----
 
-// One place of a long division. `doubled` is twice a remainder, zero or more
-// and less than twice b. Where b goes into it, the digit is 1 and b is taken
-// away: `a + flipped(b) + 1` is a less b.
-place(doubled, b) =>
-  if integer.less(doubled, b) then {digits: false, rest: doubled}
-  else {digits: true, rest: integer.sum(doubled, integer.flipped(b), true)}
-
-// Long division carried on past the dividend's last digit: as many more
-// digits of the quotient as `places` has bits, and the remainder after them.
-// `rest` is the remainder so far, zero or more and less than b, and b is 64
-// bits and less than 2 to the 62nd, so twice a remainder is an integer. The number of places is a power of two, and they
-// are made half by half.
-// `then` puts each remainder first: put off, they would be a chain 64 deep.
-divided(places, b, rest) =>
-  if bits.length(places) == 1 then place(bits.slice(rest, 1, 63) ++ false, b)
-  else
-    high = divided(integer.upper(places), b, rest)
-    low = divided(integer.lower(places), b, high.rest)
-    then(high.rest, then(low.rest, {digits: high.digits ++ low.digits, rest: low.rest}))
-
 // The quotient of two numbers whose first digits are 1, as a float with the
 // sign given. Each number's first 53 digits are divided as whole numbers,
-// the divisor's taken twice: x's is then less than it, and 64 places of long
-// division give the quotient of the digits with one place before the point,
-// which is above a half and below 2. The last digit stands for a remainder
-// that is not zero. The power of two is the difference of the two, so the
-// exponent is the difference of the exponents and 1023.
+// the divisor's taken twice: x's is then less than it, as the long division
+// of integer.alg asks of a remainder. Carried on through 64 zeros after x's
+// digits, it gives the quotient of the digits with one place before the
+// point, which is above a half and below 2. The last digit stands for a
+// remainder that is not zero. The power of two is the difference of the two,
+// so the exponent is the difference of the exponents and 1023.
 // `then` puts each value first that a sum reads.
 finite_quotient(negative, x, y) =>
-  gap = integer.sum(x.exponent, integer.flipped(y.exponent), true)
+  gap = integer.difference(x.exponent, y.exponent)
   exponent = then(gap, integer.sum(gap, 1023, false))
-  parts = divided(0, lowered(y.digits, 10), lowered(x.digits, 11))
-  digits = noted(parts.digits, parts.rest != 0)
-  then(x.exponent, then(y.exponent, then(exponent, then(parts.rest, rounded(negative, exponent, digits)))))
+  parts = integer.divided(integer.zeros(64), lowered(y.digits, 10), lowered(x.digits, 11))
+  digits = noted(parts.quotient, parts.remainder != 0)
+  then(x.exponent, then(y.exponent, then(exponent, then(parts.remainder, rounded(negative, exponent, digits)))))
 
 // The quotient of two floats that are numbers. It is negative where one of
 // them is. An infinity by an infinity, and zero by zero, have no quotient.
