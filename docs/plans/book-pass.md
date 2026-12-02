@@ -3453,6 +3453,31 @@ its approval.
   - *Ruled on PR #344, 2026-12-10*: the condition added to the test
     stands; next is step 3 of the engine proposal, the measure of
     "done".
+  - *Found while building step 3, and ruled 2026-12-11: a call skips
+    what holds none of its parameters.* A function is applied by
+    copying its body with the arguments put in (`substitute` of
+    `next/kernel/core.ts`, which both kernels use). The copy walked
+    the whole body at every call. The body of a function made by
+    `specialize` holds known values and specialized instances that
+    name none of its own parameters. On the fixed text of 266 lines
+    the function made took 2,029,908 steps where the engine takes
+    3,462,647, and walked 10,763,493 nodes where the engine walked
+    7,924,505; 7,424,564 of its nodes sat in parts holding no
+    parameter being replaced, against 491,250 of the engine's. By the
+    clock the two took the same. *As built*: each parameter has a
+    number; an expression, a structure and a function each keep their
+    *span*, the least and the greatest number of a parameter beneath
+    them, worked out once; a call gives back as it is any part whose
+    span lies wholly outside the numbers of the parameters being
+    replaced. A part whose span crosses those numbers is walked,
+    whether or not it holds one of them. What a call gives and the
+    steps it takes do not change. The function made walks 4,120,209
+    nodes on that text, and reads it in some 13 seconds where the
+    engine takes some 15 (17.7 and 16.3 before). A mask of 32 bits in
+    place of the span was tried first and left 2.2 of the 3.9 seconds
+    of copying: too coarse. The function made still takes more time
+    for each step than the engine, and why is not traced. No ideal
+    was written by hand for this grammar.
 
 ## 8. Sessions
 
