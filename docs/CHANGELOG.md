@@ -574,6 +574,16 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-02 — The vision says what the design is held to (the
+  book pass).** `docs/book/vision.md` gains §1b: three tests, each with
+  how it fails. Few concepts, each doing all it can. A design is
+  finished when it can be explained, and the book is where that is
+  checked. Built for use, with abstraction costing nothing at run
+  time. From three principles the maintainer stated on 2026-12-02.
+  The edits that follow from it are in §2, §4, principles 1 and 10,
+  and two new pictures in §6. A Tier-0 change, in a pull request of
+  its own.
+
 - **2026-12-12 — Fields written in a text (the book pass).** Chunk
   K17 (metadata fields and their rules). A text read by the engine
   may name `register` and `carried`. The example
