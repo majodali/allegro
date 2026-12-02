@@ -4035,6 +4035,20 @@ table and the stream plans.
   Left undone by the trial, from a reviewer's observation:
   `nearest` of `next/prims/reference/int.float.alg` could be
   `rounded` of `float_arithmetic.alg`.
+- [ ] **B-210** (the harness-decided trials) · L0 · Filed 2026-12-02
+  at the maintainer's instruction, after the review of B-209 (the
+  reference-definitions trial): four more pieces of work a harness
+  decides, done without the maintainer's gate on each pull request,
+  each reviewed by the maintainer before the next begins. They are
+  five mends of the primitives and their harness; the specializer's
+  remaining walks made iterative; the engine's reading made quicker;
+  a slice of the standard language's types. Changed from the first
+  trial: a reviewer is given the diff and the plan only and runs the
+  oracle itself; a mend is read by another reviewer; the
+  orchestrating session writes no code; usage is recorded; a smaller
+  model does the work; and a higher-level reviewer reads each chunk
+  against the project's goals. Plan
+  `docs/plans/harness-decided-trials.md`.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations
