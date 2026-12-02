@@ -2698,6 +2698,17 @@ green with a review round, under deviation D-2 (merge-on-green
 streams). Opened 2026-12-12 with the plan; entries newest first,
 directly below this line.
 
+- **2026-12-02 — Chunk T2: the product, the quotient and the
+  remainder (B-209 (the reference-definitions trial)).** `int.mul`,
+  `int.div` and `int.mod` each have a reference definition. The
+  product halves its second factor and adds the first once for each
+  bit that is 1. The quotient and the remainder are one long division
+  of the two integers without their signs, in `integer.alg`, with the
+  signs put back after. The score is 10 of 30. The score command now
+  takes about two and a half minutes: a division costs up to 500,000
+  steps of the 2,000,000 a list is given. The record of §7 has the
+  row of PR #355.
+
 - **2026-12-02 — Chunk T1: seven integer primitives defined (B-209
   (the reference-definitions trial)).** `int.lt`, `int.le`, `int.gt`,
   `int.ge`, `int.neg`, `int.add` and `int.sub` each have a reference
