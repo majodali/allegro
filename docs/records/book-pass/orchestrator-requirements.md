@@ -1,9 +1,11 @@
 # What this project needs of the project-orchestrator
 
-> **Status: a proposal** — written 2026-12-02 by the review session
+> **Status: handed over** — written 2026-12-02 by the review session
 > at the maintainer's request. It writes out the needs that §11.3 of
-> `docs/plans/book-pass.md` names in one sentence. Nothing here binds
-> `majodali/project-orchestrator` until its owner takes it there.
+> `docs/plans/book-pass.md` names in one sentence. The maintainer
+> confirmed the list the same day and handed it to
+> `majodali/project-orchestrator`, which answers with questions or
+> feedback. It binds nothing there until that project takes it up.
 >
 > **Reader**: the maintainer, and whoever plans the orchestrator's
 > next work. Assumed known: §11.3 of `docs/plans/book-pass.md`, and
