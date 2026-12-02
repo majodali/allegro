@@ -7,6 +7,4 @@ import integer
 export total(a, b) => then(a, then(b, integer.sum(a, b, false)))
 
 // Ten times the integer x, wrapping: eight times x and twice x, added.
-// Twice x is its bits moved one place toward the most significant end, and
-// eight times x is its bits moved three places.
-export tenfold(x) => total(bits.slice(x, 3, 61) ++ bits.slice(0, 0, 3), bits.slice(x, 1, 63) ++ false)
+export tenfold(x) => total(integer.moved(x, 3), integer.moved(x, 1))

@@ -292,6 +292,17 @@ request after it merges.
    stack is the kernel stream's to mend. The two primitives are
    counted in the score meanwhile, as the harness counts them. Found
    by the worker and measured by the reviewer of chunk T3.
+3. *A byte order mark before a number.* The host code of `text.int`
+   decodes its text as UTF-8 before it reads it, and the decoder drops
+   one byte order mark, the bytes EF BB BF, at the start. So the host
+   answers 12 for those three bytes and "12", where its stated meaning
+   refuses "any other text" than digits after an optional minus. The
+   definition follows the code, as §1 defines agreeing, and `text.int`
+   is counted in the score. No list of the harness holds the case.
+   The maintainer says whether the host's answer is meant. If it is
+   not, the host code changes, with its hash, and the definition
+   loses one line. Found by the worker of chunk T4 and confirmed by
+   its reviewer.
 
 ## 8. Sessions
 

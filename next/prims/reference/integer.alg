@@ -69,6 +69,11 @@ export difference(a, b) =>
   changed = flipped(b)
   then(changed, sum(a, changed, true))
 
+// The integer x with its bits moved n places toward the most significant
+// end: the first n are dropped and n zeros follow. n is at most 64. Moved
+// one place, x is doubled.
+export moved(x, n) => bits.slice(x ++ bits.slice(0, 0, n), n, 64)
+
 // An integer negated, wrapping. In two's complement, -x is (x with every bit
 // changed) + 1.
 export negated(x) => sum(flipped(x), 0, true)
