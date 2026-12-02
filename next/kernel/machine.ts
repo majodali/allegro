@@ -1868,8 +1868,7 @@ export const createMachine: CreateKernel = () => {
   const contentKeyOf = (p: NonNullable<typeof programs>, v: V, deep: number): number | undefined => {
     const x = leftOf(v);
     if (x === undefined || deep > 400) return undefined;
-    // Bits that carry a field are no other bits: they are told by what they are, not by their content.
-    if (x instanceof Bits) return x.fields === undefined && x.bitLength <= 64 && x.whole ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
+    if (x instanceof Bits) return x.bitLength <= 64 && x.whole ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
     if (x instanceof Sym) return numberOfShape(`s${x.fqn}`);
     if (x instanceof Param) {
       // A specialized instance's own unknown stands, for the call it was made at, for what it was given there:

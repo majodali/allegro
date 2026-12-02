@@ -254,17 +254,53 @@ test("a host reads the kernel's own fields under the kernel's names (design 3.7)
 });
 
 test("a function specialized while a field is registered still reads the field of what it is given, where a branch found it equal to plain bits", () => {
-  const { k, byte, call, kp, sym, value, none, register, carried } = setup();
-  const write = register("unit", none);
+  const { k, byte, call, kp, sym, value, ofFirst, register, carried } = setup();
+  const write = register("unit", ofFirst);
   const t = k.param("t");
-  // if t == 3 then (what t carries) else `other
-  const f = k.composedFunction([t], call(kp("if"), call(kp("same"), t, byte(3)), carried(t, "unit"), sym("other")));
+  // The first byte of t, which carries what t carries. if it == 3 then (what it carries) else `other
+  const first = call(kp("slice"), t, k.bits(Uint8Array.of(0, 0, 0, 0)), k.bits(Uint8Array.of(0, 0, 0, 8)));
+  const f = k.composedFunction([t], call(kp("if"), call(kp("same"), first, byte(3)), carried(first, "unit"), sym("other")));
   const made = value(call(kp("specialize"), f, k.bits(Uint8Array.of(0, 0, 39, 16))));
   assert.equal(k.kind(made), "composed-function");
   const metres = value(call(write, byte(3), sym("m")));
+  // Specializing, the branch knows the byte is the same bits as 3. It does not know what the byte carries.
   for (const g of [f, made]) {
     assert.equal(k.symbolName(value(call(g, metres))), "m");
     assert.equal(k.symbolName(value(call(g, byte(3)))), "nothing");
     assert.equal(k.symbolName(value(call(g, byte(4)))), "other");
+  }
+});
+
+test("two values of the same bits that carry different fields are not the same information: a module given each is two instances", () => {
+  const { k, byte, call, sym, value, none, register, carried } = setup();
+  const write = register("unit", none);
+  const n = k.param("n");
+  const reads = k.module(k.composedFunction([n], carried(n, "unit")), 0, [{ role: "input", name: "n" }]);
+  // Each is given as a value already worked out: the same bits, carrying nothing, `m`, and `ft`.
+  const [metres, feet] = [value(call(write, byte(3), sym("m"))), value(call(write, byte(3), sym("ft")))];
+  assert.equal(k.symbolName(value(call(reads, byte(3)))), "nothing");
+  assert.equal(k.symbolName(value(call(reads, metres))), "m");
+  assert.equal(k.symbolName(value(call(reads, feet))), "ft");
+  assert.equal(k.symbolName(value(call(reads, byte(3)))), "nothing");
+});
+
+test("specializing, a known argument that carries a field is not the same known argument as its bits: each has a specialized instance of its own", () => {
+  const { k, byte, call, kp, sym, value, none, register, carried } = setup();
+  const write = register("unit", none);
+  const metres = value(call(write, byte(3), sym("m")));
+  const at = (v: Value, from: number, bits: number) => call(kp("slice"), v, k.bits(Uint8Array.of(0, 0, 0, from)), k.bits(Uint8Array.of(0, 0, 0, bits)));
+  // walk(c, u) => if the first byte of u is a space then walk(c, the next byte of u) else (what c carries)
+  const [c, u, t] = [k.param("c"), k.param("u"), k.param("t")];
+  const name = k.symbol("fields.walk");
+  const walk = value(call(kp("block"), k.structure([[name, k.composedFunction([c, u], call(kp("if"), call(kp("same"), at(u, 0, 8), byte(32)), call(name, c, at(u, 8, 8)), carried(c, "unit")))]]), name));
+  // f(t) => if the first byte of t is 1 then walk(3 that carries `m, the rest) else walk(3, the rest)
+  const f = k.composedFunction([t], call(kp("if"), call(kp("same"), at(t, 0, 8), byte(1)), call(walk, metres, at(t, 8, 16)), call(walk, byte(3), at(t, 8, 16))));
+  const made = value(call(kp("specialize"), f, k.bits(Uint8Array.of(0, 1, 134, 160))));
+  assert.equal(k.kind(made), "composed-function");
+  for (const g of [f, made]) {
+    assert.equal(k.symbolName(value(call(g, k.bits(Uint8Array.of(1, 32, 5))))), "m");
+    assert.equal(k.symbolName(value(call(g, k.bits(Uint8Array.of(2, 32, 5))))), "nothing");
+    assert.equal(k.symbolName(value(call(g, k.bits(Uint8Array.of(1, 5, 5))))), "m");
+    assert.equal(k.symbolName(value(call(g, k.bits(Uint8Array.of(2, 5, 5))))), "nothing");
   }
 });
