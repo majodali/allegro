@@ -33,7 +33,10 @@ quiet(x) => bits.slice(x, 0, 12) ++ true ++ bits.slice(x, 13, 51)
 // What an operation gives where one of its two floats is a NaN, or both: the
 // one named first here where it is a NaN, and otherwise the second. Which of
 // its floats an operation names first is the host's way, and each definition
-// says it.
+// says it. One case is not settled by the host: of two NaNs with different
+// bits, its sum and its product give the second at first and, once its
+// engine has compiled the code again, the first. The definitions give the
+// second. Its difference and quotient always give the first.
 export nan_of(first, second) => if floats.is_nan(first) then quiet(first) else quiet(second)
 
 // ---- Numbers: taken from a float, moved, and rounded to a float ----
@@ -122,13 +125,13 @@ export rounded(negative, exponent, digits) =>
 // ---- The sum ----
 
 // The sum of two finite floats, where `greater` is not the lesser in size.
-// Both are numbers with the exponent of the greater, one more: each one's
-// digits are moved down a place to leave room for a carry, and the lesser's
-// are moved down further by the difference of the exponents. With the same
-// sign the sizes are added, and with different signs the lesser is taken
-// from the greater: `a + flipped(b) + 1` is a less b. The sign is the
-// greater's. Two of the same size and different signs give zero, not
-// negative zero.
+// `above` and `below` are their digits as numbers of one exponent, the
+// greater's and one more: each one's digits are moved down a place to leave
+// room for a carry, and the lesser's are moved down further by the
+// difference of the exponents. With the same sign the two are added, and
+// with different signs `below` is taken from `above`: `a + flipped(b) + 1`
+// is a less b. The sign is the greater's. Two of the same size and different
+// signs give zero, not negative zero.
 // Where the lesser's digits fall off the end, the last digit stands for
 // them: that happens only where the exponents differ by more than ten, and
 // then the first 1 of the answer is among its first three digits.
@@ -138,12 +141,12 @@ finite_sum(greater, lesser) =>
   y = number(lesser)
   gap = integer.sum(x.exponent, integer.flipped(y.exponent), true)
   exponent = integer.sum(x.exponent, 1, false)
-  upper = lowered(x.digits, 1)
-  lower = then(gap, lowered(lowered(y.digits, 1), gap))
-  taken = integer.flipped(lower)
+  above = lowered(x.digits, 1)
+  below = then(gap, lowered(lowered(y.digits, 1), gap))
+  taken = integer.flipped(below)
   negative = floats.sign(greater)
-  total = if negative == floats.sign(lesser) then integer.sum(upper, lower, false) else then(taken, integer.sum(upper, taken, true))
-  if floats.size(greater) == floats.size(lesser) && negative != floats.sign(lesser) then 0.0 else then(exponent, then(lower, then(total, rounded(negative, exponent, total))))
+  total = if negative == floats.sign(lesser) then integer.sum(above, below, false) else then(taken, integer.sum(above, taken, true))
+  if floats.size(greater) == floats.size(lesser) && negative != floats.sign(lesser) then 0.0 else then(exponent, then(below, then(total, rounded(negative, exponent, total))))
 
 // The sum of two floats that are numbers. An infinity and anything finite,
 // or two infinities of one sign, give the infinity; two infinities of
