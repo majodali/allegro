@@ -3521,6 +3521,12 @@ its approval.
     millions of bytes while it reads; what holds them is not traced.
     Of 216 texts, 61 took more time specialized though none took more
     steps; they were timed with other work on the processor.
+  - *Ruled 2026-12-12, by the merge of PR #347 and in conversation*:
+    step 3 stands as built, and chunk K16 (partial evaluation and
+    specialization that end on real programs) is closed with it.
+    B-206 (a specializer that ends on the engine) is done. What the
+    experiments still ask of the specializer is not built in the
+    kernel now: §11 says where it goes.
 
 ## 8. Sessions
 
@@ -3927,3 +3933,91 @@ The grammar of the standard language, and its `grammar { … }` block;
 metadata fields; a session at a prompt; the analyses of a check's
 second phase, which wait for this engine to show which are of use.
 
+## 11. The road from here
+
+Ruled 2026-12-12. The maintainer asked what remains on the kernel
+track and then in the whole, with a guess of the time for each, and
+set a rule for the work on speed. The times are the review session's
+guesses from the pace of November 2026, with two sessions and the
+maintainer's gate as it is. They are not commitments.
+
+### 11.1 The order
+
+The nine milestones of `docs/plans/rebuild.md` §5 govern. Milestones
+1 to 3 are signed.
+
+| Phase | What it holds | Guess |
+|---|---|---|
+| The kernel track | B-207 (the walks over an expression made iterative); metadata fields and their rules; the rest of Part II: values, authority, correctness; capabilities that offer streams; a session at a prompt; the bootstrap retired, which is milestone 8 | 4 to 6 weeks |
+| The standard language's notation | the notation as one the engine reads, with its `grammar { … }` block | 2 to 3 weeks |
+| Milestone 4 | types, as extensions written in Allegro | 4 to 6 weeks |
+| Milestone 5 | refinements, claims and proofs, laws, effects, contracts, termination | 6 to 8 weeks |
+| Milestones 6 and 7 | the first models: units of measure, then planning and the loop over a plan | 4 to 6 weeks |
+| Milestone 9 | the launcher in a browser, the chapters a reader needs, the present tree deleted | 4 to 6 weeks |
+
+No document defines "the kernel complete". Here it is what this
+stream owes before the standard language can begin, and the bootstrap
+retired. The widest doubt is on milestones 4 and 5: nothing of the
+standard language is in `next/` yet. The book follows this order; no
+chapter's detailed content is scheduled yet.
+
+### 11.2 The rule for work on speed
+
+The maintainer's goal: a declarative program, fully optimized,
+performs comparably to one written by hand for speed, with rare
+exceptions, and the same holds for a program exported to another
+runtime. Reaching that needs what the standard language and the
+models deliver. So an optimization is worked on now only where it
+helps reach them.
+
+- *Now*: B-207 (the walks over an expression made iterative), which
+  is correctness: an expression nested deep overflows the host's
+  stack. What a kernel holds while it reads a large text, only if it
+  blocks the engine reading the standard language's notation.
+- *At the start of milestone 4*: B-208 (specialization and partial
+  evaluation made one). A build phase is a specialization on what
+  that phase knows, and the standard language's checking rests on it.
+- *After the standard language exists*: carrying the code before or
+  after a conditional into its branches, arithmetic identities, equal
+  expressions joined, structures known in shape and unknown in parts.
+  Each wants what the standard language gives: a proved law to
+  justify a rewrite, effects to say what may be moved or joined,
+  refinements as what a branch learns. Built then, each is a
+  rewriting by a law; built now, each is a case written by hand in
+  the kernel.
+- *Later still*: remembering results with the arithmetic relation
+  between neighbouring calls, and the experiments that need the
+  standard language, which are held.
+
+### 11.3 This project and the project-orchestrator
+
+`majodali/project-orchestrator` is the coordinating service of
+`docs/plans/parallel-streams.md`. Each project is to serve the other:
+this one's development is to move onto it, and it is to be written
+again on this platform's models. Read at its head of 2026-12-02, it
+manages itself and its service; no other project has run a task on
+it; it is classified C1 and says it must be promoted before it
+orchestrates a C2 project, which this is; it merges on a reviewing
+agent's verdict; it has no notion of lanes or of a baseline that only
+falls; it becomes the only writer of the backlog.
+
+Ruled: neither project moves onto the other now.
+
+1. *Now, about a day each.* This project gives the orchestrator its
+   needs as proposals: lanes with files owned, baselines that only
+   fall, a mode in which the owner approves each pull request, checks
+   filtered by path. The orchestrator's state model becomes a named
+   specification for milestone 7's planning model.
+2. *The orchestrator serves this project first, on one kind of work*:
+   the cases due at milestones 4 to 9, which are many, small and
+   checked by machine. The kernel stream stays as it is: what limits
+   it is the maintainer's rulings, not dispatch. Before that, the
+   orchestrator's pilot on `majodali/methodology-tools` has run real
+   tasks, it is promoted to C2, and it has the owner's approval mode.
+3. *This project serves the orchestrator after milestone 7*: its
+   core, which is a schema, its invariants, a loop and a rendering,
+   is written as a model. What joins it to GitHub and to the sessions
+   stays as it is.
+
+The orchestrator's service repository was not read; what is said of
+its inside is from the documents of `majodali/project-orchestrator`.

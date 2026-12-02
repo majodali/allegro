@@ -3957,7 +3957,11 @@ table and the stream plans.
   `capability`, `input` and `key`, which begin a line in Allegretto and
   are no reserved words, are the same question, raised with the
   acceptance stream on PR #324.
-- [ ] **B-206** (a specializer that ends on the engine) · L0 · Filed
+- [x] **B-206** (a specializer that ends on the engine) · L0 · DONE
+  2026-12-12: the engine specialized over Allegretto's whole grammar
+  ends in 190,301 steps, gives the engine's tree for each of the 216
+  texts, and takes 41 steps in a hundred fewer
+  (`docs/plans/book-pass.md` §7). Filed
   2026-12-06 by the maintainer's ruling on the proposal for chunk E10
   of the book pass: "We need a separate chunk on making PE and
   specialization more sophisticated." The kernel's `specialize` gives
@@ -4003,6 +4007,10 @@ table and the stream plans.
   experiments of chunk K16 (partial evaluation and specialization
   that end on real programs) of `docs/plans/book-pass.md` come first;
   what they show the specializer needs is this item's input.
+  Placed 2026-12-12 at the start of milestone 4 of
+  `docs/plans/rebuild.md`; the transformations the experiments ask
+  for wait for the standard language (`docs/plans/book-pass.md`
+  §11.2).
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations

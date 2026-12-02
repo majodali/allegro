@@ -574,6 +574,19 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-12 — The road from here recorded (the book pass).**
+  Chunk K16 (partial evaluation and specialization that end on real
+  programs) is closed, and B-206 (a specializer that ends on the
+  engine) with it. `docs/plans/book-pass.md` §11 records what remains
+  on the kernel track and after it with a guess of the time for each,
+  the rule that an optimization is worked on now only where it helps
+  reach the standard language and the models, and how this project
+  and `majodali/project-orchestrator` are to serve each other.
+  `docs/book/layers.md` §3 maps its milestones to the rebuild's nine.
+  Seventeen rows of `next/decisions.json` owned by the kernel stream
+  move to "written": the engine, the loader and the specializer were
+  built and their rows had not followed.
+
 - **2026-12-11 — The engine specialized, measured over every text
   (the book pass).** Chunk K16 (partial evaluation and specialization
   that end on real programs), step 3 of the engine proposal. The
