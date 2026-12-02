@@ -104,6 +104,20 @@ T-perf (continuous track, not a milestone). "Package ecosystem" → M10.
 **New:** M1 (Allegretto — was missing entirely) and M5 (Vivace — was
 missing despite being the vision's endpoint).
 
+**Mapping to the rebuild's milestones (2026-12-12).** The register
+above was written before the rebuild. The rebuild's nine milestones
+(`docs/plans/rebuild.md` §5) are what is signed now, and are numbered
+apart from these. M1 is the rebuild's milestones 1 to 3, all signed.
+M2 is built in `next/ext/lib/` and ends at the rebuild's milestone 8,
+the bootstrap retired. M3 is milestone 4. M4 is milestone 5. M5 is
+milestones 6 and 7. M6 is in part built as check and run made
+configurations, and has no milestone of its own. M9 is dissolved into
+the rebuild: the engine reads its own text, and the type system is
+written as extensions at milestone 4. M7, M8 and M10 are not
+scheduled before milestone 9; M8 is restated as "a target platform is
+a model, and export is a transformation into it". The order and a
+guess of the time for each are in `docs/plans/book-pass.md` §11.
+
 ## 4. How the backlog uses this
 
 Every `docs/backlog.md` item carries a stable ID (`B-###`) and a layer/track
