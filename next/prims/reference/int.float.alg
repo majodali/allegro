@@ -20,21 +20,18 @@ zeros_before(x) =>
   else if all_zeros(integer.upper(x)) then true ++ zeros_before(integer.lower(x))
   else false ++ zeros_before(integer.upper(x))
 
-// The float nearest the whole number of the bits `magnitude`, which are 64
-// and not all zeros, with the sign given. `shift` is the count of zeros
-// before the first 1, and `digits` is `magnitude` moved that many places up,
-// so that the
+// The float nearest the whole number of the bits `magnitude`, which are 64 and
+// not all zeros, with the sign given. `shift` is the count of zeros before the
+// first 1, and `digits` is `magnitude` moved that many places up, so that the
 // first 1 is its first bit: then come the 52 bits of the fraction and the 11
 // bits dropped. The first 1 stands for 2 to the power 63 less `shift`, and a
 // float's exponent number is 1023 more than its power: 1086 less `shift`,
-// where
-// `a + flipped(b) + 1` is a less b. `truncated` is the float of the digits
-// kept; rounding steps it to the next float or leaves it, by the last digit
-// kept, the first dropped, and whether any of the ten after it is a 1.
+// where `a + flipped(b) + 1` is a less b. `truncated` is the float of the
+// digits kept; rounding steps it to the next float or leaves it, by the last
+// digit kept, the first dropped, and whether any of the ten after it is a 1.
 // `then` puts `magnitude`, `shift` and `exponent_number` first: two of them
-// may hold a
-// sum, and put off, one sum would be worked inside another, a chain deeper
-// than the reference kernel answers for on a small stack.
+// may hold a sum, and put off, one sum would be worked inside another, a chain
+// deeper than the reference kernel answers for on a small stack.
 nearest(negative, magnitude) =>
   shift = bits.slice(0, 0, 58) ++ zeros_before(magnitude)
   digits = bits.slice(magnitude ++ 0, shift, 64)
