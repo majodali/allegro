@@ -20,12 +20,12 @@ boundary:
 
 > **Status: active** — written by the review session at the
 > maintainer's instruction and ratified by the merge of its pull
-> request, PR #350, on 2026-12-02. The merge took the rulings of §6 as
-> recommended, and the merge policy of the header under deviation
+> request, PR #350, on 2026-12-02. The merge ratified the rulings of
+> §6 as recommended and the header's merge policy, under deviation
 > D-2 (merge-on-green streams) of `docs/classification.md`. Chunk T0
 > merged in PR #351 at 2026-12-02T05:40Z, which starts the clock of
-> the budget, R5 (the budget) of §6. The status line and the header's
-> `status` say the same thing.
+> ruling R5 (the budget). The status line and the header's `status`
+> say the same thing.
 >
 > **Reader**: the session that runs the trial, starting with no
 > context, and the maintainer who watches it and rules on §6. Assumed
@@ -242,12 +242,32 @@ caught that neither did.
 
 - *Start*: 2026-12-02T05:40Z, the merge of T0 (PR #351). Score 0 of
   30. The budget of ruling R5 ends at 2026-12-07T05:40Z or with the
-  fifteenth pull request.
+  fifteenth pull request, whichever is first. Every pull request of
+  the trial counts toward the fifteen, PR #353 first among them.
+- *Dates.* The dates of 2026-12-12 in this plan (§1, §2, R7, R8) and
+  in the trial's changelog section were written before the merge of
+  PR #350, which GitHub's clock puts on 2026-12-02. They are left as
+  written: they stand in ruled text. See the parked asks.
+- *Edits beside §4's words.* PR #353 edits this plan's header and
+  status line and the plan's row of `docs/plans/README.md`, which §4
+  does not list. The warrants: §3 has the score command join the
+  header's `oracle`; the notes of PR #351 hand the status and the
+  oracle entry to this trial's first pull request; the rule "Status
+  documents under streams" of `CLAUDE.md` lets a stream edit its own
+  row of the manifest.
+
+One row for each pull request of the trial, added when it merges.
 
 | PR | Chunk | Score after | Review rounds | Findings by kind | Rework |
 |---|---|---|---|---|---|
 
-**Parked asks.** None yet.
+**Parked asks.**
+
+1. *The dates of 2026-12-12.* The plan quotes the maintainer's words
+   as of 2026-12-12 and measures a session "of 2026-12-10 to
+   2026-12-12", while its pull request merged on 2026-12-02. The
+   maintainer corrects those dates, or confirms them. Found by the
+   reviewer of PR #353.
 
 ## 8. Sessions
 
