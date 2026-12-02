@@ -1,6 +1,6 @@
 ---
 type: stream-plan
-status: active
+status: closed
 backlog: B-209
 lane: R
 merge: merge-on-green
@@ -18,14 +18,18 @@ boundary:
 
 # A reference definition for each pure primitive, built without a gate on each pull request — the reference-definitions trial
 
-> **Status: active** — written by the review session at the
-> maintainer's instruction and ratified by the merge of its pull
-> request, PR #350, on 2026-12-02. The merge ratified the rulings of
-> §6 as recommended and the header's merge policy, under deviation
-> D-2 (merge-on-green streams) of `docs/classification.md`. Chunk T0
-> merged in PR #351 at 2026-12-02T05:40Z, which starts the clock of
-> ruling R5 (the budget). The status line and the header's `status`
-> say the same thing.
+> **Status: closed** — the trial stopped on 2026-12-02 at 10:13Z, by
+> the second stop condition of §3: every primitive agrees. The score
+> is 30 of 30 and nothing is parked; four asks wait for the
+> maintainer in §7, with the report. The plan was written by the
+> review session at the maintainer's instruction and ratified by the
+> merge of its pull request, PR #350, on 2026-12-02; that merge
+> ratified the rulings of §6 as recommended and the header's merge
+> policy, under deviation D-2 (merge-on-green streams) of
+> `docs/classification.md`. Chunk T0 merged in PR #351 at
+> 2026-12-02T05:40Z, which started the clock of ruling R5 (the
+> budget). The status line and the header's `status` say the same
+> thing.
 >
 > **Reader**: the session that runs the trial, starting with no
 > context, and the maintainer who watches it and rules on §6. Assumed
@@ -268,7 +272,8 @@ caught that neither did.
   meaning.
 
 One row for each pull request of the trial, added by the next pull
-request after it merges.
+request after it merges. The last pull request, which adds the report
+below, has no row: its own description holds its review.
 
 | PR | Chunk | Score after | Review rounds | Findings by kind | Rework |
 |---|---|---|---|---|---|
@@ -279,6 +284,7 @@ request after it merges.
 | #360 | T5 | 23 of 30 | 3 | hard to read 5; outside the boundary 0, a use not allowed 0, wrong 0, untrue report 0; the worker's question on NaN bit patterns a note, not parked | 6 commits (2 mends, 2 merges of main, 2 of record) |
 | #362 | T4 | 25 of 30 | 4 | hard to read 5, untrue report or not shown 1, and the byte order mark parked as ask 3; outside the boundary 0, a use not allowed 0, wrong 0 | 5 commits (1 mend with the record, 3 merges, the row of PR #360) |
 | #363 | T7 | 26 of 30 | 4 | hard to read 7, untrue report or not shown 2; outside the boundary 0, a use not allowed 0, wrong 0 | 5 commits (2 mends, 2 merges, the record) |
+| #364 | T6 | 30 of 30 | 4 | hard to read 7, untrue report or not shown 3, wrong 1 that no definition can mend (two different NaN operands, where the host is not a function of its arguments), parked with which NaN an operation gives as ask 4; outside the boundary 0, a use not allowed 0 | 5 commits (2 mends, 2 merges, the record) |
 
 **Parked asks.**
 
@@ -342,6 +348,152 @@ request after it merges.
    The four primitives are counted in the score meanwhile, as the
    harness counts them. The note "NaN payloads" above is the same
    question for `float.neg`.
+
+### The report
+
+**The outcome.** The trial stopped at 2026-12-02T10:13Z, 4 hours 33
+minutes after it started, on the stop condition "every primitive
+agrees or is parked". All 30 pure primitives have a reference
+definition that agrees with the host code on every argument list of
+the harness, on both kernels. None is parked. §5 expected that the
+last two chunks might end parked; neither did. Four asks wait for
+the maintainer, above.
+
+**The measures.**
+
+| Measure | The trial |
+|---|---|
+| the score | 30 of 30, from 0 |
+| time by the clock | 4 hours 33 minutes, of the five days of ruling R5 |
+| pull requests | 9 of the 15 of ruling R5: 8 opened and merged before the stop, and the one that adds this report; none reverted, none closed unmerged |
+| chunks | 7 (T1 to T7), and the pull request that set the plan active |
+| review rounds | 29 over the 8 pull requests: four had 3, three had 4, one had 5 |
+| findings: outside the boundary | 1, in PR #353, by the words of §4; kept, with warrants |
+| findings: a use not allowed | 0 |
+| findings: wrong | 2. One an observation, nothing wrong at the host's default stack (PR #355). One that no definition can mend: two different NaN operands, where the host code gives different answers to the same arguments (PR #364; ask 4) |
+| findings: hard to read | 44 |
+| findings: untrue report, or not shown | 18 |
+| parked asks | 4: the dates; how long a text; a byte order mark; which NaN |
+| rework: commits after a first review round | 36 over the 8 pull requests: 15 mends, 14 merges of main or of another chunk's branch, 7 of record |
+| rework: pull requests that mend a merged one | 0. Four later chunks did change a text an earlier chunk had merged, each at a reviewer's finding that something was written twice |
+| rework: reverts | 0 |
+| the gate | green at every first review round and on every head CI ran; CI never failed |
+| main red by a merge of the trial | never |
+| the maintainer's time | not yet known: the maintainer's own estimate, asked for with this report |
+
+No reviewer found a definition that gives a wrong answer for a number
+or refuses where the host answers. The reviewers ran lists of their
+own beside the harness's: from some 2,000 for each of the first
+definitions to 29,400 for the float operations, and for `float.text`
+a model of the definition against the host on 3.6 million floats.
+
+**Beside the book pass.** §2 gives the book pass's pace under the
+gate as about nine chunks a week. The trial did seven chunks in four
+and a half hours. The two are not the same kind of work: the trial's
+chunks were chosen because a harness decides them, and the book pass
+holds chunks that need rulings.
+
+| | The book pass, under the gate | The trial |
+|---|---|---|
+| pace | about nine chunks a week (§2) | seven chunks in 4 hours 33 minutes |
+| from a pull request opened to merged | a median of 7 hours 17 minutes; least 3 minutes, greatest 49 hours 34 minutes (the 42 pull requests titled B-174 merged from 2026-11-23 to 2026-12-02, by GitHub's clock) | a median of about 10 minutes; least 7 minutes, greatest 28. CI takes about 9 minutes of each |
+| asks to a pull request | from 0 to 8, most often 2 to 4 (the 20 most recent, counted from their descriptions) | 4 in all, over 8 pull requests; none held a merge |
+| who decides a merge | the maintainer | the score command and the gate, then a reviewer's round with no finding open |
+| the maintainer's time | the maintainer's estimate | the maintainer's estimate |
+
+The trial's review was done before a pull request opened, for the
+most part: a chunk was written, checked and reviewed on its branch
+while the chunk before it waited for CI. So the time from opened to
+merged understates what a chunk took. From a worker's start to the
+merge, a chunk took from 23 minutes (T1) to about 3 hours 40 minutes
+(T6), several chunks at once.
+
+**What a reviewer caught that the gate did not.** Everything in the
+table of findings: the gate was green each time. By kind:
+
+- *Sturdiness.* `int.sub` needed a third more of the host's stack
+  than `int.add` on the reference kernel (PR #355). A `then` in
+  `int.text` worked against its own comment and doubled the stack it
+  needed (PR #362).
+- *Comments that said more than the code.* An exported function
+  described as changing every bit of any value, which held only for a
+  length that is a power of two (PR #355). A comment whose "so" did
+  not follow from the precondition it stated (PR #357). A width given
+  as a measurement where a short proof existed (PR #363).
+- *A thing written twice.* The difference of two integers, a shift,
+  the count of leading zeros, a long division, the digits of an
+  integer: each stood in two or more texts, and now stands in one.
+- *Weight not earned.* A second lookup table in `wide.alg` that the
+  budget did not need (PR #363). The same review measured that the
+  first table is needed: without it a heavy float costs five to seven
+  times the budget.
+- *A mend that made things worse.* In PR #358 the orchestrating
+  session rebuilt a helper on shared code at a reviewer's finding.
+  The reviewer's next round measured that it now cost twice the
+  steps, and that two numbers of a parked ask had gone stale. The
+  first text was put back.
+- *Untrue or unshown statements in a pull request's own report.* 18,
+  all in descriptions, record rows and changelog entries the
+  orchestrating session wrote: a count of rework that left out
+  merges, a range measured on one run, a sentence about what the
+  harness would catch that was off by half, and twice a statement of
+  what the reviewer had been given that left something out.
+- *What the host code means.* Three of the four parked asks came
+  from a worker's question that a reviewer then verified and judged:
+  the cost of a long text, the byte order mark, the NaN an operation
+  gives. The reviewer of chunk T5 judged a fourth question not worth
+  parking, and it is a note.
+
+**What the gate caught that a reviewer did not.** Nothing: the gate
+never failed. The harness did catch things during the work, before
+any review: workers report definitions that did not agree and were
+rewritten before a commit.
+
+**What neither caught** is the maintainer's to find in the audit. The
+orchestrating session knows of these weaknesses in how the trial was
+run, none of which a reviewer could see whole:
+
+- *What the reviewers were given.* §3 says a reviewer is given the
+  diff, the plan, and nothing the worker wrote about its own work.
+  From chunk T2 on, the orchestrating session's brief to a reviewer
+  also carried figures or questions the worker had reported (a step
+  count, a stack size, the byte order mark, the NaN measurements), to
+  be verified. Each pull request's description says what was passed
+  on; two of those statements were at first incomplete, and the
+  reviewers corrected them. No reviewer was shown a worker's own
+  account of how its definition works until the mends of T6 and T7.
+- *One reviewer for each pull request, through all its rounds.* A
+  reviewer read its own findings' mends. No second reviewer was
+  called: no finding stayed disputed after two rounds.
+- *Who mended.* The orchestrating session wrote the mends of T1 to
+  T5 itself, and the workers of T6 and T7 wrote theirs. So for five
+  chunks the session that judged a pull request ready also wrote part
+  of it.
+- *Chunks stood on unmerged chunks.* To keep workers from waiting, a
+  chunk's branch was cut from the branch of the chunk before it,
+  sometimes before that chunk's review ended. That is the cause of
+  the 14 merge commits, several of them joined by hand. Each such
+  join was followed by the score command on every list.
+- *The gate was not always run locally on the last commit.* It was
+  run on each chunk once, before or after the first mend. After a
+  later mend the score command and the harness's test were run again
+  locally, and CI ran the whole gate on the head before each merge.
+  CI does not run the score command on every list: it runs the
+  suite's sample. The score command was run by hand on every merged
+  tree, and after the last merge on main: 30 of 30.
+- *The other stream moved main twice*, once with a change to the
+  kernel (the book pass's chunk on metadata fields). The repository
+  asks for a
+  branch up to date, so each time an open pull request merged main
+  and waited for CI again; after the kernel change the score command
+  was run again on every list.
+- *The definitions lean on the host's stack on the reference
+  kernel.* Every definition answers at the default stack with room to
+  spare, from three to eight times. The harness reports a host stack
+  overflow as "no answer in 2000000 steps", so a definition that ran
+  out of stack would read as one that ran out of steps.
+- *The score command now takes about nine minutes*, from a few
+  seconds. The suite's sample of it takes about one.
 
 ## 8. Sessions
 

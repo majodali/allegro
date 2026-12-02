@@ -4028,6 +4028,10 @@ table and the stream plans.
   part in the work reads each pull request, and the pull requests
   merge on green. What is measured is set beside the book pass's pace
   under the gate. Plan `docs/plans/reference-definitions-trial.md`.
+  *2026-12-02*: the trial ran and stopped the same day: 30 of 30
+  agree, none parked, 9 pull requests, 4 hours 33 minutes. The report
+  is in the plan's §7. Open until the maintainer has audited it,
+  answered its four asks and given their estimate of their own time.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations
