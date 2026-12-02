@@ -153,7 +153,8 @@ the merge, or after the pull request is held. It never holds a merge.
 **What it is given.** The chunk's diff, this plan, and the documents
 that state the goals:
 
-- `docs/book/vision.md` §1 and §2: what the platform is for;
+- `docs/book/vision.md`, whole: what the platform is for and what
+  its design is held to;
 - `docs/plans/book-pass.md` §2.6, the organizing principles, and
   §11, the road from here and the rule for work on speed;
 - in `docs/plans/book-pass-inventory.md`, the entry of each decision
@@ -165,18 +166,26 @@ it.
 **What it is not asked.** Whether the work is correct: the oracle and
 the reviewers answer that. How the text reads. It runs nothing.
 
-**What it answers**, in at most 300 words, each with a finding or
-"none":
+**What it answers**, in at most 400 words, each with a finding or
+"none". The first four are the tests the design is held to, as the
+maintainer stated them on 2026-12-02: few concepts, a design that can
+be explained, a language built for use, and a development that shows
+how a language is designed.
 
-1. Does the work build what the decision decides, or something
+1. *Few concepts.* Does the chunk use only the concepts the design
+   already has? Name any concept, mechanism or special case it adds,
+   and say whether the same could be had from what is already there.
+2. *Explained.* Could a reader be told why it is this way, using
+   only what comes before it? Say where the telling would be hard.
+3. *For use.* Would it hold in real use, at size and at speed, or
+   only on the example it was built against?
+4. *What it shows.* What does the chunk show about the design of a
+   language, and is that written where a reader will find it?
+5. Does the work build what the decision decides, or something
    beside it?
-2. Does it add a concept, a mechanism or a special case the design
-   does not have? Could the same be had from what is already there?
-3. Does it serve the goals the documents state, or work against one
-   of them? Name the goal.
-4. What did the chunk take for granted that the maintainer has not
+6. What did the chunk take for granted that the maintainer has not
    ruled?
-5. What should the maintainer look at with their own eyes, and why?
+7. What should the maintainer look at with their own eyes, and why?
    At most three things.
 
 **What happens to its findings.** They are put in the pull request's
