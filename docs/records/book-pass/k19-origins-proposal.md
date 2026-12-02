@@ -7,8 +7,8 @@
 >
 > **Reader**: the maintainer ruling on §8. Assumed known: the
 > decision "A value's origin is a description" of
-> `docs/plans/book-pass-inventory.md`, with its notes, and chunk K17
-> (metadata fields and their rules).
+> `docs/plans/book-pass-inventory.md`, with its notes, and chunk
+> K17 (metadata fields and their rules).
 
 ## 1. What is ruled, and is built as it stands
 
