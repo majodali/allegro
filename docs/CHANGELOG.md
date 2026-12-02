@@ -2682,6 +2682,19 @@ software system pilots, the first notation and the bootstrap emitter,
 the comparison harness, the minimal launcher, and the speed tests of
 milestone 3. Written with the program plan; no code changed.
 
+## Stream R — the reference-definitions trial
+
+Plan `docs/plans/reference-definitions-trial.md`; lane R; merge on
+green with a review round, under deviation D-2 (merge-on-green
+streams). Opened 2026-12-12 with the plan; entries newest first,
+directly below this line.
+
+- **2026-12-12 — The plan (B-209 (the reference-definitions
+  trial)).** Written at the maintainer's instruction: a trial of work
+  the maintainer rules on before and audits after, in place of a gate
+  on each pull request. The work is a reference definition for each
+  of the 30 pure primitives. Draft until its pull request merges.
+
 ## Unstreamed
 
 Work outside any stream: per-chunk gated lanes and one-off chunks.
