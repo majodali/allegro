@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-12 — Fields written in a text (the book pass).** Chunk
+  K17 (metadata fields and their rules). A text read by the engine
+  may name `register` and `carried`. The example
+  `next/ext/examples/fields.main.alg` runs a module that owns a
+  field and a program that reads it. The comparison with the
+  bootstrap counts a text the bootstrap refuses only for those two
+  names apart, as one where the engine is ahead. Plan
+  `docs/plans/book-pass.md` section 7.
+
 - **2026-12-12 — Metadata fields and their rules in the kernel (the
   book pass).** Chunk K17 (metadata fields and their rules), to
   `docs/records/book-pass/k17-metadata-fields-proposal.md` as ruled.
@@ -2812,6 +2821,19 @@ directly below this line.
   the maintainer rules on before and audits after, in place of a gate
   on each pull request. The work is a reference definition for each
   of the 30 pure primitives. Draft until its pull request merges.
+
+## Stream R — the harness-decided trials
+
+Plan `docs/plans/harness-decided-trials.md`; lane R; merge on green
+with a review round, under deviation D-2 (merge-on-green streams).
+Opened 2026-12-02 with the plan; entries newest first, directly below
+this line.
+
+- **2026-12-02 — The plan (B-210 (the harness-decided trials)).**
+  Four more trials of work a harness decides, each reviewed by the
+  maintainer before the next, changed by what B-209 (the
+  reference-definitions trial) showed. Draft until its pull request
+  merges.
 
 ## Unstreamed
 

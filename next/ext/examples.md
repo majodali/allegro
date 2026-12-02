@@ -39,6 +39,7 @@ grammar in a comment, and claims what a text reads as.
 | A text can change the grammar it is read in | `lib/examples_turns.test.alg`; `examples/uses.main.alg`, `examples/before.main.alg` | a line that adds a letter to its language, from the next line on; `use` in Allegretto |
 | A grammar change reaches to the end of its block | `lib/examples_turns.test.alg`; `examples/block.main.alg`, `examples/after-block.main.alg` | a change made between brackets holds there and not after them; `use` in a block |
 | A notation a text uses can only add | `lib/examples_turns.test.alg`; `examples/carried.main.alg`, `examples/changing.main.alg`, `examples/two-ways.main.alg` | what a notation may do, checked on the grammar; a line that no longer reads as it did, refused with both readings; what is alike; a reading added beside one that stays |
+| An extension registers its own fields | `examples/fields.main.alg`, with the module `examples/units.alg` | a module that owns the field `unit` and keeps its writer; numbers that carry a unit, read by any text; a sum that carries what the field's rule says; plain numbers that carry nothing |
 
 Two cases are examples of a refuted claim, and a refuted claim is on a
 run's record: they are in `lib/refuted_claims.test.alg`. A text that
