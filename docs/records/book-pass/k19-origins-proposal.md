@@ -1,9 +1,13 @@
 # A value's origin: a proposal
 
-> **Status: a proposal** — written 2026-12-02 by the review session
-> for chunk K19 (a value's origin) of `docs/plans/book-pass.md`, the
+> **Status: held** — written 2026-12-02 by the review session for
+> chunk K19 (a value's origin) of `docs/plans/book-pass.md`, the
 > third item of the order in `docs/records/book-pass/part-2-audit.md`.
-> Nothing in it is built. Each ask of §8 is the maintainer's to rule.
+> The maintainer held the chunk the same day: one notation, `source
+> of x` of milestone 4, reads what this builds, and the other
+> dependents are met another way or need the path of calls, which
+> this leaves out. It is taken up when a case shows what a reader
+> asks. Nothing in it is built, and no ask of §8 is ruled.
 >
 > **Reader**: the maintainer ruling on §8. Assumed known: the
 > decision "A value's origin is a description" of

@@ -602,7 +602,7 @@ are:
 | K16 (partial evaluation and specialization that end on real programs) | rebuild | a specializer that ends where a function calls itself with nothing more known, and reuses what it made for the same known arguments; partial evaluation brought to the same; filed 2026-12-06 by ruling, with B-206 (a specializer that ends on the engine) | a proposal first. Then: the engine specialized over Allegretto's whole grammar, which `specialize` gives up on today after 30,000,000 steps; the steps it saves, measured |
 | K17 (metadata fields and their rules) | rebuild | the eight decisions of the chapter "Metadata": a value carries fields, an extension registers a field with its rule and holds the writer, the kernel asks a rule where a primitive is applied to a value that carries its field; filed 2026-12-12 as the next item of §11.1 | a proposal first, `docs/records/book-pass/k17-metadata-fields-proposal.md`, and the maintainer's ruling on it |
 | K18 (the bound of capabilities as a claim) | rebuild | the decision "What code may do is bounded by the capabilities it is given, and that bound is a claim": what a function holds, read from what evaluating it ahead leaves; filed 2026-12-02 from the audit of Part II | a proposal first, `docs/records/book-pass/k18-capability-bounds-proposal.md`, and the maintainer's ruling on it |
-| K19 (a value's origin) | rebuild | the decision "A value's origin is a description": the application that computed a value, kept where an evaluation is set to keep it and read under the inspection right; filed 2026-12-02 from the audit of Part II | a proposal first, `docs/records/book-pass/k19-origins-proposal.md`, and the maintainer's ruling on it |
+| K19 (a value's origin) | rebuild | the decision "A value's origin is a description": the application that computed a value, kept where an evaluation is set to keep it and read under the inspection right; filed 2026-12-02 from the audit of Part II | a proposal, `docs/records/book-pass/k19-origins-proposal.md`; held by the maintainer 2026-12-02 until a case shows what a reader asks |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
 | E2 (what the engine stands on) | rebuild | a test runner for Allegretto modules under `next/ext/`; a map and a set written in Allegretto; shipped primitives for terminals, the first of them one that measures a run of characters of a class | done 2026-11-24: the runner `next/ext/ext.test.ts`, `next/ext/lib/map.alg` and `set.alg` with their test modules, and the primitives `text.byte`, `text.span`, `text.starts`, `text.until`; a map of 10,000 entries is built and read in 4,652,564 steps, 4.75 times the steps of one of 2,500 |
 | E3 (the engine: every parse) | rebuild | a grammar as a value in the seven rule forms; terminals as functions; every parse of a text, with no meaning given to the order of alternatives; the farthest point where no parse goes on; an analysis of the grammar for the characters each alternative can start with and for the rules worth remembering; the engine specialized over a grammar | done 2026-11-25: `class.alg`, `grammar.alg`, `analysis.alg`, `engine.alg` and `flat.alg` under `next/ext/lib/`, each with a test module; **the speed target is met: a module of 207 lines is read in 2,280,434 steps and about 7 seconds**; the engine specialized over a grammar is measured and gains little (§7) |
@@ -3795,6 +3795,13 @@ its approval.
   where an evaluation is set to keep it, and read by one primitive
   under the inspection right. The path of calls is left to the open
   decision on traces. Six asks. Nothing is built.
+  - *Ruled 2026-12-02: held.* What depends on an origin was set
+    out for the maintainer. One notation reads what the proposal
+    builds: `source of x`, of milestone 4. How a claim was decided
+    is already in a claim's record. Who may use a member rests on
+    the mark of a part, not on a value's origin. A place is built.
+    Diagnostics want the path of calls, which the proposal leaves
+    out. The chunk waits for a case that shows what a reader asks.
 
 ## 8. Sessions
 
