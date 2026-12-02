@@ -1402,7 +1402,7 @@ They came together over years of exploration into most of what Allegro is today.
 - Chapter: Evaluation
 
 #### A branch that may not be taken is evaluated without capabilities
-- Decides: when a condition cannot be decided, both branches are still evaluated, so that what is true on either path is still discovered. Neither branch is given any capability, so any effect it reaches stays in the residual. The kernel has one conditional; every other branching form is built on it by an extension.
+- Decides: when a condition cannot be decided in a phase, both branches are still evaluated, so that what is true on either path is still discovered. Neither branch is given any capability, so any effect it reaches stays in the residual. The kernel has one conditional; every other branching form is built on it by an extension.
 - Status: partly built; ruled 2026-11-11 (DR2)
 - Type: capability
 - Rationale kind: technical
@@ -1413,6 +1413,7 @@ They came together over years of exploration into most of what Allegro is today.
 - Sources: docs/book/concepts.md §25; docs/plans/pe-rules.md §6; the maintainer's rulings of 2026-11-11 (../records/book-pass/dr2-part-2-the-kernel.md, Rulings taken)
 - Notes: replaces "PE Rule 2: speculate every branch, run no effect". Growth under nested conditions is bounded by sharing equal sub-evaluations, since expressions form a shared graph, and by resource limits, not by an exception.
 - Held finding (2026-11-11, DR2): `eval_when`, `&&` and `||` are kernel primitives with their own speculation (`src/evaluator.ts`, `src/primitives.ts`), and speculation runs in a scope flagged `compileMode`. Held here and on the pattern-matching decisions of Part IV.
+- Notes (2026-12-02, the maintainer's ruling): "in a phase" is added. A check, and any phase that is not given what a condition rests on, evaluates both branches. A run whose condition waits on a late answer waits: nothing is hidden by waiting, and the work of the branch not taken would want a bound. Two things wait for use cases, and are backlog items: partial evaluation in a run's slack time, interrupted when an input arrives, which needs no bound and does not block the run; and a configuration that holds back a run's refutations until what they rest on is fully evaluated, for a script, where a claim is a check for a severe error. A phase for deploying, between the check and the run, may serve the cases where a run's capabilities make more partial evaluation possible.
 - Chapter: Evaluation
 
 #### A missing value is a cell that is filled once

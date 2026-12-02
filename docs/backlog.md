@@ -4049,6 +4049,19 @@ table and the stream plans.
   model does the work; and a higher-level reviewer reads each chunk
   against the project's goals. Plan
   `docs/plans/harness-decided-trials.md`.
+- [ ] **B-211** (partial evaluation in a run's slack time) · L0 ·
+  Filed 2026-12-02 by the maintainer's ruling on a branch that may
+  not be taken. In a run, where a condition waits on a late answer,
+  both branches could be evaluated ahead while nothing else can go
+  on, and the work interrupted when an input arrives: so it needs no
+  bound and does not block the run. Waits for a use case. The finer
+  points are not worked out.
+- [ ] **B-212** (a run that holds back its refutations) · L0 · Filed
+  2026-12-02 by the same ruling. For a script, where a claim is a
+  check for a severe error and there is no phase before the run: a
+  configuration in which a refutation found ahead is held back until
+  what it rests on is fully evaluated, or in which nothing is
+  evaluated ahead. Waits for a use case.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations
