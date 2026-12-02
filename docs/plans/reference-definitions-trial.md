@@ -277,10 +277,10 @@ request after it merges.
    of `text.span` and `text.until` walk a text a byte at a time. On
    every list of the harness they agree; the longest text there is 12
    bytes. On a long text they give no answer where the host gives
-   one: `text.until` past some 4,000 bytes scanned and `text.span`
-   past some 400 to 1,500, when the 2,000,000 steps of ruling R3 run
-   out; and on the reference kernel alone both stop near 700 bytes
-   scanned, because each turn of a function that calls itself costs
+   one: `text.until` between 4,000 and 8,000 bytes scanned, and
+   `text.span` between 400 and 2,500 by the pairs of its class, when
+   the 2,000,000 steps of ruling R3 run out; and on the reference
+   kernel alone both stop between 600 and 800 bytes scanned, because each turn of a function that calls itself costs
    that kernel some of the host's stack, and the harness reports the
    host's overflow as "no answer in 2000000 steps". Two readings
    stand. By R3 a definition that does not end in the budget does not
