@@ -3802,6 +3802,24 @@ its approval.
     the mark of a part, not on a value's origin. A place is built.
     Diagnostics want the path of calls, which the proposal leaves
     out. The chunk waits for a case that shows what a reader asks.
+- **2026-12-02 — Part II closed; the standard language's notation
+  is next** (the review session).
+  - *Ruled 2026-12-02.* Part II is closed for the kernel stream.
+    What the audit left has no case that blocks milestone 4: a
+    value's origin is held; capabilities that offer streams and a
+    capability supplied per target have no case; the proof that the
+    same program and information give the same result stays "to
+    prove".
+  - *Ruled 2026-12-02.* A session at a prompt goes to the harness
+    stream as a candidate trial, planned when trial A of B-210 (the
+    harness-decided trials) is reviewed. Its four cases are of the
+    acceptance stream's corpus and its prompt is that stream's chunk
+    Q14 (the commands), so a trial needs that stream's agreement and
+    a file boundary written for its files.
+  - *Ruled 2026-12-02.* The kernel stream goes on to the standard
+    language's notation as something the engine reads, of §11, with
+    the decision review for milestone 4's types beside it. The first
+    step is a report of what the notation needs, not code.
 
 ## 8. Sessions
 
