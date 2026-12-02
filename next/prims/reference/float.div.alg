@@ -4,4 +4,4 @@
 // `numbers` reads both, so what is not a float is refused.
 import floats
 import float_arithmetic
-export definition(a, b) => if floats.numbers(a, b) then float_arithmetic.quotient(a, b) else float_arithmetic.nan_of(a, b)
+export definition(a, b) => if floats.numbers(a, b) then float_arithmetic.quotient(a, b) else float_arithmetic.nan

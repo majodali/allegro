@@ -53,9 +53,11 @@ function fromInt(n: bigint, c: PrimitiveContext): Value {
   new DataView(bytes.buffer).setBigInt64(0, BigInt.asIntN(64, n));
   return c.bits(bytes);
 }
+/** A float's bits. An answer that is not a number is always the one pattern 7ff8000000000000: the host's own bits for it vary with the operands and with how the engine has compiled the code. */
 function fromFloat(x: number, c: PrimitiveContext): Value {
   const bytes = new Uint8Array(8);
-  new DataView(bytes.buffer).setFloat64(0, x);
+  if (Number.isNaN(x)) bytes.set([0x7f, 0xf8]);
+  else new DataView(bytes.buffer).setFloat64(0, x);
   return c.bits(bytes);
 }
 const truth = (b: boolean, c: PrimitiveContext): Value => c.bits(Uint8Array.of(b ? 1 : 0), 1);
@@ -91,6 +93,7 @@ function floatText(x: number): string {
 /** Every shipped primitive, in name order. */
 export const shipped: readonly Pure[] = [
   primitive("bits.int", 1, "the bits of a value of at most 64 bits, read as a whole number with the most significant bit first, as a signed 64-bit integer; a value of 64 bits is that integer; refused for more than 64 bits", (a, c) => {
+    if (c.kind(a[0]) !== "bits") throw new Refusal(`bits.int takes bits, not a value of kind ${c.kind(a[0])}`);
     const b = c.bitsOf(a[0]);
     if (b.bitLength > 64) throw new Refusal("bits.int takes at most 64 bits");
     let n = 0n;
@@ -112,7 +115,13 @@ export const shipped: readonly Pure[] = [
   floatTest("float.le", "true where the first binary64 float is less than or equal to the second; false where either is not a number", (a, b) => a <= b),
   floatTest("float.lt", "true where the first binary64 float is less than the second; false where either is not a number", (a, b) => a < b),
   float2("float.mul", "the product of two binary64 floats, rounded to nearest, ties to even", (a, b) => a * b),
-  primitive("float.neg", 1, "a binary64 float with its sign changed", (a, c) => fromFloat(-float("float.neg", a[0], c), c)),
+  primitive("float.neg", 1, "a binary64 float with its sign changed", (a, c) => {
+    // The first bit is changed and the other 63 kept, of any float, a NaN included.
+    float("float.neg", a[0], c);
+    const turned = Uint8Array.from(c.bitsOf(a[0]).bytes);
+    turned[0] ^= 0x80;
+    return c.bits(turned);
+  }),
   float2("float.sub", "the difference of two binary64 floats, rounded to nearest, ties to even", (a, b) => a - b),
   primitive("float.text", 1, "a binary64 float as UTF-8 text: the shortest decimal that reads back as the same float, with no point for a whole number; nan, inf and -inf", (a, c) =>
     text(floatText(float("float.text", a[0], c)), c)),
@@ -135,8 +144,10 @@ export const shipped: readonly Pure[] = [
     if (at < 0n || at > BigInt(t.length)) throw new Refusal(`text.byte: the position ${at} is outside a text of ${t.length} byte(s)`);
     return fromInt(at === BigInt(t.length) ? -1n : BigInt(t[Number(at)]), c);
   }),
-  primitive("text.int", 1, "the signed 64-bit integer a UTF-8 text writes in decimal digits, with an optional leading minus; refused for any other text or a number that does not fit", (a, c) => {
-    const t = new TextDecoder().decode(bytesOf("text.int", a[0], c, "a text"));
+  primitive("text.int", 1, "the signed 64-bit integer a UTF-8 text writes in decimal digits, with an optional leading minus; refused for any other text, a text that begins with a byte order mark, or a number that does not fit", (a, c) => {
+    const raw = bytesOf("text.int", a[0], c, "a text");
+    if (raw.length >= 3 && raw[0] === 0xef && raw[1] === 0xbb && raw[2] === 0xbf) throw new Refusal("text.int: the text begins with a byte order mark");
+    const t = new TextDecoder().decode(raw);
     if (!/^-?[0-9]+$/.test(t)) throw new Refusal(`text.int: "${t}" is not a whole number`);
     const n = BigInt(t);
     if (n < MIN || n > MAX) throw new Refusal(`text.int: ${t} is outside the signed 64-bit range`);
