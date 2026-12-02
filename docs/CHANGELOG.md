@@ -2719,6 +2719,15 @@ green with a review round, under deviation D-2 (merge-on-green
 streams). Opened 2026-12-12 with the plan; entries newest first,
 directly below this line.
 
+- **2026-12-02 — Chunk T3: `bits.int` and four text primitives
+  (B-209 (the reference-definitions trial)).** `bits.int`, `text.byte`,
+  `text.span`, `text.starts` and `text.until` each have a reference
+  definition, the text ones on a shared text `bytes.alg`: a text is
+  held as whole bytes as the host holds it, and a position is checked
+  once. The score is 15 of 30. `integer.alg` gains `difference`, and
+  `int.sub` is that. One ask is parked in §7: how long a text a
+  definition must answer for. The record of §7 has the row of PR #357.
+
 - **2026-12-02 — Chunk T2: the product, the quotient and the
   remainder (B-209 (the reference-definitions trial)).** `int.mul`,
   `int.div` and `int.mod` each have a reference definition. The
