@@ -277,20 +277,21 @@ request after it merges.
    of `text.span` and `text.until` walk a text a byte at a time. On
    every list of the harness they agree; the longest text there is 12
    bytes. On a long text they give no answer where the host gives
-   one: `text.until` between 4,000 and 8,000 bytes scanned, and
-   `text.span` between 400 and 2,500 by the pairs of its class, when
-   the 2,000,000 steps of ruling R3 run out; and on the reference
-   kernel alone both stop between 600 and 800 bytes scanned, because each turn of a function that calls itself costs
-   that kernel some of the host's stack, and the harness reports the
-   host's overflow as "no answer in 2000000 steps". Two readings
-   stand. By R3 a definition that does not end in the budget does not
-   agree on that list, so these are wrong on lists the harness does
-   not hold. By R3 also, cost is not a goal, and the budget is stated
-   for the harness's lists. The maintainer says which holds, and
-   whether the reference kernel's stack is the kernel stream's to
-   mend. The two primitives are counted in the score meanwhile, as the
-   harness counts them. Found by the worker and measured by the
-   reviewer of chunk T3.
+   one. The 2,000,000 steps of ruling R3 run out: for `text.until`
+   between 4,000 and 8,000 bytes scanned, and for `text.span` between
+   400 and 2,500, by the pairs of its class. On the reference kernel
+   alone the host's stack runs out first, between about 450 and 800
+   bytes scanned and not the same from run to run: each turn of a
+   function that calls itself costs that kernel some of the host's
+   stack, and the harness reports the host's overflow as "no answer
+   in 2000000 steps". Two readings stand. By R3 a definition that
+   does not end in the budget does not agree on that list, so these
+   are wrong on lists the harness does not hold. By R3 also, cost is
+   not a goal, and the budget is stated for the harness's lists. The
+   maintainer says which holds, and whether the reference kernel's
+   stack is the kernel stream's to mend. The two primitives are
+   counted in the score meanwhile, as the harness counts them. Found
+   by the worker and measured by the reviewer of chunk T3.
 
 ## 8. Sessions
 
