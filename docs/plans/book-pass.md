@@ -3621,6 +3621,49 @@ its approval.
     telling apart ignores them; the kernel's own fields stay as held
     and are shown through the interface; fields on what is not yet
     known wait; the term "carried" is ratified.
+- **2026-12-12 — chunk K17 (metadata fields and their rules),
+  built** (the review session), to the proposal as ruled.
+  - *As built.* Bits, a structure and a function may carry fields
+    (`next/kernel/values.ts`). The shared core holds the rest
+    (`next/kernel/core.ts`, "Metadata fields"): `register` checks a
+    rule and gives the field's writer, a function no name reaches;
+    the writer gives a new value that carries the field; `carried`
+    reads one. Each kernel asks the rules where it applies a pure
+    primitive, a capability's operation, or one of the kernel's nine
+    primitives that compute on data, and only where the function or
+    an argument carries a field. A rule is run under `attempt` with
+    10,000 steps. The interface's `fieldsOf` and `field` are real,
+    and show the kernel's own outcome and key mark under
+    `kernel.outcome` and `kernel.key`. Two common rules are
+    `next/ext/lib/rules.alg`.
+  - *What the build added to the proposal.* What a primitive gives
+    carries exactly what the rules answer: a primitive whose host
+    code hands back its own argument does not hand back that
+    argument's fields. Two values of the same bits that carry
+    different fields are not the same information, so a module given
+    each has two instances. While a field is registered the
+    specializer does not take a value found equal to known bits to be
+    those bits: the bits say nothing of what it carries. A rule's
+    answer for a result that is a symbol is not carried, and is not
+    refused.
+  - *Found.* At the places a rule is asked, the function applied is
+    a primitive, and a primitive carries no field: what a rule is
+    told of the function is always nothing in this chunk. The entry
+    stays in what a rule is given, for when a rule is asked
+    elsewhere.
+  - *Measured.* The steps of the fixed reading are what they were:
+    3,462,647 by the engine, 2,029,908 by the function made, 81,546
+    to specialize. Its time is within what one run differs from the
+    next, on this branch and on `main` timed one after the other.
+  - *Not in it.* Writing `register` and `carried` in a text:
+    Allegretto's readers do not write the two names yet. The
+    bootstrap's emitter is the acceptance stream's, and its own test
+    names them as work to do; the engine's reading is this stream's
+    and follows. Everything §4 of the proposal leaves out.
+  - *Ruled on PR #356, 2026-12-12*: the chunk stands as built, and
+    the four things the build added stand with it. Next: `register`
+    and `carried` made writable in a text the engine reads. PR #352,
+    whose lines reached `main` through PR #354, is closed.
 
 ## 8. Sessions
 

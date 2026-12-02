@@ -37,5 +37,6 @@ test("`useVariant` chooses the variant, a name that is no variant is refused, an
 });
 
 await import("./kernel.test.js");
+await import("./fields.test.js");
 await import("./saved-program.test.js");
 await import("../prims/prims.test.js");
