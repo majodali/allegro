@@ -257,6 +257,16 @@ caught that neither did.
   documents under streams" of `CLAUDE.md` lets a stream edit its own
   row of the manifest.
 
+- *NaN payloads.* The definition of `float.neg` changes the first
+  bit and keeps the other 63, for every float, what is not a number
+  (NaN) included. The harness holds one NaN, the one every host
+  writes. That the host code does the same for the other NaN bit
+  patterns was shown on this trial's host only (Node 22 on x86-64),
+  by the worker and the reviewer of chunk T5: the language's standard
+  lets an engine write another NaN in their place. Not parked: the
+  reviewer judged that "a float with its sign changed" has one
+  meaning.
+
 One row for each pull request of the trial, added by the next pull
 request after it merges.
 
@@ -265,6 +275,7 @@ request after it merges.
 | #353 | none: the plan set active, the record started | 0 of 30 | 3 | outside the boundary 1 (by §4's words; kept, with warrants), hard to read 8, untrue report or not shown 4; wrong 0, a use not allowed 0 | 2 commits (both mends) |
 | #355 | T1 | 7 of 30 | 3 | hard to read 4, wrong 1 (an observation: sturdier on a small host stack; nothing wrong at the default); outside the boundary 0, a use not allowed 0, untrue report 0 | 3 commits (1 mend, a merge of main, the record) |
 | #357 | T2 | 10 of 30 | 3 | hard to read 4, untrue report or not shown 2; outside the boundary 0, a use not allowed 0, wrong 0 | 3 commits (2 mends, a merge of main) |
+| #358 | T3 | 15 of 30 | 5 | hard to read 4, untrue report or not shown 6, and the cost of long texts parked as ask 2; outside the boundary 0, a use not allowed 0, wrong 0 | 7 commits (3 mends, 3 merges, the record) |
 
 **Parked asks.**
 

@@ -2717,8 +2717,20 @@ directly below this line.
   whose quotient is four bits; a text of digits is read by ten times
   the number so far and the next digit, over its last 19 bytes, the
   bytes before them all "0". `integer.alg` gains `moved`, the one shift
-  that four texts had each written out. One ask is parked in §7: the
-  host answers for a text that begins with a byte order mark.
+  that four texts had each written out. The score is 25 of 30. One ask
+  is parked in §7: the host answers for a text that begins with a byte
+  order mark. The record of §7 has the row of PR #360.
+
+- **2026-12-02 — Chunk T5: the float tests, the negation and the two
+  conversions (B-209 (the reference-definitions trial)).** `float.neg`,
+  `float.eq`, `float.lt`, `float.le`, `float.gt`, `float.ge`,
+  `int.float` and `float.int` each have a reference definition, on a
+  shared text `floats.alg`: the bits after a float's sign, read as an
+  integer, put the floats in order, so the tests are tests of integers;
+  `int.float` rounds to nearest, ties to even, by stepping to the next
+  float; `float.int` is one slice at a place the exponent gives. The
+  score is 23 of 30. A note on NaN bit patterns is in §7, with the row
+  of PR #358.
 
 - **2026-12-02 — Chunk T3: `bits.int` and four text primitives
   (B-209 (the reference-definitions trial)).** `bits.int`, `text.byte`,
