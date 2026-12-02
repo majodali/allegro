@@ -3664,6 +3664,40 @@ its approval.
     the four things the build added stand with it. Next: `register`
     and `carried` made writable in a text the engine reads. PR #352,
     whose lines reached `main` through PR #354, is closed.
+- **2026-12-12 — fields written in a text** (the review session).
+  Chunk K17 (metadata fields and their rules), the piece ruled on
+  PR #356.
+  - *As built.* The runner of `next/ext/run.ts` hands the loader the
+    names `register` and `carried` with the names the bootstrap's
+    emitter writes, so a text read by the engine may name them. An
+    example is `next/ext/examples/fields.main.alg` with the module
+    `next/ext/examples/units.alg`: the module owns the field `unit`
+    and keeps its writer, and the program reads what numbers and
+    their sums carry.
+  - *The comparison with the bootstrap.* The bootstrap refuses a
+    text that names either, since its emitter does not write them.
+    `next/ext/modules.ts` counts such a text apart, as one where the
+    engine is ahead of the bootstrap, and names it: it is no
+    difference between the two emitters, and it ends when the
+    acceptance stream's emitter writes the two names. A text refused
+    for anything else as well is a difference still.
+  - *Found, and traced.* `units.of(x)` is not read, because `of` is
+    a reserved word and a name is no reserved word, after a dot as
+    anywhere. Allegretto's grammar reserves fifteen words
+    (`next/ext/lib/allegretto.alg`, `language`). Seven have a form
+    in Allegretto: `if`, `else`, `import`, `export`, `true`, `false`,
+    `use`. Eight have none: `when`, `is`, `of`, `and`, `none`,
+    `error`, `instanceof`, `subtypeof`. They come from the present
+    tree's base grammar, whose forms for them were taken out of
+    Allegretto as the standard language's
+    (`next/ext/allegretto/forms.md` §5); the words stayed reserved,
+    and the bootstrap's reader reserves the same. So none of the
+    eight can be a name, a parameter or an entry read with a dot.
+  - *Ruled on PR #359, 2026-12-12*: the two primitives are writable
+    in a text as built, and the count of texts where the engine is
+    ahead of the bootstrap stands. The eight words are left
+    reserved, to be looked at again if needed. Next: the rest of
+    Part II.
 
 ## 8. Sessions
 
