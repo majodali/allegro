@@ -4015,6 +4015,19 @@ table and the stream plans.
   `docs/plans/rebuild.md`; the transformations the experiments ask
   for wait for the standard language (`docs/plans/book-pass.md`
   §11.2).
+- [ ] **B-209** (the reference-definitions trial) · L0 · Filed
+  2026-12-12 at the maintainer's instruction: "experiment with ways
+  to reduce how much I limit the rate of progress, and increase the
+  work that can be done autonomously, with well-defined, measurable
+  goals." The work is the ruled decision "Every pure primitive the
+  platform ships has a reference definition": each of the 30 pure
+  primitives of `next/prims/index.ts` defined in Allegretto on kernel
+  primitives alone, agreeing with its host code. The trial is how it
+  is done: the maintainer rules before and audits after, a harness
+  the workers cannot change decides each chunk, a reviewer with no
+  part in the work reads each pull request, and the pull requests
+  merge on green. What is measured is set beside the book pass's pace
+  under the gate. Plan `docs/plans/reference-definitions-trial.md`.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations
