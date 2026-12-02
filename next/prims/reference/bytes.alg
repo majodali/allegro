@@ -32,13 +32,13 @@ export position(at, t) =>
 // The number after x, wrapping to zero after the greatest. The length of x
 // is a power of two, at most 64. Where there is more than one bit, the less
 // significant half goes up by one, and where that wraps to zero the more
-// significant half goes up by one as well. It gives what
-// `integer.sum(x, 0, true)` gives for an integer, in some 120 steps where
-// the sum takes 4,600: the definitions that walk a text take one such step
-// for each byte.
+// significant half goes up by one as well. `half` is half the length of x.
+// It gives what `integer.sum(x, 0, true)` gives for an integer, in some 120
+// steps for a small number where the sum takes 4,600: the definitions that
+// walk a text take at least one such step for each byte.
 export after(x) =>
   if bits.length(x) == 1 then !x
   else
-    low = after(integer.lower(x))
-    wrapped = low == bits.slice(0, 0, bits.length(low))
-    (if wrapped then after(integer.upper(x)) else integer.upper(x)) ++ low
+    half = bits.slice(false ++ bits.length(x), 0, 64)
+    low = after(bits.slice(x, half, half))
+    if low == bits.slice(0, 0, half) then after(bits.slice(x, 0, half)) ++ low else bits.slice(x, 0, half) ++ low
