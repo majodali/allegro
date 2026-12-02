@@ -3567,6 +3567,9 @@ its approval.
     the host's stack the answer is "limit", and no function is made.
     The check that a value is known in full, and the making of plain
     data from a host's, still call themselves once a level of data.
+  - *Ruled on PR #349, 2026-12-12*: B-207 stands as built, with what
+    is left out of it; the term "trampoline" is ratified. The road
+    from here (§11) was confirmed by the merge of PR #348.
 
 ## 8. Sessions
 
