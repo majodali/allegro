@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createCore } from "./core.js";
-import { Bits, Expr, Fn, Param, Struct, type V } from "./values.js";
+import { Bits, Expr, Fn, Param, ScopeV, Struct, type V } from "./values.js";
 
 /** A structure that counts the readings of its entries. */
 class Counted extends Struct {
@@ -104,4 +104,40 @@ test("of several parameters replaced at once, the least and the greatest by numb
     const made = substitute(new Expr(number(0), [p]), env, new Map()) as Expr;
     assert.equal(made.args[0] instanceof Bits && made.args[0].bytes[0], n);
   }
+});
+
+// ---- B-207 (the walks over an expression made iterative), 2026-12-12. Putting arguments in and
+// tying names keep stacks of their own. What they did besides the walk is held here: a part met
+// twice is walked once and stays one part, and a function is finished where it was.
+
+test("a part that is in a body twice is one part in what is made: arguments put in, and names tied", () => {
+  const core = createCore();
+  const head = core.kernelPrims.get("then") as V;
+  const p = new Param("p");
+  const twice = new Expr(head, [p, number(1)]);
+  const made = core.substitute(new Expr(head, [twice, twice]), new Map([[p, number(7)]]), new Map()) as Expr;
+  assert.notEqual(made.args[0], twice);
+  assert.equal(made.args[0], made.args[1]);
+  const x = core.intern("core.x");
+  const named = new Expr(head, [x, number(1)]);
+  const tied = core.tie(new Expr(head, [named, named]), new ScopeV(undefined), new Map()) as Expr;
+  assert.notEqual(tied.args[0], named);
+  assert.equal(tied.args[0], tied.args[1]);
+});
+
+test("a function that was finished is finished after arguments are put in; one tied is finished unless a block's names are still to tie", () => {
+  const core = createCore();
+  const p = new Param("p");
+  const finished = new Fn([new Param("q")], p);
+  core.settled.add(finished);
+  const made = core.substitute(finished, new Map([[p, number(7)]]), new Map());
+  assert.notEqual(made, finished);
+  assert.ok(core.settled.has(made as Fn));
+  const open = new Fn([new Param("q")], p);
+  assert.ok(!core.settled.has(core.substitute(open, new Map([[p, number(7)]]), new Map()) as Fn));
+  const x = core.intern("core.x");
+  const y = core.intern("core.y");
+  const scope = new ScopeV(undefined);
+  assert.ok(core.settled.has(core.tie(new Fn([new Param("q")], x), scope, new Map()) as Fn));
+  assert.ok(!core.settled.has(core.tie(new Fn([new Param("q")], x), scope, new Map(), new Set([y])) as Fn));
 });
