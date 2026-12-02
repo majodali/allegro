@@ -276,6 +276,7 @@ request after it merges.
 | #355 | T1 | 7 of 30 | 3 | hard to read 4, wrong 1 (an observation: sturdier on a small host stack; nothing wrong at the default); outside the boundary 0, a use not allowed 0, untrue report 0 | 3 commits (1 mend, a merge of main, the record) |
 | #357 | T2 | 10 of 30 | 3 | hard to read 4, untrue report or not shown 2; outside the boundary 0, a use not allowed 0, wrong 0 | 3 commits (2 mends, a merge of main) |
 | #358 | T3 | 15 of 30 | 5 | hard to read 4, untrue report or not shown 6, and the cost of long texts parked as ask 2; outside the boundary 0, a use not allowed 0, wrong 0 | 7 commits (3 mends, 3 merges, the record) |
+| #360 | T5 | 23 of 30 | 3 | hard to read 5; outside the boundary 0, a use not allowed 0, wrong 0, untrue report 0; the worker's question on NaN bit patterns a note, not parked | 6 commits (2 mends, 2 merges of main, 2 of record) |
 
 **Parked asks.**
 
