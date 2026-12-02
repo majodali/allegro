@@ -46,8 +46,31 @@ export interface Both {
   readonly madeMs: number;
 }
 
-/** Every text read by the engine and by the engine specialized, with the steps `specialize` took. */
+/**
+ * Every text read by the engine and by the engine specialized, with the steps `specialize` took.
+ *
+ * The texts are read in groups, a new kernel for each group: one kernel reading every text
+ * of the corpus by both readers outgrew a heap of eight thousand million bytes. A group is
+ * closed when its texts pass `GROUP` bytes. `specialize` runs once for each group and takes
+ * the same steps each time, which are given once.
+ */
 export function readByBoth(sources: readonly string[], budget = BUDGET): { each: Both[]; specializing: number } {
+  const each: Both[] = [];
+  let specializing = 0;
+  let [from, bytes] = [0, 0];
+  sources.forEach((s, i) => {
+    bytes += s.length;
+    if (bytes < GROUP && i < sources.length - 1) return;
+    const group = readGroup(sources.slice(from, i + 1), budget);
+    each.push(...group.each);
+    specializing = group.specializing;
+    [from, bytes] = [i + 1, 0];
+  });
+  return { each, specializing };
+}
+const GROUP = 30_000;
+
+function readGroup(sources: readonly string[], budget: number): { each: Both[]; specializing: number } {
   const e = emitted(PROGRAM, "next/ext/lib/specialized_reader.alg");
   if ("findings" in e) throw new Error(`the program's own text is refused: ${e.findings.join("; ")}`);
   const k = createKernel();
