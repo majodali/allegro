@@ -5,16 +5,13 @@
 // product wraps.
 import integer
 
-// Zeros, n of them. n is at most 64.
-zeros(n) => bits.slice(0, 0, n)
-
 // The integer a times b, wrapping. b is some bits read as a whole number
 // without a sign, and their number is a power of two. The upper half of b
 // counts for as many places more as the lower half has bits.
 // `then` puts the two products first: put off, they would be read deep inside
 // the sum.
 times(a, b) =>
-  if b == zeros(bits.length(b)) then 0
+  if b == integer.zeros(bits.length(b)) then 0
   else if bits.length(b) == 1 then a
   else
     low = integer.lower(b)

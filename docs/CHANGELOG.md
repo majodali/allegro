@@ -2719,6 +2719,41 @@ green with a review round, under deviation D-2 (merge-on-green
 streams). Opened 2026-12-12 with the plan; entries newest first,
 directly below this line.
 
+- **2026-12-02 — The trial stopped; its report (B-209 (the
+  reference-definitions trial)).** Every one of the 30 pure primitives
+  has a reference definition that agrees with its host code, and none
+  is parked: the trial stopped on that condition, 4 hours 32 minutes
+  after it started, with 9 of its 15 pull requests used. The plan's §7
+  holds the report: the measures, set beside the book pass's, what
+  the reviewers caught that the gate did not, and the weaknesses the
+  orchestrating session knows of. Four asks wait for the maintainer
+  there, and the maintainer's own estimate of the time the trial cost
+  them. The plan is closed.
+
+- **2026-12-02 — Chunk T6: the four operations on floats (B-209 (the
+  reference-definitions trial)).** `float.add`, `float.sub`,
+  `float.mul` and `float.div` each have a reference definition, on a
+  shared text `float_arithmetic.alg`: a number is an exponent and 64
+  digits, of which the last also stands for any 1 dropped below it,
+  and one function rounds such a number to the nearest float, ties to
+  even, through overflow and the subnormals. The plan had said this
+  chunk too might end parked; it does not. The score is 30 of 30:
+  every pure primitive has a reference definition that agrees. One ask
+  is parked in §7: which NaN an operation gives. The record of §7 has
+  the row of PR #363.
+
+- **2026-12-02 — Chunk T7: a float's text (B-209 (the
+  reference-definitions trial)).** `float.text` has a reference
+  definition: the shortest decimal digits that read back as the same
+  float, found exactly, in whole numbers of 1,024 bits that a new
+  shared text `wide.alg` adds, four bits at a step by a table built
+  from the one-bit sum. The plan had said this chunk might end parked;
+  it does not. The worst float found takes about 1,580,000 of the
+  2,000,000 steps a list is given. `integer.alg` exports its `below`,
+  and gains `all_zeros` and `zeros_before` from `int.float.alg`;
+  `decimal.alg` gains the digits of an integer from `int.text.alg`.
+  The score is 26 of 30. The record of §7 has the row of PR #362.
+
 - **2026-12-02 — Chunk T4: an integer's text and a text's integer
   (B-209 (the reference-definitions trial)).** `int.text` and
   `text.int` each have a reference definition, on a shared text
