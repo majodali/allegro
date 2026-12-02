@@ -233,15 +233,30 @@ export const createCore = () => {
    * list. So two functions that differ only in their parameters' names,
    * or in how their parts are shared, have the same content.
    */
-  const contentOf = (v: V, binders: readonly Fn[], memo: Map<V, string>): Content => walked(contentWalk(v, binders, memo));
+  const contentOf = (v: V, binders: readonly Fn[], memo: Map<V, string>): Content => walked(contentWalk(v, aroundOf(binders), memo));
   interface Content { digest: string; free: number }
-  const contentWalk = function* (v: V, binders: readonly Fn[], memo: Map<V, string>): Walk<Content> {
+  /**
+   * The functions around a part, the innermost first, each holding the one outside it. A walk
+   * that goes into a function adds one link: a list copied at each function would cost, for
+   * functions nested one in another, the square of their number.
+   */
+  interface Around { readonly fn: Fn; readonly outer: Around | undefined }
+  const aroundOf = (binders: readonly Fn[]): Around | undefined => binders.reduce<Around | undefined>((outer, fn) => ({ fn, outer }), undefined);
+  /** Which parameter of which function around a parameter is: how many functions out, and where in its list. */
+  const placeAround = (p: Param, around: Around | undefined): { out: number; index: number } | undefined => {
+    for (let a = around, out = 0; a !== undefined; a = a.outer, out++) {
+      const index = a.fn.params.indexOf(p);
+      if (index >= 0) return { out, index };
+    }
+    return undefined;
+  };
+  const contentWalk = function* (v: V, binders: Around | undefined, memo: Map<V, string>): Walk<Content> {
     const known = memo.get(v);
     if (known !== undefined) return { digest: known, free: 0 };
     let text: string;
     let free = 0;
     /** The digest of a part's content, once the part is walked; how far its free parameters reach is taken in. */
-    const part = (c: Content, bs: readonly Fn[] = binders): string => {
+    const part = (c: Content, bs: Around | undefined = binders): string => {
       free = Math.max(free, bs === binders ? c.free : c.free - 1);
       return c.digest;
     };
@@ -265,18 +280,13 @@ export const createCore = () => {
       }
       text = `structure ${entries.join(" ")}`;
     } else if (v instanceof Fn) {
-      const inner = [...binders, v];
+      const inner: Around = { fn: v, outer: binders };
       text = `function ${v.params.length} ${part((yield contentWalk(v.body, inner, memo)) as Content, inner)}`;
     } else if (v instanceof Param) {
-      let found = -1;
-      let index = -1;
-      for (let d = binders.length - 1; d >= 0 && found < 0; d--) {
-        index = binders[d].params.indexOf(v);
-        if (index >= 0) found = binders.length - 1 - d;
-      }
-      if (found < 0) throw new InterfaceError(`module: the parameter ${v.name} belongs to no function in it`);
-      text = `param ${found} ${index}`;
-      free = found + 1;
+      const place = placeAround(v, binders);
+      if (place === undefined) throw new InterfaceError(`module: the parameter ${v.name} belongs to no function in it`);
+      text = `param ${place.out} ${place.index}`;
+      free = place.out + 1;
     } else if (v instanceof Prim) {
       if (v.declaration.purity !== "pure") throw new InterfaceError("module: an effectful primitive has no content; a capability reaches a module as an argument");
       text = `primitive ${v.declaration.hash}`;
@@ -288,17 +298,23 @@ export const createCore = () => {
   };
 
   /** The functions that enclose a value inside another, outermost first, or undefined where it is not inside. */
-  const enclosing = (target: V, v: V, binders: readonly Fn[], visited: Set<V>): readonly Fn[] | undefined => walked(enclosingWalk(target, v, binders, visited));
-  const enclosingWalk = function* (target: V, v: V, binders: readonly Fn[], visited: Set<V>): Walk<readonly Fn[] | undefined> {
-    if (v === target) return binders;
+  const enclosing = (target: V, v: V, binders: readonly Fn[], visited: Set<V>): readonly Fn[] | undefined => {
+    const found = walked(enclosingWalk(target, v, aroundOf(binders), visited));
+    if (found === undefined) return undefined;
+    const fns: Fn[] = [];
+    for (let a = found.around; a !== undefined; a = a.outer) fns.push(a.fn);
+    return fns.reverse();
+  };
+  const enclosingWalk = function* (target: V, v: V, binders: Around | undefined, visited: Set<V>): Walk<{ around: Around | undefined } | undefined> {
+    if (v === target) return { around: binders };
     if (visited.has(v)) return undefined;
     visited.add(v);
     const parts: V[] = v instanceof Expr ? [v.fn, ...v.args] : v instanceof Struct ? v.entries.map(([, e]) => e) : v instanceof Quoted ? [v.inner] : [];
     for (const p of parts) {
-      const found = (yield enclosingWalk(target, p, binders, visited)) as readonly Fn[] | undefined;
+      const found = (yield enclosingWalk(target, p, binders, visited)) as { around: Around | undefined } | undefined;
       if (found !== undefined) return found;
     }
-    return v instanceof Fn ? ((yield enclosingWalk(target, v.body, [...binders, v], visited)) as readonly Fn[] | undefined) : undefined;
+    return v instanceof Fn ? ((yield enclosingWalk(target, v.body, { fn: v, outer: binders }, visited)) as { around: Around | undefined } | undefined) : undefined;
   };
 
   /** Marks every part that has no mark yet with a module and the function it sits in. */
@@ -1069,8 +1085,8 @@ export const createCore = () => {
    * be described; undefined describes every function. A function of
    * another module is described as opaque.
    */
-  const describe = (v: V, binders: readonly Fn[], own: string | undefined): V => walked(describeWalk(v, binders, own));
-  const describeWalk = function* (v: V, binders: readonly Fn[], own: string | undefined): Walk<V> {
+  const describe = (v: V, binders: readonly Fn[], own: string | undefined): V => walked(describeWalk(v, aroundOf(binders), own));
+  const describeWalk = function* (v: V, binders: Around | undefined, own: string | undefined): Walk<V> {
     if (v instanceof Bits) return data("bits", v);
     if (v instanceof Quoted) return v.inner instanceof Sym ? data("symbol", v) : ((yield describeWalk(v.inner, binders, own)) as V);
     if (v instanceof Sym) return data("name", new Quoted(v));
@@ -1093,11 +1109,8 @@ export const createCore = () => {
       return d.purity === "pure" ? data("primitive", text(d.hash)) : data("capability", text(d.capability), text(d.part));
     }
     if (v instanceof Param) {
-      for (let d = binders.length - 1; d >= 0; d--) {
-        const index = binders[d].params.indexOf(v);
-        if (index >= 0) return data("param", number(binders.length - 1 - d), number(index));
-      }
-      return data("unknown");
+      const place = placeAround(v, binders);
+      return place === undefined ? data("unknown") : data("param", number(place.out), number(place.index));
     }
     // A part another module wrote is not shown: only which parameters of the described
     // function it mentions. Plain data is a value like bits, and is shown.
@@ -1105,8 +1118,7 @@ export const createCore = () => {
       const mentioned: V[] = [];
       const walk = function* (x: V, visited: Set<V>): Walk<void> {
         if (x instanceof Param) {
-          const d = describe(x, binders, own);
-          if (!mentioned.includes(x) && seen((d as Struct).entries[0][1]) !== intern("description.unknown")) mentioned.push(x);
+          if (!mentioned.includes(x) && placeAround(x, binders) !== undefined) mentioned.push(x);
           return;
         }
         if (visited.has(x)) return;
@@ -1118,7 +1130,7 @@ export const createCore = () => {
         else if (x instanceof Decided) yield walk(x.inner, visited);
       };
       yield walk(v, new Set());
-      return data("opaque", list(mentioned.map((m) => describe(m, binders, own))));
+      return data("opaque", list(mentioned.map((m) => walked(describeWalk(m, binders, own)))));
     }
     if (v instanceof Expr) {
       const fn = (yield describeWalk(v.fn, binders, own)) as V;
@@ -1144,7 +1156,7 @@ export const createCore = () => {
       settled.add(entries);
       return placed(data("structure", entries), v);
     }
-    if (v instanceof Fn) return placed(data("function", number(v.params.length), (yield describeWalk(v.body, [...binders, v], own)) as V), v);
+    if (v instanceof Fn) return placed(data("function", number(v.params.length), (yield describeWalk(v.body, { fn: v, outer: binders }, own)) as V), v);
     return data("unknown"); // a refutation
   };
 

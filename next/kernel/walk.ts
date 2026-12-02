@@ -14,24 +14,13 @@
 /** A walk: it yields the walks of parts, each answered with that walk's answer, and returns its own. */
 export type Walk<T> = Generator<Walk<unknown>, T, unknown>;
 
-/** Runs a walk to its end. An error thrown by a walk goes to the walk that waits for it, and out where none handles it. */
+/** Runs a walk to its end. An error a walk throws ends them all and goes out: no walk here handles one. */
 export const walked = <T>(first: Walk<T>): T => {
-    const waiting: Walk<unknown>[] = [];
-    let now: Walk<unknown> = first;
+  const waiting: Walk<unknown>[] = [];
+  let now: Walk<unknown> = first;
   let answer: unknown = undefined;
-  let thrown: { error: unknown } | undefined;
   for (;;) {
-        let step: IteratorResult<Walk<unknown>, unknown>;
-    try {
-      step = thrown === undefined ? now.next(answer) : now.throw(thrown.error);
-      thrown = undefined;
-    } catch (error) {
-      const outer = waiting.pop();
-      if (outer === undefined) throw error;
-      now = outer;
-      thrown = { error };
-      continue;
-    }
+    const step = now.next(answer);
     if (step.done) {
       const outer = waiting.pop();
       if (outer === undefined) return step.value as T;
