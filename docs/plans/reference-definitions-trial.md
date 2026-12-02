@@ -257,6 +257,16 @@ caught that neither did.
   documents under streams" of `CLAUDE.md` lets a stream edit its own
   row of the manifest.
 
+- *NaN payloads.* The definition of `float.neg` changes the first
+  bit and keeps the other 63, for every float, what is not a number
+  (NaN) included. The harness holds one NaN, the one every host
+  writes. That the host code does the same for the other NaN bit
+  patterns was shown on this trial's host only (Node 22 on x86-64),
+  by the worker and the reviewer of chunk T5: the language's standard
+  lets an engine write another NaN in their place. Not parked: the
+  reviewer judged that "a float with its sign changed" has one
+  meaning.
+
 One row for each pull request of the trial, added by the next pull
 request after it merges.
 
