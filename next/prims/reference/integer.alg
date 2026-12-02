@@ -81,8 +81,9 @@ place(partial, b) =>
 // Long division without signs of the bits a, the most significant first, by
 // b, which is 64 bits, not zero and at most 2 to the 63rd, as a magnitude
 // is. `rest` is the remainder of the bits before a, 64 bits and less than b:
-// so its first bit is 0, and dropping it doubles `rest`. The length of a is a power of two. It gives a quotient as
-// long as a and a remainder of 64 bits.
+// so its first bit is 0, and dropping it doubles `rest`. The length of a is
+// a power of two. It gives a quotient as long as a and a remainder of 64
+// bits.
 // `then` puts each remainder first: put off, they would be a chain 64 deep.
 divided(a, b, rest) =>
   if bits.length(a) == 1 then place(bits.slice(rest, 1, 63) ++ a, b)
