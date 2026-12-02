@@ -2822,6 +2822,19 @@ directly below this line.
   on each pull request. The work is a reference definition for each
   of the 30 pure primitives. Draft until its pull request merges.
 
+## Stream R — the harness-decided trials
+
+Plan `docs/plans/harness-decided-trials.md`; lane R; merge on green
+with a review round, under deviation D-2 (merge-on-green streams).
+Opened 2026-12-02 with the plan; entries newest first, directly below
+this line.
+
+- **2026-12-02 — The plan (B-210 (the harness-decided trials)).**
+  Four more trials of work a harness decides, each reviewed by the
+  maintainer before the next, changed by what B-209 (the
+  reference-definitions trial) showed. Draft until its pull request
+  merges.
+
 ## Unstreamed
 
 Work outside any stream: per-chunk gated lanes and one-off chunks.
