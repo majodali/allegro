@@ -11,3 +11,8 @@ is checked of it, and the argument lists it is checked on, are in
 `docs/plans/reference-definitions-trial.md`.
 
     npx tsx next/prims/reference-score.ts
+
+A text whose name is no primitive's is shared code: `integer.alg`
+holds what the definitions of the integer primitives stand on. An
+import names a file by a plain name, so a text cannot import
+`int.add.alg`; what two definitions share goes in such a text.

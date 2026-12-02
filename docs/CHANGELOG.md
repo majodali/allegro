@@ -2698,6 +2698,16 @@ green with a review round, under deviation D-2 (merge-on-green
 streams). Opened 2026-12-12 with the plan; entries newest first,
 directly below this line.
 
+- **2026-12-02 — Chunk T1: seven integer primitives defined (B-209
+  (the reference-definitions trial)).** `int.lt`, `int.le`, `int.gt`,
+  `int.ge`, `int.neg`, `int.add` and `int.sub` each have a reference
+  definition under `next/prims/reference/`, on a shared text
+  `integer.alg`: a value is halved until one bit is left, the sum is a
+  ripple of full adders, and the order of two integers is their signs
+  and then their bits. The score is 7 of 30. The reviewer's round
+  found nothing wrong and five things to make plainer or sturdier,
+  all mended. The record of §7 has the row of PR #353.
+
 - **2026-12-02 — The trial is active (B-209 (the
   reference-definitions trial)).** The plan's header and status line
   say active: the plan's pull request, PR #350, merged on 2026-12-02,
