@@ -2705,8 +2705,8 @@ directly below this line.
   bit that is 1. The quotient and the remainder are one long division
   of the two integers without their signs, in `integer.alg`, with the
   signs put back after. The score is 10 of 30. The score command now
-  takes about two and a half minutes: a division costs up to 500,000
-  steps of the 2,000,000 a list is given. The record of §7 has the
+  takes about two minutes and twenty seconds: a division costs up to
+  about 465,000 steps of the 2,000,000 a list is given. The record of §7 has the
   row of PR #355.
 
 - **2026-12-02 — Chunk T1: seven integer primitives defined (B-209
