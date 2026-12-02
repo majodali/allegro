@@ -3820,6 +3820,13 @@ its approval.
     language's notation as something the engine reads, of §11, with
     the decision review for milestone 4's types beside it. The first
     step is a report of what the notation needs, not code.
+- **2026-12-02 — the standard language's notation: what it needs**
+  (the review session).
+  `docs/records/book-pass/standard-notation-scope.md`. The forms the
+  standard language adds to Allegretto, with the cases behind each by
+  milestone; the two things that are not forms, what an operator and
+  a literal stand for; an order of three chunks, with the grammar
+  block moved to milestone 6. Four asks. Nothing is built.
 
 ## 8. Sessions
 
