@@ -51,6 +51,9 @@ export below(a, b) =>
   else if upper(a) == upper(b) then below(lower(a), lower(b))
   else below(upper(a), upper(b))
 
+// Zeros, n of them. n is at most 64.
+export zeros(n) => bits.slice(0, 0, n)
+
 // True where every bit of x is 0. x is at most 64 bits.
 export all_zeros(x) => x == bits.slice(0, 0, bits.length(x))
 
@@ -109,9 +112,11 @@ place(partial, b) =>
 // is. `rest` is the remainder of the bits before a, 64 bits and less than b:
 // so its first bit is 0, and dropping it doubles `rest`. The length of a is
 // a power of two. It gives a quotient as long as a and a remainder of 64
-// bits.
+// bits. A caller that goes on past a whole number's last digit hands 64
+// zeros as a and the number as `rest`: the quotient's digits are then those
+// after the point.
 // `then` puts each remainder first: put off, they would be a chain 64 deep.
-divided(a, b, rest) =>
+export divided(a, b, rest) =>
   if bits.length(a) == 1 then place(bits.slice(rest, 1, 63) ++ a, b)
   else
     high = divided(upper(a), b, rest)

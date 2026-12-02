@@ -38,6 +38,9 @@ infinite = 0x7FF0000000000000
 // True where a float is not a number.
 export is_nan(x) => integer.less(infinite, size(x))
 
+// True where a float is a number and no infinity.
+export is_finite(x) => integer.less(size(x), infinite)
+
 // A float with its sign changed: the first bit is changed and the other 63
 // are kept, whatever they are. So the negation of a zero is the other zero,
 // and that of a NaN is a NaN with the same fraction.
