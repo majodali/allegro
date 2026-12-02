@@ -1277,6 +1277,11 @@ export const createMachine: CreateKernel = () => {
     const outermost = p !== undefined && p.within === 0 && ofProgram(p, v);
     const from = Lazy.made;
     if (p !== undefined && (outermost || p.within > 0)) p.within++;
+    // It is worked out as it would have been before the specialization began: the conditions
+    // not decided around the place that first needs it are none of its own. Counted in, they
+    // left a call it makes to a function being opened as a call, and the value was not known.
+    const unsureAround = unsure;
+    if (outermost) unsure = 0;
     const counted = p !== undefined && p.within > 0;
     // The facts this evaluation uses are noted: its answer is kept with them.
     const used = new Set<Fact>();
@@ -1289,6 +1294,7 @@ export const createMachine: CreateKernel = () => {
     } finally {
       v.busy = false;
       if (counted) p.within--;
+      if (outermost) unsure = unsureAround;
       if (outermost && Lazy.made > from) p.ranges.push([from, Lazy.made]);
       if (p !== undefined) p.using.splice(p.using.lastIndexOf(used), 1);
     }

@@ -55,6 +55,9 @@ const HELPERS = [
   // A value of the program first needed under a condition not decided, while the function it calls is being opened.
   "match_wide(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then match_wide(p.next, t, at + width) else 0 - 1",
   "width = match_wide({k: `end}, \"\", 1)",
+  // The same, where knowing the value decides a condition: not known, the branch that reads further is kept.
+  "match_ahead(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then match_ahead(p.next, t, at + (if ahead == 1 then 1 else costly(t, at, 9))) else 0 - 1",
+  "ahead = match_ahead({k: `end}, \"\", 1)",
   // A structure made in a specialized instance's body from the specialized instance's own unknown, handed to a function that calls itself with it.
   "outer(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then outer(p.next, t, inner({from: at, step: 1}, t, at + 1)) else 0 - 1",
   "inner(c, t, at) => if byte(t, at) == 32 then inner(c, t, at + c.step) else at + c.from - c.from",
@@ -143,6 +146,7 @@ const CASES = {
   anew_function: ["t => outer_fn(pat_inner, t, 0)", ['"/  /  "', '"/ /  "', '"//"', '"/ x"', '""']],
   match_past: ["t => match_past(pat_past, t, 0)", ['"//"', '"/x"', '""']],
   match_wide: ["t => match_wide(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '""']],
+  match_ahead: ["t => match_ahead(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '""']],
 } as const satisfies Record<string, readonly [string, readonly string[]]>;
 type Name = keyof typeof CASES;
 
@@ -386,6 +390,17 @@ test("a value of the program first needed while a function is specialized is the
   const m = measure("match_wide", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
+});
+
+// From 2026-12-11. A value of the program first needed under a condition not decided is worked out as it
+// would have been before the specialization began. Before, the conditions around the place that needed it
+// counted as its own: a call it made to a function being opened was left as a call, and the value was not
+// known. Here that kept a test of the value and the function `costly` in what was made: 584 parts, where 140 are left now.
+test("a value of the program first needed under a condition not decided is known, and decides what rests on it", (t) => {
+  const m = measure("match_ahead", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.parts < 200, shown(m));
 });
 
 test("a structure made from a specialized instance's own unknown does not leave the specialized instance", (t) => {
