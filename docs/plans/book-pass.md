@@ -3827,6 +3827,13 @@ its approval.
   milestone; the two things that are not forms, what an operator and
   a literal stand for; an order of three chunks, with the grammar
   block moved to milestone 6. Four asks. Nothing is built.
+  - *Ruled 2026-12-02, on PR #376.* All four asks as recommended.
+    The standard language is one notation, handed by whoever begins
+    the reading; the maintainer: "we'll only test it by trying it".
+    The order of the report's §5 stands, with the grammar block at
+    milestone 6. The decision review for milestone 4's types begins
+    beside the notation. The standard language's texts live in
+    `next/ext/standard/`.
 
 ## 8. Sessions
 

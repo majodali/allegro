@@ -1,9 +1,11 @@
 # The standard language's notation: what it needs
 
-> **Status: a report with asks** — written 2026-12-02 by the review
-> session, the first step the maintainer asked for on that day. It
-> sets out what "the standard language's notation as something the
-> engine reads" holds, and proposes an order. Nothing is built.
+> **Status: ruled** — written 2026-12-02 by the review session, the
+> first step the maintainer asked for on that day. It sets out what
+> "the standard language's notation as something the engine reads"
+> holds, and proposes an order. The maintainer took all four asks of
+> §6 as recommended, the same day, on PR #376: "we'll only test it by
+> trying it". The build follows §5.
 >
 > **Reader**: the maintainer ruling on §6. Assumed known: §11.1 of
 > `docs/plans/book-pass.md`, and the chapters "Parsing", "Changing
