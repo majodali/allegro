@@ -3698,6 +3698,16 @@ its approval.
     ahead of the bootstrap stands. The eight words are left
     reserved, to be looked at again if needed. Next: the rest of
     Part II.
+- **2026-12-12 — Part II against the new kernel: an audit** (the
+  review session). `docs/records/book-pass/part-2-audit.md`. Of the
+  39 decisions of Part II that read "none" in the decision map, 22
+  are built and have a test, and move to "written"; 6 are partly
+  built; 3 are not built; 8 say how the present tree's host code is
+  laid out and have nothing to build. The record gives an order for
+  what is left by how many cases of the corpus name each: a branch
+  that may not be taken, evaluated in a run without capabilities;
+  the bound of capabilities as a claim; origins; a session at a
+  prompt.
 
 ## 8. Sessions
 
