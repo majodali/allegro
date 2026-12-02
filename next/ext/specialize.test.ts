@@ -55,6 +55,12 @@ const HELPERS = [
   // A value of the program first needed under a condition not decided, while the function it calls is being opened.
   "match_wide(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then match_wide(p.next, t, at + width) else 0 - 1",
   "width = match_wide({k: `end}, \"\", 1)",
+  // The same, where knowing the value decides a condition: not known, the branch that reads further is kept.
+  "match_ahead(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then match_ahead(p.next, t, at + (if ahead == 1 then 1 else costly(t, at, 9))) else 0 - 1",
+  "ahead = match_ahead({k: `end}, \"\", 1)",
+  // The same, where a call to the function being opened follows the value in the one branch: the conditions around count again after it.
+  "hold(t, at) => if byte(t, at) == 32 then (if steady == 1 then hold(t, at + 1) else 0 - 1) else at",
+  "steady = hold(\"\", 1)",
   // A structure made in a specialized instance's body from the specialized instance's own unknown, handed to a function that calls itself with it.
   "outer(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then outer(p.next, t, inner({from: at, step: 1}, t, at + 1)) else 0 - 1",
   "inner(c, t, at) => if byte(t, at) == 32 then inner(c, t, at + c.step) else at + c.from - c.from",
@@ -143,6 +149,8 @@ const CASES = {
   anew_function: ["t => outer_fn(pat_inner, t, 0)", ['"/  /  "', '"/ /  "', '"//"', '"/ x"', '""']],
   match_past: ["t => match_past(pat_past, t, 0)", ['"//"', '"/x"', '""']],
   match_wide: ["t => match_wide(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '""']],
+  match_ahead: ["t => match_ahead(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '""']],
+  hold: ["t => hold(t, 0)", ['"   x"', '"x"', '""']],
 } as const satisfies Record<string, readonly [string, readonly string[]]>;
 type Name = keyof typeof CASES;
 
@@ -300,9 +308,13 @@ test("the engine specialized over Allegretto's whole grammar ends, and reads a t
   const m = k.current(k.evaluate(k.expression(load(k, e.program, prims), [k.structure([])]), { steps: 1e7 }).value);
   const member = (name: string): Value => k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === name)![1];
   const b = new Uint8Array(4);
-  new DataView(b.buffer).setUint32(0, 100_000);
+  // The budget was 100,000 until 2026-12-11, and specializing took 93,094 steps. A value of the program first
+  // needed while specializing is now worked out then, in full: specializing takes 190,301 steps, and the
+  // engine's first reading takes that many fewer. The budget is 1,000,000, and that it ends in 250,000 is held.
+  new DataView(b.buffer).setUint32(0, 1_000_000);
   const done = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("reader"), k.bits(b)]), { steps: 1e7 });
   assert.equal(k.kind(k.current(done.value)), "composed-function", `does not end in ${done.steps} steps`);
+  assert.ok(done.steps < 250_000, `specializing took ${done.steps} steps`);
   // The engine's context reads itself by a name of a block. The block is written out, and the function made is a new one.
   assert.notEqual(k.current(done.value), k.current(member("reader")), "the function as written was given back");
   const read = (reader: Value, source: string): { ways: bigint; steps: number } => {
@@ -324,9 +336,9 @@ test("the engine specialized over Allegretto's whole grammar ends, and reads a t
   const [plain, made] = [read(member("reader"), lines), read(done.value, lines)];
   t.diagnostic(`twelve lines: ${made.steps} steps where the engine takes ${plain.steps}`);
   assert.equal(made.ways, plain.ways);
-  // These lines are rows of signs, which gain least: 193,057 steps where the engine takes 212,195. The fixed
-  // text of the speed test, mostly definitions, takes 2,016,698 where the engine takes 3,421,871. What is held
-  // here is that the lines after the first gain at all: before, they took the engine's own steps.
+  // On 2026-12-10 these lines, rows of signs, took 193,057 steps where the engine takes 212,195, and were
+  // thought to gain least. That was the fault mended on 2026-12-11 (a value of the program first needed while
+  // specializing): they take 124,452 now. What is held here is that the lines after the first gain at all.
   assert.ok(made.steps * 100 <= plain.steps * 95, `${made.steps} steps where the engine takes ${plain.steps}`);
 });
 
@@ -386,6 +398,25 @@ test("a value of the program first needed while a function is specialized is the
   const m = measure("match_wide", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
+});
+
+// From 2026-12-11. A value of the program first needed under a condition not decided is worked out as it
+// would have been before the specialization began. Before, the conditions around the place that needed it
+// counted as its own: a call it made to a function being opened was left as a call, and the value was not
+// known. Here that kept a test of the value and the function `costly` in what was made: 584 parts, where 140 are left now.
+test("a value of the program first needed under a condition not decided is known, and decides what rests on it", (t) => {
+  const m = measure("match_ahead", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.parts < 200, shown(m));
+});
+
+test("after a value of the program is worked out, the conditions around count again: the call that follows goes to a specialized instance", (t) => {
+  const m = measure("hold", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // 66 parts. With the conditions around forgotten after the value, the function is opened once more: 88.
+  assert.ok(m.parts < 80, shown(m));
 });
 
 test("a structure made from a specialized instance's own unknown does not leave the specialized instance", (t) => {

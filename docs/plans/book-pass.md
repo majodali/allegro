@@ -3478,6 +3478,49 @@ its approval.
     of copying: too coarse. The function made still takes more time
     for each step than the engine, and why is not traced. No ideal
     was written by hand for this grammar.
+  - *Ruled 2026-12-11, by the merge of PR #346*: the skipping
+    stands as built, and the term "span" with it.
+  - *Step 3, the measure of "done", as built 2026-12-11.* The
+    command `next/ext/specialized.ts` reads every `.alg` under
+    `next/` with the engine and with the function `specialize`
+    makes of the engine over Allegretto's whole grammar, and compares
+    what the two give, line for line. The texts are read in groups, a
+    new kernel for each: one kernel reading them all by both readers
+    outgrew the heap. A test, `next/ext/specialized.test.ts`, holds a
+    part of six texts.
+  - *What the measure found, and its mend, ruled 2026-12-11.* The
+    first run gave the same tree for every text and 8 steps in a
+    hundred fewer, where the fixed text of 266 lines had given 42.
+    The 42 had been measured after the engine had read a text; the
+    command specializes before any reading. The fault: a value of the
+    program that is not worked out until first needed was worked out,
+    while specializing, with the conditions not decided around the
+    place that needed it counted as its own. A call it made to a
+    function being opened was then left as a call, the value counted
+    as not known, and what rested on it was not specialized. Parts of
+    the prepared grammar are such values. *The mend*: such a value is
+    worked out as it would have been before the specialization began,
+    with no condition around it counted; the count is restored after
+    (`lazyGen` of `next/kernel/machine.ts`). This was also why rows
+    of signs gained least.
+  - *The measure, after both mends.* Of 216 texts, 207 give the same
+    tree by both and 9 give no tree by both, alike; none differ. The
+    engine takes 116,293,741 steps over them all and the function
+    made 68,658,996: 41 in a hundred fewer. The least gain of a text
+    is 36 in a hundred. By the clock the engine takes 654 seconds
+    and the function made 502. Specializing takes 190,301 steps, once
+    for a kernel (93,094 before the mend: it now does work the
+    engine's first reading did). No ideal was written by hand for
+    this grammar, so how far 41 in a hundred is from what could be is
+    not known.
+  - *A test changed, ruled 2026-12-11.* The test of the engine
+    specialized over the whole grammar gave `specialize` a budget of
+    100,000 steps. The budget is 1,000,000, and that it ends within
+    250,000 is held.
+  - *Open.* A kernel that reads large texts holds thousands of
+    millions of bytes while it reads; what holds them is not traced.
+    Of 216 texts, 61 took more time specialized though none took more
+    steps; they were timed with other work on the processor.
 
 ## 8. Sessions
 

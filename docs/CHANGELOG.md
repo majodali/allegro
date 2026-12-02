@@ -574,6 +574,22 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-11 — The engine specialized, measured over every text
+  (the book pass).** Chunk K16 (partial evaluation and specialization
+  that end on real programs), step 3 of the engine proposal. The
+  command `next/ext/specialized.ts` reads every `.alg` under `next/`
+  with the engine and with what `specialize` makes of it over
+  Allegretto's whole grammar. All 216 texts give the same by both.
+  The first run saved 8 steps in a hundred, and showed a fault: a
+  value of the program first needed while specializing, under a
+  condition not decided, was left not known where working it out
+  called a function being opened. Such a value is now worked out as
+  it would have been before the specialization began. With that, the
+  function made takes 68,658,996 steps where the engine takes
+  116,293,741, 41 in a hundred fewer, and 502 seconds where the
+  engine takes 654. One test's budget for `specialize` was raised,
+  with a bound added. Plan `docs/plans/book-pass.md` section 7.
+
 - **2026-12-11 — A call skips what holds none of its parameters
   (the book pass).** Chunk K16 (partial evaluation and specialization
   that end on real programs). Applying a function copied its whole
