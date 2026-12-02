@@ -278,6 +278,7 @@ request after it merges.
 | #358 | T3 | 15 of 30 | 5 | hard to read 4, untrue report or not shown 6, and the cost of long texts parked as ask 2; outside the boundary 0, a use not allowed 0, wrong 0 | 7 commits (3 mends, 3 merges, the record) |
 | #360 | T5 | 23 of 30 | 3 | hard to read 5; outside the boundary 0, a use not allowed 0, wrong 0, untrue report 0; the worker's question on NaN bit patterns a note, not parked | 6 commits (2 mends, 2 merges of main, 2 of record) |
 | #362 | T4 | 25 of 30 | 4 | hard to read 5, untrue report or not shown 1, and the byte order mark parked as ask 3; outside the boundary 0, a use not allowed 0, wrong 0 | 5 commits (1 mend with the record, 3 merges, the row of PR #360) |
+| #363 | T7 | 26 of 30 | 4 | hard to read 7, untrue report or not shown 2; outside the boundary 0, a use not allowed 0, wrong 0 | 5 commits (2 mends, 2 merges, the record) |
 
 **Parked asks.**
 
@@ -316,6 +317,31 @@ request after it merges.
    not, the host code changes, with its hash, and the definition
    loses one line. Found by the worker of chunk T4 and confirmed by
    its reviewer.
+4. *Which NaN an operation gives.* Neither `next/ext/allegretto/forms.md`
+   §3 nor the host code says which bits a float operation gives where
+   its answer is not a number (NaN). Measured on this trial's host,
+   Node 22 on x86-64, by the worker and the reviewer of chunk T6:
+   - A NaN the operation makes (infinity less infinity, zero times
+     infinity, zero by zero, infinity by infinity) is
+     `fff8000000000000`, with the sign set. That is the processor's
+     choice: another processor may give `7ff8000000000000`. The
+     harness holds these lists, so on such a host the four
+     definitions would not agree.
+   - With one NaN operand, the host gives that NaN, its first fraction
+     bit set and the rest kept.
+   - With two NaN operands of different bits, `float.sub` and
+     `float.div` give the first. `float.add` and `float.mul` give the
+     second in code newly started, and the first once the engine has
+     compiled the code again: there the host is not a function of its
+     arguments, and no definition can agree with it. No list of the
+     harness holds two NaNs; its one NaN gives the same bits however
+     long the code has run.
+   The definitions give what a newly started host gives. The
+   maintainer says what is meant: this host's bits, or one NaN for
+   every such answer, which would change the host code and its hash.
+   The four primitives are counted in the score meanwhile, as the
+   harness counts them. The note "NaN payloads" above is the same
+   question for `float.neg`.
 
 ## 8. Sessions
 
