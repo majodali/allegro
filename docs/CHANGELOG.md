@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-12 — Metadata fields and their rules in the kernel (the
+  book pass).** Chunk K17 (metadata fields and their rules), to
+  `docs/records/book-pass/k17-metadata-fields-proposal.md` as ruled.
+  Bits, a structure and a function may carry fields. An extension
+  registers a field with its rule and is given the writer; any code
+  reads a field with `carried`. Both kernels ask a rule only where a
+  primitive function is applied to something that carries its field,
+  so a rule cannot put its field on a value made from values that had
+  none. A rule is checked when it is registered and has a budget at
+  each run. A program that registers no field takes the steps it
+  took. Plan `docs/plans/book-pass.md` section 7.
+
 - **2026-12-12 — The harness of the reference definitions (the book
   pass).** Chunk T0 of `docs/plans/reference-definitions-trial.md`,
   under the maintainer's gate. `next/prims/reference.ts` checks a

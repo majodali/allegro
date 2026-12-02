@@ -669,7 +669,11 @@ export interface Kernel {
   composedFunctionOf(value: Value): { readonly params: readonly Value[]; readonly body: Value };
   /** The declaration a primitive function was made from, without its `run`. */
   primitiveFunctionOf(value: Value): Omit<PrimitiveDeclaration, "run">;
-  /** The metadata fields a value carries, by the symbol each was registered under. Read-only. */
+  /**
+   * The metadata fields a value carries, by the symbol each was registered under: an
+   * extension's, in the order they were written, and then the kernel's own, `kernel.outcome`
+   * and `kernel.key`. Read-only.
+   */
   fieldsOf(value: Value): readonly Value[];
   /** One field's value, or undefined where the value does not carry it. Read-only: no call writes a field. */
   field(value: Value, field: Value): Value | undefined;

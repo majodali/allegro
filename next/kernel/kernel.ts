@@ -51,8 +51,9 @@
 // scope in which the function value is first evaluated, so a function
 // means the same wherever it is later called.
 //
-// The kernel's own primitives, by name (chunk K4 fixed the list; fields
-// and the questions about keys are not built yet):
+// The kernel's own primitives, by name (chunk K4 fixed the list; chunk
+// K17 added `register` and `carried`, for metadata fields, which are
+// built in next/kernel/core.ts and described there):
 //   "if"        if(condition, then, else). It needs its condition, which
 //               must come to one of the kernel's two truth values, and
 //               then only the branch taken. While the condition is
@@ -174,8 +175,8 @@
 // four hold no value: they say what was there.
 //
 // Left for later chunks, and not attempted here:
-//   - metadata fields, their rules, and origins (`fieldsOf` is empty and
-//     `originOf` answers undefined);
+//   - origins (`originOf` answers undefined), and a field on a value that
+//     is not yet known;
 //   - evaluating a branch that may not be taken, without capabilities;
 //   - recursion on unknown arguments: a call is always opened, so only
 //     the step budget ends such a recursion (chunk K5);
