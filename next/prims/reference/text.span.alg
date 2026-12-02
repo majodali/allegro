@@ -32,6 +32,6 @@ ended(t, from, class) =>
 export definition(t, at, ranges) =>
   whole = bytes.held(t)
   class = bytes.held(ranges)
-  from = bytes.place(at, whole)
+  from = bytes.position(at, whole)
   odd = bits.slice(bytes.size(class), 63, 1)
-  if odd then refuse("a class is pairs of bytes") else bytes.difference(ended(whole, from, class), from)
+  if odd then refuse("a class is pairs of bytes") else integer.difference(ended(whole, from, class), from)

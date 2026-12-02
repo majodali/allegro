@@ -61,6 +61,14 @@ negative(x) => bits.slice(word(x), 0, 1)
 // `negative` has refused what is not.
 export less(a, b) => if negative(a) == negative(b) then below(a, b) else negative(a)
 
+// The integer a less the integer b, wrapping. In two's complement, a - b is
+// a + (b with every bit changed) + 1. `then` puts the changed b first, so
+// that the sum does not find it put off at the bottom of its halving: found
+// there, it costs the reference kernel a third more of the host's stack.
+export difference(a, b) =>
+  changed = flipped(b)
+  then(changed, sum(a, changed, true))
+
 // An integer negated, wrapping. In two's complement, -x is (x with every bit
 // changed) + 1.
 export negated(x) => sum(flipped(x), 0, true)

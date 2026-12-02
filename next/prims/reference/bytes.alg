@@ -25,25 +25,20 @@ export byte(t, i) => bits.slice(0, 0, 56) ++ bits.slice(t, bit(i), 8)
 
 // `at` where it is a place in t or the end of t; refused where it is no
 // integer, is before the start, or is beyond the end. t is whole bytes.
-export place(at, t) =>
+export position(at, t) =>
   if integer.less(at, 0) || integer.less(size(t), at) then refuse("the position is outside the text")
   else at
 
 // The number after x, wrapping to zero after the greatest. The length of x
-// is a power of two. Where there is more than one bit, the less significant
-// half goes up by one, and where that wraps to zero the more significant
-// half goes up by one as well.
+// is a power of two, at most 64. Where there is more than one bit, the less
+// significant half goes up by one, and where that wraps to zero the more
+// significant half goes up by one as well. It gives what
+// `integer.sum(x, 0, true)` gives for an integer, in some 120 steps where
+// the sum takes 4,600: the definitions that walk a text take one such step
+// for each byte.
 export after(x) =>
   if bits.length(x) == 1 then !x
   else
-    half = bits.slice(false ++ bits.length(x), 0, 64)
-    low = after(bits.slice(x, half, half))
-    if low == bits.slice(0, 0, half) then after(bits.slice(x, 0, half)) ++ low else bits.slice(x, 0, half) ++ low
-
-// The integer a less the integer b, wrapping. In two's complement, a - b is
-// a + (b with every bit changed) + 1. `then` puts a and the changed b
-// first, so that the sum does not find them put off at the bottom of its
-// halving.
-export difference(a, b) =>
-  changed = integer.flipped(b)
-  then(a, then(changed, integer.sum(a, changed, true)))
+    low = after(integer.lower(x))
+    wrapped = low == bits.slice(0, 0, bits.length(low))
+    (if wrapped then after(integer.upper(x)) else integer.upper(x)) ++ low
