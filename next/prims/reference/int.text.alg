@@ -3,7 +3,6 @@
 // A number below zero is written as a minus and the number negated. The
 // least integer has no positive counterpart, so its text is written out.
 import integer
-import bytes
 import decimal
 
 // The integer n with its bits moved `places` places toward the most
@@ -15,7 +14,7 @@ doubled(n, places) => bits.slice(n ++ bits.slice(0, 0, places), places, 64)
 // least zero.
 taken(n, amount) =>
   if integer.less(n, amount) then {goes: false, left: n}
-  else {goes: true, left: bytes.difference(n, amount)}
+  else {goes: true, left: integer.difference(n, amount)}
 
 // The digit of n at the place of `unit`, as a byte of text, and what is
 // left of n below that place. `unit` is a power of ten, and n is at least
