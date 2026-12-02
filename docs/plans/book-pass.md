@@ -3754,6 +3754,36 @@ its approval.
     configuration; by part; a parameter's bound is a claim at the
     call; variants are not closed off and not built; a limit reached
     leaves the claim undecided. The term *held* is ratified.
+- **2026-12-02 — chunk K18 (the bound of capabilities as a claim),
+  built** (the review session).
+  - *Built.* `next/ext/lib/bounds.alg`: `held(right, f, budget)` and
+    `within(right, f, allowed, budget)`, in Allegretto, over
+    `specialize` and `describe`. No kernel file changed, so no step
+    count changed. `next/ext/bounds.test.ts`: seven tests, each on
+    both kernels.
+  - *Three things the build found.* A part of a capability is a
+    primitive, and `describe` refuses a primitive by itself: what
+    is left is described as the body of a function of no
+    parameters. An entry with no key has `[]` for its key, which
+    `==` will not tell apart from a symbol: the kind is asked first.
+    The walk settles what each entry added before it reads the
+    next: without that the reference kernel, which evaluates on the
+    host's stack, ran out of it on a description of 280 parts. The
+    last costs about a fifth more steps on the machine (3,690 to
+    4,486 on one function).
+  - *Where the two kernels differ.* On a function that calls
+    itself. The machine evaluates ahead the function a call that
+    stays is a call of, and holds only the part it performs. The
+    reference kernel leaves that function as written, where it
+    reads the whole capability, and holds every part of it. The
+    reference holds all the machine does, so a bound the reference
+    decides the machine decides too; the reverse is not so. The
+    test states it. Put to the maintainer: whether that stands.
+  - *Fault probes*, on a copy of the tree: thirteen faults in the
+    library's clauses, each caught; the unchanged control passed.
+  - *Not built*, as the proposal's §5 says: the notation, a whole
+    capability in a bound, a bound that names a variant, the
+    launcher's line.
 
 ## 8. Sessions
 

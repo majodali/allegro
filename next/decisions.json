@@ -47,7 +47,7 @@
     {"title":"Describing a function requires authority","part":"II","chapter":"Authority","type":"capability","present":"open","owner":"R","state":"written","unit":"next/kernel/core.ts"},
     {"title":"A live expression is built only from live values","part":"II","chapter":"Authority","type":"capability","present":"open","owner":"R","state":"written","unit":"next/kernel/kernel.ts"},
     {"title":"A capability is granted, never acquired","part":"II","chapter":"Authority","type":"capability","present":"open","owner":"R","state":"none","unit":null},
-    {"title":"What code may do is bounded by the capabilities it is given, and that bound is a claim","part":"II","chapter":"Authority","type":"capability","present":"open","owner":"R","state":"none","unit":null},
+    {"title":"What code may do is bounded by the capabilities it is given, and that bound is a claim","part":"II","chapter":"Authority","type":"capability","present":"open","owner":"R","state":"written","unit":"next/ext/lib/bounds.alg"},
     {"title":"A capability is supplied per target","part":"II","chapter":"Authority","type":"capability","present":"open","owner":"R","state":"none","unit":null},
     {"title":"Machine arithmetic is a set of pure primitives that ships with the platform","part":"II","chapter":"Authority","type":"capability","present":"open","owner":"R","state":"written","unit":"next/prims/index.ts"},
     {"title":"Metadata fields are independent","part":"II","chapter":"Metadata","type":"capability","present":"settled","owner":"R","state":"written","unit":"next/kernel/core.ts"},

@@ -5,7 +5,7 @@
 > `docs/plans/book-pass.md`, after the maintainer's notes of the same
 > day. The maintainer took all seven asks of §7 as recommended, the
 > same day, on PR #370; the rulings are recorded in the plan's §7.
-> The build follows this text.
+> The build follows this text; what it found is §8.
 >
 > **Reader**: the maintainer ruling on §7. Assumed known: the
 > decision "What code may do is bounded by the capabilities it is
@@ -215,3 +215,17 @@ Each is recommended as §3 writes it.
 5. **A parameter's bound is a claim at the call** (§3.5).
 6. **Variants are not closed off and not built** (§3.6).
 7. **A limit reached leaves the claim undecided.**
+
+## 8. As built
+
+Added 2026-12-02 with the build, `next/ext/lib/bounds.alg` and
+`next/ext/bounds.test.ts`.
+
+- §3.2 said a function a call stays a call of is read "as any value
+  is". On the machine that function has itself been evaluated ahead,
+  and the answer is exact. On the reference kernel it is as written,
+  and as written `output.write` reads the whole of `output`: every
+  part of it is held. The reference holds more, never less.
+- A part of a capability handed by itself is a function that holds
+  that part: `held(right, output.write, n)` is that one part.
+- `held` gives each part as `{capability, part}`, two texts.
