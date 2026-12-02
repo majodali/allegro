@@ -2,10 +2,11 @@
 //
 // A float is 64 bits, IEEE 754 binary64, the most significant bit first: one
 // bit of sign, 11 bits of exponent, 52 bits of fraction. The bits after the
-// sign, read as a whole number, grow as the float's size grows: from the two
-// zeros, through the finite floats, to the infinities, and past them to what
-// is not a number (NaN). So floats are put in order by comparing integers,
-// and nothing here takes a float apart further than its three parts.
+// sign, read as a whole number, grow as the float's magnitude grows: from
+// the two zeros, through the finite floats, to the infinities, and past them
+// to what is not a number (NaN). So floats are put in order by comparing
+// integers. A float is read here as its three parts, or as its sign and the
+// 63 bits after it.
 
 import integer
 
@@ -43,7 +44,7 @@ export is_finite(x) => integer.less(size(x), infinite)
 // A float with its sign changed: the first bit is changed and the other 63
 // are kept, whatever they are. So the negation of a zero is the other zero,
 // and that of a NaN is a NaN with the same fraction.
-export negated(x) => !sign(x) ++ bits.slice(x, 1, 63)
+export negated(x) => !sign(x) ++ bits.slice(float(x), 1, 63)
 
 // Where a float that is a number stands among the numbers, as an integer:
 // its size, negated where the float is negative. A greater float has a
@@ -53,7 +54,7 @@ export place(x) => if sign(x) then integer.negated(size(x)) else size(x)
 // True where neither of two floats is a NaN. Both are read, so what is not a
 // float is refused also where the other is a NaN: `++` reads both sides,
 // where `||` would stop at the first.
-export numbers(a, b) => is_nan(a) ++ is_nan(b) == false ++ false
+export numbers(a, b) => (is_nan(a) ++ is_nan(b)) == (false ++ false)
 
 // True where two floats are equal as numbers: zero equals negative zero, and
 // a NaN equals nothing, itself included.

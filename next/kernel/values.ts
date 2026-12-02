@@ -14,6 +14,8 @@ import type { Declaration, Place, PrimitiveDeclaration, Rest } from "./interface
  * until something reads the bytes, when they are laid out once.
  */
 export class Bits {
+  /** The metadata fields the value carries, by the symbol each is registered under; undefined where it carries none. Set once, when the value is made. */
+  fields: ReadonlyMap<Sym, V> | undefined = undefined;
   private flat: Uint8Array | undefined;
   /** For two values joined and not yet laid out: the two. Both are whole bytes. */
   private parts: readonly [Bits, Bits] | undefined = undefined;
@@ -28,6 +30,14 @@ export class Bits {
     r.flat = undefined;
     r.parts = [a, b];
     r.charge = charge;
+    return r;
+  }
+  /** The same bits as a value of its own, which may carry what this one does not. No byte is copied. */
+  again(): Bits {
+    const r = new Bits(NO_BYTES, this.bitLength);
+    r.flat = this.flat;
+    r.parts = this.parts;
+    r.charge = this.charge;
     return r;
   }
   /** True where the bytes are laid out, so reading them does no work. */
@@ -94,6 +104,8 @@ export interface Mark {
 export class Struct implements Spanned {
   least = -1;
   greatest = 0;
+  /** The metadata fields the value carries; undefined where it carries none. Set once, when the value is made. */
+  fields: ReadonlyMap<Sym, V> | undefined = undefined;
   /** Written by the kernel when a module is made or a function is built, and kept by every copy. */
   owner: Mark | undefined = undefined;
   /** Where it was written, where whoever made it said. Kept by every copy. */
@@ -130,6 +142,8 @@ export class Expr implements Spanned {
 export class Fn implements Spanned {
   least = -1;
   greatest = 0;
+  /** The metadata fields the value carries; undefined where it carries none. Set once, when the value is made. */
+  fields: ReadonlyMap<Sym, V> | undefined = undefined;
   owner: Mark | undefined = undefined;
   /** Where it was written, where whoever made it said. Kept by every copy. */
   at: Place | undefined = undefined;
@@ -140,6 +154,16 @@ export class Prim {
 }
 export class KernelPrim {
   constructor(readonly name: string, readonly arity: number) {}
+}
+/**
+ * The writer of a metadata field: what registering the field gives, and the only thing that
+ * writes it. It is a function of a value and the field's value. No name reaches it: it is
+ * not among the kernel's primitives, so a description cannot be built into one.
+ */
+export class Writer extends KernelPrim {
+  constructor(readonly field: Sym) {
+    super("write", 2);
+  }
 }
 /** A missing value, filled once. `source` is the capability whose answer it will hold, where one made it. */
 export class CellV {
@@ -239,8 +263,8 @@ export interface Group {
 }
 
 export const KERNEL_PRIMITIVES: ReadonlyArray<readonly [string, number]> = [
-  ["also", 2], ["assume", 1], ["attempt", 2], ["block", 2], ["build", 2], ["claim", 1], ["count", 1], ["describe", 2], ["first", 2], ["get", 2], ["if", 3],
-  ["join", 2], ["key", 2], ["kind", 1], ["length", 1], ["made", 1], ["put", 3], ["refuse", 1], ["same", 2], ["sample", 2], ["slice", 3], ["specialize", 2], ["spelling", 1],
+  ["also", 2], ["assume", 1], ["attempt", 2], ["block", 2], ["build", 2], ["carried", 3], ["claim", 1], ["count", 1], ["describe", 2], ["first", 2], ["get", 2], ["if", 3],
+  ["join", 2], ["key", 2], ["kind", 1], ["length", 1], ["made", 1], ["put", 3], ["refuse", 1], ["register", 2], ["same", 2], ["sample", 2], ["slice", 3], ["specialize", 2], ["spelling", 1],
   ["symbol", 1], ["then", 2], ["undecided", 1],
 ];
 /** The module name under which the kernel makes the inspection right. No content hashes to it. */

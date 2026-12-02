@@ -8,10 +8,6 @@ import integer
 // Zeros, n of them. n is at most 64.
 zeros(n) => bits.slice(0, 0, n)
 
-// The integer x with its bits moved n places toward the most significant
-// end: the first n are dropped and n zeros follow. n is at most 64.
-moved(x, n) => bits.slice(x ++ zeros(n), n, 64)
-
 // The integer a times b, wrapping. b is some bits read as a whole number
 // without a sign, and their number is a power of two. The upper half of b
 // counts for as many places more as the lower half has bits.
@@ -22,7 +18,7 @@ times(a, b) =>
   else if bits.length(b) == 1 then a
   else
     low = integer.lower(b)
-    by_upper = times(moved(a, bits.length(low)), integer.upper(b))
+    by_upper = times(integer.moved(a, bits.length(low)), integer.upper(b))
     by_lower = times(a, low)
     then(by_upper, then(by_lower, integer.sum(by_upper, by_lower, false)))
 
