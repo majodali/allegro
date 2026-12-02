@@ -574,6 +574,72 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-12 — The harness of the reference definitions (the book
+  pass).** Chunk T0 of `docs/plans/reference-definitions-trial.md`,
+  under the maintainer's gate. `next/prims/reference.ts` checks a
+  definition's text against its primitive on fixed argument lists, on
+  both kernels, and refuses one that uses a shipped primitive;
+  `next/prims/reference-score.ts` prints the score, which is 0 of 30.
+  The trial's working agents cannot change either: both are outside
+  its boundary. Plan `docs/plans/book-pass.md` section 7.
+
+- **2026-12-12 — The walks over an expression keep stacks of their
+  own (the book pass).** B-207 (the walks over an expression made
+  iterative). The kernel's walks that are not evaluation called
+  themselves once a level and failed on the host's stack where a
+  value was nested some thousands deep. The three a run makes at
+  every call keep a stack written by hand; the others, and the saver,
+  run on a trampoline (`next/kernel/walk.ts`). Tests nest a value
+  100,000 deep through each walk, and save, load and run a function
+  nested as deep. Specializing opens a power with an exponent of
+  twenty thousand whole, where past some fifteen hundred the answer
+  was "limit". Plan `docs/plans/book-pass.md` section 7.
+
+- **2026-12-12 — The road from here recorded (the book pass).**
+  Chunk K16 (partial evaluation and specialization that end on real
+  programs) is closed, and B-206 (a specializer that ends on the
+  engine) with it. `docs/plans/book-pass.md` §11 records what remains
+  on the kernel track and after it with a guess of the time for each,
+  the rule that an optimization is worked on now only where it helps
+  reach the standard language and the models, and how this project
+  and `majodali/project-orchestrator` are to serve each other.
+  `docs/book/layers.md` §3 maps its milestones to the rebuild's nine.
+  Seventeen rows of `next/decisions.json` owned by the kernel stream
+  move to "written": the engine, the loader and the specializer were
+  built and their rows had not followed.
+
+- **2026-12-11 — The engine specialized, measured over every text
+  (the book pass).** Chunk K16 (partial evaluation and specialization
+  that end on real programs), step 3 of the engine proposal. The
+  command `next/ext/specialized.ts` reads every `.alg` under `next/`
+  with the engine and with what `specialize` makes of it over
+  Allegretto's whole grammar. All 216 texts give the same by both.
+  The first run saved 8 steps in a hundred, and showed a fault: a
+  value of the program first needed while specializing, under a
+  condition not decided, was left not known where working it out
+  called a function being opened. Such a value is now worked out as
+  it would have been before the specialization began. With that, the
+  function made takes 68,658,996 steps where the engine takes
+  116,293,741, 41 in a hundred fewer, and 502 seconds where the
+  engine takes 654. One test's budget for `specialize` was raised,
+  with a bound added. Plan `docs/plans/book-pass.md` section 7.
+
+- **2026-12-11 — A call skips what holds none of its parameters
+  (the book pass).** Chunk K16 (partial evaluation and specialization
+  that end on real programs). Applying a function copied its whole
+  body at every call, and the body of a function made by `specialize`
+  is mostly known values and specialized instances that name none of
+  its parameters: on the fixed text of 266 lines the function made
+  took four tenths fewer steps than the engine and the same time.
+  Each expression, structure and function now keeps its span, the
+  least and the greatest number of a parameter beneath it, and a call
+  gives back any part whose span lies outside the parameters being
+  replaced. Results and steps are unchanged; the function made walks
+  4,120,209 nodes on that text where it walked 10,763,493, and reads
+  it in some 13 seconds where the engine takes some 15. Both kernels
+  have it: `next/kernel/core.ts`, tests in `next/kernel/core.test.ts`.
+  Plan `docs/plans/book-pass.md` section 7.
+
 - **2026-12-10 — The engine specialized over Allegretto's whole
   grammar pays (the book pass).** Chunk K16 (partial evaluation and
   specialization that end on real programs). The lines read in turns
@@ -2637,6 +2703,39 @@ ten scenes as scenarios, the model specifications of the planning and
 software system pilots, the first notation and the bootstrap emitter,
 the comparison harness, the minimal launcher, and the speed tests of
 milestone 3. Written with the program plan; no code changed.
+
+## Stream R — the reference-definitions trial
+
+Plan `docs/plans/reference-definitions-trial.md`; lane R; merge on
+green with a review round, under deviation D-2 (merge-on-green
+streams). Opened 2026-12-12 with the plan; entries newest first,
+directly below this line.
+
+- **2026-12-02 — Chunk T1: seven integer primitives defined (B-209
+  (the reference-definitions trial)).** `int.lt`, `int.le`, `int.gt`,
+  `int.ge`, `int.neg`, `int.add` and `int.sub` each have a reference
+  definition under `next/prims/reference/`, on a shared text
+  `integer.alg`: a value is halved until one bit is left, the sum is a
+  ripple of full adders, and the order of two integers is their signs
+  and then their bits. The score is 7 of 30. The reviewer's round
+  found nothing wrong and five things to make plainer or sturdier,
+  all mended. The record of §7 has the row of PR #353.
+
+- **2026-12-02 — The trial is active (B-209 (the
+  reference-definitions trial)).** The plan's header and status line
+  say active: the plan's pull request, PR #350, merged on 2026-12-02,
+  and chunk T0 merged in PR #351 at 2026-12-02T05:40Z, which starts
+  the plan's budget of five days or fifteen pull requests. The score
+  command joins the header's oracle. The record of §7 starts at 0 of
+  30. The dates of 2026-12-12 in this section and in the plan were
+  written before that merge and are left as written, for the
+  maintainer to correct: the first parked ask of §7.
+
+- **2026-12-12 — The plan (B-209 (the reference-definitions
+  trial)).** Written at the maintainer's instruction: a trial of work
+  the maintainer rules on before and audits after, in place of a gate
+  on each pull request. The work is a reference definition for each
+  of the 30 pure primitives. Draft until its pull request merges.
 
 ## Unstreamed
 

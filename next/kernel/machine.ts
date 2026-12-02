@@ -62,6 +62,7 @@
 import type { Advance, Cell, CreateKernel, Kernel, Limits, Place, PrimitiveContext, Rest, Result, Untouched, Value } from "./interface.js";
 import { INTERFACE_VERSION, InterfaceError, KernelFault, LimitFailure, Refusal } from "./interface.js";
 import { createCore } from "./core.js";
+import { walked, type Walk } from "./walk.js";
 import { Bits, CellV, Decided, Expr, Fn, INSPECT, KernelPrim, Key, Lazy, LimitReached, NameRef, Param, Prim, Quoted, Refuted, ScopeV, Struct, Sym } from "./values.js";
 import type { Account, Mark, V } from "./values.js";
 
@@ -1277,6 +1278,11 @@ export const createMachine: CreateKernel = () => {
     const outermost = p !== undefined && p.within === 0 && ofProgram(p, v);
     const from = Lazy.made;
     if (p !== undefined && (outermost || p.within > 0)) p.within++;
+    // It is worked out as it would have been before the specialization began: the conditions
+    // not decided around the place that first needs it are none of its own. Counted in, they
+    // left a call it makes to a function being opened as a call, and the value was not known.
+    const unsureAround = unsure;
+    if (outermost) unsure = 0;
     const counted = p !== undefined && p.within > 0;
     // The facts this evaluation uses are noted: its answer is kept with them.
     const used = new Set<Fact>();
@@ -1289,6 +1295,7 @@ export const createMachine: CreateKernel = () => {
     } finally {
       v.busy = false;
       if (counted) p.within--;
+      if (outermost) unsure = unsureAround;
       if (outermost && Lazy.made > from) p.ranges.push([from, Lazy.made]);
       if (p !== undefined) p.using.splice(p.using.lastIndexOf(used), 1);
     }
@@ -2113,10 +2120,11 @@ export const createMachine: CreateKernel = () => {
       // nothing, and a refutation it comes to is held until something needs the value.
       const taken = new Set<Lazy>();
       const seenParts = new Set<V>();
-      const leftUnevaluated = (v: V, found: Lazy[]): void => {
+      const leftUnevaluated = (v: V, found: Lazy[]): void => walked(leftWalk(v, found));
+      const leftWalk = function* (v: V, found: Lazy[]): Walk<void> {
         if (v instanceof NameRef) {
           const b = bindingOf(v);
-          if (b !== undefined && mine.scopes.has(b.scope) && !seenParts.has(b.binding.value as V)) leftUnevaluated(b.binding.value as V, found);
+          if (b !== undefined && mine.scopes.has(b.scope) && !seenParts.has(b.binding.value as V)) yield leftWalk(b.binding.value as V, found);
           return;
         }
         if (!(v instanceof Lazy || v instanceof Expr || v instanceof Struct || v instanceof Fn)) return;
@@ -2128,14 +2136,15 @@ export const createMachine: CreateKernel = () => {
           }
           if (seenParts.has(v)) return;
           seenParts.add(v);
-          return leftUnevaluated(v.value, found);
+          yield leftWalk(v.value, found);
+          return;
         }
         if (seenParts.has(v)) return;
         seenParts.add(v);
-        if (v instanceof Expr) [v.fn, ...v.args].forEach((x) => leftUnevaluated(x, found));
+        if (v instanceof Expr) for (const x of [v.fn, ...v.args]) yield leftWalk(x, found);
         else if (v instanceof Struct) {
-          if (!settled.has(v)) v.entries.forEach(([, e]) => leftUnevaluated(e, found));
-        } else leftUnevaluated(v.body, found);
+          if (!settled.has(v)) for (const [, e] of v.entries) yield leftWalk(e, found);
+        } else yield leftWalk(v.body, found);
       };
       for (;;) {
         // The top function's first, then each specialized instance's, in the order they were made.

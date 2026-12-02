@@ -65,8 +65,21 @@ const NO_BYTES = new Uint8Array(0);
 export class Sym {
   constructor(readonly fqn: string) {}
 }
+let params = 0;
 export class Param {
+  /** Its number among the parameters made: what a span is counted in. */
+  readonly serial = ++params;
   constructor(readonly name: string) {}
+}
+/**
+ * The span of an expression, a structure or a function: the least and the
+ * greatest number of a parameter beneath it, worked out once (`spanned` of
+ * core.ts) and kept, since none of the three ever changes. `least` is -1
+ * until then, and greater than `greatest` where no parameter is beneath.
+ */
+export interface Spanned {
+  least: number;
+  greatest: number;
 }
 /** Where a part of an expression was written: the module, and the function of it the part sits in. */
 export interface Mark {
@@ -78,7 +91,9 @@ export interface Mark {
  * made by putting an entry at the end of another holds the same list,
  * and says how many of its entries are its own.
  */
-export class Struct {
+export class Struct implements Spanned {
+  least = -1;
+  greatest = 0;
   /** Written by the kernel when a module is made or a function is built, and kept by every copy. */
   owner: Mark | undefined = undefined;
   /** Where it was written, where whoever made it said. Kept by every copy. */
@@ -102,7 +117,9 @@ export class Struct {
   }
 }
 const NO_ENTRIES: ReadonlyArray<readonly [V | null, V]> = [];
-export class Expr {
+export class Expr implements Spanned {
+  least = -1;
+  greatest = 0;
   owner: Mark | undefined = undefined;
   /** For what is left of a claim: the claim as it was written. */
   site: Expr | undefined = undefined;
@@ -110,7 +127,9 @@ export class Expr {
   at: Place | undefined = undefined;
   constructor(readonly fn: V, readonly args: readonly V[]) {}
 }
-export class Fn {
+export class Fn implements Spanned {
+  least = -1;
+  greatest = 0;
   owner: Mark | undefined = undefined;
   /** Where it was written, where whoever made it said. Kept by every copy. */
   at: Place | undefined = undefined;

@@ -3453,6 +3453,147 @@ its approval.
   - *Ruled on PR #344, 2026-12-10*: the condition added to the test
     stands; next is step 3 of the engine proposal, the measure of
     "done".
+  - *Found while building step 3, and ruled 2026-12-11: a call skips
+    what holds none of its parameters.* A function is applied by
+    copying its body with the arguments put in (`substitute` of
+    `next/kernel/core.ts`, which both kernels use). The copy walked
+    the whole body at every call. The body of a function made by
+    `specialize` holds known values and specialized instances that
+    name none of its own parameters. On the fixed text of 266 lines
+    the function made took 2,029,908 steps where the engine takes
+    3,462,647, and walked 10,763,493 nodes where the engine walked
+    7,924,505; 7,424,564 of its nodes sat in parts holding no
+    parameter being replaced, against 491,250 of the engine's. By the
+    clock the two took the same. *As built*: each parameter has a
+    number; an expression, a structure and a function each keep their
+    *span*, the least and the greatest number of a parameter beneath
+    them, worked out once; a call gives back as it is any part whose
+    span lies wholly outside the numbers of the parameters being
+    replaced. A part whose span crosses those numbers is walked,
+    whether or not it holds one of them. What a call gives and the
+    steps it takes do not change. The function made walks 4,120,209
+    nodes on that text, and reads it in some 13 seconds where the
+    engine takes some 15 (17.7 and 16.3 before). A mask of 32 bits in
+    place of the span was tried first and left 2.2 of the 3.9 seconds
+    of copying: too coarse. The function made still takes more time
+    for each step than the engine, and why is not traced. No ideal
+    was written by hand for this grammar.
+  - *Ruled 2026-12-11, by the merge of PR #346*: the skipping
+    stands as built, and the term "span" with it.
+  - *Step 3, the measure of "done", as built 2026-12-11.* The
+    command `next/ext/specialized.ts` reads every `.alg` under
+    `next/` with the engine and with the function `specialize`
+    makes of the engine over Allegretto's whole grammar, and compares
+    what the two give, line for line. The texts are read in groups, a
+    new kernel for each: one kernel reading them all by both readers
+    outgrew the heap. A test, `next/ext/specialized.test.ts`, holds a
+    part of six texts.
+  - *What the measure found, and its mend, ruled 2026-12-11.* The
+    first run gave the same tree for every text and 8 steps in a
+    hundred fewer, where the fixed text of 266 lines had given 42.
+    The 42 had been measured after the engine had read a text; the
+    command specializes before any reading. The fault: a value of the
+    program that is not worked out until first needed was worked out,
+    while specializing, with the conditions not decided around the
+    place that needed it counted as its own. A call it made to a
+    function being opened was then left as a call, the value counted
+    as not known, and what rested on it was not specialized. Parts of
+    the prepared grammar are such values. *The mend*: such a value is
+    worked out as it would have been before the specialization began,
+    with no condition around it counted; the count is restored after
+    (`lazyGen` of `next/kernel/machine.ts`). This was also why rows
+    of signs gained least.
+  - *The measure, after both mends.* Of 216 texts, 207 give the same
+    tree by both and 9 give no tree by both, alike; none differ. The
+    engine takes 116,293,741 steps over them all and the function
+    made 68,658,996: 41 in a hundred fewer. The least gain of a text
+    is 36 in a hundred. By the clock the engine takes 654 seconds
+    and the function made 502. Specializing takes 190,301 steps, once
+    for a kernel (93,094 before the mend: it now does work the
+    engine's first reading did). No ideal was written by hand for
+    this grammar, so how far 41 in a hundred is from what could be is
+    not known.
+  - *A test changed, ruled 2026-12-11.* The test of the engine
+    specialized over the whole grammar gave `specialize` a budget of
+    100,000 steps. The budget is 1,000,000, and that it ends within
+    250,000 is held.
+  - *Open.* A kernel that reads large texts holds thousands of
+    millions of bytes while it reads; what holds them is not traced.
+    Of 216 texts, 61 took more time specialized though none took more
+    steps; they were timed with other work on the processor.
+  - *Ruled 2026-12-12, by the merge of PR #347 and in conversation*:
+    step 3 stands as built, and chunk K16 (partial evaluation and
+    specialization that end on real programs) is closed with it.
+    B-206 (a specializer that ends on the engine) is done. What the
+    experiments still ask of the specializer is not built in the
+    kernel now: §11 says where it goes.
+- **2026-12-12 — B-207 (the walks over an expression made
+  iterative), built** (the review session). The first item of the
+  kernel track of §11.1.
+  - *The fault.* The machine evaluates off the host's stack, and the
+    walks over an expression that are not evaluation did not: each
+    called itself once a level, and failed where a value was nested
+    some thousands deep.
+  - *As built.* The three walks a run makes at every call keep a
+    stack written by hand: the span, putting arguments in place of
+    parameters, and tying names to a scope (`spanned`, `substitute`
+    and `tie` of `next/kernel/core.ts`). The others are written as
+    generators and run by `walked` of `next/kernel/walk.ts`, which
+    keeps the walks that wait in a list: free names, content, the
+    functions around a part, marking, making a body of what is left,
+    supplying names, describing, and the saver of `next/ext/save.ts`.
+    The order parts are walked in is unchanged, so what a walk gives
+    is unchanged; the saver's record is the same list. Both kernels
+    have them: they share the core.
+  - *Found on the way.* A walk that goes into a function carried a
+    list of the functions around it and copied the list at each one:
+    for functions nested one in another, the square of their number.
+    It is a chain now, one link added for each function. And the
+    specializer's own walk over what was left unevaluated
+    (`next/kernel/machine.ts`) stood on the host's stack: it is on
+    the same trampoline, and a power with an exponent of twenty
+    thousand is opened whole where the answer past some fifteen
+    hundred was "limit".
+  - *How it is known.* `next/kernel/deep.test.ts` nests a value
+    100,000 deep through each walk, four ways: in an argument, in the
+    place of the function called, in a structure's entry, as a
+    function's body. `next/ext/deep.test.ts` saves, loads and runs a
+    function nested as deep. A reading of the fixed text takes the
+    time it took.
+  - *Not in it.* The reference kernel's evaluation stays on the
+    host's stack, by ruling. The specializer's other walks in
+    `next/kernel/machine.ts`, which look at what is known and what a
+    function captures, are not changed: where one of them outgrows
+    the host's stack the answer is "limit", and no function is made.
+    The check that a value is known in full, and the making of plain
+    data from a host's, still call themselves once a level of data.
+  - *Ruled on PR #349, 2026-12-12*: B-207 stands as built, with what
+    is left out of it; the term "trampoline" is ratified. The road
+    from here (§11) was confirmed by the merge of PR #348.
+- **2026-12-12 — the harness of the reference definitions** (the
+  review session). Chunk T0 of
+  `docs/plans/reference-definitions-trial.md`, delivered here with
+  the maintainer's gate because it is outside that trial's boundary.
+  The plan was ratified by the merge of PR #350.
+  - *As built.* `next/prims/reference.ts` holds the argument lists of
+    each of the 30 pure primitives and checks a definition's text
+    against its primitive: the text is read, its record and its
+    imports' need no pure primitive, and on every list both kernels
+    give what the host code gives, the same bits or a refusal from
+    both. `next/prims/reference-score.ts` prints the score over every
+    list. The suite checks every definition written on a sample of
+    its lists, which holds each list the host refuses. No definition
+    is written: the score is 0 of 30.
+  - *The lists.* Edges written out, and values drawn from a seed that
+    is the primitive's name, so two runs see the same lists: from 46
+    for `bits.int` to 436 for `text.starts`.
+  - *That the work can be done.* A definition of `float.neg` in two
+    lines agreed on its 87 lists on both kernels. It is not kept:
+    the definitions are the trial's.
+  - *Found.* Given a structure, the host code of `bits.int` faults
+    where every other primitive refuses. No list holds that case. To
+    mend it changes the primitive's hash, and every record built
+    against it: it is an ask.
 
 ## 8. Sessions
 
@@ -3859,3 +4000,91 @@ The grammar of the standard language, and its `grammar { … }` block;
 metadata fields; a session at a prompt; the analyses of a check's
 second phase, which wait for this engine to show which are of use.
 
+## 11. The road from here
+
+Ruled 2026-12-12. The maintainer asked what remains on the kernel
+track and then in the whole, with a guess of the time for each, and
+set a rule for the work on speed. The times are the review session's
+guesses from the pace of November 2026, with two sessions and the
+maintainer's gate as it is. They are not commitments.
+
+### 11.1 The order
+
+The nine milestones of `docs/plans/rebuild.md` §5 govern. Milestones
+1 to 3 are signed.
+
+| Phase | What it holds | Guess |
+|---|---|---|
+| The kernel track | B-207 (the walks over an expression made iterative); metadata fields and their rules; the rest of Part II: values, authority, correctness; capabilities that offer streams; a session at a prompt; the bootstrap retired, which is milestone 8 | 4 to 6 weeks |
+| The standard language's notation | the notation as one the engine reads, with its `grammar { … }` block | 2 to 3 weeks |
+| Milestone 4 | types, as extensions written in Allegro | 4 to 6 weeks |
+| Milestone 5 | refinements, claims and proofs, laws, effects, contracts, termination | 6 to 8 weeks |
+| Milestones 6 and 7 | the first models: units of measure, then planning and the loop over a plan | 4 to 6 weeks |
+| Milestone 9 | the launcher in a browser, the chapters a reader needs, the present tree deleted | 4 to 6 weeks |
+
+No document defines "the kernel complete". Here it is what this
+stream owes before the standard language can begin, and the bootstrap
+retired. The widest doubt is on milestones 4 and 5: nothing of the
+standard language is in `next/` yet. The book follows this order; no
+chapter's detailed content is scheduled yet.
+
+### 11.2 The rule for work on speed
+
+The maintainer's goal: a declarative program, fully optimized,
+performs comparably to one written by hand for speed, with rare
+exceptions, and the same holds for a program exported to another
+runtime. Reaching that needs what the standard language and the
+models deliver. So an optimization is worked on now only where it
+helps reach them.
+
+- *Now*: B-207 (the walks over an expression made iterative), which
+  is correctness: an expression nested deep overflows the host's
+  stack. What a kernel holds while it reads a large text, only if it
+  blocks the engine reading the standard language's notation.
+- *At the start of milestone 4*: B-208 (specialization and partial
+  evaluation made one). A build phase is a specialization on what
+  that phase knows, and the standard language's checking rests on it.
+- *After the standard language exists*: carrying the code before or
+  after a conditional into its branches, arithmetic identities, equal
+  expressions joined, structures known in shape and unknown in parts.
+  Each wants what the standard language gives: a proved law to
+  justify a rewrite, effects to say what may be moved or joined,
+  refinements as what a branch learns. Built then, each is a
+  rewriting by a law; built now, each is a case written by hand in
+  the kernel.
+- *Later still*: remembering results with the arithmetic relation
+  between neighbouring calls, and the experiments that need the
+  standard language, which are held.
+
+### 11.3 This project and the project-orchestrator
+
+`majodali/project-orchestrator` is the coordinating service of
+`docs/plans/parallel-streams.md`. Each project is to serve the other:
+this one's development is to move onto it, and it is to be written
+again on this platform's models. Read at its head of 2026-12-02, it
+manages itself and its service; no other project has run a task on
+it; it is classified C1 and says it must be promoted before it
+orchestrates a C2 project, which this is; it merges on a reviewing
+agent's verdict; it has no notion of lanes or of a baseline that only
+falls; it becomes the only writer of the backlog.
+
+Ruled: neither project moves onto the other now.
+
+1. *Now, about a day each.* This project gives the orchestrator its
+   needs as proposals: lanes with files owned, baselines that only
+   fall, a mode in which the owner approves each pull request, checks
+   filtered by path. The orchestrator's state model becomes a named
+   specification for milestone 7's planning model.
+2. *The orchestrator serves this project first, on one kind of work*:
+   the cases due at milestones 4 to 9, which are many, small and
+   checked by machine. The kernel stream stays as it is: what limits
+   it is the maintainer's rulings, not dispatch. Before that, the
+   orchestrator's pilot on `majodali/methodology-tools` has run real
+   tasks, it is promoted to C2, and it has the owner's approval mode.
+3. *This project serves the orchestrator after milestone 7*: its
+   core, which is a schema, its invariants, a loop and a rendering,
+   is written as a model. What joins it to GitHub and to the sessions
+   stays as it is.
+
+The orchestrator's service repository was not read; what is said of
+its inside is from the documents of `majodali/project-orchestrator`.

@@ -3957,7 +3957,11 @@ table and the stream plans.
   `capability`, `input` and `key`, which begin a line in Allegretto and
   are no reserved words, are the same question, raised with the
   acceptance stream on PR #324.
-- [ ] **B-206** (a specializer that ends on the engine) · L0 · Filed
+- [x] **B-206** (a specializer that ends on the engine) · L0 · DONE
+  2026-12-12: the engine specialized over Allegretto's whole grammar
+  ends in 190,301 steps, gives the engine's tree for each of the 216
+  texts, and takes 41 steps in a hundred fewer
+  (`docs/plans/book-pass.md` §7). Filed
   2026-12-06 by the maintainer's ruling on the proposal for chunk E10
   of the book pass: "We need a separate chunk on making PE and
   specialization more sophisticated." The kernel's `specialize` gives
@@ -3974,7 +3978,11 @@ table and the stream plans.
   (`docs/plans/book-pass.md` §7, the note of 2026-12-03). Its chunk is
   K16 (partial evaluation and specialization that end on real programs) of
   `docs/plans/book-pass.md` §5.
-- [ ] **B-207** (the walks over an expression made iterative) · L0 ·
+- [x] **B-207** (the walks over an expression made iterative) · L0 ·
+  DONE 2026-12-12: each walk named below keeps a stack of its own or
+  runs on the trampoline of `next/kernel/walk.ts`, and
+  `next/kernel/deep.test.ts` and `next/ext/deep.test.ts` nest a value
+  100,000 deep through each (`docs/plans/book-pass.md` §7).
   Filed 2026-12-07 by the maintainer's ruling on the host-stack part of
   chunk K16 (partial evaluation and specialization that end on real
   programs): "we should schedule moving the other walkers to being
@@ -4003,6 +4011,23 @@ table and the stream plans.
   experiments of chunk K16 (partial evaluation and specialization
   that end on real programs) of `docs/plans/book-pass.md` come first;
   what they show the specializer needs is this item's input.
+  Placed 2026-12-12 at the start of milestone 4 of
+  `docs/plans/rebuild.md`; the transformations the experiments ask
+  for wait for the standard language (`docs/plans/book-pass.md`
+  §11.2).
+- [ ] **B-209** (the reference-definitions trial) · L0 · Filed
+  2026-12-12 at the maintainer's instruction: "experiment with ways
+  to reduce how much I limit the rate of progress, and increase the
+  work that can be done autonomously, with well-defined, measurable
+  goals." The work is the ruled decision "Every pure primitive the
+  platform ships has a reference definition": each of the 30 pure
+  primitives of `next/prims/index.ts` defined in Allegretto on kernel
+  primitives alone, agreeing with its host code. The trial is how it
+  is done: the maintainer rules before and audits after, a harness
+  the workers cannot change decides each chunk, a reviewer with no
+  part in the work reads each pull request, and the pull requests
+  merge on green. What is measured is set beside the book pass's pace
+  under the gate. Plan `docs/plans/reference-definitions-trial.md`.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations
