@@ -476,33 +476,35 @@ orchestrating session, and the reviewer of this report, know of these
 weaknesses in how the trial was run:
 
 - *What the reviewers were given.* §3 says a reviewer is given the
-  diff, the plan, and nothing the worker wrote about its own work.
-  The orchestrating session's briefs to reviewers carried more, to be
+  diff, the plan, and nothing the worker wrote about its own work. The
+  orchestrating session's briefs to reviewers carried more, to be
   verified. By the orchestrating session's own account, which no pull
   request shows, the brief for T2 carried the worker's figure for the
   cost of a division; so PR #357's statement that its reviewer was
-  given nothing of the worker's is incomplete. From T3 on, each description names
-  what was passed on: a cost, a stack size, the byte order mark, the
-  NaN measurements; two of those statements were at first incomplete,
-  and the reviewers corrected them (PR #362, PR #364). For T6 the
-  round-1 brief also carried four notes of the worker's on its own
-  text (a copy of `zeros_before`, the shape of `divided` and `place`,
-  a literal taken for its length, a value worked again at each
-  digit), and four of that reviewer's seven findings of round 1 are
-  on those four things. In the second rounds of T6 and T7 the
-  reviewers were given the worker's account of its mend.
+  given nothing of the worker's is incomplete. From T3 on, each
+  description names what was passed on: a cost, a stack size, the byte
+  order mark, the NaN measurements; two of those statements were at
+  first incomplete, and the reviewers corrected them (PR #362, PR
+  #364). For T6 the round-1 brief also carried four notes of the
+  worker's on its own text (a copy of `zeros_before`, the shape of
+  `divided` and `place`, a literal taken for its length, a value
+  worked again at each digit), and four of that reviewer's seven
+  findings of round 1 are on those four things. In the second rounds
+  of T6 and T7 the reviewers were given the worker's account of its
+  mend.
 - *A first round had no description to read.* From T1 on, the first
   round read a branch before its pull request was written, so
   question 5 was answered only in a later round.
 - *One reviewer for each pull request, through all its rounds.* A
   reviewer read its own findings' mends. No second reviewer was
   called: no finding stayed disputed after two rounds.
-- *No reviewer ran the score command or the gate*, until the
-  reviewer of this report ran the score command once: 30 of 30. The
-  briefs told reviewers not to run them, to spare the machine by the
-  orchestrating session's account; §3 sets no such limit. Reviewers ran the harness's lists in pieces for
-  the chunk at hand. So the score at each merge is the orchestrating
-  session's word, and CI's sample.
+- *No reviewer ran the score command or the gate*, until the reviewer
+  of this report ran the score command once: 30 of 30. The briefs told
+  reviewers not to run them, to spare the machine, by the
+  orchestrating session's account; §3 sets no such limit. Reviewers
+  ran the harness's lists in pieces for the chunk at hand. So the
+  score at each merge is the orchestrating session's word, and CI's
+  sample.
 - *Who mended.* The orchestrating session wrote the mends of T1 to
   T5 itself. The workers of T6 and T7 wrote their first mends; the
   orchestrating session wrote the second ones, one of which changes a
