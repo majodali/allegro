@@ -2713,12 +2713,13 @@ directly below this line.
 - **2026-12-02 — The trial stopped; its report (B-209 (the
   reference-definitions trial)).** Every one of the 30 pure primitives
   has a reference definition that agrees with its host code, and none
-  is parked: the trial stopped on that condition, 4 hours 33 minutes
+  is parked: the trial stopped on that condition, 4 hours 32 minutes
   after it started, with 9 of its 15 pull requests used. The plan's §7
   holds the report: the measures, set beside the book pass's, what
-  the reviewers caught that the gate did not, and what neither could.
-  Four asks wait for the maintainer there, and the maintainer's own
-  estimate of the time the trial cost them. The plan is closed.
+  the reviewers caught that the gate did not, and the weaknesses the
+  orchestrating session knows of. Four asks wait for the maintainer
+  there, and the maintainer's own estimate of the time the trial cost
+  them. The plan is closed.
 
 - **2026-12-02 — Chunk T6: the four operations on floats (B-209 (the
   reference-definitions trial)).** `float.add`, `float.sub`,
