@@ -262,6 +262,7 @@ request after it merges.
 
 | PR | Chunk | Score after | Review rounds | Findings by kind | Rework |
 |---|---|---|---|---|---|
+| #353 | none: the plan set active, the record started | 0 of 30 | 3 | outside the boundary 1 (by §4's words; kept, with warrants), hard to read 8, untrue report or not shown 4; wrong 0, a use not allowed 0 | 2 commits |
 
 **Parked asks.**
 
