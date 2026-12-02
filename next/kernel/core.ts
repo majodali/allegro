@@ -11,6 +11,7 @@
 import type { Cell, ClaimRecord, Declaration, Entry, Kernel, KeyDescription, Kind, Location, Observed, Outcome, Place, Rest, Value } from "./interface.js";
 import { InterfaceError } from "./interface.js";
 import { sha256Text } from "./hash.js";
+import { walked, type Walk } from "./walk.js";
 import { Bits, CellV, Decided, Expr, Fn, INSPECT, KERNEL_PRIMITIVES, KernelPrim, Key, Lazy, NameRef, Param, Prim, Quoted, Refuted, Struct, Sym } from "./values.js";
 import type { Binding, Group, ScopeV, V } from "./values.js";
 
@@ -139,7 +140,8 @@ export const createCore = () => {
   };
 
   /** The names in a value that no block around them binds, in the order met. */
-  const freeNames = (v: V, bound: ReadonlySet<Sym>, found: Sym[], visited: Map<V, ReadonlySet<Sym>[]>): Sym[] => {
+  const freeNames = (v: V, bound: ReadonlySet<Sym>, found: Sym[], visited: Map<V, ReadonlySet<Sym>[]>): Sym[] => walked(freeNamesWalk(v, bound, found, visited));
+  const freeNamesWalk = function* (v: V, bound: ReadonlySet<Sym>, found: Sym[], visited: Map<V, ReadonlySet<Sym>[]>): Walk<Sym[]> {
     if (v instanceof Sym) {
       if (!bound.has(v) && !found.includes(v)) found.push(v);
       return found;
@@ -152,16 +154,22 @@ export const createCore = () => {
     const seenWith = visited.get(v) ?? [];
     if (seenWith.includes(bound)) return found;
     visited.set(v, [...seenWith, bound]);
-    if (v instanceof Lazy) return v.done ? found : freeNames(v.value, bound, found, visited);
-    if (v instanceof Fn) return freeNames(v.body, bound, found, visited);
+    if (v instanceof Lazy) {
+      if (!v.done) yield freeNamesWalk(v.value, bound, found, visited);
+      return found;
+    }
+    if (v instanceof Fn) {
+      yield freeNamesWalk(v.body, bound, found, visited);
+      return found;
+    }
     if (v instanceof Struct) {
-      if (!settled.has(v)) v.entries.forEach(([, e]) => freeNames(e, bound, found, visited));
+      if (!settled.has(v)) for (const [, e] of v.entries) yield freeNamesWalk(e, bound, found, visited);
       return found;
     }
     const names = blockNames(v);
     const inner = names === undefined ? bound : new Set([...bound, ...names]);
-    freeNames(v.fn, bound, found, visited);
-    v.args.forEach((a) => freeNames(a, inner, found, visited));
+    yield freeNamesWalk(v.fn, bound, found, visited);
+    for (const a of v.args) yield freeNamesWalk(a, inner, found, visited);
     return found;
   };
 
@@ -225,13 +233,30 @@ export const createCore = () => {
    * list. So two functions that differ only in their parameters' names,
    * or in how their parts are shared, have the same content.
    */
-  const contentOf = (v: V, binders: readonly Fn[], memo: Map<V, string>): { digest: string; free: number } => {
+  const contentOf = (v: V, binders: readonly Fn[], memo: Map<V, string>): Content => walked(contentWalk(v, aroundOf(binders), memo));
+  interface Content { digest: string; free: number }
+  /**
+   * The functions around a part, the innermost first, each holding the one outside it. A walk
+   * that goes into a function adds one link: a list copied at each function would cost, for
+   * functions nested one in another, the square of their number.
+   */
+  interface Around { readonly fn: Fn; readonly outer: Around | undefined }
+  const aroundOf = (binders: readonly Fn[]): Around | undefined => binders.reduce<Around | undefined>((outer, fn) => ({ fn, outer }), undefined);
+  /** Which parameter of which function around a parameter is: how many functions out, and where in its list. */
+  const placeAround = (p: Param, around: Around | undefined): { out: number; index: number } | undefined => {
+    for (let a = around, out = 0; a !== undefined; a = a.outer, out++) {
+      const index = a.fn.params.indexOf(p);
+      if (index >= 0) return { out, index };
+    }
+    return undefined;
+  };
+  const contentWalk = function* (v: V, binders: Around | undefined, memo: Map<V, string>): Walk<Content> {
     const known = memo.get(v);
     if (known !== undefined) return { digest: known, free: 0 };
     let text: string;
     let free = 0;
-    const part = (x: V, bs: readonly Fn[] = binders): string => {
-      const c = contentOf(x, bs, memo);
+    /** The digest of a part's content, once the part is walked; how far its free parameters reach is taken in. */
+    const part = (c: Content, bs: Around | undefined = binders): string => {
       free = Math.max(free, bs === binders ? c.free : c.free - 1);
       return c.digest;
     };
@@ -239,26 +264,33 @@ export const createCore = () => {
     else if (v instanceof Sym) text = `symbol ${v.fqn}`;
     else if (v instanceof KernelPrim) text = `kernel ${v.name}`;
     else if (v instanceof Key) text = `key ${v.module} ${v.slot}`;
-    else if (v instanceof Quoted) text = `quote ${part(v.inner)}`;
-    else if (v instanceof Decided) return contentOf(v.inner, binders, memo);
-    else if (v instanceof Lazy) return contentOf(v.value, binders, memo);
-    else if (v instanceof Expr) text = `apply ${part(v.fn)} ${v.args.map((a) => part(a)).join(" ")}`;
-    else if (v instanceof Struct) text = `structure ${v.entries.map(([k, e]) => `${k === null ? "-" : part(k)}:${part(e)}`).join(" ")}`;
-    else if (v instanceof Fn) text = `function ${v.params.length} ${part(v.body, [...binders, v])}`;
-    else if (v instanceof Param) {
-      let found = -1;
-      let index = -1;
-      for (let d = binders.length - 1; d >= 0 && found < 0; d--) {
-        index = binders[d].params.indexOf(v);
-        if (index >= 0) found = binders.length - 1 - d;
+    else if (v instanceof Quoted) text = `quote ${part((yield contentWalk(v.inner, binders, memo)) as Content)}`;
+    else if (v instanceof Decided) return (yield contentWalk(v.inner, binders, memo)) as Content;
+    else if (v instanceof Lazy) return (yield contentWalk(v.value, binders, memo)) as Content;
+    else if (v instanceof Expr) {
+      const fn = part((yield contentWalk(v.fn, binders, memo)) as Content);
+      const args: string[] = [];
+      for (const a of v.args) args.push(part((yield contentWalk(a, binders, memo)) as Content));
+      text = `apply ${fn} ${args.join(" ")}`;
+    } else if (v instanceof Struct) {
+      const entries: string[] = [];
+      for (const [k, e] of v.entries) {
+        const key = k === null ? "-" : part((yield contentWalk(k, binders, memo)) as Content);
+        entries.push(`${key}:${part((yield contentWalk(e, binders, memo)) as Content)}`);
       }
-      if (found < 0) throw new InterfaceError(`module: the parameter ${v.name} belongs to no function in it`);
-      text = `param ${found} ${index}`;
-      free = found + 1;
+      text = `structure ${entries.join(" ")}`;
+    } else if (v instanceof Fn) {
+      const inner: Around = { fn: v, outer: binders };
+      text = `function ${v.params.length} ${part((yield contentWalk(v.body, inner, memo)) as Content, inner)}`;
+    } else if (v instanceof Param) {
+      const place = placeAround(v, binders);
+      if (place === undefined) throw new InterfaceError(`module: the parameter ${v.name} belongs to no function in it`);
+      text = `param ${place.out} ${place.index}`;
+      free = place.out + 1;
     } else if (v instanceof Prim) {
       if (v.declaration.purity !== "pure") throw new InterfaceError("module: an effectful primitive has no content; a capability reaches a module as an argument");
       text = `primitive ${v.declaration.hash}`;
-    } else if (v instanceof CellV && v.filled) return contentOf(v.value as V, binders, memo);
+    } else if (v instanceof CellV && v.filled) return (yield contentWalk(v.value as V, binders, memo)) as Content;
     else throw new InterfaceError("module: the function is not closed: it holds a cell, a name tied to a scope, or a refutation");
     const digest = sha256Text(text);
     if (free <= 0) memo.set(v, digest);
@@ -267,31 +299,39 @@ export const createCore = () => {
 
   /** The functions that enclose a value inside another, outermost first, or undefined where it is not inside. */
   const enclosing = (target: V, v: V, binders: readonly Fn[], visited: Set<V>): readonly Fn[] | undefined => {
-    if (v === target) return binders;
+    const found = walked(enclosingWalk(target, v, aroundOf(binders), visited));
+    if (found === undefined) return undefined;
+    const fns: Fn[] = [];
+    for (let a = found.around; a !== undefined; a = a.outer) fns.push(a.fn);
+    return fns.reverse();
+  };
+  const enclosingWalk = function* (target: V, v: V, binders: Around | undefined, visited: Set<V>): Walk<{ around: Around | undefined } | undefined> {
+    if (v === target) return { around: binders };
     if (visited.has(v)) return undefined;
     visited.add(v);
     const parts: V[] = v instanceof Expr ? [v.fn, ...v.args] : v instanceof Struct ? v.entries.map(([, e]) => e) : v instanceof Quoted ? [v.inner] : [];
     for (const p of parts) {
-      const found = enclosing(target, p, binders, visited);
+      const found = (yield enclosingWalk(target, p, binders, visited)) as { around: Around | undefined } | undefined;
       if (found !== undefined) return found;
     }
-    return v instanceof Fn ? enclosing(target, v.body, [...binders, v], visited) : undefined;
+    return v instanceof Fn ? ((yield enclosingWalk(target, v.body, { fn: v, outer: binders }, visited)) as { around: Around | undefined } | undefined) : undefined;
   };
 
   /** Marks every part that has no mark yet with a module and the function it sits in. */
-  const markAll = (v: V, module: string, within: Fn | undefined, visited: Set<V>): void => {
+  const markAll = (v: V, module: string, within: Fn | undefined, visited: Set<V>): void => walked(markWalk(v, module, within, visited));
+  const markWalk = function* (v: V, module: string, within: Fn | undefined, visited: Set<V>): Walk<void> {
     if (visited.has(v)) return;
     visited.add(v);
     if (v instanceof Fn) {
       if (v.owner === undefined) v.owner = { module, fn: within };
-      markAll(v.body, module, v, visited);
+      yield markWalk(v.body, module, v, visited);
     } else if (v instanceof Expr) {
       if (v.owner === undefined) v.owner = { module, fn: within };
-      markAll(v.fn, module, within, visited);
-      v.args.forEach((a) => markAll(a, module, within, visited));
+      yield markWalk(v.fn, module, within, visited);
+      for (const a of v.args) yield markWalk(a, module, within, visited);
     } else if (v instanceof Struct) {
       if (v.owner === undefined && !settled.has(v)) v.owner = { module, fn: within };
-      v.entries.forEach(([, e]) => markAll(e, module, within, visited));
+      for (const [, e] of v.entries) yield markWalk(e, module, within, visited);
     }
   };
 
@@ -736,7 +776,7 @@ export const createCore = () => {
     // binding it reads: the name it is written out under, and what it is bound to.
     const out = new Map<object, { name: Sym; value: V }>();
     const names = new Map<Lazy, Sym>();
-    const count = (v: V, inside: Set<V>): void => {
+    const count = function* (v: V, inside: Set<V>): Walk<void> {
       if (v instanceof NameRef) {
         const w = written?.of(v);
         if (w === undefined || out.has(w.id)) return;
@@ -744,112 +784,153 @@ export const createCore = () => {
         // A value bound to the name is written once, under the name, wherever else it is used.
         if (w.value instanceof Lazy && !w.value.done) {
           names.set(w.value, w.name);
-          count(w.value.value, inside);
-        } else count(w.value, inside);
+          yield count(w.value.value, inside);
+        } else yield count(w.value, inside);
       } else if (v instanceof Lazy) {
-        if (v.done) return count(v.value, inside);
+        if (v.done) {
+          yield count(v.value, inside);
+          return;
+        }
         if (around(v)) return;
         uses.set(v, (uses.get(v) ?? 0) + 1);
-        if (uses.get(v) === 1) count(v.value, inside);
+        if (uses.get(v) === 1) yield count(v.value, inside);
       } else if (v instanceof Expr) {
         if (inside.has(v)) return;
         inside.add(v);
-        count(v.fn, inside);
-        v.args.forEach((a) => count(a, inside));
+        yield count(v.fn, inside);
+        for (const a of v.args) yield count(a, inside);
         inside.delete(v);
       } else if (v instanceof Struct) {
-        if (!settled.has(v)) v.entries.forEach(([, e]) => count(e, inside));
+        if (!settled.has(v)) for (const [, e] of v.entries) yield count(e, inside);
       } else if (v instanceof Fn) {
         if (inside.has(v)) return;
         inside.add(v);
-        count(v.body, inside);
+        yield count(v.body, inside);
         inside.delete(v);
-      } else if (v instanceof Decided) count(v.inner, inside);
+      } else if (v instanceof Decided) yield count(v.inner, inside);
     };
-    count(left, new Set());
+    walked(count(left, new Set()));
     const bound: (readonly [V, V])[] = [];
-    const plain = (v: V): V => {
+    const plain = function* (v: V): Walk<V> {
       if (v instanceof NameRef) return written?.of(v)?.name ?? v;
       if (v instanceof Lazy) {
-        if (v.done) return plain(v.value);
+        if (v.done) return (yield plain(v.value)) as V;
         if (around(v)) return v;
         let name = names.get(v);
         if (name !== undefined) return name;
-        if ((uses.get(v) ?? 0) < 2) return plain(v.value);
+        if ((uses.get(v) ?? 0) < 2) return (yield plain(v.value)) as V;
         names.set(v, (name = intern(`kernel.shared.${++sharedNames}`)));
-        bound.push([name, plain(v.value)]);
+        const value = (yield plain(v.value)) as V;
+        bound.push([name, value]);
         return name;
       }
       if (v instanceof Expr) {
         if (restored.has(v)) return v;
-        const [fn, args] = [plain(v.fn), v.args.map(plain)];
+        const fn = (yield plain(v.fn)) as V;
+        const args: V[] = [];
+        for (const a of v.args) args.push((yield plain(a)) as V);
         return fn === v.fn && args.every((a, i) => a === v.args[i]) ? v : keep(v, new Expr(fn, args));
       }
       if (v instanceof Struct) {
         if (settled.has(v)) return v;
-        const entries = v.entries.map(([k, e]) => [k, plain(e)] as const);
+        const entries: (readonly [V | null, V])[] = [];
+        for (const [k, e] of v.entries) entries.push([k, (yield plain(e)) as V]);
         return entries.every(([, e], i) => e === v.entries[i][1]) ? v : keep(v, new Struct(entries));
       }
       if (v instanceof Fn) {
-        const body = plain(v.body);
+        const body = (yield plain(v.body)) as V;
         return body === v.body ? v : keep(v, new Fn(v.params, body));
       }
       return v;
     };
-    const body = plain(left);
+    const body = walked(plain(left));
     // Each name read is bound in the block, to what is left of what it was bound to.
-    for (const w of out.values()) bound.push([w.name, w.value instanceof Lazy && !w.value.done ? plain(w.value.value) : plain(w.value)]);
+    for (const w of out.values()) bound.push([w.name, walked(plain(w.value instanceof Lazy && !w.value.done ? w.value.value : w.value))]);
     return bound.length === 0 ? body : new Expr(kernelPrims.get("block") as V, [new Struct(bound), body]);
   };
 
   /** A value with each free name replaced by the value supplied for it. */
-  const supply = (v: V, values: ReadonlyMap<Sym, V>, bound: ReadonlySet<Sym>): V => keep(v, supplied(v, values, bound));
-  const supplied = (v: V, values: ReadonlyMap<Sym, V>, bound: ReadonlySet<Sym>): V => {
-    if (v instanceof Sym) return bound.has(v) ? v : (values.get(v) ?? v);
+  const supply = (v: V, values: ReadonlyMap<Sym, V>, bound: ReadonlySet<Sym>): V => walked(supplyWalk(v, values, bound));
+  const supplyWalk = function* (v: V, values: ReadonlyMap<Sym, V>, bound: ReadonlySet<Sym>): Walk<V> {
+    if (v instanceof Sym) return keep(v, bound.has(v) ? v : (values.get(v) ?? v));
     if (v instanceof Fn) {
-      const body = supply(v.body, values, bound);
-      return body === v.body ? v : new Fn(v.params, body);
+      const body = (yield supplyWalk(v.body, values, bound)) as V;
+      return keep(v, body === v.body ? v : new Fn(v.params, body));
     }
     if (v instanceof Struct) {
       if (settled.has(v)) return v;
-      const entries = v.entries.map(([k, e]) => [k, supply(e, values, bound)] as const);
-      return entries.some(([, e], i) => e !== v.entries[i][1]) ? new Struct(entries) : v;
+      const entries: (readonly [V | null, V])[] = [];
+      for (const [k, e] of v.entries) entries.push([k, (yield supplyWalk(e, values, bound)) as V]);
+      return keep(v, entries.some(([, e], i) => e !== v.entries[i][1]) ? new Struct(entries) : v);
     }
     if (!(v instanceof Expr)) return v;
     const names = blockNames(v);
     const inner = names === undefined ? bound : new Set([...bound, ...names]);
-    const fn = supply(v.fn, values, bound);
-    const args = v.args.map((a) => supply(a, values, inner));
-    return fn !== v.fn || args.some((a, i) => a !== v.args[i]) ? new Expr(fn, args) : v;
+    const fn = (yield supplyWalk(v.fn, values, bound)) as V;
+    const args: V[] = [];
+    for (const a of v.args) args.push((yield supplyWalk(a, values, inner)) as V);
+    return keep(v, fn !== v.fn || args.some((a, i) => a !== v.args[i]) ? new Expr(fn, args) : v);
   };
 
-  const tie = (v: V, scope: ScopeV, memo: Map<V, V>, skip?: ReadonlySet<Sym>): V => {
-    const done = memo.get(v);
-    if (done !== undefined) return done;
-    if (v instanceof Expr && restored.has(v)) return v;
-    let r: V = v;
-    if (v instanceof Sym) r = skip?.has(v) ? v : new NameRef(scope, v);
-    else if (v instanceof Expr) {
+  /**
+   * Ties the free names of an expression to a scope. It walks with a stack of its own, so an
+   * expression nested deep in its own parts is tied without the host's stack.
+   */
+  const tie = (root: V, scope: ScopeV, rootMemo: Map<V, V>, rootSkip?: ReadonlySet<Sym>): V => {
+    // What needs no walk is answered at once; `undefined` says the value is walked.
+    const at = (v: V, memo: Map<V, V>, skip: ReadonlySet<Sym> | undefined): V | undefined => {
+      const done = memo.get(v);
+      if (done !== undefined) return done;
+      if (v instanceof Expr) return restored.has(v) ? v : undefined;
+      if ((v instanceof Struct || v instanceof Fn) && !settled.has(v)) return undefined;
+      const r = v instanceof Sym && !skip?.has(v) ? new NameRef(scope, v) : v;
+      memo.set(v, r);
+      return r;
+    };
+    const first = at(root, rootMemo, rootSkip);
+    if (first !== undefined) return first;
+    interface Frame { v: Expr | Struct | Fn; memo: Map<V, V>; skip: ReadonlySet<Sym> | undefined; within: Map<V, V>; inner: ReadonlySet<Sym> | undefined; next: number; made: V[] }
+    const frame = (v: Expr | Struct | Fn, memo: Map<V, V>, skip: ReadonlySet<Sym> | undefined): Frame => {
       // The names a block binds are its own: they are tied when the block is evaluated.
-      const names = blockNames(v);
-      const inner = names === undefined ? skip : new Set([...(skip ?? []), ...names]);
-      const within = names === undefined ? memo : new Map<V, V>();
-      const fn = tie(v.fn, scope, memo, skip);
-      const args = v.args.map((a) => tie(a, scope, within, inner));
-      if (fn !== v.fn || args.some((a, i) => a !== v.args[i])) r = new Expr(fn, args);
-    } else if (v instanceof Struct && !settled.has(v)) {
-      const entries = v.entries.map(([k, e]) => [k, tie(e, scope, memo, skip)] as const);
-      if (entries.some(([, e], i) => e !== v.entries[i][1])) r = new Struct(entries);
-    } else if (v instanceof Fn && !settled.has(v)) {
-      const body = tie(v.body, scope, memo, skip);
-      r = body === v.body ? v : new Fn(v.params, body);
-      // A function written inside a block may use the block's names, which are tied when
-      // the block is evaluated; until then it is not finished.
-      if (skip === undefined || skip.size === 0) settled.add(r);
+      const names = v instanceof Expr ? blockNames(v) : undefined;
+      return { v, memo, skip, within: names === undefined ? memo : new Map<V, V>(), inner: names === undefined ? skip : new Set([...(skip ?? []), ...names]), next: 0, made: [] };
+    };
+    const stack: Frame[] = [frame(root as Expr | Struct | Fn, rootMemo, rootSkip)];
+    for (;;) {
+      const f = stack[stack.length - 1];
+      const v = f.v;
+      const n = v instanceof Expr ? v.args.length + 1 : v instanceof Fn ? 1 : v.entries.length;
+      if (f.next < n) {
+        const first = !(v instanceof Expr) || f.next === 0;
+        const c = v instanceof Expr ? (f.next === 0 ? v.fn : v.args[f.next - 1]) : v instanceof Fn ? v.body : v.entries[f.next][1];
+        const [memo, skip] = first ? [f.memo, f.skip] : [f.within, f.inner];
+        const r = at(c, memo, skip);
+        if (r === undefined) stack.push(frame(c as Expr | Struct | Fn, memo, skip));
+        else {
+          f.made.push(r);
+          f.next++;
+        }
+        continue;
+      }
+      let r: V = v;
+      if (v instanceof Expr) {
+        if (f.made[0] !== v.fn || v.args.some((a, i) => a !== f.made[i + 1])) r = new Expr(f.made[0], f.made.slice(1));
+      } else if (v instanceof Struct) {
+        if (v.entries.some(([, e], i) => e !== f.made[i])) r = new Struct(v.entries.map(([k], i) => [k, f.made[i]] as const));
+      } else {
+        r = f.made[0] === v.body ? v : new Fn(v.params, f.made[0]);
+        // A function written inside a block may use the block's names, which are tied when
+        // the block is evaluated; until then it is not finished.
+        if (f.skip === undefined || f.skip.size === 0) settled.add(r as Fn);
+      }
+      keep(v, r);
+      f.memo.set(v, r);
+      stack.pop();
+      if (stack.length === 0) return r;
+      const parent = stack[stack.length - 1];
+      parent.made.push(r);
+      parent.next++;
     }
-    keep(v, r);
-    memo.set(v, r);
-    return r;
   };
 
   /** A function value, evaluated in a scope: its free names now mean what they mean there. */
@@ -866,31 +947,39 @@ export const createCore = () => {
     return r;
   };
 
-  /** Works out the span of a value, once: the least and the greatest number of a parameter beneath it. */
-  const spanned = (v: Expr | Struct | Fn): void => {
-    if (v.least !== -1) return;
-    let [least, greatest] = [Infinity, 0];
-    const take = (c: V | null): void => {
+  /**
+   * Works out the span of a value, once: the least and the greatest number of a parameter
+   * beneath it. A part is spanned before what holds it, by a stack kept here.
+   */
+  const spanned = (root: Expr | Struct | Fn): void => {
+    if (root.least !== -1) return;
+    interface Frame { v: Expr | Struct | Fn; parts: readonly (V | null)[]; next: number; least: number; greatest: number }
+    // The parts are read once, when the walk comes to the value.
+    const frame = (v: Expr | Struct | Fn): Frame => ({ v, parts: v instanceof Expr ? [v.fn, ...v.args] : v instanceof Fn ? [v.body] : v.entries.flat(), next: 0, least: Infinity, greatest: 0 });
+    const stack: Frame[] = [frame(root)];
+    while (stack.length > 0) {
+      const f = stack[stack.length - 1];
+      if (f.next === f.parts.length) {
+        f.v.least = f.least;
+        f.v.greatest = f.greatest;
+        stack.pop();
+        continue;
+      }
+      const c = f.parts[f.next];
       if (c instanceof Param) {
-        if (c.serial < least) least = c.serial;
-        if (c.serial > greatest) greatest = c.serial;
+        if (c.serial < f.least) f.least = c.serial;
+        if (c.serial > f.greatest) f.greatest = c.serial;
       } else if (c instanceof Expr || c instanceof Struct || c instanceof Fn) {
-        spanned(c);
-        if (c.least < least) least = c.least;
-        if (c.greatest > greatest) greatest = c.greatest;
+        // A part not yet spanned is spanned first, and looked at again after.
+        if (c.least === -1) {
+          stack.push(frame(c));
+          continue;
+        }
+        if (c.least < f.least) f.least = c.least;
+        if (c.greatest > f.greatest) f.greatest = c.greatest;
       }
-    };
-    if (v instanceof Expr) {
-      take(v.fn);
-      for (const a of v.args) take(a);
-    } else if (v instanceof Fn) take(v.body);
-    else
-      for (const [k, e] of v.entries) {
-        take(k);
-        take(e);
-      }
-    v.least = least;
-    v.greatest = greatest;
+      f.next++;
+    }
   };
 
   /**
@@ -899,45 +988,67 @@ export const createCore = () => {
    * being walked: the body of a function made by `specialize` holds known values and
    * specialized instances that name none of its own parameters, and walking them at every
    * call took more than the steps saved. A part whose span crosses those numbers is walked,
-   * whether or not it holds one of them.
+   * whether or not it holds one of them. The walk keeps a stack of its own.
    */
-  const substitute = (v: V, env: Map<Param, V>, memo: Map<V, V>): V => {
+  const substitute = (root: V, env: Map<Param, V>, memo: Map<V, V>): V => {
     let [least, greatest] = [Infinity, 0];
     for (const p of env.keys()) {
       if (p.serial < least) least = p.serial;
       if (p.serial > greatest) greatest = p.serial;
     }
-    return substituteWithin(v, env, memo, least, greatest);
-  };
-  const substituteWithin = (v: V, env: Map<Param, V>, memo: Map<V, V>, least: number, greatest: number): V => {
-    if (v instanceof Param) return env.get(v) ?? v;
-    if (!(v instanceof Expr || v instanceof Struct || v instanceof Fn)) return v;
-    spanned(v);
-    if (v.least > greatest || v.greatest < least) return v;
-    if (v instanceof Expr && restored.has(v)) return v;
-    const done = memo.get(v);
-    if (done !== undefined) return done;
-    let r: V = v;
-    if (v instanceof Expr) {
-      const fn = substituteWithin(v.fn, env, memo, least, greatest);
-      const args = v.args.map((a) => substituteWithin(a, env, memo, least, greatest));
-      if (fn !== v.fn || args.some((a, i) => a !== v.args[i])) r = new Expr(fn, args);
-    } else if (v instanceof Struct) {
-      if (!settled.has(v)) {
+    // What needs no walk is answered at once; `undefined` says the value is walked.
+    const at = (v: V): V | undefined => {
+      if (v instanceof Param) return env.get(v) ?? v;
+      if (!(v instanceof Expr || v instanceof Struct || v instanceof Fn)) return v;
+      spanned(v);
+      if (v.least > greatest || v.greatest < least) return v;
+      if (v instanceof Expr ? restored.has(v) : v instanceof Struct && settled.has(v)) return v;
+      return memo.get(v);
+    };
+    const first = at(root);
+    if (first !== undefined) return first;
+    const nodes: (Expr | Struct | Fn)[] = [root as Expr | Struct | Fn];
+    const next: number[] = [0];
+    const made: V[][] = [[]];
+    for (;;) {
+      const top = nodes.length - 1;
+      const v = nodes[top];
+      const i = next[top];
+      const n = v instanceof Expr ? v.args.length + 1 : v instanceof Fn ? 1 : v.entries.length;
+      if (i < n) {
+        const c = v instanceof Expr ? (i === 0 ? v.fn : v.args[i - 1]) : v instanceof Fn ? v.body : v.entries[i][1];
+        const r = at(c);
+        if (r === undefined) {
+          nodes.push(c as Expr | Struct | Fn);
+          next.push(0);
+          made.push([]);
+        } else {
+          made[top].push(r);
+          next[top] = i + 1;
+        }
+        continue;
+      }
+      const parts = made[top];
+      let r: V = v;
+      if (v instanceof Expr) {
+        if (parts[0] !== v.fn || v.args.some((a, j) => a !== parts[j + 1])) r = new Expr(parts[0], parts.slice(1));
+      } else if (v instanceof Struct) {
         // A key slot written as an entry's key takes the module's key, as it does anywhere else.
-        const entries = v.entries.map(([k, e]) => [k instanceof Param ? (env.get(k) ?? k) : k, substituteWithin(e, env, memo, least, greatest)] as const);
-        if (entries.some(([k, e], i) => e !== v.entries[i][1] || k !== v.entries[i][0])) r = new Struct(entries);
+        const entries = v.entries.map(([k], j) => [k instanceof Param ? (env.get(k) ?? k) : k, parts[j]] as const);
+        if (entries.some(([k, e], j) => e !== v.entries[j][1] || k !== v.entries[j][0])) r = new Struct(entries);
+      } else if (parts[0] !== v.body) {
+        r = new Fn(v.params, parts[0]);
+        if (settled.has(v)) settled.add(r as Fn);
       }
-    } else {
-      const body = substituteWithin(v.body, env, memo, least, greatest);
-      if (body !== v.body) {
-        r = new Fn(v.params, body);
-        if (settled.has(v)) settled.add(r);
-      }
+      keep(v, r);
+      memo.set(v, r);
+      nodes.pop();
+      next.pop();
+      made.pop();
+      if (top === 0) return r;
+      made[top - 1].push(r);
+      next[top - 1]++;
     }
-    keep(v, r);
-    memo.set(v, r);
-    return r;
   };
 
   /**
@@ -974,22 +1085,23 @@ export const createCore = () => {
    * be described; undefined describes every function. A function of
    * another module is described as opaque.
    */
-  const describe = (v: V, binders: readonly Fn[], own: string | undefined): V => {
+  const describe = (v: V, binders: readonly Fn[], own: string | undefined): V => walked(describeWalk(v, aroundOf(binders), own));
+  const describeWalk = function* (v: V, binders: Around | undefined, own: string | undefined): Walk<V> {
     if (v instanceof Bits) return data("bits", v);
-    if (v instanceof Quoted) return v.inner instanceof Sym ? data("symbol", v) : describe(v.inner, binders, own);
+    if (v instanceof Quoted) return v.inner instanceof Sym ? data("symbol", v) : ((yield describeWalk(v.inner, binders, own)) as V);
     if (v instanceof Sym) return data("name", new Quoted(v));
     if (v instanceof NameRef) {
       const found = bindingOf(v);
       if (found === undefined) return data("name", new Quoted(v.sym));
       const name = showing?.names.get(found.binding);
-      return name !== undefined ? data("name", new Quoted(name)) : describe(boundValue(found), binders, own);
+      return name !== undefined ? data("name", new Quoted(name)) : ((yield describeWalk(boundValue(found), binders, own)) as V);
     }
-    if (v instanceof Decided) return describe(v.inner, binders, own);
+    if (v instanceof Decided) return (yield describeWalk(v.inner, binders, own)) as V;
     if (v instanceof Lazy) {
       const name = v.done ? undefined : showing?.shared.get(v);
-      return name !== undefined ? data("name", new Quoted(name)) : describe(v.value, binders, own);
+      return name !== undefined ? data("name", new Quoted(name)) : ((yield describeWalk(v.value, binders, own)) as V);
     }
-    if (v instanceof CellV) return v.filled ? describe(v.value as V, binders, own) : data("unknown");
+    if (v instanceof CellV) return v.filled ? ((yield describeWalk(v.value as V, binders, own)) as V) : data("unknown");
     if (v instanceof KernelPrim) return data("kernel", text(v.name));
     if (v instanceof Key) return data("key", text(v.module), number(v.slot));
     if (v instanceof Prim) {
@@ -997,48 +1109,54 @@ export const createCore = () => {
       return d.purity === "pure" ? data("primitive", text(d.hash)) : data("capability", text(d.capability), text(d.part));
     }
     if (v instanceof Param) {
-      for (let d = binders.length - 1; d >= 0; d--) {
-        const index = binders[d].params.indexOf(v);
-        if (index >= 0) return data("param", number(binders.length - 1 - d), number(index));
-      }
-      return data("unknown");
+      const place = placeAround(v, binders);
+      return place === undefined ? data("unknown") : data("param", number(place.out), number(place.index));
     }
     // A part another module wrote is not shown: only which parameters of the described
     // function it mentions. Plain data is a value like bits, and is shown.
     if (own !== undefined && (v instanceof Expr || v instanceof Fn || (v instanceof Struct && !settled.has(v))) && v.owner?.module !== own) {
       const mentioned: V[] = [];
-      const walk = (x: V, visited: Set<V>): void => {
+      const walk = function* (x: V, visited: Set<V>): Walk<void> {
         if (x instanceof Param) {
-          const d = describe(x, binders, own);
-          if (!mentioned.includes(x) && seen((d as Struct).entries[0][1]) !== intern("description.unknown")) mentioned.push(x);
+          if (!mentioned.includes(x) && placeAround(x, binders) !== undefined) mentioned.push(x);
           return;
         }
         if (visited.has(x)) return;
         visited.add(x);
-        if (x instanceof Expr) [x.fn, ...x.args].forEach((y) => walk(y, visited));
-        else if (x instanceof Struct) x.entries.forEach(([, e]) => walk(e, visited));
-        else if (x instanceof Fn) walk(x.body, visited);
-        else if (x instanceof Lazy) walk(x.value, visited);
-        else if (x instanceof Decided) walk(x.inner, visited);
+        if (x instanceof Expr) for (const y of [x.fn, ...x.args]) yield walk(y, visited);
+        else if (x instanceof Struct) for (const [, e] of x.entries) yield walk(e, visited);
+        else if (x instanceof Fn) yield walk(x.body, visited);
+        else if (x instanceof Lazy) yield walk(x.value, visited);
+        else if (x instanceof Decided) yield walk(x.inner, visited);
       };
-      walk(v, new Set());
-      return data("opaque", list(mentioned.map((m) => describe(m, binders, own))));
+      yield walk(v, new Set());
+      return data("opaque", list(mentioned.map((m) => walked(describeWalk(m, binders, own)))));
     }
-    if (v instanceof Expr) return placed(data("apply", describe(v.fn, binders, own), list(v.args.map((a) => describe(a, binders, own)))), v);
+    if (v instanceof Expr) {
+      const fn = (yield describeWalk(v.fn, binders, own)) as V;
+      const args: V[] = [];
+      for (const a of v.args) args.push((yield describeWalk(a, binders, own)) as V);
+      return placed(data("apply", fn, list(args)), v);
+    }
     if (v instanceof Struct) {
       // An entry keyed by a key, or by a parameter that stands for one, is written with no key, as `keyed`: a description's own keys are symbols.
-      const entries = new Struct(
-        v.entries.map(([k, e]) => {
-          const key = k === null ? null : seen(k);
-          if (key instanceof Key || key instanceof Param) return [null, data("keyed", describe(key, binders, own), describe(e, binders, own))] as const;
-          // A symbol that keys an entry keys the description's entry as it is, so that the structure built from the description has the same key.
-          return [key === null || key instanceof Sym ? key : asData(k as V, "a structure's key"), describe(e, binders, own)] as const;
-        }),
-      );
+      const made: (readonly [V | null, V])[] = [];
+      for (const [k, e] of v.entries) {
+        const key = k === null ? null : seen(k);
+        if (key instanceof Key || key instanceof Param) {
+          const shownKey = (yield describeWalk(key, binders, own)) as V;
+          made.push([null, data("keyed", shownKey, (yield describeWalk(e, binders, own)) as V)]);
+          continue;
+        }
+        // A symbol that keys an entry keys the description's entry as it is, so that the structure built from the description has the same key.
+        const kept = key === null || key instanceof Sym ? key : asData(k as V, "a structure's key");
+        made.push([kept, (yield describeWalk(e, binders, own)) as V]);
+      }
+      const entries = new Struct(made);
       settled.add(entries);
       return placed(data("structure", entries), v);
     }
-    if (v instanceof Fn) return placed(data("function", number(v.params.length), describe(v.body, [...binders, v], own)), v);
+    if (v instanceof Fn) return placed(data("function", number(v.params.length), (yield describeWalk(v.body, { fn: v, outer: binders }, own)) as V), v);
     return data("unknown"); // a refutation
   };
 
@@ -1081,11 +1199,11 @@ export const createCore = () => {
     const written = new Set<Sym>();
     const order: (Binding | Lazy)[] = [];
     // The walk follows what `describe` shows, part for part: a part shown twice counts twice.
-    const walk = (v: V): void => {
+    const walk = function* (v: V): Walk<void> {
       if (v instanceof Sym) written.add(v);
-      else if (v instanceof Quoted) { if (!(v.inner instanceof Sym)) walk(v.inner); }
-      else if (v instanceof Decided) walk(v.inner);
-      else if (v instanceof CellV) { if (v.filled) walk(v.value as V); }
+      else if (v instanceof Quoted) { if (!(v.inner instanceof Sym)) yield walk(v.inner); }
+      else if (v instanceof Decided) yield walk(v.inner);
+      else if (v instanceof CellV) { if (v.filled) yield walk(v.value as V); }
       else if (v instanceof NameRef) {
         const found = bindingOf(v);
         if (found === undefined) { written.add(v.sym); return; }
@@ -1095,19 +1213,19 @@ export const createCore = () => {
         if (!(value instanceof Fn || value instanceof Expr || value instanceof Lazy || value instanceof NameRef || (value instanceof Struct && !settled.has(value)))) return;
         bindings.set(found.binding, { found, sym: v.sym });
         order.push(found.binding);
-        walk(value);
+        yield walk(value);
       } else if (v instanceof Lazy) {
-        if (v.done) { walk(v.value); return; }
+        if (v.done) { yield walk(v.value); return; }
         const n = uses.get(v) ?? 0;
         uses.set(v, n + 1);
-        if (n === 0) walk(v.value);
+        if (n === 0) yield walk(v.value);
         else if (n === 1) order.push(v);
       } else if (closedTo(v, own)) return;
-      else if (v instanceof Expr) [v.fn, ...v.args].forEach(walk);
-      else if (v instanceof Struct) v.entries.forEach(([, e]) => walk(e));
-      else if (v instanceof Fn) walk(v.body);
+      else if (v instanceof Expr) for (const x of [v.fn, ...v.args]) yield walk(x);
+      else if (v instanceof Struct) for (const [, e] of v.entries) yield walk(e);
+      else if (v instanceof Fn) yield walk(v.body);
     };
-    walk(f);
+    walked(walk(f));
     if (order.length === 0) return describe(f, [], own);
     const names = new Map<Binding, Sym>();
     const shared = new Map<Lazy, Sym>();

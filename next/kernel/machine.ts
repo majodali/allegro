@@ -62,6 +62,7 @@
 import type { Advance, Cell, CreateKernel, Kernel, Limits, Place, PrimitiveContext, Rest, Result, Untouched, Value } from "./interface.js";
 import { INTERFACE_VERSION, InterfaceError, KernelFault, LimitFailure, Refusal } from "./interface.js";
 import { createCore } from "./core.js";
+import { walked, type Walk } from "./walk.js";
 import { Bits, CellV, Decided, Expr, Fn, INSPECT, KernelPrim, Key, Lazy, LimitReached, NameRef, Param, Prim, Quoted, Refuted, ScopeV, Struct, Sym } from "./values.js";
 import type { Account, Mark, V } from "./values.js";
 
@@ -2119,10 +2120,11 @@ export const createMachine: CreateKernel = () => {
       // nothing, and a refutation it comes to is held until something needs the value.
       const taken = new Set<Lazy>();
       const seenParts = new Set<V>();
-      const leftUnevaluated = (v: V, found: Lazy[]): void => {
+      const leftUnevaluated = (v: V, found: Lazy[]): void => walked(leftWalk(v, found));
+      const leftWalk = function* (v: V, found: Lazy[]): Walk<void> {
         if (v instanceof NameRef) {
           const b = bindingOf(v);
-          if (b !== undefined && mine.scopes.has(b.scope) && !seenParts.has(b.binding.value as V)) leftUnevaluated(b.binding.value as V, found);
+          if (b !== undefined && mine.scopes.has(b.scope) && !seenParts.has(b.binding.value as V)) yield leftWalk(b.binding.value as V, found);
           return;
         }
         if (!(v instanceof Lazy || v instanceof Expr || v instanceof Struct || v instanceof Fn)) return;
@@ -2134,14 +2136,15 @@ export const createMachine: CreateKernel = () => {
           }
           if (seenParts.has(v)) return;
           seenParts.add(v);
-          return leftUnevaluated(v.value, found);
+          yield leftWalk(v.value, found);
+          return;
         }
         if (seenParts.has(v)) return;
         seenParts.add(v);
-        if (v instanceof Expr) [v.fn, ...v.args].forEach((x) => leftUnevaluated(x, found));
+        if (v instanceof Expr) for (const x of [v.fn, ...v.args]) yield leftWalk(x, found);
         else if (v instanceof Struct) {
-          if (!settled.has(v)) v.entries.forEach(([, e]) => leftUnevaluated(e, found));
-        } else leftUnevaluated(v.body, found);
+          if (!settled.has(v)) for (const [, e] of v.entries) yield leftWalk(e, found);
+        } else yield leftWalk(v.body, found);
       };
       for (;;) {
         // The top function's first, then each specialized instance's, in the order they were made.

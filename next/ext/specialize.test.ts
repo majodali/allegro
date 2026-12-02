@@ -124,6 +124,7 @@ const CASES = {
   first_column: ["t => first_column(t, 0, 0, blank(t, 0))", ['"x"', '" x"', '""']],
   power_known: ["x => power(x, 5)", ["3", "2"]],
   power_thousand: ["x => power(x, 1000)", ["1", "3"]],
+  power_far: ["x => power(x, 20000)", ["1", "3"]],
   program_known: ["x => run(prog, x)", ["3", "10"]],
   match_parts: ["t => match(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '"//  y"', '""']],
   match_index: ["t => match_at(row, 0, t, 0)", ['"//   x"', '"//x"', '"/ x"', '"//  y"', '""']],
@@ -363,9 +364,9 @@ test("the same pattern walked by a number", { todo: "the stated limit of rule B2
 });
 
 // All or nothing: a known number of a thousand is opened a thousand times, or the answer is
-// "limit". Past some fifteen hundred on this host the answer is "limit" whatever the budget:
-// the walks that make a body of what is left stand on the host's stack, which is B-207 (the
-// walks over an expression made iterative). No function is made then, so none is made wrong.
+// "limit". Until 2026-12-12 the answer past some fifteen hundred was "limit" whatever the
+// budget: the walks that make a body of what is left stood on the host's stack. They keep
+// stacks of their own now, and the test after this one opens twenty thousand.
 test("a power with an exponent of a thousand is opened whole, and what is made runs", (t) => {
   const m = measure("power_thousand", 1_000_000);
   t.diagnostic(shown(m));
@@ -373,6 +374,25 @@ test("a power with an exponent of a thousand is opened whole, and what is made r
   assert.ok(m.made * 2 <= m.original, shown(m));
   const short = measure("power_thousand", 2_000);
   assert.ok(!short.ends, "a budget that does not cover it gives no function");
+});
+
+// From 2026-12-12, B-207 (the walks over an expression made iterative): the walks of the kernel's core keep
+// stacks of their own, and an exponent of twenty thousand is opened whole. Before, the answer was "limit".
+// The parts left are not counted here: the count of this file calls itself once a level.
+test("a power with an exponent of twenty thousand is opened whole, and what is made runs", (t) => {
+  const { k, member } = kernelWith();
+  const f = member("case_power_far");
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 10_000_000);
+  const done = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [f, k.bits(b)]), { steps: 100_000_000 });
+  assert.equal(k.kind(k.current(done.value)), "composed-function", `does not end in ${done.steps} steps`);
+  CASES.power_far[1].forEach((_, i) => {
+    const a = member(`case_power_far_given_${i}`);
+    const [r0, r1] = [k.evaluate(k.expression(f, [a]), { steps: 1e7 }), k.evaluate(k.expression(done.value, [a]), { steps: 1e7 })];
+    t.diagnostic(`specialize: ${done.steps} steps; a run takes ${r1.steps} steps where the original takes ${r0.steps}`);
+    assert.deepEqual([...k.bitsOf(k.current(r1.value)).bytes], [...k.bitsOf(k.current(r0.value)).bytes]);
+    assert.ok(r1.steps * 2 <= r0.steps, `${r1.steps} steps where the original takes ${r0.steps}`);
+  });
 });
 
 test("a value made anew and handed down unchanged stays known in the specialized instance", (t) => {

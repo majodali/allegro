@@ -28,6 +28,7 @@
 // module by identity (next/ext/save.test.ts).
 
 import type { Declaration, Kernel, Place, Value } from "../kernel/interface.js";
+import { walked, type Walk } from "../kernel/walk.js";
 import { SAVED_PROGRAM_FORMAT, SAVED_PROGRAM_VERSION_2, type Declared, type Need, type Node, type Ref, type SavedProgram } from "../kernel/saved-program.js";
 
 /** A pure primitive function by its hash: the name a record's `needs` gives it, for reports. */
@@ -64,7 +65,8 @@ export function save(kernel: Kernel, fn: Value, keys: number, declares: readonly
     return p === undefined ? {} : { at: p };
   };
   /** The node of a description. `binders` is the param nodes of each function around it, the innermost last. */
-  const node = (given: Value, binders: readonly (readonly Ref[])[]): Ref => {
+  // The walk keeps a stack of its own: a description nested deep is recorded without the host's stack.
+  const node = function* (given: Value, binders: readonly (readonly Ref[])[]): Walk<Ref> {
     const d = read(given);
     const p = parts(d);
     const form = p.get("form");
@@ -97,31 +99,39 @@ export function save(kernel: Kernel, fn: Value, keys: number, declares: readonly
         return push({ k: "primitive", hash });
       }
       case "apply": {
-        const fnRef = node(part("function"), binders);
-        const args = k.entriesOf(read(part("arguments"))).map(([, a]) => node(a, binders));
+        const fnRef = (yield node(part("function"), binders)) as Ref;
+        const args: Ref[] = [];
+        for (const [, a] of k.entriesOf(read(part("arguments")))) args.push((yield node(a, binders)) as Ref);
         return push({ k: "expression", fn: fnRef, args, ...placed(p.get("at")) });
       }
       case "function": {
         const params = Array.from({ length: whole(part("parameters")) }, (_, i) => push({ k: "param", name: `p${i}` }));
-        const body = node(part("body"), [...binders, params]);
+        const body = (yield node(part("body"), [...binders, params])) as Ref;
         return push({ k: "function", params, body, ...placed(p.get("at")) });
       }
       case "structure": {
-        const entries = k.entriesOf(read(part("entries"))).map(([key, e]): readonly [Ref | null, Ref] => {
-          if (key !== null) return [push({ k: "symbol", fqn: k.symbolName(key) }), node(e, binders)];
+        const entries: (readonly [Ref | null, Ref])[] = [];
+        for (const [key, e] of k.entriesOf(read(part("entries")))) {
+          if (key !== null) {
+            const keyRef = push({ k: "symbol", fqn: k.symbolName(key) });
+            entries.push([keyRef, (yield node(e, binders)) as Ref]);
+            continue;
+          }
           // An entry under a parameter that stands for a key is written with no key, as `keyed`.
           const inner = parts(read(e));
           const innerForm = inner.get("form");
-          if (innerForm !== undefined && k.kind(read(innerForm)) === "symbol" && k.symbolName(read(innerForm)) === "keyed") return [node(inner.get("key") as Value, binders), node(inner.get("value") as Value, binders)];
-          return [null, node(e, binders)];
-        });
+          if (innerForm !== undefined && k.kind(read(innerForm)) === "symbol" && k.symbolName(read(innerForm)) === "keyed") {
+            const keyRef = (yield node(inner.get("key") as Value, binders)) as Ref;
+            entries.push([keyRef, (yield node(inner.get("value") as Value, binders)) as Ref]);
+          } else entries.push([null, (yield node(e, binders)) as Ref]);
+        }
         return push({ k: "structure", entries, ...placed(p.get("at")) });
       }
       default:
         throw new Error(`a function that holds ${k.symbolName(read(form)) === "opaque" ? "a part of another module" : `a ${k.symbolName(read(form))}`} has no record: a saved program holds only what can be built again`);
     }
   };
-  const module = node(described.value, []);
+  const module = walked(node(described.value, []));
   const top = nodes[module];
   if (top.k !== "function") throw new Error("what is saved is a function, with nothing around it");
   if (top.params.length !== keys + declares.length) throw new Error(`the function has ${top.params.length} parameter(s), and ${keys} key slot(s) and ${declares.length} declaration(s) were given`);

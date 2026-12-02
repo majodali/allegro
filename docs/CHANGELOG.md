@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-12 — The walks over an expression keep stacks of their
+  own (the book pass).** B-207 (the walks over an expression made
+  iterative). The kernel's walks that are not evaluation called
+  themselves once a level and failed on the host's stack where a
+  value was nested some thousands deep. The three a run makes at
+  every call keep a stack written by hand; the others, and the saver,
+  run on a trampoline (`next/kernel/walk.ts`). Tests nest a value
+  100,000 deep through each walk, and save, load and run a function
+  nested as deep. Specializing opens a power with an exponent of
+  twenty thousand whole, where past some fifteen hundred the answer
+  was "limit". Plan `docs/plans/book-pass.md` section 7.
+
 - **2026-12-12 — The road from here recorded (the book pass).**
   Chunk K16 (partial evaluation and specialization that end on real
   programs) is closed, and B-206 (a specializer that ends on the

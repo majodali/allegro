@@ -3978,7 +3978,11 @@ table and the stream plans.
   (`docs/plans/book-pass.md` §7, the note of 2026-12-03). Its chunk is
   K16 (partial evaluation and specialization that end on real programs) of
   `docs/plans/book-pass.md` §5.
-- [ ] **B-207** (the walks over an expression made iterative) · L0 ·
+- [x] **B-207** (the walks over an expression made iterative) · L0 ·
+  DONE 2026-12-12: each walk named below keeps a stack of its own or
+  runs on the trampoline of `next/kernel/walk.ts`, and
+  `next/kernel/deep.test.ts` and `next/ext/deep.test.ts` nest a value
+  100,000 deep through each (`docs/plans/book-pass.md` §7).
   Filed 2026-12-07 by the maintainer's ruling on the host-stack part of
   chunk K16 (partial evaluation and specialization that end on real
   programs): "we should schedule moving the other walkers to being

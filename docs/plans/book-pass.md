@@ -3527,6 +3527,49 @@ its approval.
     B-206 (a specializer that ends on the engine) is done. What the
     experiments still ask of the specializer is not built in the
     kernel now: §11 says where it goes.
+- **2026-12-12 — B-207 (the walks over an expression made
+  iterative), built** (the review session). The first item of the
+  kernel track of §11.1.
+  - *The fault.* The machine evaluates off the host's stack, and the
+    walks over an expression that are not evaluation did not: each
+    called itself once a level, and failed where a value was nested
+    some thousands deep.
+  - *As built.* The three walks a run makes at every call keep a
+    stack written by hand: the span, putting arguments in place of
+    parameters, and tying names to a scope (`spanned`, `substitute`
+    and `tie` of `next/kernel/core.ts`). The others are written as
+    generators and run by `walked` of `next/kernel/walk.ts`, which
+    keeps the walks that wait in a list: free names, content, the
+    functions around a part, marking, making a body of what is left,
+    supplying names, describing, and the saver of `next/ext/save.ts`.
+    The order parts are walked in is unchanged, so what a walk gives
+    is unchanged; the saver's record is the same list. Both kernels
+    have them: they share the core.
+  - *Found on the way.* A walk that goes into a function carried a
+    list of the functions around it and copied the list at each one:
+    for functions nested one in another, the square of their number.
+    It is a chain now, one link added for each function. And the
+    specializer's own walk over what was left unevaluated
+    (`next/kernel/machine.ts`) stood on the host's stack: it is on
+    the same trampoline, and a power with an exponent of twenty
+    thousand is opened whole where the answer past some fifteen
+    hundred was "limit".
+  - *How it is known.* `next/kernel/deep.test.ts` nests a value
+    100,000 deep through each walk, four ways: in an argument, in the
+    place of the function called, in a structure's entry, as a
+    function's body. `next/ext/deep.test.ts` saves, loads and runs a
+    function nested as deep. A reading of the fixed text takes the
+    time it took.
+  - *Not in it.* The reference kernel's evaluation stays on the
+    host's stack, by ruling. The specializer's other walks in
+    `next/kernel/machine.ts`, which look at what is known and what a
+    function captures, are not changed: where one of them outgrows
+    the host's stack the answer is "limit", and no function is made.
+    The check that a value is known in full, and the making of plain
+    data from a host's, still call themselves once a level of data.
+  - *Ruled on PR #349, 2026-12-12*: B-207 stands as built, with what
+    is left out of it; the term "trampoline" is ratified. The road
+    from here (§11) was confirmed by the merge of PR #348.
 
 ## 8. Sessions
 
