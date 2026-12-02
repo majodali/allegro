@@ -52,6 +52,13 @@ import { shipped } from "./index.js";
 export const DIR = "next/prims/reference";
 /** The steps a definition is given for one argument list. */
 export const BUDGET = 2_000_000;
+/** The bytes of a long text: the length from which a list is a long list. */
+export const LONG = 30_000;
+/**
+ * The steps a definition is given for a long list: a definition that walks a text of LONG bytes
+ * spends some tens of steps for each byte, so this is far above what BUDGET gives a short list.
+ */
+export const LONG_BUDGET = 100_000_000;
 /** How many of a primitive's lists the suite checks, the refused ones besides. */
 export const SAMPLE = 8;
 
@@ -135,6 +142,30 @@ const places = (t: string): bigint[] => {
   return [...new Set([-1n, 0n, 1n, n - 1n, n, n + 1n])];
 };
 
+/** True where the first argument is a text of LONG bytes or more. */
+export const isLong = (args: readonly Arg[]): boolean => "bytes" in args[0] && args[0].bytes.length >= LONG;
+/** The steps a definition is given for a list. */
+export const budgetOf = (args: readonly Arg[]): number => (isLong(args) ? LONG_BUDGET : BUDGET);
+/**
+ * Lists with a text of LONG bytes, for the primitives that walk a text. The place is at the start,
+ * so the walk is the whole text, and the answer is the end of the text or a byte that is not there.
+ * They are checked on the machine kernel only (ruling S5 of docs/plans/harness-decided-trials.md):
+ * the reference kernel evaluates on the host's stack, which a definition that calls itself once
+ * for each of LONG bytes overruns.
+ */
+const longLists = (name: string): Arg[][] => {
+  const long = text("a".repeat(LONG));
+  const start = int(0n);
+  const last = int(BigInt(LONG - 1));
+  switch (name) {
+    case "text.byte": return [[long, start], [long, last], [long, int(BigInt(LONG))]];
+    case "text.span": return [[long, start, text("az")], [long, start, text("09")], [long, last, text("az")]];
+    case "text.starts": return [[long, start, text("a")], [long, start, text("b")], [long, last, text("ab")]];
+    case "text.until": return [[long, start, text("X")], [long, start, text("aab")], [long, last, text("a")]];
+    default: return [];
+  }
+};
+
 const pairs = <T>(xs: readonly T[]): [T, T][] => xs.flatMap((a) => xs.map((b): [T, T] => [a, b]));
 const times = <T>(n: number, f: () => T): T[] => Array.from({ length: n }, f);
 
@@ -211,12 +242,12 @@ export function argumentLists(name: string): Arg[][] {
     case "text.int":
       return [...NUMBER_TEXTS.map((t) => [text(t)]), ...times(30, () => [text(drawnInt(next).toString())]), [STRUCTURE]];
     case "text.byte":
-      return [...TEXTS.flatMap((t) => places(t).map((at) => [text(t), int(at)])), [STRUCTURE, int(0n)], [text("a"), SHORT], [text("a"), STRUCTURE]];
+      return [...TEXTS.flatMap((t) => places(t).map((at) => [text(t), int(at)])), [STRUCTURE, int(0n)], [text("a"), SHORT], [text("a"), STRUCTURE], ...longLists(name)];
     case "text.span":
-      return withText(CLASSES);
+      return [...withText(CLASSES), ...longLists(name)];
     case "text.starts":
     case "text.until":
-      return withText(SECOND_TEXTS);
+      return [...withText(SECOND_TEXTS), ...longLists(name)];
     default:
       throw new Error(`there are no argument lists for ${name}: the harness names every shipped primitive`);
   }
@@ -256,11 +287,11 @@ export function same(a: Given, b: Given): boolean {
 }
 
 const shownArg = (a: Arg): string => ("structure" in a ? "[]" : `${a.bits}:${[...a.bytes].map((x) => x.toString(16).padStart(2, "0")).join("")}`);
-function shownGiven(g: Given): string {
+function shownGiven(g: Given, budget: number): string {
   switch (g.kind) {
     case "bits": return shownArg(g);
     case "other": return g.what;
-    case "limit": return `no answer in ${BUDGET} steps`;
+    case "limit": return `no answer in ${budget} steps`;
     case "host": return "ran out of the host's stack or another host range limit";
     case "refused": return "a refusal";
   }
@@ -308,9 +339,12 @@ export function checked(primitive: Pure, definition: string, lists: readonly (re
     const host = k.primitiveFunction(primitive);
     let differ = 0;
     for (const args of lists) {
-      const [wanted, got] = [given(k, host, args, BUDGET), given(k, fn, args, BUDGET)];
+      // A long list is checked on the machine kernel only (ruling S5).
+      if (variant !== "machine" && isLong(args)) continue;
+      const budget = budgetOf(args);
+      const [wanted, got] = [given(k, host, args, budget), given(k, fn, args, budget)];
       if (same(wanted, got)) continue;
-      if (++differ <= shown) findings.push(`on the ${variant} kernel, for (${args.map(shownArg).join(", ")}): the host gives ${shownGiven(wanted)}, the definition ${shownGiven(got)}`);
+      if (++differ <= shown) findings.push(`on the ${variant} kernel, for (${args.map(shownArg).join(", ")}): the host gives ${shownGiven(wanted, budget)}, the definition ${shownGiven(got, budget)}`);
     }
     if (differ > shown) findings.push(`on the ${variant} kernel, ${differ - shown} more list(s) differ`);
   }
@@ -318,7 +352,9 @@ export function checked(primitive: Pure, definition: string, lists: readonly (re
 }
 
 /** The lists the suite checks: the ones the host refuses, and `SAMPLE` of the rest, spread over them. */
-export function sampleOf(primitive: Pure, lists: readonly (readonly Arg[])[]): (readonly Arg[])[] {
+export function sampleOf(primitive: Pure, all: readonly (readonly Arg[])[]): (readonly Arg[])[] {
+  // The long lists are for the command that checks every list.
+  const lists = all.filter((l) => !isLong(l));
   const refused = lists.filter((l) => hostGives("machine", primitive, l).kind === "refused");
   const rest = lists.filter((l) => !refused.includes(l));
   const stride = Math.max(1, Math.floor(rest.length / SAMPLE));
