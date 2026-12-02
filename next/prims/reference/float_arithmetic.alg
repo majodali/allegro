@@ -200,3 +200,52 @@ export product(a, b) =>
   if !floats.is_finite(a) || !floats.is_finite(b) then (if floats.size(a) == 0 || floats.size(b) == 0 then made_nan else infinity(floats.sign(a) != floats.sign(b)))
   else if floats.size(a) == 0 || floats.size(b) == 0 then zero(floats.sign(a) != floats.sign(b))
   else finite_product(floats.sign(a) != floats.sign(b), normal_of(a), normal_of(b))
+
+// ---- The quotient ----
+
+// One place of a long division. `doubled` is twice a remainder, zero or more
+// and less than twice b. Where b goes into it, the digit is 1 and b is taken
+// away: `a + flipped(b) + 1` is a less b.
+place(doubled, b) =>
+  if integer.less(doubled, b) then {digits: false, rest: doubled}
+  else {digits: true, rest: integer.sum(doubled, integer.flipped(b), true)}
+
+// Long division carried on past the dividend's last digit: as many more
+// digits of the quotient as `places` has bits, and the remainder after them.
+// `rest` is the remainder so far, zero or more and less than b, and b is 64
+// bits and less than 2 to the 62nd, so twice a remainder is an integer. The number of places is a power of two, and they
+// are made half by half.
+// `then` puts each remainder first: put off, they would be a chain 64 deep.
+divided(places, b, rest) =>
+  if bits.length(places) == 1 then place(bits.slice(rest, 1, 63) ++ false, b)
+  else
+    high = divided(integer.upper(places), b, rest)
+    low = divided(integer.lower(places), b, high.rest)
+    then(high.rest, then(low.rest, {digits: high.digits ++ low.digits, rest: low.rest}))
+
+// The quotient of two numbers whose first digits are 1, as a float with the
+// sign given. Each number's first 53 digits are divided as whole numbers,
+// the divisor's taken twice: x's is then less than it, and 64 places of long
+// division give the quotient of the digits with one place before the point,
+// which is above a half and below 2. The last digit stands for a remainder
+// that is not zero. The power of two is the difference of the two, so the
+// exponent is the difference of the exponents and 1023.
+// `then` puts each value first that a sum reads.
+finite_quotient(negative, x, y) =>
+  gap = integer.sum(x.exponent, integer.flipped(y.exponent), true)
+  exponent = then(gap, integer.sum(gap, 1023, false))
+  parts = divided(0, lowered(y.digits, 10), lowered(x.digits, 11))
+  digits = noted(parts.digits, parts.rest != 0)
+  then(x.exponent, then(y.exponent, then(exponent, then(parts.rest, rounded(negative, exponent, digits)))))
+
+// The quotient of two floats that are numbers. It is negative where one of
+// them is. An infinity by an infinity, and zero by zero, have no quotient.
+// An infinity by anything finite, and anything but zero by zero, give an
+// infinity. Anything finite by an infinity, and zero by anything else, give
+// zero.
+export quotient(a, b) =>
+  if !floats.is_finite(a) then (if floats.is_finite(b) then infinity(floats.sign(a) != floats.sign(b)) else made_nan)
+  else if !floats.is_finite(b) then zero(floats.sign(a) != floats.sign(b))
+  else if floats.size(b) == 0 then (if floats.size(a) == 0 then made_nan else infinity(floats.sign(a) != floats.sign(b)))
+  else if floats.size(a) == 0 then zero(floats.sign(a) != floats.sign(b))
+  else finite_quotient(floats.sign(a) != floats.sign(b), normal_of(a), normal_of(b))
