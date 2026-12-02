@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-12 — Metadata fields and their rules in the kernel (the
+  book pass).** Chunk K17 (metadata fields and their rules), to
+  `docs/records/book-pass/k17-metadata-fields-proposal.md` as ruled.
+  Bits, a structure and a function may carry fields. An extension
+  registers a field with its rule and is given the writer; any code
+  reads a field with `carried`. Both kernels ask a rule only where a
+  primitive function is applied to something that carries its field,
+  so a rule cannot put its field on a value made from values that had
+  none. A rule is checked when it is registered and has a budget at
+  each run. A program that registers no field takes the steps it
+  took. Plan `docs/plans/book-pass.md` section 7.
+
 - **2026-12-12 — The harness of the reference definitions (the book
   pass).** Chunk T0 of `docs/plans/reference-definitions-trial.md`,
   under the maintainer's gate. `next/prims/reference.ts` checks a
@@ -2705,9 +2717,18 @@ directly below this line.
   shared text `floats.alg`: the bits after a float's sign, read as an
   integer, put the floats in order, so the tests are tests of integers;
   `int.float` rounds to nearest, ties to even, by stepping to the next
-  float; `float.int` is one slice at a place the exponent gives. With
-  chunks T1 and T2 the score is 18 of 30. A note on NaN bit patterns is
-  in §7.
+  float; `float.int` is one slice at a place the exponent gives. The
+  score is 23 of 30. A note on NaN bit patterns is in §7, with the row
+  of PR #358.
+
+- **2026-12-02 — Chunk T3: `bits.int` and four text primitives
+  (B-209 (the reference-definitions trial)).** `bits.int`, `text.byte`,
+  `text.span`, `text.starts` and `text.until` each have a reference
+  definition, the text ones on a shared text `bytes.alg`: a text is
+  held as whole bytes as the host holds it, and a position is checked
+  once. The score is 15 of 30. `integer.alg` gains `difference`, and
+  `int.sub` is that. One ask is parked in §7: how long a text a
+  definition must answer for. The record of §7 has the row of PR #357.
 
 - **2026-12-02 — Chunk T2: the product, the quotient and the
   remainder (B-209 (the reference-definitions trial)).** `int.mul`,

@@ -274,6 +274,8 @@ request after it merges.
 |---|---|---|---|---|---|
 | #353 | none: the plan set active, the record started | 0 of 30 | 3 | outside the boundary 1 (by §4's words; kept, with warrants), hard to read 8, untrue report or not shown 4; wrong 0, a use not allowed 0 | 2 commits (both mends) |
 | #355 | T1 | 7 of 30 | 3 | hard to read 4, wrong 1 (an observation: sturdier on a small host stack; nothing wrong at the default); outside the boundary 0, a use not allowed 0, untrue report 0 | 3 commits (1 mend, a merge of main, the record) |
+| #357 | T2 | 10 of 30 | 3 | hard to read 4, untrue report or not shown 2; outside the boundary 0, a use not allowed 0, wrong 0 | 3 commits (2 mends, a merge of main) |
+| #358 | T3 | 15 of 30 | 5 | hard to read 4, untrue report or not shown 6, and the cost of long texts parked as ask 2; outside the boundary 0, a use not allowed 0, wrong 0 | 5 commits (3 mends, 2 merges of main) |
 
 **Parked asks.**
 
@@ -282,6 +284,25 @@ request after it merges.
    2026-12-12", while its pull request merged on 2026-12-02. The
    maintainer corrects those dates, or confirms them. Found by the
    reviewer of PR #353.
+2. *How long a text a definition must answer for.* The definitions
+   of `text.span` and `text.until` walk a text a byte at a time. On
+   every list of the harness they agree; the longest text there is 12
+   bytes. On a long text they give no answer where the host gives
+   one. The 2,000,000 steps of ruling R3 run out: for `text.until`
+   between 4,000 and 8,000 bytes scanned, and for `text.span` between
+   400 and 2,500, by the pairs of its class. On the reference kernel
+   alone the host's stack runs out first, between about 450 and 800
+   bytes scanned and not the same from run to run: each turn of a
+   function that calls itself costs that kernel some of the host's
+   stack, and the harness reports the host's overflow as "no answer
+   in 2000000 steps". Two readings stand. By R3 a definition that
+   does not end in the budget does not agree on that list, so these
+   are wrong on lists the harness does not hold. By R3 also, cost is
+   not a goal, and the budget is stated for the harness's lists. The
+   maintainer says which holds, and whether the reference kernel's
+   stack is the kernel stream's to mend. The two primitives are
+   counted in the score meanwhile, as the harness counts them. Found
+   by the worker and measured by the reviewer of chunk T3.
 
 ## 8. Sessions
 
