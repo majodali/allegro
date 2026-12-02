@@ -3681,9 +3681,23 @@ its approval.
     difference between the two emitters, and it ends when the
     acceptance stream's emitter writes the two names. A text refused
     for anything else as well is a difference still.
-  - *Found.* `of` cannot name a function called through a module:
-    `units.of(x)` is not read. The example's reader is `unit_of`.
-    Not traced.
+  - *Found, and traced.* `units.of(x)` is not read, because `of` is
+    a reserved word and a name is no reserved word, after a dot as
+    anywhere. Allegretto's grammar reserves fifteen words
+    (`next/ext/lib/allegretto.alg`, `language`). Seven have a form
+    in Allegretto: `if`, `else`, `import`, `export`, `true`, `false`,
+    `use`. Eight have none: `when`, `is`, `of`, `and`, `none`,
+    `error`, `instanceof`, `subtypeof`. They come from the present
+    tree's base grammar, whose forms for them were taken out of
+    Allegretto as the standard language's
+    (`next/ext/allegretto/forms.md` §5); the words stayed reserved,
+    and the bootstrap's reader reserves the same. So none of the
+    eight can be a name, a parameter or an entry read with a dot.
+  - *Ruled on PR #359, 2026-12-12*: the two primitives are writable
+    in a text as built, and the count of texts where the engine is
+    ahead of the bootstrap stands. The eight words are left
+    reserved, to be looked at again if needed. Next: the rest of
+    Part II.
 
 ## 8. Sessions
 
