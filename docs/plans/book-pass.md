@@ -3595,6 +3595,12 @@ its approval.
     where every other primitive refuses. No list holds that case. To
     mend it changes the primitive's hash, and every record built
     against it: it is an ask.
+  - *Ruled on PR #351, 2026-12-12*: the harness stands as built. The
+    fault of `bits.int` is left until the bootstrap is retired. The
+    suite checks a sample of each definition's lists and the command
+    checks them all. The trial's orchestrating session was started at
+    the merge, 2026-12-02 05:40 by the clock, which is where the
+    budget of the trial's ruling R5 begins.
 - **2026-12-12 — chunk K17 (metadata fields and their rules): the
   proposal** (the review session).
   `docs/records/book-pass/k17-metadata-fields-proposal.md`. It
