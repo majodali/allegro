@@ -38,10 +38,10 @@ quiet(x) => bits.slice(x, 0, 12) ++ true ++ bits.slice(x, 13, 51)
 // one named first here where it is a NaN, and otherwise the second. Which of
 // its floats an operation names first is the host's way, and each definition
 // says it. One case is not settled by the host: of two NaNs with different
-// bits, its sum and its product give the second at first and, once its
-// engine has compiled the code again, the first. The definitions give the
-// second. Its difference and quotient always give the first. This case is
-// part of the same parked ask.
+// bits, its sum and its product give the second at first, and afterward the
+// first or the second, by how its engine has compiled the code. The
+// definitions give the second. Its difference and quotient always give the
+// first. This case is part of the same parked ask.
 export nan_of(first, second) => if floats.is_nan(first) then quiet(first) else quiet(second)
 
 // ---- Numbers: taken from a float, moved, and rounded to a float ----

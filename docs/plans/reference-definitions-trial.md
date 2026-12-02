@@ -331,11 +331,11 @@ request after it merges.
      bit set and the rest kept.
    - With two NaN operands of different bits, `float.sub` and
      `float.div` give the first. `float.add` and `float.mul` give the
-     second in code newly started, and the first once the engine has
-     compiled the code again: there the host is not a function of its
-     arguments, and no definition can agree with it. No list of the
-     harness holds two NaNs; its one NaN gives the same bits however
-     long the code has run.
+     second in code newly started, and afterward the first or the
+     second, by how the engine has compiled the code: there the host
+     is not a function of its arguments, and no definition can agree
+     with it. No list of the harness holds two different NaNs; its one
+     NaN gives the same bits however long the code has run.
    The definitions give what a newly started host gives. The
    maintainer says what is meant: this host's bits, or one NaN for
    every such answer, which would change the host code and its hash.
