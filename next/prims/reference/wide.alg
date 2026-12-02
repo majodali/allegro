@@ -1,6 +1,11 @@
 // Whole numbers of 1024 bits, without a sign, the most significant bit
 // first: what the reference definition of float.text counts with.
 //
+// Nothing here checks the width. A sum, a difference, a product or a moved
+// number that would pass 1024 bits loses its bits beyond them, as an
+// integer's wrap: the text that counts with these numbers shows that its
+// own stay below.
+//
 // A sum is worked four bits at a time, each four looked up in a table of
 // 512 bytes that is itself built from the sum of single bits. So a sum of
 // 1024 bits costs about one and a half times integer.alg's of 64, and a
@@ -22,7 +27,8 @@ zeros(n) => bits.slice(zero, 0, n)
 export wide(x) => bits.slice(zero ++ x, bits.length(x), 1024)
 
 // The wide number x times 2 to the power n: its bits moved n places toward
-// the most significant end. n is an integer from 0 to 1024.
+// the most significant end, the first n dropped. n is an integer from 0 to
+// 1024.
 export doubled(x, n) => bits.slice(x ++ zero, n, 1024)
 
 // The sum of three bits: the carry, then the sum's bit.
@@ -71,7 +77,12 @@ four_digits(rule, a, b, carry) =>
 // as many bits as a has. a and b have the same length, 16 bits doubled some
 // times. Where b is all zeros and the carry is the resting one, the answer
 // is a: so the cost follows the size of the lesser number, not 1024 bits.
-// `then` puts the lower half first, as in integer.alg.
+// `low` is the answer for the lower halves: its first bit is the carry into
+// the upper halves. `then` puts it first, as in integer.alg. The halves are
+// taken here with `half` worked once, and not with `integer.upper` and
+// `integer.lower`, which work it at each use: this is where float.text
+// spends its steps, and with those two a float near the least takes about
+// 1,930,000 steps of the 2,000,000 given, against about 1,350,000 so.
 combined(rule, a, b, carry) =>
   if b == zeros(bits.length(b)) && carry == rule.resting then carry ++ a
   else if bits.length(a) == 16 then four_digits(rule, a, b, carry)
@@ -88,69 +99,11 @@ export sum(a, b) => then(sums.bytes, then(a, then(b, bits.slice(combined(sums, a
 // The wide number a less the wide number b, which is not greater.
 export difference(a, b) => then(differences.bytes, then(a, then(b, bits.slice(combined(differences, a, b, true), 1, 1024))))
 
-// True where a is less than b. They have the same length, a power of two.
-// The more significant halves decide, unless they are the same.
-export below(a, b) =>
-  if bits.length(a) == 1 then !a && b
-  else if integer.upper(a) == integer.upper(b) then below(integer.lower(a), integer.lower(b))
-  else below(integer.upper(a), integer.upper(b))
-
 // Five times a wide number: four times it, and itself.
 export fivefold(x) => sum(doubled(x, 2), x)
 
 // Ten times a wide number: twice five times it.
 export tenfold(x) => doubled(fivefold(x), 1)
-
-// The sum of two numbers of 16 bits, as 16 bits. It is below 2 to the 16th.
-short_sum(a, b) => bits.slice(four_digits(sums, a, b, false), 1, 16)
-
-// The table of a digit times 25 and a carry: for every digit of four bits
-// and carry of five, the number 25 times the digit and the carry more, as 16
-// bits; 512 of them in the order of the nine bits digit, carry read as a
-// whole number. It is at most 406, so its last four bits are the digit that
-// stays and the five before them the carry onward, at most 25. `known` is
-// the bits chosen so far; with the digit chosen, `row` is 25 times it:
-// 16 times, 8 times and once the digit, added.
-quarters(known, row) =>
-  if bits.length(known) == 9 then short_sum(row, bits.slice(0, 0, 11) ++ bits.slice(known, 4, 5))
-  else if bits.length(known) == 4 then quarters(known ++ false, quarter(known)) ++ quarters(known ++ true, quarter(known))
-  else quarters(known ++ false, row) ++ quarters(known ++ true, row)
-
-// 25 times a digit of four bits, as 16 bits.
-quarter(digit) => short_sum(short_sum(bits.slice(0, 0, 8) ++ digit ++ bits.slice(0, 0, 4), bits.slice(0, 0, 9) ++ digit ++ bits.slice(0, 0, 3)), bits.slice(0, 0, 12) ++ digit)
-
-// That table. `then` puts the table of sums first: these entries are sums.
-quarter_table = then(sums.bytes, quarters(bits.slice(0, 0, 0), 0))
-
-// The 16 bits of that table for a digit and a carry: they stand at the place
-// (digit, carry) read as a whole number, counted in pairs of bytes.
-quarter_entry(digit, carry) => bits.slice(quarter_table, bits.slice(0, 0, 51) ++ digit ++ carry ++ bits.slice(0, 0, 4), 16)
-
-// 25 times a number of 16 bits, and a carry of five bits more: the carry
-// out, five bits, then 16 bits. Four digits, the least significant first,
-// each taking the carry of the one before.
-four_quarters(x, carry) =>
-  first = quarter_entry(bits.slice(x, 12, 4), carry)
-  second = quarter_entry(bits.slice(x, 8, 4), bits.slice(first, 7, 5))
-  third = quarter_entry(bits.slice(x, 4, 4), bits.slice(second, 7, 5))
-  fourth = quarter_entry(bits.slice(x, 0, 4), bits.slice(third, 7, 5))
-  bits.slice(fourth, 7, 9) ++ bits.slice(third, 12, 4) ++ bits.slice(second, 12, 4) ++ bits.slice(first, 12, 4)
-
-// 25 times x, and a carry of five bits more: the carry out, five bits, then
-// as many bits as x has. The length of x is 16 bits doubled some times.
-// Where x is all zeros the answer is the carry, so the cost follows the size
-// of the number. `then` puts the lower half first.
-quartered(x, carry) =>
-  if x == zeros(bits.length(x)) then x ++ carry
-  else if bits.length(x) == 16 then four_quarters(x, carry)
-  else
-    half = bits.slice(false ++ bits.length(x), 0, 64)
-    low = quartered(bits.slice(x, half, half), carry)
-    then(low, quartered(bits.slice(x, 0, half), bits.slice(low, 0, 5)) ++ bits.slice(low, 5, half))
-
-// 25 times a wide number. It is below 2 to the 1024th. `then` puts the table
-// and the number first.
-export twenty_five_fold(x) => then(quarter_table, then(x, bits.slice(quartered(x, bits.slice(0, 0, 5)), 5, 1024)))
 
 // x with `step` done to it n times, where n is an integer at least zero:
 // once where n is odd, and then twice over as many times as half of n. Half
@@ -165,8 +118,8 @@ repeated(step, x, n) =>
     then(once, then(first, repeated(step, first, half)))
 
 // The wide number 5 to the power n, where n is an integer from 0 to 440:
-// 5 once where n is odd, times 25 as many times as half of n.
-export power_of_five(n) => repeated(twenty_five_fold, if bits.slice(n, 63, 1) then wide(5) else wide(1), bits.slice(false ++ n, 0, 64))
+// 1 taken five times, n times over.
+export power_of_five(n) => repeated(fivefold, wide(1), n)
 
 // The wide number a times the bits b read as a whole number without a sign.
 // b is taken two bits at a time: for each two, nothing, a, twice a or three

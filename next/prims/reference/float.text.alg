@@ -7,24 +7,21 @@
 // after it reads back as that float: half the gap to each is its room. The
 // text holds the fewest digits that name a number in that room, and of those
 // the digits nearest the float itself. The digits are worked out exactly, in
-// whole numbers of 1024 bits (wide.alg), of which the widest met is below
-// 800 bits: the float is held as `value` over `scale`, a number below 10, and
-// each digit is the whole part, after which what is left is taken ten times.
-// This is the free-format method of Steele and White, as hosts write a
-// number.
+// whole numbers of 1024 bits (wide.alg): the float is held as `value` over
+// `scale`, a number below 10, and each digit is the whole part, after which
+// what is left is taken ten times. This is the free-format method of Steele
+// and White, as hosts write a number.
+//
+// The wide numbers do not pass 1024 bits, which wide.alg does not check.
+// Every one is below 16 times `scale`: `value` and the room about it are
+// below 10 times it, and `whole` takes 8 times it. `scale` is at most 5 to
+// the 309th, below 2 to the 718th, for a float of size 1 or more, and at
+// most 2 to the 769th for one below 1. So nothing passes 2 to the 773rd.
 import integer
 import bytes
 import decimal
 import floats
 import wide
-
-// The count of 0 bits before the first 1 of x, as bits: 6 bits for an x of
-// 64 bits, one for each halving. The length of x is a power of two, and x is
-// not all zeros. (As in int.float.alg, where it is not exported.)
-zeros_before(x) =>
-  if bits.length(x) == 1 then bits.slice(x, 0, 0)
-  else if integer.upper(x) == bits.slice(0, 0, bits.length(integer.upper(x))) then true ++ zeros_before(integer.lower(x))
-  else false ++ zeros_before(integer.upper(x))
 
 // The power of two that a float's last binary digit stands for is this
 // number less 1075: the float's exponent number, and 1 where that is 0,
@@ -54,29 +51,34 @@ even(x) => !bits.slice(x, 63, 1)
 // integer: the float is at least 2 to that power, or to minus that power
 // where it is below 1, and less than twice that. For a subnormal the first 1
 // of the fraction counts: after the 12 bits before the fraction and n zeros
-// more, the power is -1023 less n.
+// more, the power is -1023 less n, and `integer.zeros_before` counts the 12
+// with the n.
 distance(x) =>
-  if floats.exponent_number(x) == 0 then decimal.total(1011, bits.slice(0, 0, 58) ++ zeros_before(bits.slice(0, 0, 12) ++ floats.fraction(x)))
-  else if integer.less(floats.exponent_number(x), 1023) then bytes.difference(1023, floats.exponent_number(x))
-  else bytes.difference(floats.exponent_number(x), 1023)
+  if floats.exponent_number(x) == 0 then decimal.total(1011, bits.slice(0, 0, 58) ++ integer.zeros_before(bits.slice(0, 0, 12) ++ floats.fraction(x)))
+  else if integer.less(floats.exponent_number(x), 1023) then integer.difference(1023, floats.exponent_number(x))
+  else integer.difference(floats.exponent_number(x), 1023)
 
 // The whole part of n times the logarithm of 2 to the base 10, for an
 // integer n from 0 to 1650: 2 to the power n has that many digits and one
 // more. Here n is at most 1074. The logarithm is 0.30102999..., and 78913
 // over 2 to the 18th is 0.30102920...: near enough that the whole part is
-// the same for these n. The product's last 18 bits are dropped.
+// the same for these n. The product's last 18 bits are dropped. The product
+// is below 2 to the 27th: `wide.product` works it because it is at hand, and
+// on a number that is mostly zeros it costs little.
 tens(n) => bits.slice(wide.product(wide.wide(78913), n), 942, 64)
 
 // A float of size 1 or more as a ratio. `power` is the first guess at the
-// power of ten of its first digit: 0 for a float below 2, and otherwise the
-// count of digits of the power of two at or below it, which is right or one
-// too great. The float is quadruple(x) times 2 to the power `places`, and
-// the ratio is that over 10 to the `power`: the twos that both hold are left
-// out, so `scale` is 5 to the `power`, moved up where `places` is the less.
-// `unit` is what 1 of `quadruple` has become.
+// power of ten of its first digit: the count of digits of the power of two
+// at or below the float. It is right or one too great: the float is at least
+// that power of two, which is at least 10 to the `power` less one, and below
+// twice it, which is below 10 to the `power` and 1. The float is
+// quadruple(x) times 2 to the power `places`, and the ratio is that over 10
+// to the `power`: the twos that both hold are left out, so `scale` is 5 to
+// the `power`, moved up where `places` is the less. `unit` is what 1 of
+// `quadruple` has become.
 great(x) =>
-  power = if floats.exponent_number(x) == 1023 then 0 else decimal.total(tens(distance(x)), 1)
-  places = bytes.difference(bytes.difference(spacing(x), 1077), power)
+  power = decimal.total(tens(distance(x)), 1)
+  places = integer.difference(integer.difference(spacing(x), 1077), power)
   fives = wide.power_of_five(power)
   then(power, then(places, then(fives, great_ratio(wide.wide(quadruple(x)), fives, places, power))))
 great_ratio(four, fives, places, power) =>
@@ -84,16 +86,18 @@ great_ratio(four, fives, places, power) =>
   else {value: wide.doubled(four, places), scale: fives, unit: wide.doubled(wide.wide(true), places), power: power}
 
 // A float of size below 1 as a ratio. Its first digit stands `down` places
-// after the point, or one place more: the float is at least 1 over 2 to the
-// power distance(x), and `down` is one less than the count of digits of that
-// power of two. The float is quadruple(x) over 2 to the power 1077 less
-// spacing(x), and the ratio is that times 10 to the `down`: the twos that
-// both hold are left out, so `value` is quadruple(x) times 5 to the `down`,
-// and `scale` a power of two. `unit` is what 1 of `quadruple` has become.
+// after the point, or one place more: `down` is one less than the count of
+// digits of 2 to the power distance(x), so that power of two is at least 10
+// to the `down` and below 10 to the `down` and 1, and the float is at least
+// 1 over it and below 2 over it. The float is quadruple(x) over 2 to the
+// power 1077 less spacing(x), and the ratio is that times 10 to the `down`:
+// the twos that both hold are left out, so `value` is quadruple(x) times 5
+// to the `down`, and `scale` a power of two. `unit` is what 1 of `quadruple`
+// has become.
 small(x) =>
   down = tens(distance(x))
   fives = wide.power_of_five(down)
-  halvings = bytes.difference(bytes.difference(1077, spacing(x)), down)
+  halvings = integer.difference(integer.difference(1077, spacing(x)), down)
   then(down, then(fives, then(halvings, {value: wide.product(fives, quadruple(x)), scale: wide.doubled(wide.wide(true), halvings), unit: fives, power: integer.negated(down)})))
 
 // A float that is finite, not zero and not negative, as a ratio: it is
@@ -104,11 +108,11 @@ ratio(x) => if integer.less(floats.exponent_number(x), 1023) then small(x) else 
 
 // True where the wide number a is at least the end b of a float's room, and
 // the end is in the room; or a is beyond b, where it is not.
-reaches(a, b, closed) => if closed then !wide.below(a, b) else wide.below(b, a)
+reaches(a, b, closed) => if closed then !integer.below(a, b) else integer.below(b, a)
 
 // Whether the wide number `amount` goes into r, and what is left of r.
 taken(r, amount) =>
-  if wide.below(r, amount) then {goes: false, left: r}
+  if integer.below(r, amount) then {goes: false, left: r}
   else {goes: true, left: wide.difference(r, amount)}
 
 // How many times `scale` goes into r, as a digit of four bits, and what is
@@ -130,12 +134,17 @@ character(digit) => bits.slice("0", 0, 4) ++ digit
 // last digit is in the room and is the nearer to the float. `low` is true
 // where the digits so far are in the room, `high` where one more in the last
 // is. Where both are, twice what is left against the scale tells the nearer,
-// and at the middle the even digit is taken.
+// and at the middle the even digit is taken. The digit made one more is
+// never a 9: under a 9, what is left and the room above reach the scale only
+// where the room's end reaches ten times the scale. At the first digit the
+// choice of the power of ten keeps it short of that; after it, one more was
+// not in the room at the place before, and ten times what fell short of the
+// scale there falls short of ten times it here.
 upward(left, scale, digit, low, high) =>
   if !low then high
   else if !high then false
   else if wide.doubled(left, 1) == scale then bits.slice(digit, 3, 1)
-  else wide.below(scale, wide.doubled(left, 1))
+  else integer.below(scale, wide.doubled(left, 1))
 
 // The digits of a float, as text, after those of `text`. The float is `text`
 // and then `value` over `scale`, which is below 10; `unit` over `scale` is a
@@ -144,7 +153,10 @@ upward(left, scale, digit, low, high) =>
 // They are in the room where that is within the room below, `unit` or twice
 // it; one more in the last digit is in the room where `left` and the room
 // above, twice `unit`, reach the scale. Where neither is, the next digit is
-// of ten times what is left. A float has at most 17 digits.
+// of ten times what is left. Stopping at the first place where either is in
+// the room gives the fewest digits: a shorter text in the room would be the
+// digits at an earlier place, or those with one more in the last, and both
+// were tested there. A float has at most 17 digits.
 // `then` puts what is left and the text first, so that neither is put off.
 digits(value, scale, unit, x, text) =>
   here = whole(value, scale)
@@ -164,25 +176,12 @@ figures(x, from) =>
   if reaches(wide.sum(from.value, wide.doubled(from.unit, 1)), from.scale, even(x)) then {text: digits(from.value, from.scale, from.unit, x, ""), point: decimal.total(from.power, 1)}
   else {text: digits(wide.tenfold(from.value), from.scale, wide.tenfold(from.unit), x, ""), point: from.power}
 
-// The digit of the hundreds of the wide number n, which is below 1000, as
-// text, and ten times what is left of n: the next digit is its hundreds.
-place(n) =>
-  here = whole(n, wide.wide(100))
-  then(here.left, {text: character(here.digit), left: wide.tenfold(here.left)})
-
-// An integer from 0 to 999 as text, with no zero before it.
-short(n) =>
-  first = place(wide.wide(n))
-  second = place(first.left)
-  third = place(second.left)
-  if first.text != "0" then first.text ++ second.text ++ third.text else if second.text != "0" then second.text ++ third.text else third.text
-
 // The text with its exponent written: the first digit, a point and the other
 // digits where there are any, and the power of ten of the first digit, with
-// its sign.
+// its sign: an integer's digits, as int.text writes them.
 powered(text, power) =>
-  shown = if bits.length(text) == 8 then text else bits.slice(text, 0, 8) ++ "." ++ bits.slice(text, 8, bytes.bit(bytes.difference(bytes.size(text), 1)))
-  if integer.less(power, 0) then shown ++ "e-" ++ short(integer.negated(power)) else shown ++ "e+" ++ short(power)
+  shown = if bits.length(text) == 8 then text else bits.slice(text, 0, 8) ++ "." ++ bits.slice(text, 8, bytes.bit(integer.difference(bytes.size(text), 1)))
+  if integer.less(power, 0) then shown ++ "e-" ++ decimal.places(integer.negated(power), 1).text else shown ++ "e+" ++ decimal.places(power, 1).text
 
 // Zeros as text, n of them. n is at most 21.
 nothings(n) => bits.slice("000000000000000000000", 0, bytes.bit(n))
@@ -194,10 +193,10 @@ nothings(n) => bits.slice("000000000000000000000", 0, bytes.bit(n))
 // point among them. With a point from -5 to 0 it is "0." and the zeros and
 // digits. Any other is written with its exponent.
 laid(text, point) =>
-  if integer.less(21, point) || integer.less(point, integer.negated(5)) then powered(text, bytes.difference(point, 1))
+  if integer.less(21, point) || integer.less(point, integer.negated(5)) then powered(text, integer.difference(point, 1))
   else if integer.less(point, 1) then "0." ++ nothings(integer.negated(point)) ++ text
-  else if integer.less(point, bytes.size(text)) then bits.slice(text, 0, bytes.bit(point)) ++ "." ++ bits.slice(text, bytes.bit(point), bytes.bit(bytes.difference(bytes.size(text), point)))
-  else text ++ nothings(bytes.difference(point, bytes.size(text)))
+  else if integer.less(point, bytes.size(text)) then bits.slice(text, 0, bytes.bit(point)) ++ "." ++ bits.slice(text, bytes.bit(point), bytes.bit(integer.difference(bytes.size(text), point)))
+  else text ++ nothings(integer.difference(point, bytes.size(text)))
 
 // The text of a float that is finite and not negative.
 written(x) =>
