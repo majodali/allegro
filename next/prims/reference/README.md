@@ -14,7 +14,8 @@ is checked of it, and the argument lists it is checked on, are in
 
 A text whose name is no primitive's is shared code: `integer.alg`
 holds what the definitions of the integer primitives stand on,
-`bytes.alg` what those of the text primitives stand on, and
-`decimal.alg` what `int.text` and `text.int` share. An
+`bytes.alg` what those of the text primitives stand on,
+`decimal.alg` what `int.text` and `text.int` share, and `floats.alg`
+what the definitions of the float primitives stand on. An
 import names a file by a plain name, so a text cannot import
 `int.add.alg`; what two definitions share goes in such a text.
