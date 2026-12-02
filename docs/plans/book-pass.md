@@ -3748,6 +3748,12 @@ its approval.
     two functions written in Allegretto over `specialize` and
     `describe`: no new mechanism. The inspection right is handed by
     the check's configuration. Seven asks. Nothing is built.
+  - *Ruled 2026-12-02, on PR #370.* All seven asks as recommended:
+    "holds" is asked of what evaluating the function ahead leaves;
+    no new mechanism; the right is handed by the check's
+    configuration; by part; a parameter's bound is a claim at the
+    call; variants are not closed off and not built; a limit reached
+    leaves the claim undecided. The term *held* is ratified.
 
 ## 8. Sessions
 

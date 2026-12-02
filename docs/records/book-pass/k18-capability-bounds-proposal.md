@@ -1,10 +1,11 @@
 # The bound of capabilities as a claim: a proposal
 
-> **Status: a proposal** — written 2026-12-02 by the review session
+> **Status: ruled** — written 2026-12-02 by the review session
 > for chunk K18 (the bound of capabilities as a claim) of
 > `docs/plans/book-pass.md`, after the maintainer's notes of the same
-> day. Nothing in it is built. Each ask of §7 is the maintainer's to
-> rule.
+> day. The maintainer took all seven asks of §7 as recommended, the
+> same day, on PR #370; the rulings are recorded in the plan's §7.
+> The build follows this text.
 >
 > **Reader**: the maintainer ruling on §7. Assumed known: the
 > decision "What code may do is bounded by the capabilities it is
