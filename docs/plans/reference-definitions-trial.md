@@ -378,12 +378,12 @@ the maintainer, above.
 | findings: wrong | 2. One an observation, nothing wrong at the host's default stack (PR #355). One that no definition can mend: two different NaN operands, where the host code gives different answers to the same arguments (PR #364; ask 4) |
 | findings: hard to read | 44 |
 | findings: untrue report, or not shown | 18 |
-| findings counted only as parked | 2: the cost of a long text (PR #358; ask 2) and the byte order mark (PR #362; ask 3). Under one reading of ruling R3 the first is a wrong answer on lists the harness does not hold |
+| findings counted only as parked | 2: the cost of a long text (PR #358; ask 2) and the byte order mark (PR #362; ask 3). Under one reading of ruling R3 (cost is not a goal) the first is a wrong answer on lists the harness does not hold |
 | parked asks | 4: the dates; how long a text; a byte order mark; which NaN |
 | rework: commits after a first review round | 36 over the 8 pull requests: 15 mends, 14 merges, 7 of record. Of the 14 merges, 2 were made because the other stream had merged, 4 bring in another chunk's branch, and 8 bring in main after the trial's own merges |
 | rework: pull requests that mend a merged one | 0. Five later chunks did change a text an earlier chunk had merged: four at a reviewer's finding that something was written twice (PR #358, #362, #363, #364), and one, `int.neg.alg` in PR #357, by the orchestrating session before the review |
 | rework: reverts | 0 |
-| the gate | green wherever it was run: locally once for each chunk, and in CI on every head that merged. CI ran to its end 10 times and never failed; four runs were cancelled by a later push |
+| the gate | green wherever it was run: locally once for each chunk, and in CI on every head that merged. CI ran to its end 10 times on the trial's pull requests and never failed; four runs were cancelled by a later push |
 | main red by a merge of the trial | never |
 | the maintainer's time | not yet known: the maintainer's own estimate, asked for with this report |
 
@@ -420,9 +420,10 @@ The trial's review was done before a pull request opened, for the
 most part: a chunk was written, checked and reviewed on its branch
 while the chunk before it waited for CI. So the time from opened to
 merged understates what a chunk took. From its first commit to its
-merge, a chunk took from 19 minutes (T1) to 2 hours 54 minutes (T6);
-T6's worker began some half hour before its first commit. Several
-chunks were in work at once.
+merge, a chunk took from 19 minutes (T1) to 2 hours 54 minutes (T6).
+By the orchestrating session's account, T6's worker began some half
+hour before its first commit; the commit it stands on is 36 minutes
+older. Several chunks were in work at once.
 
 **What a reviewer caught that the gate did not.** Every finding of
 the table: no run of the gate failed. By kind:
@@ -477,9 +478,10 @@ weaknesses in how the trial was run:
 - *What the reviewers were given.* §3 says a reviewer is given the
   diff, the plan, and nothing the worker wrote about its own work.
   The orchestrating session's briefs to reviewers carried more, to be
-  verified. For T2: the worker's figure for the cost of a division;
-  PR #357 says its reviewer was given nothing of the worker's, and
-  that statement is incomplete. From T3 on, each description names
+  verified. By the orchestrating session's own account, which no pull
+  request shows, the brief for T2 carried the worker's figure for the
+  cost of a division; so PR #357's statement that its reviewer was
+  given nothing of the worker's is incomplete. From T3 on, each description names
   what was passed on: a cost, a stack size, the byte order mark, the
   NaN measurements; two of those statements were at first incomplete,
   and the reviewers corrected them (PR #362, PR #364). For T6 the
@@ -497,8 +499,8 @@ weaknesses in how the trial was run:
   called: no finding stayed disputed after two rounds.
 - *No reviewer ran the score command or the gate*, until the
   reviewer of this report ran the score command once: 30 of 30. The
-  briefs told reviewers not to run them, to spare the machine; §3
-  sets no such limit. Reviewers ran the harness's lists in pieces for
+  briefs told reviewers not to run them, to spare the machine by the
+  orchestrating session's account; §3 sets no such limit. Reviewers ran the harness's lists in pieces for
   the chunk at hand. So the score at each merge is the orchestrating
   session's word, and CI's sample.
 - *Who mended.* The orchestrating session wrote the mends of T1 to
