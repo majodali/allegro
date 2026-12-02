@@ -3660,6 +3660,10 @@ its approval.
     bootstrap's emitter is the acceptance stream's, and its own test
     names them as work to do; the engine's reading is this stream's
     and follows. Everything §4 of the proposal leaves out.
+  - *Ruled on PR #356, 2026-12-12*: the chunk stands as built, and
+    the four things the build added stand with it. Next: `register`
+    and `carried` made writable in a text the engine reads. PR #352,
+    whose lines reached `main` through PR #354, is closed.
 
 ## 8. Sessions
 
