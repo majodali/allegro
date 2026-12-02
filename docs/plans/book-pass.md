@@ -3664,6 +3664,26 @@ its approval.
     the four things the build added stand with it. Next: `register`
     and `carried` made writable in a text the engine reads. PR #352,
     whose lines reached `main` through PR #354, is closed.
+- **2026-12-12 — fields written in a text** (the review session).
+  Chunk K17 (metadata fields and their rules), the piece ruled on
+  PR #356.
+  - *As built.* The runner of `next/ext/run.ts` hands the loader the
+    names `register` and `carried` with the names the bootstrap's
+    emitter writes, so a text read by the engine may name them. An
+    example is `next/ext/examples/fields.main.alg` with the module
+    `next/ext/examples/units.alg`: the module owns the field `unit`
+    and keeps its writer, and the program reads what numbers and
+    their sums carry.
+  - *The comparison with the bootstrap.* The bootstrap refuses a
+    text that names either, since its emitter does not write them.
+    `next/ext/modules.ts` counts such a text apart, as one where the
+    engine is ahead of the bootstrap, and names it: it is no
+    difference between the two emitters, and it ends when the
+    acceptance stream's emitter writes the two names. A text refused
+    for anything else as well is a difference still.
+  - *Found.* `of` cannot name a function called through a module:
+    `units.of(x)` is not read. The example's reader is `unit_of`.
+    Not traced.
 
 ## 8. Sessions
 

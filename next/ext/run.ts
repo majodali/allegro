@@ -30,6 +30,9 @@ import { shippedByName } from "../prims/index.js";
 import { declarationsOf, platform as builtPlatform, type Platform } from "./built.js";
 import { filesRead, modulesParts, type Made } from "./capabilities.js";
 
+/** The kernel's primitives for metadata fields. */
+const FIELD_NAMES: readonly string[] = ["register", "carried"];
+
 /** What a run gave: the lines written, or why there was no run; and how the evaluation ended. */
 export interface Ran {
   /** The lines written through `output`. */
@@ -107,7 +110,9 @@ export function start(built: Platform = builtPlatform()): Started {
     [k.symbol("platform"), k.structure(table.map((p) => [null, p] as const))],
     [k.symbol("shipped"), plainValue(k, list(SHIPPED_NAMES.filter((n) => shippedByName.has(n)).map((n) => record({ name: text(n), hash: text(shippedByName.get(n)!.hash) }))))],
     [k.symbol("own"), k.bits(encoder.encode(`${FAILURE_FUNCTIONS}\n${STREAM_FUNCTIONS}`))],
-    [k.symbol("names"), plainValue(k, list(KERNEL_NAMES.map(text)))],
+    // The names the bootstrap's emitter writes, and the two for metadata fields, which a text read by the engine
+    // may name before that emitter writes them (chunk K17 of docs/plans/book-pass.md, ruled 2026-12-12).
+    [k.symbol("names"), plainValue(k, list([...KERNEL_NAMES, ...FIELD_NAMES.filter((n) => !KERNEL_NAMES.includes(n))].map(text)))],
     // The kernel's primitive `made`, handed over as a value until a text may name it.
     [k.symbol("made"), k.kernelPrimitive("made")],
   ]);
