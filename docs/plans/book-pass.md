@@ -10,7 +10,7 @@ oracle:
   - npx tsx scripts/doc-ref-lint.ts
   - npm run lint:streams
   - npm test
-chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
+chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
 reserves: [B-184, B-186]
 boundary:
   - docs/book/**
@@ -600,6 +600,7 @@ are:
 | K14 (sharing) | rebuild | structures and bits that share what an operation does not change | done 2026-11-20 on the machine: a list of 160,000 entries is built in 4.3 s and 800,005 steps, where steps and time grow with the size. Six tests. Found and fixed with it: every record of what an evaluation rests on was written at every depth of the stack |
 | K15 (specialization, and the switch) | rebuild | a waiting task read back as an expression; `specialize`; `sample`; `create.ts` gives the machine | `specialize` and `sample` done 2026-11-21 on both variants, as the 24th and 25th kernel primitives. Reading a waiting task back as an expression is dropped by ruling: specialization did not need it, and nothing else reads one. The switch done 2026-11-21: `next/kernel/create.ts` gives the machine, and `ALLEGRO_KERNEL=reference` gives the reference, which the kernel's tests still run on |
 | K16 (partial evaluation and specialization that end on real programs) | rebuild | a specializer that ends where a function calls itself with nothing more known, and reuses what it made for the same known arguments; partial evaluation brought to the same; filed 2026-12-06 by ruling, with B-206 (a specializer that ends on the engine) | a proposal first. Then: the engine specialized over Allegretto's whole grammar, which `specialize` gives up on today after 30,000,000 steps; the steps it saves, measured |
+| K17 (metadata fields and their rules) | rebuild | the eight decisions of the chapter "Metadata": a value carries fields, an extension registers a field with its rule and holds the writer, the kernel asks a rule where a primitive is applied to a value that carries its field; filed 2026-12-12 as the next item of §11.1 | a proposal first, `docs/records/book-pass/k17-metadata-fields-proposal.md`, and the maintainer's ruling on it |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
 | E2 (what the engine stands on) | rebuild | a test runner for Allegretto modules under `next/ext/`; a map and a set written in Allegretto; shipped primitives for terminals, the first of them one that measures a run of characters of a class | done 2026-11-24: the runner `next/ext/ext.test.ts`, `next/ext/lib/map.alg` and `set.alg` with their test modules, and the primitives `text.byte`, `text.span`, `text.starts`, `text.until`; a map of 10,000 entries is built and read in 4,652,564 steps, 4.75 times the steps of one of 2,500 |
 | E3 (the engine: every parse) | rebuild | a grammar as a value in the seven rule forms; terminals as functions; every parse of a text, with no meaning given to the order of alternatives; the farthest point where no parse goes on; an analysis of the grammar for the characters each alternative can start with and for the rules worth remembering; the engine specialized over a grammar | done 2026-11-25: `class.alg`, `grammar.alg`, `analysis.alg`, `engine.alg` and `flat.alg` under `next/ext/lib/`, each with a test module; **the speed target is met: a module of 207 lines is read in 2,280,434 steps and about 7 seconds**; the engine specialized over a grammar is measured and gains little (§7) |
@@ -3594,6 +3595,17 @@ its approval.
     where every other primitive refuses. No list holds that case. To
     mend it changes the primitive's hash, and every record built
     against it: it is an ask.
+- **2026-12-12 — chunk K17 (metadata fields and their rules): the
+  proposal** (the review session).
+  `docs/records/book-pass/k17-metadata-fields-proposal.md`. It
+  proposes two kernel primitives, `register` and `carried`; a rule
+  that takes and gives a structure, `[x]` for a field carried and
+  `[]` for none; rules asked only where a primitive function is
+  applied to a value that carries the field; bits, structures and
+  functions as the values that carry fields now; and it leaves
+  fields on what is not yet known, the kernel's own three fields as
+  fields with rules, and origins to later chunks. Eight asks.
+  Nothing is built.
 
 ## 8. Sessions
 
