@@ -3698,6 +3698,34 @@ its approval.
     ahead of the bootstrap stands. The eight words are left
     reserved, to be looked at again if needed. Next: the rest of
     Part II.
+- **2026-12-12 — Part II against the new kernel: an audit** (the
+  review session). `docs/records/book-pass/part-2-audit.md`. Of the
+  39 decisions of Part II that read "none" in the decision map, 22
+  are built and have a test, and move to "written"; 6 are partly
+  built; 3 are not built; 8 say how the present tree's host code is
+  laid out and have nothing to build. The record gives an order for
+  what is left by how many cases of the corpus name each: a branch
+  that may not be taken, evaluated in a run without capabilities;
+  the bound of capabilities as a claim; origins; a session at a
+  prompt.
+  - *Ruled on PR #361, 2026-12-12*: the 22 rows stand as moved. The
+    first of the order is taken next: a branch that may not be
+    taken, with a proposal before any code. The eight decisions with
+    nothing to build stay "none" in the map until it has a state for
+    them.
+  - *Read before the proposal, the same day.* The 20 cases that name
+    "A branch that may not be taken is evaluated without
+    capabilities" were read one by one. What they ask of the kernel
+    is built: where a condition rests on a parameter a phase is not
+    given, both branches are evaluated and nothing is performed
+    (`speculative`, used by a check and by `specialize`). What is not
+    built is a run evaluating both branches of a condition that
+    waits on a late answer; one case of milestone 1 asks only that
+    neither branch's effect is performed there, which holds. Fourteen
+    of the 20 ask besides that a function "may use output" or that a
+    claim of purity is refuted: that is the bound of capabilities as
+    a claim, the second of the order. So the first is a ruling to
+    take and not a build; it is put to the maintainer.
 
 ## 8. Sessions
 

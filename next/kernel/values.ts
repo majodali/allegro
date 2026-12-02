@@ -174,9 +174,10 @@ export class CellV {
 /**
  * A key: made with its module, from the module's identity. It reads as
  * a structure of two entries, the module's identity and the slot. The
- * kernel's mark is that it is of this class: until metadata fields are
- * built, that is how the reference kernel tells a key from a structure
- * with the same entries.
+ * kernel's mark is that it is of this class: that is how a kernel tells
+ * a key from a structure with the same entries. A host reads the mark
+ * as the field `kernel.key`. Making it a field with a rule is a later
+ * chunk, by the ruling on chunk K17.
  */
 export class Key {
   constructor(readonly module: string, readonly slot: number) {}
