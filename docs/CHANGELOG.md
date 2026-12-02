@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-12 — The harness of the reference definitions (the book
+  pass).** Chunk T0 of `docs/plans/reference-definitions-trial.md`,
+  under the maintainer's gate. `next/prims/reference.ts` checks a
+  definition's text against its primitive on fixed argument lists, on
+  both kernels, and refuses one that uses a shipped primitive;
+  `next/prims/reference-score.ts` prints the score, which is 0 of 30.
+  The trial's working agents cannot change either: both are outside
+  its boundary. Plan `docs/plans/book-pass.md` section 7.
+
 - **2026-12-12 — The walks over an expression keep stacks of their
   own (the book pass).** B-207 (the walks over an expression made
   iterative). The kernel's walks that are not evaluation called
