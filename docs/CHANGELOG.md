@@ -2710,6 +2710,18 @@ green with a review round, under deviation D-2 (merge-on-green
 streams). Opened 2026-12-12 with the plan; entries newest first,
 directly below this line.
 
+- **2026-12-02 — Chunk T7: a float's text (B-209 (the
+  reference-definitions trial)).** `float.text` has a reference
+  definition: the shortest decimal digits that read back as the same
+  float, found exactly, in whole numbers of 1,024 bits that a new
+  shared text `wide.alg` adds, four bits at a step by a table built
+  from the one-bit sum. The plan had said this chunk might end parked;
+  it does not. Its worst float takes 1,580,000 of the 2,000,000 steps a
+  list is given. `integer.alg` gains `below`, `all_zeros` and
+  `zeros_before`, and `decimal.alg` the digits of an integer, each from
+  the one text that had held it. The score is 26 of 30. The record of
+  §7 has the row of PR #362.
+
 - **2026-12-02 — Chunk T4: an integer's text and a text's integer
   (B-209 (the reference-definitions trial)).** `int.text` and
   `text.int` each have a reference definition, on a shared text

@@ -46,10 +46,23 @@ export sum(a, b, carry) => bits.slice(sum_with_carry(word(a), word(b), carry), 1
 // True where a is less than b, both read as whole numbers without a sign.
 // They have the same length, a power of two. The more significant halves
 // decide, unless they are the same.
-below(a, b) =>
+export below(a, b) =>
   if bits.length(a) == 1 then !a && b
   else if upper(a) == upper(b) then below(lower(a), lower(b))
   else below(upper(a), upper(b))
+
+// True where every bit of x is 0. x is at most 64 bits.
+export all_zeros(x) => x == bits.slice(0, 0, bits.length(x))
+
+// The count of 0 bits before the first 1 of x, as bits: 6 bits for an x of
+// 64 bits, one for each halving. The length of x is a power of two, at most
+// 128, and x is not all zeros. Where the upper half is all zeros, the count
+// is half the length and the count of the lower half: that is a 1 before the
+// lower half's count. Otherwise it is the upper half's count, after a 0.
+export zeros_before(x) =>
+  if bits.length(x) == 1 then bits.slice(x, 0, 0)
+  else if all_zeros(upper(x)) then true ++ zeros_before(lower(x))
+  else false ++ zeros_before(upper(x))
 
 // The first bit of an integer: true where it is negative. What is not an
 // integer is refused.
