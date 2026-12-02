@@ -76,6 +76,57 @@ must present as compositions of these moves — a differentiator that
 needs a fourth move is a thesis-level concern, the positioning analog
 of §2's falsifiable design constraint.
 
+### 1b. What the design is held to
+
+The three moves say the design is one thing. Three tests keep that true
+as it grows. Each is checked against every decision, as the principles
+of §5 are, and each says what failing it looks like.
+
+**Few concepts, each doing all it can.** A feature is built from the
+concepts the language already has. A feature that needs a new concept, a
+second mechanism for a job one already does, or a special case is a
+design question, raised before it is built. Two rules elsewhere in this
+document are cases of this one: a differentiator that needs a fourth
+move (§1a), and a provability feature that needs parallel infrastructure
+(§2). It holds at every layer and in the implementation. That extensions
+are where the language lives gives the layers above the core no licence
+to gather what the core refuses.
+
+> **How it fails:** the feature works, and explaining it needs a
+> sentence that begins "except".
+
+**A design is finished when it can be explained.** Allegro is also an
+argument about how a language is designed, and the book is where the
+argument is made. Each decision is presented with its options and its
+reasons, in an order where each rests only on what came before, with
+experiments a reader can run. The code keeps a decision in one place
+where it can, so that a reader can change it and see what follows. A
+decision that cannot be written that way is not finished, however well
+its code works. The reader this is written for is someone curious about
+how languages are designed, beside the developers, agents, reviewers and
+sceptics the rest of this document speaks to.
+
+> **How it fails:** the code is ahead of the explanation, and the
+> explanation, once written, changes the code.
+
+**Built for use; abstraction costs nothing at run time.** A surface
+carries real work. The platform's own tools are its first users.
+Partial evaluation is the compilation model (§1), and that has a second
+consequence beside the discharge of claims: what is known before a run
+is worked out before the run. A program written at the highest
+abstraction that states the problem, once specialized, runs as one
+written by hand for speed would. Where it does not, the engine is
+improved; the program is not rewritten at a lower level. This is
+principle 4 said of speed. Like every claim here it is private until
+delivered (principle 17).
+
+> **How it fails:** a program is rewritten lower to make it fast, or a
+> feature is shown on an example and on nothing larger.
+
+The three are one test seen three ways. A design of few concepts is one
+that can be explained. The book is how that is checked. And an
+explanation of something nobody can use teaches little.
+
 ## 2. The thesis: provable correctness + safety
 
 Allegro's defining feature is provable **correctness + safety** — formally a
@@ -155,8 +206,9 @@ Compile-time first: specs are discharged during partial evaluation; the
 executable carries only residuals. Runtime checks are the fallback, not the
 spec. The proof obligation isn't "every runtime trace satisfies P" — it's
 "this expression, partially evaluated, reduces to one whose result satisfies
-P." Futamura territory pointed at verification rather than specialization:
-the same machinery proves correctness and compiles the code in one pass.
+P." Futamura territory pointed at verification as well as specialization:
+the same machinery proves correctness and compiles the code in one pass,
+and what it compiles is held to the third test of §1b.
 
 **Build safety IN** — don't bolt proofs onto arbitrary code; design code to
 be inherently provable. Failed proofs and false declarations halt the build
@@ -222,7 +274,9 @@ simulations (logic and processing intensive, over the units substrate).
 Each starts as *Shape 1*, specification and verification in Allegro with
 execution external, and may later become *Shape 2*, in which Allegro runs
 the model. Shape 1 is sufficient to test every claim above except
-execution, which is a separable concern.
+execution. Execution is deferred for the pilots; it is not separable from
+what the platform claims. §1b holds a surface to real use, and Shape 2 is
+where a pilot meets that.
 
 Seven known-unsolved gaps (counterexample legibility, model composition, the
 AI iteration loop, proof portability, organizational constraint-completeness
@@ -240,7 +294,8 @@ reference.
 
 1. **Minimal core; extensions are the language.** The base is a
    specification. Every feature beyond the value kinds is an extension, and
-   user extensions use the same mechanisms the standard library uses.
+   user extensions use the same mechanisms the standard library uses. This
+   is the first test of §1b at the core.
 2. **Types as values; one engine.** Type checking, refinement discharge,
    effect inference, totality, and proofs all run on partial evaluation —
    never a parallel analyzer (the falsifiable constraint, §2).
@@ -270,8 +325,10 @@ reference.
    a checked proof term are different strengths of evidence — surfaces,
    summaries, and protocols must say which one they're reporting, never
    letting a weaker check borrow a stronger check's vocabulary.
-10. **Performance never traded for safety.** If a check is expensive, the
+10. **A check is never dropped for speed.** If a check is expensive, the
     answer is a better proof or a better algorithm — not dropping the check.
+    Speed is a goal of its own (§1b). It is reached by improving the engine:
+    neither a check nor an abstraction is given up for it.
 11. **Analyzer findings must be trustworthy.** When an analysis can't
     determine the facts, it stays silent rather than guessing — false
     positives erode the trust the whole system depends on.
@@ -333,6 +390,15 @@ reference.
 > discharge. Behavioral surface unchanged: still `[pure]`. Review time:
 > seconds, with confidence that line-by-line reading could never provide.
 
+> A grammar for a number with a fraction is written as a grammar.
+> Specialized over it, the parser engine reads a number in the steps a
+> parser written by hand takes. Nobody wrote the fast parser.
+
+> A reader doubts a decision: that a field's rule is asked only where a
+> value carries the field. The book gives the options and an experiment
+> for each. The reader changes the one unit that holds the decision, runs
+> the experiments, and sees what the other choice costs.
+
 ---
 
 *Sources: consolidated from `design_provability_thesis`,
@@ -345,4 +411,11 @@ AI-centric framing to participant-neutral per maintainer direction.
 were added 2026-08 (release-track positioning session, maintainer-directed);
 the volatile companion material — differentiator map, claims register, demo
 ladder — lives in `docs/plans/release-track.md`, deliberately outside
-this Tier-0 document.*
+this Tier-0 document. §1b (what the design is held to) was added 2026-12
+at the maintainer's direction, from three principles the maintainer found
+they had held without stating: conceptual clarity and simplicity, languages
+that are useful and performant, and a development that demonstrates
+language design. With it: "as well as specialization" in §2, execution as
+deferred and not separable in §4, the new title and last two sentences of
+principle 10, the last sentence of principle 1, and the last two pictures
+of §6.*
