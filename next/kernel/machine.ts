@@ -63,7 +63,7 @@ import type { Advance, Cell, CreateKernel, Kernel, Limits, Place, PrimitiveConte
 import { INTERFACE_VERSION, InterfaceError, KernelFault, LimitFailure, Refusal } from "./interface.js";
 import { createCore } from "./core.js";
 import { walked, type Walk } from "./walk.js";
-import { Bits, CellV, Decided, Expr, Fn, INSPECT, KernelPrim, Key, Lazy, LimitReached, NameRef, Param, Prim, Quoted, Refuted, ScopeV, Struct, Sym } from "./values.js";
+import { Bits, CellV, Decided, Expr, Fn, INSPECT, KernelPrim, Key, Lazy, LimitReached, NameRef, Param, Prim, Quoted, Refuted, ScopeV, Struct, Sym, Writer } from "./values.js";
 import type { Account, Mark, V } from "./values.js";
 
 /** What evaluating gives: a value, or a call still to be run. */
@@ -196,6 +196,7 @@ export const createMachine: CreateKernel = () => {
     numberOf, bitList, partOf, sameBits, whole, packed, count64, countOf, textOf, data, failure, list, build, closed,
     restored, thenGroups, localKey, keep, writtenOf, tallies, waitingAt, waitingClaims, counted, tallyOf,
     tallied, claimRecords, supply, tie, close, substitute, heldByClaim, oneStep, sameInformation,
+    fieldsExist, carriedBy, registered, written, ruled, asksRules,
     truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites, asBody, tell, observed, aheadIs,
     shared,
   } = core;
@@ -1342,6 +1343,17 @@ export const createMachine: CreateKernel = () => {
 
     if (fn instanceof KernelPrim) {
       if (v.args.length !== fn.arity) return new Refuted(`"${fn.name}" takes ${fn.arity} argument(s) and was given ${v.args.length}`, undefined);
+      // A field's writer: the value given, carrying the field. The value is needed; what the field holds is kept as it is.
+      if (fn instanceof Writer) return after(evaluate(v.args[0], scope), (value) => (value instanceof Refuted ? value : known(value) ? written(fn, value, later(v.args[1], scope)) : new Expr(fn, [value, later(v.args[1], scope)])));
+      if (fn.name === "carried") {
+        // The value and the field's name are needed. What is given where the field is not carried is evaluated only then.
+        return each([v.args[0], v.args[1]], scope, evaluate, ([value, name]) => {
+          if (!known(value) || !known(name)) return new Expr(fn, [value, name, later(v.args[2], scope)]);
+          const field = seen(name);
+          if (!(field instanceof Sym)) return new Refuted("a field is named by a symbol", name);
+          return evaluate(carriedBy(value)?.get(field) ?? v.args[2], scope);
+        });
+      }
       // An assumption a configuration has withdrawn is not taken on trust: it is a claim.
       const withdrawn = fn.name === "assume" && (withdrawnSites.has(v.site ?? v) || withdrawnModules.has(v.owner?.module ?? ""));
       if (fn.name === "claim" || withdrawn) return hooked((ctl) => claimGen(v, fn, scope, ctl));
@@ -1520,7 +1532,7 @@ export const createMachine: CreateKernel = () => {
           }),
         );
       }
-      return each(v.args, scope, evaluate, (args) => computed(v, fn, args, scope));
+      return each(v.args, scope, evaluate, (args) => fielded(fn, args, computed(v, fn, args, scope), scope));
     }
 
     if (fn instanceof Fn) {
@@ -1625,9 +1637,28 @@ export const createMachine: CreateKernel = () => {
       } finally {
         running = before;
       }
-      return r instanceof CellV ? r : asData(r, "what a primitive returned");
+      return r instanceof CellV ? r : fielded(fn, args, asData(r, "what a primitive returned"), scope);
     });
   };
+
+  /**
+   * What a primitive function gave, with the fields its rules give it. Until a field is
+   * registered this is one test. A rule is evaluated to its end here, as an argument of one
+   * step is: it is pure, and it has a budget.
+   */
+  const fielded = (fn: V, args: readonly V[], s: Step, scope: ScopeV): Step =>
+    !asksRules(fn, args)
+      ? s
+      : after(s, (given) =>
+          ruled(fn, args, given, (e) => {
+            collectors.push(new Map());
+            try {
+              return run(evaluate(e, scope));
+            } finally {
+              collectors.pop();
+            }
+          }),
+        );
 
   const claimGen = function* (v: Expr, fn: KernelPrim, scope: ScopeV, ctl: Ctl): Gen {
     const site = v.site ?? v;
@@ -1837,7 +1868,8 @@ export const createMachine: CreateKernel = () => {
   const contentKeyOf = (p: NonNullable<typeof programs>, v: V, deep: number): number | undefined => {
     const x = leftOf(v);
     if (x === undefined || deep > 400) return undefined;
-    if (x instanceof Bits) return x.bitLength <= 64 && x.whole ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
+    // Bits that carry a field are no other bits: they are told by what they are, not by their content.
+    if (x instanceof Bits) return x.fields === undefined && x.bitLength <= 64 && x.whole ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
     if (x instanceof Sym) return numberOfShape(`s${x.fqn}`);
     if (x instanceof Param) {
       // A specialized instance's own unknown stands, for the call it was made at, for what it was given there:
@@ -1871,7 +1903,9 @@ export const createMachine: CreateKernel = () => {
     const key = keyOf(p, c);
     if (key !== undefined) facts.push({ key, value: held ? TRUE : FALSE, about: c });
     const f = leftOf(c.fn);
-    if (f instanceof KernelPrim && f.name === "same" && held && c.args.length === 2) {
+    // That two values are the same bits says nothing of what each carries: where a field is
+    // registered, what is not known is not taken to be the value it was found equal to.
+    if (f instanceof KernelPrim && f.name === "same" && held && c.args.length === 2 && !fieldsExist()) {
       const [a, b] = [leftOf(c.args[0]), leftOf(c.args[1])];
       for (const [value, other] of [[a, b], [b, a]] as const) {
         if (value === undefined || other === undefined || !(value instanceof Bits || value instanceof Sym || value instanceof Quoted) || known(other)) continue;
@@ -2342,6 +2376,7 @@ export const createMachine: CreateKernel = () => {
   /** One of the kernel's primitives that only computes, once its arguments are evaluated. */
   const computed = (v: Expr, fn: KernelPrim, args: V[], scope: ScopeV): Step => {
     const waits = (): V => new Expr(fn, args);
+    if (fn.name === "register") return known(args[0]) && known(args[1]) ? registered(v.owner?.module ?? "", args[0], args[1]) : waits();
     if (fn.name === "describe") {
       const [right, f] = [seen(args[0]), args[1]];
       if (!known(right) || !known(f)) return waits();
