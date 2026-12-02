@@ -3570,6 +3570,30 @@ its approval.
   - *Ruled on PR #349, 2026-12-12*: B-207 stands as built, with what
     is left out of it; the term "trampoline" is ratified. The road
     from here (§11) was confirmed by the merge of PR #348.
+- **2026-12-12 — the harness of the reference definitions** (the
+  review session). Chunk T0 of
+  `docs/plans/reference-definitions-trial.md`, delivered here with
+  the maintainer's gate because it is outside that trial's boundary.
+  The plan was ratified by the merge of PR #350.
+  - *As built.* `next/prims/reference.ts` holds the argument lists of
+    each of the 30 pure primitives and checks a definition's text
+    against its primitive: the text is read, its record and its
+    imports' need no pure primitive, and on every list both kernels
+    give what the host code gives, the same bits or a refusal from
+    both. `next/prims/reference-score.ts` prints the score over every
+    list. The suite checks every definition written on a sample of
+    its lists, which holds each list the host refuses. No definition
+    is written: the score is 0 of 30.
+  - *The lists.* Edges written out, and values drawn from a seed that
+    is the primitive's name, so two runs see the same lists: from 46
+    for `bits.int` to 436 for `text.starts`.
+  - *That the work can be done.* A definition of `float.neg` in two
+    lines agreed on its 87 lists on both kernels. It is not kept:
+    the definitions are the trial's.
+  - *Found.* Given a structure, the host code of `bits.int` faults
+    where every other primitive refuses. No list holds that case. To
+    mend it changes the primitive's hash, and every record built
+    against it: it is an ask.
 
 ## 8. Sessions
 
