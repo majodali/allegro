@@ -1,6 +1,6 @@
 ---
 type: stream-plan
-status: draft
+status: active
 backlog: B-209
 lane: R
 merge: merge-on-green
@@ -9,6 +9,7 @@ oracle:
   - npm run typecheck:next
   - npm run lint:lanes
   - npm run lint:streams
+  - npx tsx next/prims/reference-score.ts
 chunks: [T0, T1, T2, T3, T4, T5, T6, T7]
 reserves: [B-209]
 boundary:
@@ -17,13 +18,14 @@ boundary:
 
 # A reference definition for each pure primitive, built without a gate on each pull request — the reference-definitions trial
 
-> **Status: draft** — written 2026-12-12 by the review session at the
-> maintainer's instruction of the same day. It becomes active when the
-> maintainer merges this plan's pull request, which ratifies the
-> rulings of §6 as recommended and the merge policy of the header
-> under deviation D-2 (merge-on-green streams) of
-> `docs/classification.md`. The status line and the header's `status`
-> say the same thing.
+> **Status: active** — written by the review session at the
+> maintainer's instruction and ratified by the merge of its pull
+> request, PR #350, on 2026-12-02. The merge took the rulings of §6 as
+> recommended, and the merge policy of the header under deviation
+> D-2 (merge-on-green streams) of `docs/classification.md`. Chunk T0
+> merged in PR #351 at 2026-12-02T05:40Z, which starts the clock of
+> the budget, R5 (the budget) of §6. The status line and the header's
+> `status` say the same thing.
 >
 > **Reader**: the session that runs the trial, starting with no
 > context, and the maintainer who watches it and rules on §6. Assumed
@@ -236,7 +238,16 @@ maintainer's estimate of the time those took. It says which findings
 a reviewer caught that the gate did not, and which the maintainer
 caught that neither did.
 
-*Nothing is recorded yet.*
+**The record.** Times are by the clock, UTC.
+
+- *Start*: 2026-12-02T05:40Z, the merge of T0 (PR #351). Score 0 of
+  30. The budget of ruling R5 ends at 2026-12-07T05:40Z or with the
+  fifteenth pull request.
+
+| PR | Chunk | Score after | Review rounds | Findings by kind | Rework |
+|---|---|---|---|---|---|
+
+**Parked asks.** None yet.
 
 ## 8. Sessions
 
