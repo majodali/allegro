@@ -10,7 +10,7 @@ oracle:
   - npx tsx scripts/doc-ref-lint.ts
   - npm run lint:streams
   - npm test
-chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
+chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, N1, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
 reserves: [B-184, B-186]
 boundary:
   - docs/book/**
@@ -603,6 +603,7 @@ are:
 | K17 (metadata fields and their rules) | rebuild | the eight decisions of the chapter "Metadata": a value carries fields, an extension registers a field with its rule and holds the writer, the kernel asks a rule where a primitive is applied to a value that carries its field; filed 2026-12-12 as the next item of §11.1 | a proposal first, `docs/records/book-pass/k17-metadata-fields-proposal.md`, and the maintainer's ruling on it |
 | K18 (the bound of capabilities as a claim) | rebuild | the decision "What code may do is bounded by the capabilities it is given, and that bound is a claim": what a function holds, read from what evaluating it ahead leaves; filed 2026-12-02 from the audit of Part II | a proposal first, `docs/records/book-pass/k18-capability-bounds-proposal.md`, and the maintainer's ruling on it |
 | K19 (a value's origin) | rebuild | the decision "A value's origin is a description": the application that computed a value, kept where an evaluation is set to keep it and read under the inspection right; filed 2026-12-02 from the audit of Part II | a proposal, `docs/records/book-pass/k19-origins-proposal.md`; held by the maintainer 2026-12-02 until a case shows what a reader asks |
+| N1 (a reading that begins in a notation handed to it) | rebuild | the first chunk of the standard language's notation, by `docs/records/book-pass/standard-notation-scope.md` §5: a text read as a language whoever begins the reading names, shown on a stand-in | the programs of `next/ext/standard/` write what they state, read as the stand-in language, and the same text read as Allegretto means something else |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
 | E2 (what the engine stands on) | rebuild | a test runner for Allegretto modules under `next/ext/`; a map and a set written in Allegretto; shipped primitives for terminals, the first of them one that measures a run of characters of a class | done 2026-11-24: the runner `next/ext/ext.test.ts`, `next/ext/lib/map.alg` and `set.alg` with their test modules, and the primitives `text.byte`, `text.span`, `text.starts`, `text.until`; a map of 10,000 entries is built and read in 4,652,564 steps, 4.75 times the steps of one of 2,500 |
 | E3 (the engine: every parse) | rebuild | a grammar as a value in the seven rule forms; terminals as functions; every parse of a text, with no meaning given to the order of alternatives; the farthest point where no parse goes on; an analysis of the grammar for the characters each alternative can start with and for the rules worth remembering; the engine specialized over a grammar | done 2026-11-25: `class.alg`, `grammar.alg`, `analysis.alg`, `engine.alg` and `flat.alg` under `next/ext/lib/`, each with a test module; **the speed target is met: a module of 207 lines is read in 2,280,434 steps and about 7 seconds**; the engine specialized over a grammar is measured and gains little (§7) |
@@ -3834,6 +3835,38 @@ its approval.
     milestone 6. The decision review for milestone 4's types begins
     beside the notation. The standard language's texts live in
     `next/ext/standard/`.
+- **2026-12-03 — chunk N1 (a reading that begins in a notation
+  handed to it), built** (the review session).
+  - *Built.* `reader.begun(notation)` gives Allegretto's grammar
+    changed by a notation, and `reader.read_in` reads a text in it.
+    The loader takes one thing more, `language`: the path of a
+    notation, as a `use` line writes one. The texts it loads are read
+    in that grammar. The notation's own module, and what that module
+    needs, are read as Allegretto. `levels.remade` gives a row of
+    signs with another function for what its signs give. The runner
+    hands the path on.
+  - *The stand-in.* `next/ext/standard/standard.alg`: a notation that
+    wraps two rules of Allegretto's grammar and adds none. A number
+    or a text written out gives a call of `literal`; `+` and `-` give
+    calls of `sum` and `difference`, which go by what their operands
+    are, held in a metadata field. Nothing of it is the standard
+    language's design.
+  - *What the question of the report's §3 came to.* A notation can
+    replace what a literal gives. `meaning.alg` is unchanged. So the
+    standard language can be one notation.
+  - *A statement to the maintainer corrected.* The session said the
+    loader already had a place for a notation handed at the start.
+    It had not: it had one for the notation a `use` line names. This
+    chunk adds the other.
+  - *Found, for the chunks after.* A reading in a handed notation
+    takes about three times the steps of the same text read as
+    Allegretto (2,614,594 beside 830,078 for a text of three lines):
+    the changed grammar is prepared again at each loading, where
+    Allegretto's is prepared once. A number written out is no rule
+    of its own in Allegretto's grammar, so the stand-in wraps the
+    rule `primary`; a minus before a number is then a negation of a
+    call, and the least integer cannot be written. Both are for
+    chunk N2.
 
 ## 8. Sessions
 

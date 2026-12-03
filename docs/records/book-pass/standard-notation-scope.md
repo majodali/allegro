@@ -133,3 +133,20 @@ forms of milestone 4 are the ones the 653 cases wait behind.
 4. **Where the standard language's texts live**:
    `next/ext/standard/`, in the kernel stream's lane, until
    milestone 4 says who writes which extension.
+
+## 7. Chunk N1, as built
+
+Added 2026-12-03.
+
+- §3's open point is answered: a notation can replace what a literal
+  gives, and what a sign gives, with `meaning.alg` unchanged. The
+  stand-in is `next/ext/standard/standard.alg`.
+- §1 said whoever begins a reading may hand it a notation. That was
+  not so before this chunk: the loader took a notation only where a
+  `use` line named one. `reader.begun` and the loader's `language`
+  are new.
+- The notation's own module is read as Allegretto, with what it
+  needs. A text beside the program is read as the program is.
+- Two things for N2: the changed grammar is prepared again at each
+  loading, about three times the steps; and a number written out is
+  no rule of its own, which a minus before a number shows.
