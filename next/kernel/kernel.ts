@@ -125,6 +125,10 @@
 //   "length"    length(a). The number of bits, as 64 bits.
 //   "slice"     slice(a, from, count). `count` bits of a from place
 //               `from`, the first bit being place 0.
+//   "apply"     apply(function, arguments). The function applied to the
+//               entries of a structure that have no key, in order: what
+//               `f(a, b)` gives, for a list `[a, b]` made by a program.
+//               An entry is evaluated only where the function needs it.
 //   "get"       get(structure, key). The entry keyed by a symbol, or at a
 //               place counted from 0, or keyed by a key. The entry may
 //               itself still wait.
@@ -861,6 +865,13 @@ export const createKernel: CreateKernel = () => {
         if (place === undefined) return new Refuted("an entry is read by a symbol, by a place or by a key", args[1]);
         const open = s.entries.filter(([k]) => !hidden(k));
         return place < open.length ? evaluate(open[place][1], scope) : new Refuted(`place ${place} is outside a structure of ${open.length} entr${open.length === 1 ? "y" : "ies"}`, undefined);
+      }
+      if (fn.name === "apply") {
+        // The application a text writes with its arguments in a row, made from a list of them. An argument is an
+        // entry with no key; it is evaluated only where the function needs it, as any argument is.
+        const s = seen(args[1]);
+        if (!(s instanceof Struct)) return known(args[1]) ? new Refuted("a function is applied to a structure of arguments", args[1]) : waits();
+        return evaluate(new Expr(args[0], s.entries.filter(([k]) => k === null).map(([, e]) => e)), scope);
       }
       throw new KernelFault(`the kernel primitive "${fn.name}" has no evaluation`);
       })();

@@ -15,14 +15,14 @@
 //                          and `truth
 //   [a, b]                 array([a, b])
 //   {x: a}                 object({x: a})
-//   a + b, each sign       operated_2(`add, a, b): the sign's name
-//   a != b                 operated_1(`not, operated_2(`eq, a, b))
-//   -a, !a                 operated_1(`neg, a), operated_1(`not, a)
+//   a + b, each sign       applied(`add, [a, b]): the sign's name
+//   a != b                 applied(`not, [applied(`eq, [a, b])])
+//   -a, !a                 applied(`neg, [a]), applied(`not, [a])
 //   a && b, a || b         both(a, b), either(a, b)
 //   p.a                    member(p, `a)
 //   p[i]                   at(p, i)
-//   f(a, b)                applied(f)(a, b)
-//   a |> f                 applied(f)(a)
+//   f(a, b)                applied(f, [a, b])
+//   a |> f                 applied(f, [a])
 //
 // A function with no annotation is left as it is written, and so is a
 // symbol. A minus before a number written out is part of the number.
@@ -102,11 +102,12 @@ export literal(what, value) =>
 export array(items) => typed(items, Array)
 export object(entries) => typed(entries, Object)
 
-// A sign is a method of its first operand's type. A type with no such method refuses.
-export operated_2(sign, a, b) => method(type_of(a), sign)(a, b)
-// A sign with one operand. A function takes a fixed number of arguments, so each number of operands has a function,
-// named by the number. No sign takes three.
-export operated_1(sign, a) => method(type_of(a), sign)(a)
+// One function behind every application and every sign. What is applied is a function, or a symbol: the
+// method of that name on the first argument's type. A type with no such method refuses.
+export applied(f, args) =>
+  if kind(f) == `symbol then apply(method(type_of(args[0]), f), args)
+  else if kind(f) == `function then apply(f, args)
+  else refuse("what is applied is no function")
 method(t, sign) => method_at(t, sign, 0)
 method_at(t, sign, i) =>
   if i == count(t.methods) then refuse("no " ++ spelling(sign) ++ " on " ++ t.name)
@@ -121,9 +122,6 @@ export either(a, b) => if a then a else b
 export member(p, name) => if is_plain(p) || has_type(p, Object) then get(p, name) else refuse("no member " ++ spelling(name) ++ " on " ++ type_of(p).name)
 is_plain(p) => kind(p) == `structure && count(carried(p, `type, [])) == 0
 export at(p, i) => if has_type(p, Array) then get(p, i) else refuse("no entry by place on " ++ type_of(p).name)
-
-// What is applied: a function, as it is.
-export applied(f) => if kind(f) == `function then f else refuse("what is applied is no function")
 
 // ---- The notation ----
 
@@ -151,10 +149,9 @@ alone(v, at) =>
   else v
 
 // What follows an operand. The row is nested from the left, and its first part was given by `alone`.
-// An application this notation has given is marked, so that one in brackets is not given again.
-application(f, args, at) => {k: `apply, fn: calling("applied", [f], at), args: args, at: at, given: true}
+application(f, args, at) => calling("applied", [f, {k: `list, items: args, at: at}], at)
 after_operand(v, at) =>
-  if is_calling(v) || has_key(v, `given, 0) then v
+  if is_calling(v) then v
   else if v.k == `apply then application(after_operand(v.fn, at), v.args, v.at)
   else if v.k == `dot then calling("member", [after_operand(v.object, at), datum(v.name.name, v.name.at)], v.at)
   else if v.k == `index then calling("at", [after_operand(v.object, at), v.index], v.at)
@@ -163,9 +160,9 @@ after_operand(v, at) =>
 // A sign before an operand. A minus before a number written out is part of the number.
 before_operand(v, at) =>
   if v.k != `unary then v
-  else if v.op == "!" then calling("operated_1", [datum("not", at), v.operand], at)
+  else if v.op == "!" then application(datum("not", at), [v.operand], at)
   else if is_written(v.operand) && v.operand.written_as.bare then negative(v.operand.written_as, at)
-  else calling("operated_1", [datum("neg", at), v.operand], at)
+  else application(datum("neg", at), [v.operand], at)
 negative(n, at) =>
   if n.k == `float then a_literal("float", {k: `float, value: float.neg(n.value), at: at, written: n.written, bare: false})
   else if n.written == "9223372036854775808" then a_literal("int", {k: `int, value: -9223372036854775807 - 1, at: at, written: n.written, bare: false})
@@ -180,8 +177,8 @@ between(before) => (sign, left, right, at) =>
   if sign == "&&" then calling("both", [left, right], at)
   else if sign == "||" then calling("either", [left, right], at)
   else if sign == "|>" then application(right, [left], at)
-  else if sign == "!=" then calling("operated_1", [datum("not", at), calling("operated_2", [datum("eq", at), left, right], at)], at)
-  else if sign_name(sign) != "" then calling("operated_2", [datum(sign_name(sign), at), left, right], at)
+  else if sign == "!=" then application(datum("not", at), [application(datum("eq", at), [left, right], at)], at)
+  else if sign_name(sign) != "" then application(datum(sign_name(sign), at), [left, right], at)
   else before(sign, left, right, at)
 
 export language = [
