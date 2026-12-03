@@ -4091,6 +4091,10 @@ table and the stream plans.
   makes it fail and a mend, or the reason none can. `learnt` at
   4,000 levels did not end in 110 seconds: its cost is a question
   beside its depth.
+  Added 2026-12-03 by the rulings on trial B: in `keyOf`, a deep
+  chain over a part not yet evaluated is walked again from each
+  level, and no input was found that reaches it; and `shapes` takes
+  an entry for every saying for the kernel's life.
 - [ ] **B-217** (one representation for an expression and its description) · L0 · Filed
   2026-12-03 by the review session at the maintainer's word on
   PR #393: the kernel holds an expression and a program holds its

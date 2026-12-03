@@ -1,6 +1,6 @@
 // The score of trial B: how many of the tests of
-// next/kernel/deep-walks.test.ts and next/ext/deep-walks.test.ts hold. A test there is marked to do until
-// its walk is mended, so the suite does not count it; this command does.
+// next/kernel/deep-walks.test.ts and next/ext/deep-walks.test.ts hold. A test there was marked to do until
+// its walk was mended; the marks came off after trial B, and the suite counts the tests too.
 //
 // Whose: the kernel stream (lane R). Chunk B0 of
 // docs/plans/harness-decided-trials.md section 10; outside the trial's

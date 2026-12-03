@@ -5,11 +5,11 @@
 // docs/plans/harness-decided-trials.md section 10; outside the trial's
 // boundary. A worker of the trial does not change this file.
 //
-// Each test reaches one walk that calls itself once for each level of what
-// it walks, with a value nested DEEP levels. Each is marked to do until its
-// walk is mended, so the suite does not count it;
-// `npx tsx next/kernel/deep-walks-score.ts` does. A mark is removed by the
-// chunk that mends the walk, and by nothing else.
+// Each test reaches one walk that called itself once for each level of what
+// it walks, with a value nested DEEP levels. Each was marked to do until
+// its walk was mended. Trial B mended them all by 2026-12-03, and the
+// review session took the marks off after it: the suite counts every test
+// here, and `npx tsx next/kernel/deep-walks-score.ts` reads 10 of 10.
 //
 // The walks of next/kernel/core.ts are called there, as
 // next/kernel/deep.test.ts calls the others: both kernels take them from
@@ -25,7 +25,6 @@ import { createMachine } from "./machine.js";
 import { Bits, Quoted, Struct, Sym, type V } from "./values.js";
 
 const DEEP = 100_000;
-const TODO = { todo: "trial B" };
 const one = (): V => new Bits(new Uint8Array([1]), 8);
 
 /** A structure nested in its last entry, `levels` deep, with `leaf` at the bottom. */
@@ -46,24 +45,24 @@ const bottom = (v: V): { leaf: V; levels: number } => {
 
 // ---- The core's walks -----------------------------------------------------
 
-test(`a structure nested ${DEEP} levels, with nothing in it that waits, is known`, TODO, () => {
+test(`a structure nested ${DEEP} levels, with nothing in it that waits, is known`, () => {
   const core = createCore();
   assert.equal(core.known(nested(one())), true);
 });
 
-test(`a structure nested ${DEEP} levels with a name at the bottom is not known`, TODO, () => {
+test(`a structure nested ${DEEP} levels with a name at the bottom is not known`, () => {
   const core = createCore();
   assert.equal(core.known(nested(new Sym("deep.unbound"))), false);
 });
 
-test(`plain data nested ${DEEP} levels is made safe to hand on, its symbol at the bottom made data`, TODO, () => {
+test(`plain data nested ${DEEP} levels is made safe to hand on, its symbol at the bottom made data`, () => {
   const core = createCore();
   const made = bottom(core.asData(nested(new Sym("deep.name")), "the answer"));
   assert.equal(made.levels, DEEP);
   assert.ok(made.leaf instanceof Quoted);
 });
 
-test(`a structure nested ${DEEP} levels, every level evaluated, is known in full, as a primitive needs it`, TODO, () => {
+test(`a structure nested ${DEEP} levels, every level evaluated, is known in full, as a primitive needs it`, () => {
   const core = createCore();
   let v: V = one();
   for (let i = 0; i < DEEP; i++) {
@@ -83,7 +82,7 @@ const steps = (k: ReturnType<typeof createMachine>, n: number) => {
   return k.bits(b);
 };
 
-test(`a function written in a body that is specialized, its own body nested ${DEEP} levels, is looked through for what it holds`, TODO, () => {
+test(`a function written in a body that is specialized, its own body nested ${DEEP} levels, is looked through for what it holds`, () => {
   const k = createMachine();
   let body = k.bits(new Uint8Array([1]));
   for (let i = 0; i < DEEP; i++) body = k.expression(k.kernelPrimitive("kind"), [body]);
