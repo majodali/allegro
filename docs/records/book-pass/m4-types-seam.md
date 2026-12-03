@@ -301,3 +301,9 @@ the list on PR #392, 2026-12-03. §2 above is as first ruled.
 | `a != b` | the negation of `eq` | ``operated_1(`not, operated_2(`eq, a, b))`` |
 | `p.a` | `member(p, `\``a)` | the same, and `member` reads an entry of a structure that carries no type: a module, a capability |
 | `x => e` | `function(x => e)` | no call, by the ruling on the types surface |
+
+**After chunk K20 (a function applied to a list of arguments)**, 2026-12-03, by the rulings on PR #393: the
+kernel has `apply(function, arguments)`, and the forms have one
+function. `f(a, b)` gives ``applied(f, [a, b])``; `a + b` gives
+``applied(`add, [a, b])``; `-a` gives ``applied(`neg, [a])``; a pipe
+gives `applied(f, [a])`. `operated_1` and `operated_2` are gone.

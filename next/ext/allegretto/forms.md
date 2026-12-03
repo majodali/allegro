@@ -83,7 +83,7 @@ four names hides it, as with any name.
 | `claim(e)` | the kernel's claim |
 
 The kernel's other primitives are reached as names Allegretto binds:
-`then`, `also`, `attempt`, `describe`, `build(description, names)`, `refuse(reason)`,
+`then`, `also`, `apply(function, arguments)`, `attempt`, `describe`, `build(description, names)`, `refuse(reason)`,
 `assume(x)`, `undecided(reason)`, `count(s)` for the number of entries
 of a structure, and those ruled and not yet built. Four primitives have
 a form and no name: `get` is written `p.a` and `p[i]`, `same` is `==`,
