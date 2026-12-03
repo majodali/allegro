@@ -10,7 +10,7 @@ oracle:
   - npx tsx scripts/doc-ref-lint.ts
   - npm run lint:streams
   - npm test
-chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, N1, N2a, N2b, N2c, N2d, N2e, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
+chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, K20, N1, N2a, N2b, N2c, N2d, N2e, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
 reserves: [B-184, B-186]
 boundary:
   - docs/book/**
@@ -603,6 +603,7 @@ are:
 | K17 (metadata fields and their rules) | rebuild | the eight decisions of the chapter "Metadata": a value carries fields, an extension registers a field with its rule and holds the writer, the kernel asks a rule where a primitive is applied to a value that carries its field; filed 2026-12-12 as the next item of §11.1 | a proposal first, `docs/records/book-pass/k17-metadata-fields-proposal.md`, and the maintainer's ruling on it |
 | K18 (the bound of capabilities as a claim) | rebuild | the decision "What code may do is bounded by the capabilities it is given, and that bound is a claim": what a function holds, read from what evaluating it ahead leaves; filed 2026-12-02 from the audit of Part II | a proposal first, `docs/records/book-pass/k18-capability-bounds-proposal.md`, and the maintainer's ruling on it |
 | K19 (a value's origin) | rebuild | the decision "A value's origin is a description": the application that computed a value, kept where an evaluation is set to keep it and read under the inspection right; filed 2026-12-02 from the audit of Part II | a proposal, `docs/records/book-pass/k19-origins-proposal.md`; held by the maintainer 2026-12-02 until a case shows what a reader asks |
+| K20 (a function applied to a list of arguments) | rebuild | the kernel primitive `apply(function, arguments)`, by `docs/records/book-pass/kernel-apply.md`; the interface's version 3; the name bound in Allegretto; the standard language's forms back to one function, `applied` | a program applies a function to a list; an entry is evaluated only where needed; the specializer opens the application where the function and the number of entries are known; steps for each form beside chunk N2b's |
 | N1 (a reading that begins in a notation handed to it) | rebuild | the first chunk of the standard language's notation, by `docs/records/book-pass/standard-notation-scope.md` §5: a text read as a language whoever begins the reading names, shown on a stand-in | the programs of `next/ext/standard/` write what they state, read as the stand-in language, and the same text read as Allegretto means something else |
 | N2a (the nodes by which a notation's form asks about names) | rebuild | the rulings of `docs/records/book-pass/m4-types-seam.md` §8: a node that asks which names are bound, answered by the meaning rules when the scope has been read; a line that binds several names to one value held once; the reader's comparison passing over an entry that holds a function | done 2026-12-03: `next/ext/lib/meaning.alg`, `next/ext/lib/names.alg` and their test modules; no form of the standard language |
 | N2b (the standard language's forms that have no pattern) | rebuild | the list of `docs/records/book-pass/m4-types-seam.md` §2 less matching, each form a call of a function of the standard module; the stand-in language replaced; the two findings of chunk N1 | each form's program writes what it states; steps beside the Allegretto equivalent |
@@ -4040,6 +4041,11 @@ its approval.
   function behind every application and every sign. The record
   reviews the kernel's other calls and proposes no other. Six asks.
   Nothing is built.
+  - *Ruled on PR #393, 2026-12-03*: all six asks confirmed. The
+    primitive is aligned with the description's form of an
+    application, a function and a list of arguments. The
+    interface's version goes from 2 to 3. Filed:
+    B-217 (one representation for an expression and its description).
 
 ## 8. Sessions
 

@@ -1,6 +1,6 @@
 # A function applied to a list of arguments — a kernel primitive proposed, and the kernel's other calls reviewed
 
-> **Status: proposed** — written 2026-12-03 by the review session,
+> **Status: ruled (§7)** — written 2026-12-03 by the review session,
 > at the maintainer's word of that day on pull request #392: a
 > kernel primitive that makes a function call from arguments whose
 > number is not fixed, and a review of which of the kernel's calls a
@@ -139,3 +139,24 @@ has asked for.
 ## 6. Terms introduced
 
 No terms introduced.
+
+## 7. Rulings
+
+The maintainer, 2026-12-03, on PR #393. All six asks confirmed.
+
+- **Ask 2, the name, with a question: is the description's form
+  of an application like this primitive? The two are to be
+  aligned.** They are. A description of an application is
+  ``{form: `apply, function, arguments}``: a function and a list of
+  arguments. The primitive takes the same two, in that order, and
+  its parameters are named for them: `apply(function, arguments)`.
+  So ``build`` of a function whose body is that form, and the
+  primitive handed the same two values, apply the same thing.
+  The maintainer wants one representation for an expression and
+  its description in time, so that two structures need not be kept
+  in step. Filed:
+  B-217 (one representation for an expression and its description).
+- **Ask 5, the version.** The interface's version is one whole
+  number, 2 today. It changes to 3 with the primitive. The
+  maintainer noted that a version in two parts would let an
+  addition change the lesser part only; that is not asked for now.
