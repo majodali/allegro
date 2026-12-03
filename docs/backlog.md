@@ -4077,6 +4077,20 @@ table and the stream plans.
   2026-12-03 at the maintainer's word: a better way to set a budget
   than a constant fitted to a measurement, and one that makes a
   separate test for long texts unnecessary. Not a priority yet.
+- [ ] **B-216** (the kernel's other places that call themselves once a level) ·
+  L0 · Filed 2026-12-03 by a ruling of
+  `docs/plans/harness-decided-trials.md` §10 (its twelfth). Found while trial B
+  was planned and left out of it, since none is a walk over the depth
+  of a value as a program writes it, or none could be made to fail:
+  in `next/kernel/machine.ts`, the scheduler's `revive`, `mark` and
+  `behind`, which follow tasks that hold tasks, `learnt`, once for
+  each `not` around a condition, and `leftOf`, through decided values
+  that never nest; in `next/kernel/core.ts`, the walk inside
+  `closedFor` on the way of `restore`, and the reading of a
+  description in `build`. Wanted: for each, either a program that
+  makes it fail and a mend, or the reason none can. `learnt` at
+  4,000 levels did not end in 110 seconds: its cost is a question
+  beside its depth.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations

@@ -14,7 +14,9 @@
 // The walks of next/kernel/core.ts are called there, as
 // next/kernel/deep.test.ts calls the others: both kernels take them from
 // the core. The walks of next/kernel/machine.ts are inside the machine and
-// are reached through `specialize`, on the machine kernel.
+// are reached through `specialize`, on the machine kernel: one here, built
+// through the kernel's interface, and the others in
+// next/ext/deep-walks.test.ts, whose programs are written as texts.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -59,6 +61,17 @@ test(`plain data nested ${DEEP} levels is made safe to hand on, its symbol at th
   const made = bottom(core.asData(nested(new Sym("deep.name")), "the answer"));
   assert.equal(made.levels, DEEP);
   assert.ok(made.leaf instanceof Quoted);
+});
+
+test(`a structure nested ${DEEP} levels, every level evaluated, is known in full, as a primitive needs it`, TODO, () => {
+  const core = createCore();
+  let v: V = one();
+  for (let i = 0; i < DEEP; i++) {
+    v = new Struct([[null, v]]);
+    core.built.add(v);
+  }
+  assert.equal(core.knownInFull(v), true);
+  assert.equal(core.settled.has(v as Struct), true, "and is remembered as known");
 });
 
 // ---- The specializer's walks ----------------------------------------------
