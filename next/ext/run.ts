@@ -110,11 +110,17 @@ export function start(built: Platform = builtPlatform()): Started {
   const loadFn = entryOf(instance.value, "load");
   if (loadFn === undefined) throw new Error("the loader yields no `load`");
   const said = (v: Value): string => decoder.decode(k.bitsOf(v).bytes);
+  // The tree of Allegretto's own functions is read once for a kernel, and handed at every loading.
+  const ownRead = entryOf(instance.value, "own_read");
+  if (ownRead === undefined) throw new Error("the loader yields no `own_read`");
+  const ownTree = k.evaluate(k.expression(ownRead, [k.bits(encoder.encode(`${FAILURE_FUNCTIONS}\n${STREAM_FUNCTIONS}`))]), { steps: 100_000_000 });
+  if (ownTree.refuted) throw new Error(`Allegretto's own functions are not read: ${k.reasonOf(ownTree.value) ?? "refused"}`);
+  const own = ownTree.value;
   const givenIn = (language: readonly string[]): Value => k.structure([
     ...(language.length === 0 ? [] : [[k.symbol("language"), plainValue(k, list(language.map((n) => record({ name: text(n) }))))] as const]),
     [k.symbol("platform"), k.structure(table.map((p) => [null, p] as const))],
     [k.symbol("shipped"), plainValue(k, list(SHIPPED_NAMES.filter((n) => shippedByName.has(n)).map((n) => record({ name: text(n), hash: text(shippedByName.get(n)!.hash) }))))],
-    [k.symbol("own"), k.bits(encoder.encode(`${FAILURE_FUNCTIONS}\n${STREAM_FUNCTIONS}`))],
+    [k.symbol("own"), own],
     // The names the bootstrap's emitter writes, and the two for metadata fields, which a text read by the engine
     // may name before that emitter writes them (chunk K17 of docs/plans/book-pass.md, ruled 2026-12-12).
     [k.symbol("names"), plainValue(k, list([...KERNEL_NAMES, ...FIELD_NAMES.filter((n) => !KERNEL_NAMES.includes(n))].map(text)))],
@@ -122,7 +128,7 @@ export function start(built: Platform = builtPlatform()): Started {
     [k.symbol("made"), k.kernelPrimitive("made")],
   ]);
   const given = givenIn([]);
-  let steps = 0;
+  let steps = ownTree.steps;
   return {
     k,
     madeBy: built.madeBy,
