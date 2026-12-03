@@ -10,7 +10,7 @@ oracle:
   - npx tsx scripts/doc-ref-lint.ts
   - npm run lint:streams
   - npm test
-chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, K20, K21, N1, N2a, N2b, N2c, N2d, N2e, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
+chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, K20, K21, K22, N1, N2a, N2b, N2c, N2d, N2e, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
 reserves: [B-184, B-186]
 boundary:
   - docs/book/**
@@ -605,6 +605,7 @@ are:
 | K19 (a value's origin) | rebuild | the decision "A value's origin is a description": the application that computed a value, kept where an evaluation is set to keep it and read under the inspection right; filed 2026-12-02 from the audit of Part II | a proposal, `docs/records/book-pass/k19-origins-proposal.md`; held by the maintainer 2026-12-02 until a case shows what a reader asks |
 | K20 (a function applied to a list of arguments) | rebuild | the kernel primitive `apply(function, arguments)`, by `docs/records/book-pass/kernel-apply.md`; the interface's version 3; the name bound in Allegretto; the standard language's forms back to one function, `applied` | a program applies a function to a list; an entry is evaluated only where needed; the specializer opens the application where the function and the number of entries are known; steps for each form beside chunk N2b's |
 | K21 (the parts and the order of the walks trial B mended, held by tests) | rebuild | by the rulings on trial B of 2026-12-03 (`docs/plans/harness-decided-trials.md` §8): tests of `next/kernel/` for what each mended walk reads and in what order, written from the faults the trial's workers put in; the kernel faults where `standsFor` comes round; a structure that holds itself handed to a primitive, tried; the generator's cost measured by `npm run bench:next` before the trial's first chunk and after its last; `known`'s second scan of its entries settled by that measure; whether `asData` is written with `walked`, by the same; the lessons of the three chunks in the header of `next/kernel/walk.ts` | every fault of the workers' lists is caught by a test; the measure reported |
+| K22 (the cause of a function made that applies an unknown where it means nothing) | rebuild | by the ruling on PR #400 of 2026-12-03: the cause of B-218 (a function made that applies an unknown where it means nothing) found; mended here if the mend is small, and otherwise put to the proposal of B-208 (specialization and partial evaluation made one) | the test marked to do in `next/ext/walks.test.ts` holds, or the proposal carries it |
 | N1 (a reading that begins in a notation handed to it) | rebuild | the first chunk of the standard language's notation, by `docs/records/book-pass/standard-notation-scope.md` §5: a text read as a language whoever begins the reading names, shown on a stand-in | the programs of `next/ext/standard/` write what they state, read as the stand-in language, and the same text read as Allegretto means something else |
 | N2a (the nodes by which a notation's form asks about names) | rebuild | the rulings of `docs/records/book-pass/m4-types-seam.md` §8: a node that asks which names are bound, answered by the meaning rules when the scope has been read; a line that binds several names to one value held once; the reader's comparison passing over an entry that holds a function | done 2026-12-03: `next/ext/lib/meaning.alg`, `next/ext/lib/names.alg` and their test modules; no form of the standard language |
 | N2b (the standard language's forms that have no pattern) | rebuild | the list of `docs/records/book-pass/m4-types-seam.md` §2 less matching, each form a call of a function of the standard module; the stand-in language replaced; the two findings of chunk N1 | each form's program writes what it states; steps beside the Allegretto equivalent |
@@ -3862,7 +3863,7 @@ its approval.
     of an expression before a part of it is evaluated and again
     after. What is said kept by the places only: no caller today
     says one expression under two sets of own parameters, as trial
-    B's reviewer found. The maintainer is asked to accept the five.
+    B's reviewer found.
   - *A fault found.* A function written in a specialized instance's
     body that applies the instance's unknown, handed to a function
     that calls itself: the function made answers with an expression
@@ -3884,6 +3885,11 @@ its approval.
     it no longer says there is no way round.
   - *Ruling 4e.* Five lessons of trial B are in the header of
     `next/kernel/walk.ts`.
+  - *Ruled on PR #400, 2026-12-03*: the maintainer took the five
+    faults as not held by a test ("Got it"), so the chunk is done as
+    built. The fault found is mended in a chunk of its own, next
+    after chunk N2e (the standard language's grammar prepared once):
+    chunk K22 (the cause of a function made that applies an unknown where it means nothing).
 - **2026-12-03 — trial B ended, and the marks of its oracle taken
   off** (the review session). The kernel's seven walks keep stacks
   of their own: `npx tsx next/kernel/deep-walks-score.ts` reads 10

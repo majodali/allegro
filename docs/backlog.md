@@ -4114,9 +4114,11 @@ table and the stream plans.
   function `x => g(x)` is written in a specialized instance's body
   and holds the instance's unknown `g`; it is handed to a function
   that calls itself, and what is made applies it outside that body.
-  A test marked to do holds it. A wrong answer, so it is mended
-  before B-208 (specialization and partial evaluation made one)
-  builds on the specializer, or by it.
+  A test marked to do holds it. Ruled 2026-12-03 on PR #400: a
+  chunk of its own finds the cause, next after the standard
+  grammar is prepared once; mended there if the mend is small, and
+  otherwise put to the proposal of
+  B-208 (specialization and partial evaluation made one).
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations
