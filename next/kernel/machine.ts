@@ -2089,7 +2089,7 @@ export const createMachine: CreateKernel = () => {
    * must not hold what only one place knows: an unknown of the specialized instance in whose body it was
    * made, or a function written there, which may read one.
    */
-  const contained = (p: NonNullable<typeof programs>, v: V, visiting: Set<V>): boolean => {
+  const containedWalk = function* (p: NonNullable<typeof programs>, v: V, visiting: Set<V>): Walk<boolean> {
     const x = seen(v);
     if (x instanceof Bits || x instanceof Prim || x instanceof KernelPrim || x instanceof Quoted || x instanceof Key) return true;
     if (x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV || x instanceof Refuted || x instanceof Decided) return false;
@@ -2097,21 +2097,32 @@ export const createMachine: CreateKernel = () => {
     if (!(x instanceof Struct)) return false; // a function written during the specialization
     if (visiting.has(x)) return true;
     visiting.add(x);
-    return x.entries.every(([, e]) => contained(p, e, visiting));
+    for (const [, e] of x.entries) if (!((yield containedWalk(p, e, visiting)) as boolean)) return false;
+    return true;
   };
+  const contained = (p: NonNullable<typeof programs>, v: V, visiting: Set<V>): boolean => walked(containedWalk(p, v, visiting));
   /** True of a function as written that holds something put into it: an argument, or a parameter that is not its own. */
   const capturing = new WeakMap<Fn, boolean>();
-  const captures = (v: V, own: readonly Param[]): boolean => {
+  const capturesWalk = function* (v: V, own: readonly Param[]): Walk<boolean> {
     if (v instanceof Lazy) return true;
     if (v instanceof Param) return !own.includes(v);
-    if (v instanceof Expr) return captures(v.fn, own) || v.args.some((a) => captures(a, own));
-    if (v instanceof Struct) return !settled.has(v) && v.entries.some(([, e]) => captures(e, own));
+    if (v instanceof Expr) {
+      if ((yield capturesWalk(v.fn, own)) as boolean) return true;
+      for (const a of v.args) if ((yield capturesWalk(a, own)) as boolean) return true;
+      return false;
+    }
+    if (v instanceof Struct) {
+      if (settled.has(v)) return false;
+      for (const [, e] of v.entries) if ((yield capturesWalk(e, own)) as boolean) return true;
+      return false;
+    }
     if (!(v instanceof Fn)) return false;
-    if (own.length > 0) return captures(v.body, [...own, ...v.params]);
+    if (own.length > 0) return (yield capturesWalk(v.body, [...own, ...v.params])) as boolean;
     let r = capturing.get(v);
-    if (r === undefined) capturing.set(v, (r = captures(v.body, v.params)));
+    if (r === undefined) capturing.set(v, (r = (yield capturesWalk(v.body, v.params)) as boolean));
     return r;
   };
+  const captures = (v: V, own: readonly Param[]): boolean => walked(capturesWalk(v, own));
   /** The kernel's primitives whose value is a value made anew. */
   const ANEW = new Set(["join", "slice", "put", "build", "length", "count", "same", "kind", "key", "symbol", "spelling"]);
   /** In `openingWith`, an argument of a specialized instance that is not known: the same as no value. */
