@@ -578,11 +578,12 @@ name.
   chunk of trial B in `docs/plans/harness-decided-trials.md` §10. `next/kernel/deep-walks.test.ts` and
   `next/ext/deep-walks.test.ts` hold ten tests, each to do, that
   reach a walk of the kernel with a value nested 100,000 levels;
-  `npx tsx next/kernel/deep-walks-score.ts` reads 0 of 10. The plan
-  is amended with what the oracle found: a walk the first count
-  missed (`keyOf` with `contentKeyOf`), one left out because nothing
-  nests deep enough to reach it (`leftOf`), and that two walks stop
-  at a count and are tested by the steps of the function made.
+  `npx tsx next/kernel/deep-walks-score.ts` reads 0 of 10. What the
+  oracle found goes into the plan in a pull request of its own: a
+  walk the first count missed (`keyOf` with `contentKeyOf`), one
+  left out because nothing nests deep enough to reach it (`leftOf`),
+  and that two walks stop at a count and are tested by the steps of
+  the function made.
   Filed: B-216 (the kernel's other places that call themselves once a level).
 
 - **2026-12-03 — A budget that grows with a list's bytes (the book

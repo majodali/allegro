@@ -11,7 +11,6 @@ oracle:
   - npm run lint:streams
   - npx tsx next/prims/reference-score.ts
   - npx tsx next/prims/mends-score.ts
-  - npx tsx next/kernel/deep-walks-score.ts
 chunks: [A0, A1, A2, A3, B0, B1, B2, B3]
 reserves: [B-210]
 boundary:
@@ -499,16 +498,14 @@ B-207 (the walks over an expression made iterative). A count made on
 | Walk | Where | What it walks | Fails today |
 |---|---|---|---|
 | `known` | `next/kernel/core.ts` | a structure's entries, to say nothing in it waits | near 5,200 levels, measured |
-| `knownInFull` | `next/kernel/core.ts` | the same, for what a primitive is handed | between 1,761 and 1,781 levels in a run |
+| `knownInFull` | `next/kernel/core.ts` | the same, for what a primitive is handed | not measured |
 | `asData` | `next/kernel/core.ts` | plain data from the host, made safe to hand on | near 6,700 levels, measured |
-| `contained` | `next/kernel/machine.ts` | a value made during a specialization, to say it holds nothing unknown | between 2,156 and 2,171 levels |
-| `captures` | `next/kernel/machine.ts` | a function as written, to say it holds something put into it | at 100,000 levels; the least depth not measured |
+| `contained` | `next/kernel/machine.ts` | a value made during a specialization, to say it holds nothing unknown | not measured |
+| `captures` | `next/kernel/machine.ts` | a function as written, to say it holds something put into it | not measured |
 | `saidIn` | `next/kernel/machine.ts` | an expression, said in the terms of the function called | stops at 400 levels by a count written into it, and gives nothing |
-| `keyOf` with `contentKeyOf` | `next/kernel/machine.ts` | an expression, for a number that two expressions of the same content share | stops at 400 levels by the same count, and falls back to the object |
+| `leftOf` | `next/kernel/machine.ts` | values that are decided, one inside another | not measured |
 
-The table is as chunk B0 (the oracle of trial B) found it, on
-2026-12-03: see "Amended with the oracle" below. The figures of
-`known` and `asData` are of a structure nested in its last
+The two measured figures are of a structure nested in its last
 entry, on the machine this was written on. Where a walk fails inside
 a specialization the answer is "limit" and no function is made.
 
@@ -516,10 +513,10 @@ a specialization the answer is "limit" and no function is made.
 
 | Chunk | What | How it ends |
 |---|---|---|
-| B0 (the oracle of trial B) | `next/kernel/deep-walks.test.ts` and `next/ext/deep-walks.test.ts`: for each walk of the table, a test that reaches it with a value nested 100,000 deep, each to do; and `next/kernel/deep-walks-score.ts`, which counts how many hold. A walk the review session cannot reach at depth through the kernel's interface is recorded with the reason and left out of the trial. | merged with the maintainer's gate, under B-174 (the book pass), before the trial starts |
+| B0 (the oracle of trial B) | `next/kernel/deep-walks.test.ts`: for each walk of the table, a test that reaches it with a value nested 100,000 deep, each to do; and `next/kernel/deep-walks-score.ts`, which counts how many hold. A walk the review session cannot reach at depth through the kernel's interface is recorded with the reason and left out of the trial. | merged with the maintainer's gate, under B-174 (the book pass), before the trial starts |
 | B1 (the core's three walks) | `known`, `knownInFull` and `asData` keep a stack of their own. Both kernels have them: they share the core. | merged on green and a clean review |
 | B2 (what a specialization holds) | `contained` and `captures` | the same |
-| B3 (what a call says) | `saidIn`, and `keyOf` with `contentKeyOf`. The count of 400 goes from both, by ruling S11. | the same |
+| B3 (what a call says) | `saidIn` and `leftOf`. The count of 400 goes if ruling S11 says so. | the same |
 
 The chunk of the core's walks and the chunk of what a
 specialization holds change different files and may be worked at
@@ -528,7 +525,7 @@ them changes, and begins from `main` after that one has merged, by
 rule 5 of §3.
 
 **The oracle.** `npx tsx next/kernel/deep-walks-score.ts`: 0 of the
-10 tests hold at the merge of B0, and all hold at the end. And
+tests hold at the merge of B0, and all hold at the end. And
 `npm run test:shards`, green, on every chunk. Chunk B0 adds the
 score command to this plan's header. A walk made iterative must give
 what it gave before: the order parts are walked in does not change,
@@ -536,7 +533,7 @@ and the tests of `next/kernel/` that hold today hold unchanged.
 
 **The boundary** is the header's, of which trial B uses
 `next/kernel/core.ts`, `next/kernel/machine.ts` and
-`next/kernel/walk.ts`. Outside it: the three files of B0;
+`next/kernel/walk.ts`. Outside it: the two files of B0;
 `next/kernel/kernel.ts`, the reference kernel, which evaluates on
 the host's stack by ruling; and `next/kernel/interface.ts`, a
 contract between the two streams. A walk is written with `walked` of
@@ -550,46 +547,6 @@ writes it: the scheduler's `revive`, `mark` and `behind` of
 walk inside `restored` and the reading of a description in `build`,
 of `next/kernel/core.ts`. Whether each can be made to fail by a
 program is not known. They are filed, not mended: ruling S12.
-
-**Amended with the oracle**, 2026-12-03, by the review session
-in the pull request of B0. The maintainer confirmed the plan's asks
-that day: the walks outside the specializer are in the trial; S11,
-S12 and rule 11 stand as written.
-
-- *A walk the count missed.* `keyOf` and `contentKeyOf` call each
-  other once a level. The count of the first table looked for a
-  function that calls itself. They carry the same count of 400 as
-  `saidIn`, and are in the third chunk with it.
-- *A walk left out.* `leftOf` calls itself only through a decided
-  value that holds a decided value. Every place of
-  `next/kernel/machine.ts` that makes a decided value gives it a
-  value `seen` has already taken the wrappers off, and the kernel's
-  interface makes none. So the nesting is one level, and no test
-  reaches it deeper.
-- *Two of the tests hold steps, not an answer.* Past the count of
-  400 the two walks of the third chunk give nothing, and the
-  function made is still right: it does work a function made
-  knowing more would not. Each test compares the steps the function
-  made takes with those it takes at 100 levels, less what grows
-  with the depth.
-- *The test of `saidIn` nests 20,000 levels, not 100,000.* Taking
-  the count out is not enough: the walk is called for every
-  application left, and each saying is as long as the expression is
-  deep, so the work grows with the square of the depth. An
-  experiment on a copy of the tree made the test hold at 100,000 by
-  remembering what was said of an expression, in 48 seconds. The
-  mend is the worker's to design; a test of a minute is not for the
-  suite.
-- *Two more places found and not in the trial.* `learnt` of
-  `next/kernel/machine.ts` calls itself once for each `not` around
-  a condition; at 4,000 levels it had not ended in 110 seconds, and
-  no failure on the host's stack was seen. The walk of the first
-  list "inside `restored`" is the one inside `closedFor`. Both are
-  in the backlog item of ruling S12:
-  B-216 (the kernel's other places that call themselves once a level).
-- *How the oracle was checked.* At 300 levels all 10 tests hold. On
-  a copy of the tree with experimental mends of four walks, the six
-  tests of those walks hold at full depth and the other four do not.
 
 **What changes from trial A**, from its report and the rulings on it
 (§8). Each is a rule of trial B beside the eight of §3.
