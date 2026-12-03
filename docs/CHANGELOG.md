@@ -580,6 +580,15 @@ name.
   to-do mark: a host's stack told apart from steps run out, and a
   long text for each primitive that walks one. Three stay to do
   until chunk A1 merges. `mends-score.ts`: 2 of 5 hold.
+- **2026-12-03 — A text read as a language whoever begins the
+  reading names (the book pass).** Chunk N1 (a reading that begins in
+  a notation handed to it), the first of the standard language's
+  notation. The loader takes the path of a notation, and the texts it
+  loads are read in Allegretto's grammar changed by it. A stand-in,
+  `next/ext/standard/standard.alg`, changes what a literal and two
+  signs give; `next/ext/standard.test.ts` runs its programs. The
+  meaning rules are unchanged.
+
 - **2026-12-02 — The bound of capabilities, built (the book pass).**
   Chunk K18 (the bound of capabilities as a claim), to its proposal
   as ruled the same day. `next/ext/lib/bounds.alg` is two functions
