@@ -3890,6 +3890,43 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-03 — the oracle of trial C as built** (the review
+  session), under B-174 (the book pass) by section 11 of
+  `docs/plans/harness-decided-trials.md`, where it is chunk
+  C0 (the oracle of trial C).
+  - *The command.* `npx tsx next/ext/reading-score.ts` reads the 31
+    texts of `next/ext/reading/texts.json` with the engine, 20 as
+    Allegretto and 11 as the standard language, on one kernel. For
+    each it writes what the reader gave as one text: every part of
+    the tree in its order with every place, or the refusal with its
+    words. It compares that with the text kept under
+    `next/ext/reading/kept/` and prints the steps. 21 of the texts
+    give a tree and 10 a refusal. No text of the list is a file the
+    trial may change.
+  - *The start.* On `main` with chunks N2e (the standard language's grammar prepared once)
+    and K22 (the cause of a function made that applies an unknown where it means nothing)
+    merged: 31 of 31 trees are the ones kept, 8,420,188 steps, about
+    a minute. Reading `standard.alg` is 3,650,019 of them.
+  - *The test*, `next/ext/reading-score.test.ts`, holds the same in
+    the suite, and that each text of the list has a tree kept.
+  - *The probe.* 14 faults were put into the engine's own texts one
+    at a time, on a copy of the tree, with a control. The score
+    caught 11: a place that ends after the space that follows; the
+    stop of a sequence taken from the wrong item; a line that begins
+    at its newline; the items of a repetition last first; a line at
+    the same column carried on; a block ended by a line at its own
+    column; a level that groups from the other side; an operation's
+    place ending with its left operand; a refusal's line and column
+    changed over; a refusal one byte on; the least of two ranges
+    taken for the greater. It did not catch 3: a stateful terminal
+    that gives no bytes, a deeper line taken for a line of the block,
+    and space carried the wrong way in `flat.alg`. Neither language
+    reads through those parts. The engine's own tests, run by
+    `next/ext/ext.test.ts` in the suite, caught all three. So the
+    oracle as a whole, the score and the suite, caught 14 of 14.
+  - *What the score does not hold.* `flat.alg`, `map.alg`, `set.alg`
+    and `names.alg` are read through little or not at all by the two
+    languages. Their own tests in the suite hold them.
 - **2026-12-03 — chunk K22 as built** (the review session).
   Chunk K22 (the cause of a function made that applies an unknown where it means nothing)
   found the cause of B-218 (a function made that applies an unknown where it means nothing)
