@@ -60,7 +60,11 @@ export type Loaded = { readonly module: Value; readonly identity: string; readon
 export interface Started {
   readonly k: Kernel;
   /** Has the loader load the text of a file, read through `readText`. `made` is told of each module it makes. */
-  load(file: string, readText: ReadText, made?: (m: Made) => void): Loaded;
+  /**
+   * `language` is the path of a notation, as a `use` line writes one: the texts are read in Allegretto's
+   * grammar changed by it, where with none they are read as Allegretto.
+   */
+  load(file: string, readText: ReadText, made?: (m: Made) => void, language?: readonly string[]): Loaded;
   /** The steps every loading so far took. */
   steps(): number;
   /** Who made the records the loader was started from. */
@@ -106,7 +110,8 @@ export function start(built: Platform = builtPlatform()): Started {
   const loadFn = entryOf(instance.value, "load");
   if (loadFn === undefined) throw new Error("the loader yields no `load`");
   const said = (v: Value): string => decoder.decode(k.bitsOf(v).bytes);
-  const given = k.structure([
+  const givenIn = (language: readonly string[]): Value => k.structure([
+    ...(language.length === 0 ? [] : [[k.symbol("language"), plainValue(k, list(language.map((n) => record({ name: text(n) }))))] as const]),
     [k.symbol("platform"), k.structure(table.map((p) => [null, p] as const))],
     [k.symbol("shipped"), plainValue(k, list(SHIPPED_NAMES.filter((n) => shippedByName.has(n)).map((n) => record({ name: text(n), hash: text(shippedByName.get(n)!.hash) }))))],
     [k.symbol("own"), k.bits(encoder.encode(`${FAILURE_FUNCTIONS}\n${STREAM_FUNCTIONS}`))],
@@ -116,14 +121,15 @@ export function start(built: Platform = builtPlatform()): Started {
     // The kernel's primitive `made`, handed over as a value until a text may name it.
     [k.symbol("made"), k.kernelPrimitive("made")],
   ]);
+  const given = givenIn([]);
   let steps = 0;
   return {
     k,
     madeBy: built.madeBy,
     steps: () => steps,
-    load(file, readText, made) {
+    load(file, readText, made, language = []) {
       [now.reads, now.made] = [readText, made];
-      const r = k.evaluate(k.expression(loadFn, [k.bits(encoder.encode(file)), given]), { steps: 2_000_000_000 });
+      const r = k.evaluate(k.expression(loadFn, [k.bits(encoder.encode(file)), language.length === 0 ? given : givenIn(language)]), { steps: 2_000_000_000 });
       steps += r.steps;
       if (r.refuted) return { findings: [`${file}: ${k.reasonOf(r.value) ?? "refused"}`] };
       const findings = entryOf(r.value, "findings");
@@ -146,14 +152,14 @@ export function start(built: Platform = builtPlatform()): Started {
 let shared: Started | undefined;
 
 /** Loads the text of a file through `readText` and runs it. `inputs` are handed at the start. */
-export function runFile(file: string, readText: ReadText, inputs: Readonly<Record<string, Plain>> = {}, made?: (m: Made) => void): Ran {
+export function runFile(file: string, readText: ReadText, inputs: Readonly<Record<string, Plain>> = {}, made?: (m: Made) => void, language: readonly string[] = []): Ran {
   // One kernel loads for every run: starting it is most of the time of a short one.
   const l = (shared ??= start());
   const { k } = l;
   const before = l.steps();
   const steps = (): number => l.steps() - before;
   const lines: string[] = [];
-  const loaded = l.load(file, readText, made);
+  const loaded = l.load(file, readText, made, language);
   if ("findings" in loaded) return { lines, findings: loaded.findings, steps: steps() };
   const output = k.structure([[k.symbol("write"), k.primitiveFunction(outputWrite((line) => lines.push(line)))]]);
   const args: Value[] = [];

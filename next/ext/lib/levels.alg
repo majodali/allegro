@@ -62,6 +62,8 @@ more_signs(levels, name, signs, i, out) =>
   else if levels[i].name == name then more_signs(levels, name, signs, i + 1, put(out, [], {name: name, signs: joined_lists(signs, 0, levels[i].signs), side: levels[i].side, after: levels[i].after, before: levels[i].before, make: levels[i].make}))
   else more_signs(levels, name, signs, i + 1, put(out, [], levels[i]))
 joined_lists(a, i, out) => if i == count(a) then out else joined_lists(a, i + 1, put(out, [], a[i]))
+// The row with another function for what its signs give. A level with a function of its own keeps it.
+export remade(form, make) => rebuilt({operand: form.row.operand, last: form.row.last, levels: form.row.levels, sign: form.row.sign, make: make})
 // True where the row has a level of that name.
 export has_level(form, name) => named_level(form.row.levels, name, 0)
 named_level(levels, name, i) => i < count(levels) && (levels[i].name == name || named_level(levels, name, i + 1))
