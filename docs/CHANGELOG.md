@@ -2926,6 +2926,11 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-03 — The maintainer's rulings on trial B (B-210 (the
+  harness-decided trials)).** Every ask ruled as the review session
+  recommended, recorded in `docs/plans/harness-decided-trials.md` §8
+  with the maintainer's minutes (less than ten) and seven changes
+  adopted for trial C.
 - **2026-12-03 — Trial B ends; its report (B-210 (the
   harness-decided trials)).** All three chunks merged: B1 (#389: `known`,
   `knownInFull` and `asData` keep a stack of their own), B2 (#390:

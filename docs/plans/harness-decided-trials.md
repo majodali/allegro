@@ -719,6 +719,62 @@ does not cover; it was merged under that message.
 
 **Terms introduced.** No terms introduced.
 
+### The maintainer's rulings on trial B
+
+Ruled 2026-12-03, in the review session's conversation, and recorded
+here by the review session. The numbers are the asks' above. Every
+ask was ruled as the review session recommended it.
+
+1. **The changed text of a saying is allowed.** `saidIn` gives `#n`.
+   Nothing reads a saying but to compare it. A saying that is shown
+   to a reader is a later question, under principle 6 of
+   `docs/book/vision.md`, and is not opened here.
+2. **The parked quadratic case is filed, not mended.** It goes with
+   B-216 (the kernel's other places that call themselves once a level),
+   and 4k beside it.
+3. **A chunk of the review session adds the tests**, before B-208
+   (specialization and partial evaluation made one). It is done when
+   every fault the workers' probes listed is caught by a test. It is
+   chunk K21 (the parts and the order of the walks trial B mended, held by tests) of
+   `docs/plans/book-pass.md`.
+4. The findings of the higher-level reviewer:
+   - 4a. Whether `asData` is written with `walked` is decided by
+     measure, in chunk K21.
+   - 4b. The review session runs `npm run bench:next` on the commit
+     before B1 and on `main`, and reports both.
+   - 4c. The walks charge no steps and `known` remembers only a true
+     answer. Both are left.
+   - 4d. The review session hands a structure that holds itself to a
+     primitive before anything is ruled. If the walk does not end,
+     it is mended.
+   - 4e. The lessons go in the header of `next/kernel/walk.ts`.
+   - 4f, 4j. Ruled in the proposal of B-208. `withParams` and the
+     keepings by context are accepted until then.
+   - 4g. Ruled after the test of 4d.
+   - 4h. The three additions are accepted.
+   - 4i. The kernel is to hold the invariant: a fault where
+     `standsFor` comes round. It is built with chunk K21.
+   - 4k. Filed with ruling 2.
+5. **5b is mended**, with the measure of 4b. The other five are left.
+6. **The review session removes the marks.**
+7. **The maintainer's attention: less than ten minutes.**
+
+**The maintainer's account of the trial.** "The orchestrator was not
+merging PRs and was raising questions early on, so I gave
+instructions to merge on green, and only hold up a PR if there is a
+blocking question. Everything went smoothly from there, but I kept
+my eye on it and on its PRs."
+
+**For trial C.** The six changes the report proposes are adopted:
+the oracle's chunk holds tests of the parts and the order, proved by
+a fault probe; the plan names where lessons go; the plan says that
+the trial's own record merges on green; the workers have a
+methodology-tools checkout; the plan says which readability findings
+a mend must meet; a worker brings branches up to date. A seventh
+follows from the account above: the plan tells the orchestrating
+session to merge on green and to hold a pull request only for a
+blocking question.
+
 ## 9. Sessions
 
 - *The review session* (the kernel stream of the book pass) wrote
