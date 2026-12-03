@@ -31,7 +31,7 @@ test("there are programs, and each states what it writes or why it is refuted", 
 });
 
 for (const file of programs)
-  test(`${DIR}/${file}, read as the stand-in language: writes what it states, or is refuted as it states`, () => {
+  test(`${DIR}/${file}, read as the standard language: writes what it states, or is refuted as it states`, () => {
     const text = fs.readFileSync(path.join(DIR, file), "utf8");
     const expected = [...text.matchAll(/^\/\/ expect: (.*)$/gm)].map((m) => m[1]);
     const refuted = /^\/\/ refuted: (.*)$/m.exec(text)?.[1];
