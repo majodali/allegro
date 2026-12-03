@@ -50,18 +50,23 @@ import { shipped } from "./index.js";
 
 /** Where the definitions are. */
 export const DIR = "next/prims/reference";
-/** The steps a definition is given for one argument list. */
+/** The fewest steps a definition is given for one argument list. */
 export const BUDGET = 2_000_000;
-/** The bytes of a long text: the length from which a list is a long list. */
-export const LONG = 30_000;
 /**
- * The steps a definition is given for a long list: a definition that walks a text of LONG bytes
- * spends some tens of steps for each byte, so this is far above what BUDGET gives a short list.
- * Chosen by measure: the slowest long list (`text.span`, 30,000 bytes of "a", class "az") takes
- * 28,275,391 steps on the machine kernel (the other `text.span` lists walking 30,000 bytes take 27.9 to 28.3 million),
- * so the budget is about 3.5 times that.
+ * The steps a definition is given for each byte of the list's arguments, where that comes to more
+ * than BUDGET: a budget grows with what there is to walk (ruled 2026-12-03, docs/plans/harness-decided-trials.md section 8).
+ * By measure: the slowest walk, `text.span` over 30,000 bytes of "a" with the class "az", takes
+ * 28,275,391 steps on the machine kernel, which is about 940 for each byte. This is about three
+ * and a half times that, so a definition somewhat slower still ends, and one that never ends is
+ * found in a time that grows with its list and no faster.
  */
-export const LONG_BUDGET = 100_000_000;
+export const STEPS_A_BYTE = 3_300;
+/**
+ * The bytes of a text from which a list is checked on the machine kernel only (ruling S5 of that
+ * plan): the reference kernel evaluates on the host's stack, which a definition that calls itself
+ * once for each byte overruns. The texts written for that are of this length.
+ */
+export const MACHINE_ONLY_FROM = 30_000;
 /** How many of a primitive's lists the suite checks, the refused ones besides. */
 export const SAMPLE = 8;
 
@@ -145,65 +150,64 @@ const places = (t: string): bigint[] => {
   return [...new Set([-1n, 0n, 1n, n - 1n, n, n + 1n])];
 };
 
-/** True for a long list: one in which any text, whichever argument, has LONG bytes or more. */
-export const isLong = (args: readonly Arg[]): boolean => args.some((a) => "bytes" in a && a.bytes.length >= LONG);
-/** The steps a definition is given for a list. */
-export const budgetOf = (args: readonly Arg[]): number => (isLong(args) ? LONG_BUDGET : BUDGET);
+/** True for a list checked on the machine kernel only: one in which any text, whichever argument, has MACHINE_ONLY_FROM bytes or more. */
+export const machineOnly = (args: readonly Arg[]): boolean => args.some((a) => "bytes" in a && a.bytes.length >= MACHINE_ONLY_FROM);
+/** The steps a definition is given for a list: STEPS_A_BYTE for each byte of its arguments, and never fewer than BUDGET. */
+export const budgetOf = (args: readonly Arg[]): number => Math.max(BUDGET, STEPS_A_BYTE * args.reduce((n, a) => n + ("bytes" in a ? a.bytes.length : 0), 0));
 
-/** Long texts, each of LONG bytes: the same byte throughout, so the walk meets nothing else. */
-const uniform = text("a".repeat(LONG));
+/** Texts of MACHINE_ONLY_FROM bytes: the same byte throughout, so the walk meets nothing else. */
+const uniform = text("a".repeat(MACHINE_ONLY_FROM));
 /** Long text whose one different byte is the last. */
-const endsInX = text("a".repeat(LONG - 1) + "X");
+const endsInX = text("a".repeat(MACHINE_ONLY_FROM - 1) + "X");
 /** Long text whose one different byte is near the end: a class of letters stops the walk there. */
-const digitNearEnd = text("a".repeat(LONG - 3) + "5aa");
+const digitNearEnd = text("a".repeat(MACHINE_ONLY_FROM - 3) + "5aa");
 /** Long text of two-byte letters (bytes of 0x80 and above). */
-const accented = text("\u00e9".repeat(LONG / 2));
+const accented = text("\u00e9".repeat(MACHINE_ONLY_FROM / 2));
 /** Long bytes that are no text at all, 0xff and 0x80 in turn. */
-const notText = raw(Array.from({ length: LONG }, (_, i) => (i % 2 === 0 ? 0xff : 0x80)));
+const notText = raw(Array.from({ length: MACHINE_ONLY_FROM }, (_, i) => (i % 2 === 0 ? 0xff : 0x80)));
 /** A long prefix that differs from the uniform text at its last byte. */
-const nearlyUniform = text("a".repeat(LONG - 1) + "b");
+const nearlyUniform = text("a".repeat(MACHINE_ONLY_FROM - 1) + "b");
 
 /**
- * Lists with a text of LONG bytes, for the primitives that read a text: (primitive, the text, the
- * place, the second text). A place of 0 is the start of the text. These are checked on the machine
- * kernel only (ruling S5 of docs/plans/harness-decided-trials.md): the reference kernel evaluates
- * on the host's stack, which a definition that calls itself once for each of LONG bytes overruns.
+ * Lists with a text of MACHINE_ONLY_FROM bytes, for the primitives that read a text: (primitive,
+ * the text, the place, the second text). A place of 0 is the start of the text. These are checked
+ * on the machine kernel only, and the score says how many the reference kernel did not see.
  * Not every list walks: no `text.byte` list does (669 to 2,807 steps, even at the last place), and
  * the `text.starts` lists with a long second text take about 11,500 steps. Those lists check that a
  * long text is accepted, not that a walk completes. The `text.span` and `text.until` lists walk.
  */
-const LONG_ROWS: readonly (readonly [string, Arg, bigint, Arg?])[] = [
+const TEXT_ROWS: readonly (readonly [string, Arg, bigint, Arg?])[] = [
   ["text.byte", uniform, 0n],
-  ["text.byte", uniform, BigInt(LONG - 1)],
-  ["text.byte", uniform, BigInt(LONG)],
+  ["text.byte", uniform, BigInt(MACHINE_ONLY_FROM - 1)],
+  ["text.byte", uniform, BigInt(MACHINE_ONLY_FROM)],
   ["text.byte", accented, 1n],
-  ["text.byte", notText, BigInt(LONG - 1)],
+  ["text.byte", notText, BigInt(MACHINE_ONLY_FROM - 1)],
   ["text.span", uniform, 0n, text("az")],
   ["text.span", uniform, 0n, text("09")],
-  ["text.span", uniform, BigInt(LONG - 1), text("az")],
+  ["text.span", uniform, BigInt(MACHINE_ONLY_FROM - 1), text("az")],
   ["text.span", digitNearEnd, 0n, text("az")],
   ["text.span", accented, 0n, raw([0xa9, 0xc3])],
   ["text.span", notText, 0n, raw([0x80, 0xff])],
   ["text.starts", uniform, 0n, text("a")],
   ["text.starts", uniform, 0n, text("b")],
-  ["text.starts", uniform, BigInt(LONG - 1), text("ab")],
+  ["text.starts", uniform, BigInt(MACHINE_ONLY_FROM - 1), text("ab")],
   ["text.starts", accented, 0n, accented],
   ["text.starts", uniform, 0n, uniform],
   ["text.starts", uniform, 0n, nearlyUniform],
   ["text.starts", text("a"), 0n, uniform],
   ["text.until", uniform, 0n, text("X")],
   ["text.until", uniform, 0n, text("aab")],
-  ["text.until", uniform, BigInt(LONG - 1), text("a")],
+  ["text.until", uniform, BigInt(MACHINE_ONLY_FROM - 1), text("a")],
   ["text.until", endsInX, 0n, text("X")],
   ["text.until", accented, 0n, text("\u00e9\u00e8")],
   ["text.until", uniform, 0n, uniform],
   ["text.until", text("aaa"), 0n, uniform],
 ];
-/** The lists of LONG_ROWS for one primitive, and for `text.int` the long numbers. */
+/** The lists of TEXT_ROWS for one primitive, and for `text.int` the long numbers. */
 const longLists = (name: string): Arg[][] =>
   name === "text.int"
-    ? [[text("0".repeat(LONG))], [text("-" + "0".repeat(LONG - 1))], [text("0".repeat(LONG - 1) + "7")]]
-    : LONG_ROWS.filter(([n]) => n === name).map(([, t, at, second]) => (second === undefined ? [t, int(at)] : [t, int(at), second]));
+    ? [[text("0".repeat(MACHINE_ONLY_FROM))], [text("-" + "0".repeat(MACHINE_ONLY_FROM - 1))], [text("0".repeat(MACHINE_ONLY_FROM - 1) + "7")]]
+    : TEXT_ROWS.filter(([n]) => n === name).map(([, t, at, second]) => (second === undefined ? [t, int(at)] : [t, int(at), second]));
 
 const pairs = <T>(xs: readonly T[]): [T, T][] => xs.flatMap((a) => xs.map((b): [T, T] => [a, b]));
 const times = <T>(n: number, f: () => T): T[] => Array.from({ length: n }, f);
@@ -348,8 +352,10 @@ export interface Checked {
   readonly agrees: boolean;
   /** What was found, each as a person reads it. At most `shown` are kept of the lists that differ. */
   readonly findings: string[];
-  /** The lists checked, on each kernel. */
+  /** The lists checked. */
   readonly lists: number;
+  /** Of those, the lists the reference kernel did not see: they were checked on the machine kernel only. */
+  readonly unseen: number;
 }
 
 /**
@@ -359,10 +365,10 @@ export interface Checked {
 export function checked(primitive: Pure, definition: string, lists: readonly (readonly Arg[])[], read: (file: string) => string | undefined = readDefinitions, shown = 5): Checked {
   const file = `${DIR}/${primitive.name}.alg`;
   const e = emitted(definition, file, read);
-  if ("findings" in e) return { agrees: false, findings: e.findings.map((f) => `the text is refused: ${f}`), lists: 0 };
+  if ("findings" in e) return { agrees: false, findings: e.findings.map((f) => `the text is refused: ${f}`), lists: 0, unseen: 0 };
   const records = [...e.imports, e.program];
   const needed = [...new Set(records.flatMap((r) => r.needs.map((n) => n.name)))];
-  if (needed.length > 0) return { agrees: false, findings: [`a definition uses kernel primitives and other definitions only, and this one uses ${needed.join(", ")}`], lists: 0 };
+  if (needed.length > 0) return { agrees: false, findings: [`a definition uses kernel primitives and other definitions only, and this one uses ${needed.join(", ")}`], lists: 0, unseen: 0 };
   const findings: string[] = [];
   for (const variant of KERNEL_VARIANTS) {
     const k = createKernelOf(variant);
@@ -378,8 +384,8 @@ export function checked(primitive: Pure, definition: string, lists: readonly (re
     const host = k.primitiveFunction(primitive);
     let differ = 0;
     for (const args of lists) {
-      // A long list is checked on the machine kernel only (ruling S5).
-      if (variant !== "machine" && isLong(args)) continue;
+      // Such a list is checked on the machine kernel only (ruling S5), and counted below.
+      if (variant !== "machine" && machineOnly(args)) continue;
       const budget = budgetOf(args);
       const [wanted, got] = [given(k, host, args, budget), given(k, fn, args, budget)];
       if (same(wanted, got)) continue;
@@ -387,13 +393,13 @@ export function checked(primitive: Pure, definition: string, lists: readonly (re
     }
     if (differ > shown) findings.push(`on the ${variant} kernel, ${differ - shown} more list(s) differ`);
   }
-  return { agrees: findings.length === 0, findings, lists: lists.length };
+  return { agrees: findings.length === 0, findings, lists: lists.length, unseen: lists.filter(machineOnly).length };
 }
 
 /** The lists the suite checks: the ones the host refuses, and `SAMPLE` of the rest, spread over them. */
 export function sampleOf(primitive: Pure, lists: readonly (readonly Arg[])[]): (readonly Arg[])[] {
-  // The long lists are for the command that checks every list.
-  const short = lists.filter((l) => !isLong(l));
+  // The lists checked on the machine kernel only are for the command that checks every list.
+  const short = lists.filter((l) => !machineOnly(l));
   const refused = short.filter((l) => hostGives("machine", primitive, l).kind === "refused");
   const rest = short.filter((l) => !refused.includes(l));
   const stride = Math.max(1, Math.floor(rest.length / SAMPLE));
@@ -422,6 +428,8 @@ export interface Score {
   /** What was found of the others, by primitive. */
   readonly findings: Record<string, string[]>;
   readonly total: number;
+  /** The lists the reference kernel did not see, by primitive, where there are any. */
+  readonly unseen: Record<string, number>;
 }
 
 /** The score: of the shipped primitives, how many have a definition that agrees. `whole` checks every list; otherwise the suite's sample. */
@@ -429,14 +437,16 @@ export function score(whole: boolean): Score {
   const defined: string[] = [];
   const agree: string[] = [];
   const findings: Record<string, string[]> = {};
+  const unseen: Record<string, number> = {};
   for (const p of shipped) {
     const definition = definitionOf(p.name);
     if (definition === undefined) continue;
     defined.push(p.name);
     const lists = argumentLists(p.name);
     const c = checked(p, definition, whole ? lists : sampleOf(p, lists));
+    if (c.unseen > 0) unseen[p.name] = c.unseen;
     if (c.agrees) agree.push(p.name);
     else findings[p.name] = c.findings;
   }
-  return { defined, agree, findings, total: shipped.length };
+  return { defined, agree, findings, total: shipped.length, unseen };
 }
