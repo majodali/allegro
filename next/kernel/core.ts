@@ -82,50 +82,110 @@ export const createCore = () => {
 
   // ---- What is fully known ------------------------------------------------
 
+  /**
+   * One step of `known`: false or true where the value is answered at once, or the structure whose
+   * entries are still to be walked. A walk keeps a stack of its own, so a structure nested
+   * deeply costs memory and not the host's stack (B-210).
+   */
+  const knownStep = (v: V): boolean | Struct => {
+    for (;;) {
+      if (v instanceof Bits || v instanceof Prim || v instanceof KernelPrim || v instanceof Quoted || v instanceof Refuted || v instanceof Fn || v instanceof Key) return true;
+      if (v instanceof Decided) { v = v.inner; continue; }
+      if (v instanceof Lazy) { if (!v.done) return false; v = v.value; continue; }
+      if (v instanceof CellV) { if (!v.filled) return false; v = v.value as V; continue; }
+      if (v instanceof Struct) {
+        // An evaluated structure is known: its shape is complete, whatever its entries still need.
+        return settled.has(v) || built.has(v) ? true : v;
+      }
+      return false; // a symbol, a name, a parameter, an expression
+    }
+  };
+
   /** True when nothing in the value waits: no unbound name, unfilled cell, parameter or unevaluated application. */
   const known = (v: V): boolean => {
-    if (v instanceof Bits || v instanceof Prim || v instanceof KernelPrim || v instanceof Quoted || v instanceof Refuted || v instanceof Fn || v instanceof Key) return true;
-    if (v instanceof Decided) return known(v.inner);
-    if (v instanceof Lazy) return v.done && known(v.value);
-    if (v instanceof CellV) return v.filled && known(v.value as V);
-    if (v instanceof Struct) {
-      // An evaluated structure is known: its shape is complete, whatever its entries still need.
-      if (settled.has(v) || built.has(v)) return true;
-      if (!v.entries.every(([, e]) => known(e))) return false;
-      settled.add(v);
-      return true;
+    const first = knownStep(v);
+    if (typeof first === "boolean") return first;
+    const stack: { s: Struct; entries: ReadonlyArray<readonly [V | null, V]>; i: number }[] = [{ s: first, entries: first.entries, i: 0 }];
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1]!;
+      if (top.i === top.entries.length) {
+        settled.add(top.s);
+        stack.pop();
+        continue;
+      }
+      const r = knownStep(top.entries[top.i++]![1]);
+      if (r === false) return false;
+      if (r !== true) stack.push({ s: r, entries: r.entries, i: 0 });
     }
-    return false; // a symbol, a name, a parameter, an expression
+    return true;
   };
 
   /** True for an entry keyed by a key: one only code that holds the key can reach. */
   const hidden = (k: V | null): boolean => k !== null && seen(k) instanceof Key;
 
+  /** One step of `knownInFull`: the answer where it is at once, or the structure still to be walked. */
+  const knownInFullStep = (v: V): boolean | Struct => {
+    for (;;) {
+      if (v instanceof Decided) { v = v.inner; continue; }
+      if (v instanceof Lazy) { if (!v.done) return false; v = v.value; continue; }
+      if (v instanceof CellV) { if (!v.filled) return false; v = v.value as V; continue; }
+      if (v instanceof Struct) {
+        if (settled.has(v)) return true;
+        return built.has(v) ? v : false;
+      }
+      return known(v);
+    }
+  };
+
   /** True when nothing in the value waits and no entry is left unevaluated: what a primitive function needs. */
   const knownInFull = (v: V): boolean => {
-    if (v instanceof Decided) return knownInFull(v.inner);
-    if (v instanceof Lazy) return v.done && knownInFull(v.value);
-    if (v instanceof CellV) return v.filled && knownInFull(v.value as V);
-    if (v instanceof Struct) {
-      if (settled.has(v)) return true;
-      // An entry keyed by a key is not handed to a primitive function, so it is not needed.
-      if (!built.has(v) || !v.entries.every(([k, e]) => hidden(k) || knownInFull(e))) return false;
-      if (!v.entries.some(([k]) => hidden(k))) settled.add(v);
-      return true;
+    const first = knownInFullStep(v);
+    if (typeof first === "boolean") return first;
+    const stack: { s: Struct; entries: ReadonlyArray<readonly [V | null, V]>; i: number }[] = [{ s: first, entries: first.entries, i: 0 }];
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1]!;
+      if (top.i === top.entries.length) {
+        // An entry keyed by a key is not handed to a primitive function, so it is not needed.
+        if (!top.entries.some(([k]) => hidden(k))) settled.add(top.s);
+        stack.pop();
+        continue;
+      }
+      const [k, e] = top.entries[top.i++]!;
+      if (hidden(k)) continue;
+      const r = knownInFullStep(e);
+      if (r === false) return false;
+      if (r !== true) stack.push({ s: r, entries: r.entries, i: 0 });
     }
-    return known(v);
+    return true;
   };
 
   /** Plain data from the host or a primitive, made safe to hand on: its symbols are data, not names. */
   const asData = (v: V, what: string): V => {
-    if (v instanceof Bits || v instanceof Quoted) return v;
-    if (v instanceof Sym) return new Quoted(v);
-    if (v instanceof Struct) {
-      const s = new Struct(v.entries.map(([k, e]) => [k, asData(e, what)] as const));
-      settled.add(s);
-      return s;
+    const leaf = (x: V): V => {
+      if (x instanceof Bits || x instanceof Quoted || x instanceof Struct) return x;
+      if (x instanceof Sym) return new Quoted(x);
+      throw new InterfaceError(`${what} is not plain data: bits, symbols and structures of them`);
+    };
+    const first = leaf(v);
+    if (!(first instanceof Struct)) return first;
+    type Frame = { entries: ReadonlyArray<readonly [V | null, V]>; made: (readonly [V | null, V])[]; i: number };
+    const stack: Frame[] = [{ entries: first.entries, made: [], i: 0 }];
+    for (;;) {
+      const top = stack[stack.length - 1]!;
+      if (top.i === top.entries.length) {
+        const s = new Struct(top.made);
+        settled.add(s);
+        stack.pop();
+        const parent = stack[stack.length - 1];
+        if (parent === undefined) return s;
+        parent.made.push([parent.entries[parent.i - 1]![0], s]);
+        continue;
+      }
+      const [k, e] = top.entries[top.i++]!;
+      const r = leaf(e);
+      if (r instanceof Struct) stack.push({ entries: r.entries, made: [], i: 0 });
+      else top.made.push([k, r]);
     }
-    throw new InterfaceError(`${what} is not plain data: bits, symbols and structures of them`);
   };
 
   // ---- Functions ----------------------------------------------------------
