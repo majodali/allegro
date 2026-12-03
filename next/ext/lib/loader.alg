@@ -47,6 +47,10 @@
 //   names      the kernel's primitives a text may name (meaning.alg)
 //   made       the kernel's primitive `made`, handed over as a value
 //              until a text may name it
+//   language   where there is one, the path of a notation, each name
+//              {name}: the texts are read in Allegretto's grammar
+//              changed by it (reader.alg, `begun`). With none they are
+//              read as Allegretto
 capability files
 capability modules
 import meaning
@@ -54,10 +58,18 @@ import reader
 
 // ---- Loading a text ----
 
-export load(file, given) => loaded_or(loading(file, with_own(given), [], []))
+export load(file, given) => loaded_or(loading(file, in_language(file, with_own(given), if has_language(given, 0) then given.language else []), [], []))
 loaded_or(r) => if is_failure(r) then r else {module: r.entry.module, identity: r.entry.identity, declares: r.entry.declares}
 // The tree of Allegretto's own functions is read once for a loading, when a text first needs it.
-with_own(given) => {platform: given.platform, shipped: given.shipped, own: reader.read(given.own, "", no_notations), names: given.names, made: given.made}
+with_own(given) => {platform: given.platform, shipped: given.shipped, own: reader.read(given.own, "", no_notations), names: given.names, made: given.made, begun: reader.allegretto_begun, language: []}
+has_language(given, i) => i < count(given) && (key(given, i) == `language || has_language(given, i + 1))
+// The language the texts are read as: the notation a path names, as a `use` line names one. Its module is found
+// as any module is, beside the text loaded or among the platform's. That module's own text, and the texts it
+// needs, are read as Allegretto: a notation is written in the language below it.
+in_language(file, plain, path) =>
+  if count(path) == 0 then plain
+  else {platform: plain.platform, shipped: plain.shipped, own: plain.own, names: plain.names, made: plain.made, begun: reader.begun(notation_in(file, plain, [], [])(path)), language: {file: beside(file, path[0].name), plain: plain}}
+for_file(file, given) => if count(given.language) > 0 && file == given.language.file then given.language.plain else given
 no_notations = {notation: path => refuse("Allegretto's own functions use no notation")}
 
 // What loading gives: {entry, loaded}, `loaded` everything loaded so
@@ -66,10 +78,10 @@ no_notations = {notation: path => refuse("Allegretto's own functions use no nota
 loading(file, given, above, loaded) =>
   if count(found_file(loaded, file, 0)) > 0 then {entry: found_file(loaded, file, 0)[0], loaded: loaded}
   else if has(above, file, 0) then not_loaded(file, "the texts need each other in a circle: " ++ circle(above, file, 0))
-  else from_text(file, given, put(above, [], file), loaded, files.read(file))
+  else from_text(file, for_file(file, given), put(above, [], file), loaded, files.read(file))
 from_text(file, given, above, loaded, text) =>
   if is_failure(text) then (if text.failure == `absent then not_loaded(file, "there is no such text") else not_loaded(file, text.reason))
-  else from_tree(file, given, above, loaded, reader.read(text, file, {notation: notation_in(file, given, above, loaded)}))
+  else from_tree(file, given, above, loaded, reader.read_in(given.begun, text, file, {notation: notation_in(file, given, above, loaded)}))
 from_tree(file, given, above, loaded, tree) =>
   if is_failure(tree) then not_loaded(file, tree.findings[0].message)
   else with_needs(file, given, above, tree, needs(file, given, above, meaning.needed(tree), tree, 0, {entries: [], loaded: loaded}))
