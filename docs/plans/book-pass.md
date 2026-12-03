@@ -4032,6 +4032,14 @@ its approval.
     To review after this chunk: which of the kernel's calls a
     program should reach as primitives, as was discussed for a cell
     and for building a function.
+- **2026-12-03 — a kernel primitive that applies a function to a
+  list of arguments, proposed** (the review session).
+  `docs/records/book-pass/kernel-apply.md`, at the maintainer's word
+  on PR #392. `apply(f, args)` is the interface's `expression`
+  reached by a program. With it the standard language has one
+  function behind every application and every sign. The record
+  reviews the kernel's other calls and proposes no other. Six asks.
+  Nothing is built.
 
 ## 8. Sessions
 
