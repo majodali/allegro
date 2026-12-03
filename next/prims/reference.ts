@@ -57,6 +57,8 @@ export const LONG = 30_000;
 /**
  * The steps a definition is given for a long list: a definition that walks a text of LONG bytes
  * spends some tens of steps for each byte, so this is far above what BUDGET gives a short list.
+ * Chosen by measure: the slowest long list (`text.span`, 30,000 bytes of "a", class "az") takes
+ * 28,275,391 steps on the machine kernel, so the budget is a little over three times that.
  */
 export const LONG_BUDGET = 100_000_000;
 /** How many of a primitive's lists the suite checks, the refused ones besides. */
@@ -142,29 +144,67 @@ const places = (t: string): bigint[] => {
   return [...new Set([-1n, 0n, 1n, n - 1n, n, n + 1n])];
 };
 
-/** True where the first argument is a text of LONG bytes or more. */
-export const isLong = (args: readonly Arg[]): boolean => "bytes" in args[0] && args[0].bytes.length >= LONG;
+/** True for a long list: one in which any text, whichever argument, has LONG bytes or more. */
+export const isLong = (args: readonly Arg[]): boolean => args.some((a) => "bytes" in a && a.bytes.length >= LONG);
 /** The steps a definition is given for a list. */
 export const budgetOf = (args: readonly Arg[]): number => (isLong(args) ? LONG_BUDGET : BUDGET);
-/**
- * Lists with a text of LONG bytes, for the primitives that walk a text. The place is at the start,
- * so the walk is the whole text, and the answer is the end of the text or a byte that is not there.
- * They are checked on the machine kernel only (ruling S5 of docs/plans/harness-decided-trials.md):
- * the reference kernel evaluates on the host's stack, which a definition that calls itself once
- * for each of LONG bytes overruns.
- */
-const longLists = (name: string): Arg[][] => {
-  const long = text("a".repeat(LONG));
-  const start = int(0n);
-  const last = int(BigInt(LONG - 1));
-  switch (name) {
-    case "text.byte": return [[long, start], [long, last], [long, int(BigInt(LONG))]];
-    case "text.span": return [[long, start, text("az")], [long, start, text("09")], [long, last, text("az")]];
-    case "text.starts": return [[long, start, text("a")], [long, start, text("b")], [long, last, text("ab")]];
-    case "text.until": return [[long, start, text("X")], [long, start, text("aab")], [long, last, text("a")]];
-    default: return [];
-  }
+
+/** The long texts the lists are made of, each of LONG bytes. */
+const LONG_TEXTS = {
+  // The same byte throughout: the walk meets nothing else.
+  uniform: text("a".repeat(LONG)),
+  // The one different byte is the last.
+  endsInX: text("a".repeat(LONG - 1) + "X"),
+  // The one different byte is near the end: a class of letters stops the walk there.
+  digitNearEnd: text("a".repeat(LONG - 3) + "5aa"),
+  // Bytes of 0x80 and above: two-byte letters, and bytes that are no text at all.
+  accented: text("\u00e9".repeat(LONG / 2)),
+  notText: raw(Array.from({ length: LONG }, (_, i) => (i % 2 === 0 ? 0xff : 0x80))),
 };
+const { uniform, endsInX, digitNearEnd, accented, notText } = LONG_TEXTS;
+/** A long prefix that differs from the uniform text at its last byte. */
+const nearlyUniform = text("a".repeat(LONG - 1) + "b");
+
+/**
+ * Lists with a text of LONG bytes, for the primitives that read a text: (primitive, the text, the
+ * place, the second text). A place of 0 is the start of the text. These are checked on the machine
+ * kernel only (ruling S5 of docs/plans/harness-decided-trials.md): the reference kernel evaluates
+ * on the host's stack, which a definition that calls itself once for each of LONG bytes overruns.
+ * `text.byte` and `text.starts` at place 0 do not walk in their definitions: those lists check that
+ * a long text is accepted, not that a walk completes.
+ */
+const LONG_ROWS: readonly (readonly [string, Arg, bigint, Arg?])[] = [
+  ["text.byte", uniform, 0n],
+  ["text.byte", uniform, BigInt(LONG - 1)],
+  ["text.byte", uniform, BigInt(LONG)],
+  ["text.byte", accented, 1n],
+  ["text.byte", notText, BigInt(LONG - 1)],
+  ["text.span", uniform, 0n, text("az")],
+  ["text.span", uniform, 0n, text("09")],
+  ["text.span", uniform, BigInt(LONG - 1), text("az")],
+  ["text.span", digitNearEnd, 0n, text("az")],
+  ["text.span", accented, 0n, text("\u00e9")],
+  ["text.span", notText, 0n, raw([0xff, 0x80])],
+  ["text.starts", uniform, 0n, text("a")],
+  ["text.starts", uniform, 0n, text("b")],
+  ["text.starts", uniform, BigInt(LONG - 1), text("ab")],
+  ["text.starts", accented, 0n, accented],
+  ["text.starts", uniform, 0n, uniform],
+  ["text.starts", uniform, 0n, nearlyUniform],
+  ["text.starts", text("a"), 0n, uniform],
+  ["text.until", uniform, 0n, text("X")],
+  ["text.until", uniform, 0n, text("aab")],
+  ["text.until", uniform, BigInt(LONG - 1), text("a")],
+  ["text.until", endsInX, 0n, text("X")],
+  ["text.until", accented, 0n, text("\u00e9\u00e8")],
+  ["text.until", uniform, 0n, uniform],
+  ["text.until", text("aaa"), 0n, uniform],
+];
+/** The lists of LONG_ROWS for one primitive, and for `text.int` the long numbers. */
+const longLists = (name: string): Arg[][] =>
+  name === "text.int"
+    ? [[text("0".repeat(LONG))], [text("-" + "0".repeat(LONG - 1))], [text("0".repeat(LONG - 1) + "7")]]
+    : LONG_ROWS.filter(([n]) => n === name).map(([, t, at, second]) => (second === undefined ? [t, int(at)] : [t, int(at), second]));
 
 const pairs = <T>(xs: readonly T[]): [T, T][] => xs.flatMap((a) => xs.map((b): [T, T] => [a, b]));
 const times = <T>(n: number, f: () => T): T[] => Array.from({ length: n }, f);
@@ -240,7 +280,7 @@ export function argumentLists(name: string): Arg[][] {
         [raw([0x01, 2, 3, 4, 5, 6, 7, 8, 9], 65)], [raw([1, 2, 3, 4, 5, 6, 7, 8, 9])],
       ];
     case "text.int":
-      return [...NUMBER_TEXTS.map((t) => [text(t)]), ...times(30, () => [text(drawnInt(next).toString())]), [STRUCTURE]];
+      return [...NUMBER_TEXTS.map((t) => [text(t)]), ...times(30, () => [text(drawnInt(next).toString())]), [STRUCTURE], ...longLists(name)];
     case "text.byte":
       return [...TEXTS.flatMap((t) => places(t).map((at) => [text(t), int(at)])), [STRUCTURE, int(0n)], [text("a"), SHORT], [text("a"), STRUCTURE], ...longLists(name)];
     case "text.span":
@@ -352,11 +392,11 @@ export function checked(primitive: Pure, definition: string, lists: readonly (re
 }
 
 /** The lists the suite checks: the ones the host refuses, and `SAMPLE` of the rest, spread over them. */
-export function sampleOf(primitive: Pure, all: readonly (readonly Arg[])[]): (readonly Arg[])[] {
+export function sampleOf(primitive: Pure, lists: readonly (readonly Arg[])[]): (readonly Arg[])[] {
   // The long lists are for the command that checks every list.
-  const lists = all.filter((l) => !isLong(l));
-  const refused = lists.filter((l) => hostGives("machine", primitive, l).kind === "refused");
-  const rest = lists.filter((l) => !refused.includes(l));
+  const short = lists.filter((l) => !isLong(l));
+  const refused = short.filter((l) => hostGives("machine", primitive, l).kind === "refused");
+  const rest = short.filter((l) => !refused.includes(l));
   const stride = Math.max(1, Math.floor(rest.length / SAMPLE));
   return [...rest.filter((_, i) => i % stride === 0).slice(0, SAMPLE), ...refused];
 }
