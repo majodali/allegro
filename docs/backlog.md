@@ -4062,6 +4062,21 @@ table and the stream plans.
   configuration in which a refutation found ahead is held back until
   what it rests on is fully evaluated, or in which nothing is
   evaluated ahead. Waits for a use case.
+- [ ] **B-213** (a primitive's hash covers only the helpers it
+  uses) · L0 · Filed 2026-12-03 by the maintainer's ruling on trial A
+  of B-210 (the harness-decided trials). Today each hash covers every
+  shared helper of `next/prims/index.ts`, so a change to one helper
+  changes all thirty. Due before milestone 5, where a claim records
+  the primitives that decided it.
+- [ ] **B-214** (the kernel names a run the host ended) · L0 · Filed
+  2026-12-03 by the same ruling. Both kernels end a spent budget and
+  a host range error as `limit`, and so does `attempt`; the harness
+  tells them apart by the steps left. A proposal first: it changes
+  the kernel's interface.
+- [ ] **B-215** (step budgets for real programs) · L0 · Filed
+  2026-12-03 at the maintainer's word: a better way to set a budget
+  than a constant fitted to a measurement, and one that makes a
+  separate test for long texts unnecessary. Not a priority yet.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations

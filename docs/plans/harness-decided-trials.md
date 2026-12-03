@@ -320,8 +320,8 @@ mend workers 420,572; reviewers 897,525; higher-level reviewer
 331,061; total 1,949,271. By pull request: #369 103,050; #371 503,777;
 #374 643,204; #377 699,240.
 
-*Maintainer's attention.* To be filled in from the maintainer's
-estimate, which the report asks for.
+*Maintainer's attention.* Less than one minute, by the maintainer's
+estimate of 2026-12-03.
 
 ### The report
 
@@ -411,6 +411,58 @@ pass's figures, so the third comparison is not made here.
 30,000 bytes or more (`isLong`). *The host ending*: the kind of run
 that stopped with steps left, its stack or another host range limit
 (`Given` kind `host`). Ratify or strike each.
+
+### The maintainer's rulings on trial A
+
+Ruled 2026-12-03, on PR #369, and recorded here by the review
+session. The numbers are the asks' above.
+
+1. **A1 (#371) merges once rulings 2 and 3 are recorded**, which
+   they are here. This amends S4, which held it until the bootstrap
+   is retired. The trial found what S4 guarded against: no record
+   outside `next/prims/` fails on the changed hashes, and the one
+   thing that goes stale is the cache of ruling 6. The merge is the
+   maintainer's.
+2. **`float.neg` stands as the oracle has it**: it changes the first
+   bit and keeps the rest, of any float. The rule is worded with no
+   exception: an operation that computes a not-a-number gives the one
+   pattern, and a change of sign computes nothing.
+3. **One mend may change every primitive's hash.** By the ruling of
+   2026-11-16 a primitive's hash covers the helpers all primitives
+   share, and A1 changes one. The pattern is `7ff8000000000000`, the
+   plain quiet not-a-number, and the reason is to be written beside
+   `fromFloat`. Filed: B-213 (a primitive's hash covers only the
+   helpers it uses), due before milestone 5, where a claim records
+   the primitives that decided it.
+4. **The kernel is to name the ending**, in a later chunk with a
+   proposal first, since it changes the kernel's interface. Until
+   then the harness's inference from the steps left, and the widened
+   message, stand as merged. The proposal covers `attempt`, which
+   also gives `limit` for a host range error. Filed: B-214 (the
+   kernel names a run the host ended).
+5. **The budget grows with the bytes of a list**, in place of the
+   constant. The score prints which lists the reference kernel did
+   not see. The lists of `text.byte`, and of `text.starts` with a
+   long second text, stay, described as checking that a long text is
+   accepted. The review session makes the three changes in a chunk of
+   its own.
+6. **The cache of `dist/next-built/`** is the acceptance stream's:
+   its key should hold each primitive's hash. Passed on in this pull
+   request's description. Until then removing `dist/` clears it.
+7. **The trailer stands and the commits are left.** Rule 7 of §3
+   says no file of the repository names a model, and a commit message
+   is not a file.
+8. **#369 is merged by the maintainer** with these rulings in it.
+9. **The maintainer's attention: less than one minute.**
+
+**Terms.** *Long list* is struck: with a budget that grows, nothing
+is named by it. *The host ending* is ratified for now, until the
+proposal of ruling 4.
+
+**Beyond the trial.** The maintainer: a better way to set step
+budgets is needed when real programs run, and one that makes this
+kind of test for long texts unnecessary. It is not a priority yet.
+Filed: B-215 (step budgets for real programs).
 
 ## 9. Sessions
 
