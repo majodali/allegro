@@ -12,6 +12,7 @@ oracle:
   - npx tsx next/prims/reference-score.ts
   - npx tsx next/prims/mends-score.ts
   - npx tsx next/kernel/deep-walks-score.ts
+  - npx tsx next/ext/reading-score.ts
 chunks: [A0, A1, A2, A3, B0, B1, B2, B3, C0, C1, C2]
 reserves: [B-210]
 boundary:
@@ -1032,6 +1033,22 @@ the one kept, and the sum of steps is no more than it was before the
 chunk. And `npm run test:shards`, green, on every chunk. Chunk C0
 adds the score command to this plan's header. A text that was
 refused is refused with the same words at the same place.
+
+**The oracle as built**, 2026-12-03, by the review session. The
+score reads 31 texts, 20 as Allegretto and 11 as the standard
+language; 21 give a tree and 10 a refusal. The list is
+`next/ext/reading/texts.json` and the texts kept are under
+`next/ext/reading/kept/`. **At the start: 31 of 31 trees are the
+ones kept, and 8,420,188 steps.** Of 14 faults put into the engine's
+own texts on a copy of the tree, the score caught 11. The other 3 are
+in parts neither language reads through, and the engine's own tests,
+which `npm run test:shards` runs, caught them. So a worker runs both
+commands on every chunk, as the oracle says. `flat.alg`, `map.alg`,
+`set.alg` and `names.alg` are held by their own tests more than by
+the score. The record is in `docs/plans/book-pass.md` section 7.
+
+A worker never runs the score with `--keep`: that writes the texts
+kept, and is the review session's.
 
 **The target is a time, not a number**, by the maintainer's ruling:
 nobody knows yet what gain is realistic. The trial may end with a
