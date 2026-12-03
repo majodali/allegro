@@ -38,6 +38,10 @@
 // A notation's part of the tree may be a node the reader gives no text:
 // {k: `from, module, name, at}, which reads a binding of the notation's
 // module, whatever the text has bound ("What a notation's parts read").
+// A notation's part may also ask which names are bound where it stands
+// ({k: `use_bindings, ...}), and a line may bind several names to one
+// value held once ({k: `bind, ...}): "Names a notation's part asks
+// about" below. next/ext/lib/names.alg makes these nodes.
 // A line `use` is passed over: the reader has made its change already.
 // `needed(tree)` gives the names of the modules a text needs emitted
 // before it: its imports, and the modules its `from` nodes read.

@@ -10,7 +10,7 @@ oracle:
   - npx tsx scripts/doc-ref-lint.ts
   - npm run lint:streams
   - npm test
-chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, N1, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
+chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, N1, N2a, N2b, N2c, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
 reserves: [B-184, B-186]
 boundary:
   - docs/book/**
@@ -604,6 +604,9 @@ are:
 | K18 (the bound of capabilities as a claim) | rebuild | the decision "What code may do is bounded by the capabilities it is given, and that bound is a claim": what a function holds, read from what evaluating it ahead leaves; filed 2026-12-02 from the audit of Part II | a proposal first, `docs/records/book-pass/k18-capability-bounds-proposal.md`, and the maintainer's ruling on it |
 | K19 (a value's origin) | rebuild | the decision "A value's origin is a description": the application that computed a value, kept where an evaluation is set to keep it and read under the inspection right; filed 2026-12-02 from the audit of Part II | a proposal, `docs/records/book-pass/k19-origins-proposal.md`; held by the maintainer 2026-12-02 until a case shows what a reader asks |
 | N1 (a reading that begins in a notation handed to it) | rebuild | the first chunk of the standard language's notation, by `docs/records/book-pass/standard-notation-scope.md` §5: a text read as a language whoever begins the reading names, shown on a stand-in | the programs of `next/ext/standard/` write what they state, read as the stand-in language, and the same text read as Allegretto means something else |
+| N2a (the nodes by which a notation's form asks about names) | rebuild | the rulings of `docs/records/book-pass/m4-types-seam.md` §8: a node that asks which names are bound, answered by the meaning rules when the scope has been read; a line that binds several names to one value held once; the reader's comparison passing over an entry that holds a function | done 2026-12-03: `next/ext/lib/meaning.alg`, `next/ext/lib/names.alg` and their test modules; no form of the standard language |
+| N2b (the standard language's forms that have no pattern) | rebuild | the list of `docs/records/book-pass/m4-types-seam.md` §2 less matching, each form a call of a function of the standard module; the stand-in language replaced; the two findings of chunk N1 | each form's program writes what it states; steps beside the Allegretto equivalent |
+| N2c (matching in the standard language) | rebuild | `when` and patterns, on the nodes of N2a | the patterns of the demos bind and compare as §8 of the record rules |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
 | E2 (what the engine stands on) | rebuild | a test runner for Allegretto modules under `next/ext/`; a map and a set written in Allegretto; shipped primitives for terminals, the first of them one that measures a run of characters of a class | done 2026-11-24: the runner `next/ext/ext.test.ts`, `next/ext/lib/map.alg` and `set.alg` with their test modules, and the primitives `text.byte`, `text.span`, `text.starts`, `text.until`; a map of 10,000 entries is built and read in 4,652,564 steps, 4.75 times the steps of one of 2,500 |
 | E3 (the engine: every parse) | rebuild | a grammar as a value in the seven rule forms; terminals as functions; every parse of a text, with no meaning given to the order of alternatives; the farthest point where no parse goes on; an analysis of the grammar for the characters each alternative can start with and for the rules worth remembering; the engine specialized over a grammar | done 2026-11-25: `class.alg`, `grammar.alg`, `analysis.alg`, `engine.alg` and `flat.alg` under `next/ext/lib/`, each with a test module; **the speed target is met: a module of 207 lines is read in 2,280,434 steps and about 7 seconds**; the engine specialized over a grammar is measured and gains little (§7) |
@@ -3897,6 +3900,42 @@ its approval.
     value once across several bindings binds several names to one
     expression, and the meaning rules write the hidden name. Open:
     narrower scopes, by use case.
+- **2026-12-03 — chunk N2 cut into three, and chunk N2a (the nodes
+  by which a notation's form asks about names), built** (the review
+  session).
+  - *Ruled in the session, 2026-12-03*: chunk N2 (the forms milestone
+    4 needs) is three chunks, each its own pull request: N2a, the
+    name nodes; N2b, the forms with no pattern; N2c, matching. The
+    review's next output, the types extension's own surface, is
+    written after N2a and before N2b.
+  - *Built.* `next/ext/lib/meaning.alg` answers a node
+    `use_bindings`: it calls the node's function with the names
+    asked about that are bound and those that are not, and what the
+    function gives stands in the node's place. A name bound later in
+    the block counts, and so does the name being defined. The
+    kernel's names, the namespaces and Allegretto's own functions do
+    not count. A line `bind` binds several names to one value, which
+    the rules hold under a name made from the line's place, as
+    `<3:1>`. `next/ext/lib/names.alg` makes the nodes: `use_bindings`,
+    `fetch`, `fetch_or_bind`, `bind`, `finding`. The reader's
+    comparison of two readings passes over an entry that holds a
+    function on both sides (`next/ext/lib/engine.alg`).
+  - *Added to what was ruled, for the maintainer to rule.* The node
+    carries `parts`: the parts of the tree its function places. Two
+    walks of the rules run before any scope is known, and cannot call
+    the function: the one that finds which modules a text needs
+    loaded first, and the one that finds which names a statement
+    uses. They read the parts. So the rules hold the function to its
+    parts: what it gives may read no name and no module beyond the
+    names asked about and what the parts read, and a notation that
+    breaks this has a finding. And Allegretto's own functions
+    (`is_failure`, `handle` and the others) are treated as the
+    kernel's names are: not bound.
+  - *How it is known.* The test modules of `meaning.alg`,
+    `engine.alg` and `names.alg`. Seven faults were put into a copy
+    of the tree, one at a time, and each made a test fail; the first
+    run missed one, that each name reads the value held, and a claim
+    was added for it.
 
 ## 8. Sessions
 
