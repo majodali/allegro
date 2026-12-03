@@ -1,7 +1,7 @@
 # The types extension's own surface — what the standard module holds beyond the forms
 
-> **Status: ruled in part (§10)** — written 2026-12-03 by the review
-> session; seven asks ruled that day; ask 3 is open.
+> **Status: ruled (§10)** — written 2026-12-03 by the review
+> session; all eight asks ruled that day. §10 changes §2 and §3.
 > It is the second output of the decision review for milestone 4's
 > types. The first, `docs/records/book-pass/m4-types-seam.md`, names
 > the function each form of the notation calls. This one says what
@@ -49,7 +49,8 @@ module made, and reading its type says so.
 | `(x: Int) => x` | `function_of([Int], R, …)` | `Function[[Int], R]` |
 | `x => x` | none: see below | `Function` |
 
-**A function with no annotation needs no call.** The seam left
+**A function with no annotation needs no call** (ruled, §10).
+The seam left
 this open. The proposal: `type_of(v)` reads the field, and where
 there is none and `v` is a function, gives `Function`. No other
 kind gets a type this way: bits do not say whether they are a
@@ -57,6 +58,10 @@ number or a text. This saves a call for every `=>` of a program,
 and is the one place a type is not written.
 
 ## 3. What a type is
+
+> Changed by ruling (§10, third round): a type is an object whose
+> `type` is `Type`, and an application is a form. The text below is
+> the proposal as first written.
 
 **A type is its constructor: a function that carries what the type
 is.** `Point = Type.define({x: Int, y: Int})` gives a function of
@@ -312,3 +317,26 @@ written in a type, where a reader finds it.
   the form on every application, opened by the specializer where
   the callee is known, and a test at each call where it is not.
   Chunk N2b measures it.
+
+### Third round, 2026-12-03
+
+**Ask 3, ruled as recommended in the second round.**
+
+- **A type is an object whose `type` is `Type`.** Its fields in
+  order, its methods and the interfaces it draws are its own
+  entries. Its constructors are methods of it. A type with no
+  constructor is abstract. The second field of §3 is not made.
+- **Application is a form of the standard language.**
+  `f(a, b)` gives ``applied(f, [a, b])``. Where `f` is a function
+  it is applied as before. Where `f` is a type its constructor is
+  called. `Point(1, 2)` stays as programs write it. This adds a
+  row to the seam's list (`docs/records/book-pass/m4-types-seam.md` §2),
+  which said an application has no form.
+- What §3 says of `Type.define`'s reading of a spec, of each call
+  making a type that is no other, and of what is left out, stands.
+
+**Left for the build to settle, each reported with its chunk**:
+the name of the constructor method a spec's fields give, and how
+a type says it has more than one; the steps the form costs at an
+application, measured in chunk N2b (the standard language's forms that have no pattern)
+against the Allegretto equivalent.
