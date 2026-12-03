@@ -1,6 +1,7 @@
 # The types extension's own surface — what the standard module holds beyond the forms
 
-> **Status: proposed** — written 2026-12-03 by the review session.
+> **Status: ruled in part (§10)** — written 2026-12-03 by the review
+> session; five asks ruled that day, three answered and open.
 > It is the second output of the decision review for milestone 4's
 > types. The first, `docs/records/book-pass/m4-types-seam.md`, names
 > the function each form of the notation calls. This one says what
@@ -191,3 +192,89 @@ Hand-written ideal: not written.
 ## 9. Terms introduced
 
 No terms introduced.
+
+## 10. Rulings and answers
+
+The maintainer, 2026-12-03, on this record's pull request.
+
+**Ruled as recommended**: ask 1 (one field, `type`), ask 4 (what
+is left out of milestone 4), ask 6 (a default `eq`), ask 8 (the
+names of the module's types).
+
+**Ask 7, private members**: confirmed as two mechanisms, with the
+note that whether two cause trouble is to be determined. The
+review session's reading, to be confirmed: (a) is what milestone 4
+has, since it needs nothing built; (b) follows by a proposal to
+the kernel for a key made at a run; and the trouble two could make
+is looked at in that proposal, before (b) is built.
+
+**Ask 2, the maintainer asked: are there downsides?** Four.
+
+- *A function from outside reads as `Function` too.* §2 says a
+  value with no type is one no function of the standard module
+  made. This is the one kind for which that no longer tells: an
+  Allegretto function a text imports, and a function the kernel
+  made, both answer `Function`. For calling one that is what is
+  wanted. For a check it means "is a function" is all that is
+  known.
+- *Nothing is known of its parameters.* `x => x` handed where
+  `Function[[Int], Int]` is asked cannot be checked when it is
+  handed over. It either passes unchecked or refuses. Proposed: it
+  passes, and its arguments and its answer are checked at each
+  call by the annotation that asked. A ruling is wanted.
+- *No place to write anything else about it.* An effect, a
+  totality or a contract of a function is written where the
+  function is made. With no call there is no such place for a
+  function with no annotation. Milestone 5 may want one. The cost
+  of turning back is small: the form would call a function of the
+  module, and no program's text changes.
+- *A type's constructor is a function.* It carries the field and
+  so reads as its own type, not as `Function`. Only a function
+  with no field takes the kind's answer; the order of the two
+  reads is what holds this.
+
+**Ask 3, the maintainer asked: does this preclude abstract and
+algebraic types?** No, but the sentence of §3 says more than the
+design needs. `member`, `conforming` and `subtype` read the field
+that says what a type is. None of them calls the type. So what
+makes a value a type is that field, and being called is what a
+type with instances has besides.
+
+- *An abstract type* is a value that carries the field and is not
+  a function, or is one that refuses. `Interface.define` already
+  gives such a value (§5).
+- *A type of several shapes*, each with its constructor: every
+  shape is a type by `define`. The whole is today an interface the
+  shapes draw. That is open: another module may add a shape, and
+  no check can say a `when` covers every shape. A closed one would
+  be a value that carries the list of its shapes and is not
+  called. Nothing here stands against it, and nothing here builds
+  it: unions are deleted from the present tree.
+
+Proposed rewording of ask 3: *a type is a value that carries what
+it is; a type with instances is also their constructor.* Closed
+types of several shapes are left out of milestone 4 with ask 4's
+list, unless the maintainer wants them in.
+
+**Ask 5, the maintainer asked: how is implicit coercion
+provided?** By the method, not by the dispatch.
+``operated(`add, a, b)`` calls `a`'s method with both operands,
+and the method sees `b`'s type. `Int`'s `add` handed a `Float` can
+turn itself into one and call `Float`'s. The coercion is then
+written in a type, where a reader finds it.
+
+- *What that does not reach*: a left operand whose type does not
+  know the right's, as `2 * v` for a vector type a program
+  defines. That needs a second question: where `a`'s method
+  refuses the pair, `operated` asks `b`'s type for the method of
+  the reversed order. It is one more lookup and one more name for
+  each sign.
+- *Today* the present tree coerces nothing and refuses nothing.
+  Run on 2026-12-03: `1 + 1.5` prints `4609434218613702656`, the
+  float's bits added as an integer; `1.5 + 1` prints `1.5`;
+  `1 == 1.0` prints `true`.
+- Proposed for milestone 4: `Int` with `Float` refuses, in both
+  orders, with a message that names both types. Coercion between
+  the two, and the reversed question, each by a ruling when a use
+  case asks. A ruling is wanted on whether that is too strict to
+  start with.
