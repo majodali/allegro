@@ -31,6 +31,13 @@
 // `given` is {notation}: a function from the path of a `use` line to
 // the notation, which refuses where there is none. A text with no `use`
 // never calls it.
+//
+// `read_in(b, text, name, given)` is the same for a reading that begins
+// in another grammar: `b` is `begun(notation)`, Allegretto's grammar
+// changed by a notation handed over by whoever begins the reading. That
+// is how a text is read as a language that is more than Allegretto with
+// forms added: the standard language, whose notation says what a sign
+// between operands and a literal give.
 import allegretto
 import analysis
 import change
@@ -40,7 +47,14 @@ base = engine.prepared(allegretto.language)
 // The steps an attempt may take: more than any reading here takes.
 long = 2000000000
 
-export read(text, name, given) => answered(attempt(engine.parses_with(base, text, name, allegretto.language, taking(given)), long))
+export read(text, name, given) => read_in(allegretto_begun, text, name, given)
+// A reading begins in a grammar: Allegretto's, or Allegretto's changed by a notation that whoever begins the
+// reading hands over (`begun`). Whoever begins a reading owns the grammar it begins in, so the notation may
+// replace and wrap as well as add, and no line is compared: no line was read before it.
+export allegretto_begun = {held: allegretto.language, prepared: base}
+export begun(notation) => begun_in(change.changed(allegretto.language, [a_notation([{name: "the notation a reading begins with"}], notation)]))
+begun_in(g) => {held: g, prepared: engine.prepared(g)}
+export read_in(b, text, name, given) => answered(attempt(engine.parses_with(b.prepared, text, name, b.held, taking(given)), long))
 answered(a) =>
   if !is_failure(a) then (if count(a.readings.t) > 0 then unread("the text reads two ways", []) else a.readings.h)
   else if a.failure == `no_parse then unread("no reading at " ++ int.text(a.at), [])
