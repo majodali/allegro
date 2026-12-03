@@ -586,6 +586,18 @@ name.
   the function made.
   Filed: B-216 (the kernel's other places that call themselves once a level).
 
+- **2026-12-03 — A notation's form asks which names are bound (the
+  book pass).** Chunk N2a (the nodes by which a notation's form asks
+  about names) of `docs/plans/book-pass.md`, by the rulings of
+  `docs/records/book-pass/m4-types-seam.md` §8. A form gives a node
+  `use_bindings` with the names it asks about and a function;
+  `next/ext/lib/meaning.alg` calls the function when the scope has
+  been read, with the names bound and those not, and what it gives
+  stands in the node's place. A line `bind` binds several names to
+  one value, held once under a name made from the line's place.
+  `next/ext/lib/names.alg` makes the nodes. The reader's comparison
+  of two readings passes over an entry that holds a function. No
+  form of the standard language is in it.
 - **2026-12-03 — A budget that grows with a list's bytes (the book
   pass).** By the maintainer's ruling on trial A of B-210 (the
   harness-decided trials). In `next/prims/reference.ts` a definition

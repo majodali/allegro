@@ -400,7 +400,11 @@ alike(a, b) =>
   else false
 // An entry keyed `at` is a place, by the forms' own convention (grammar.giving): two values that are alike in
 // all else were read from the same bytes, and working out the places of both would be most of the cost.
-alike_from(a, b, i) => i == count(a) || (alike_keys(key(a, i), key(b, i)) && (is_place(key(a, i)) || alike(get(a, i), get(b, i))) && alike_from(a, b, i + 1))
+alike_from(a, b, i) => i == count(a) || (alike_keys(key(a, i), key(b, i)) && (is_place(key(a, i)) || both_functions(get(a, i), get(b, i)) || alike(get(a, i), get(b, i))) && alike_from(a, b, i + 1))
+// An entry that holds a function on both sides is passed over, as a place is: a form may give a node that holds one
+// for the rules of meaning to call (meaning.alg, "Names a notation's part asks about"), and two readings of the same
+// bytes by the same form hold the same one. A function that is a form's whole value is still alike to nothing.
+both_functions(x, y) => kind(x) == `function && kind(y) == `function
 is_place(k) => kind(k) == `symbol && k == `at
 alike_keys(j, k) => kind(j) == kind(k) && (kind(j) != `symbol || j == k)
 more_lines(c, q, g, e, rs, todo, every) =>
