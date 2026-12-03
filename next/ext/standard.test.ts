@@ -69,3 +69,23 @@ test("a language that names no module, or a value that is no notation, is a find
   assert.equal(wrong.findings.length, 1, told(wrong));
   assert.match(wrong.findings[0], /is no notation: a notation is a list of changes to a grammar/, told(wrong));
 });
+
+// ---- What a loading reads, and how often (chunk N2e of docs/plans/book-pass.md) ----
+
+test("a loading reads the language's own text once, though the notation and the program's forms both need its module", () => {
+  const read: string[] = [];
+  const r = runFile(`${DIR}/first.main.alg`, (file) => (read.push(file), reading(file)), {}, undefined, LANGUAGE);
+  assert.deepEqual(r.findings, [], told(r));
+  assert.equal(read.filter((f) => f === `${DIR}/standard.alg`).length, 1, read.join(", "));
+  assert.equal(read.filter((f) => f === `${DIR}/first.main.alg`).length, 1, read.join(", "));
+});
+
+test("the text of Allegretto's own functions is not read again at each loading: a short text loads in few steps", () => {
+  const short = (line: string) => (file: string) => (file === "short.alg" ? `capability output\noutput.write("${line}")\n` : undefined);
+  // The first run starts the kernel and prepares Allegretto's grammar; the second pays for its own text alone.
+  runFile("short.alg", short("one"));
+  const r = runFile("short.alg", short("two"));
+  assert.deepEqual([r.lines, r.findings], [["two"], []], told(r));
+  // 22,051 as built. Reading the own functions' text at every loading made it 807,430.
+  assert.ok(r.steps < 100_000, `${r.steps} steps`);
+});

@@ -574,6 +574,17 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-03 — A loading reads each text once (the book pass).**
+  Chunk N2e (the standard language's grammar prepared once), first
+  half. The cost the chunk was planned for was text read again, not a
+  grammar prepared again. The loader now loads the language's module
+  once in a loading (`with_language` in `next/ext/lib/loader.alg`),
+  and the tree of Allegretto's own functions is read once for a kernel
+  (`own_read`, called by `next/ext/run.ts`). A two-line text read as
+  Allegretto loads in 22,037 steps where it took 807,430. One read as
+  the standard language loads in 3.9 million where it took 8.4
+  million. Two tests in `next/ext/standard.test.ts` hold it. Record:
+  `docs/plans/book-pass.md` section 7.
 - **2026-12-03 — The mended walks' parts and order held by tests (the
   book pass).** Chunk K21 (the parts and the order of the walks trial B mended, held by tests):
   `next/kernel/walks.test.ts` and `next/ext/walks.test.ts`, 19 tests

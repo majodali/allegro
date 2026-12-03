@@ -43,7 +43,8 @@
 //   platform   the platform's modules, each {name, module, identity,
 //              declares}, `declares` the capabilities and inputs
 //   shipped    the shipped primitives, each {name, hash} (meaning.alg)
-//   own        the text of the functions Allegretto writes for itself
+//   own        the tree of the functions Allegretto writes for itself,
+//              as `own_read` gives it for their text
 //   names      the kernel's primitives a text may name (meaning.alg)
 //   made       the kernel's primitive `made`, handed over as a value
 //              until a text may name it
@@ -58,17 +59,23 @@ import reader
 
 // ---- Loading a text ----
 
-export load(file, given) => loaded_or(loading(file, in_language(file, with_own(given), if has_language(given, 0) then given.language else []), [], []))
+export load(file, given) => loaded_or(in_language(file, with_own(given), if has_language(given, 0) then given.language else []))
+// The tree of Allegretto's own functions, which `given.own` is: whoever starts the loader reads it once and hands it at every loading.
+export own_read(text) => reader.read(text, "", no_notations)
 loaded_or(r) => if is_failure(r) then r else {module: r.entry.module, identity: r.entry.identity, declares: r.entry.declares}
-// The tree of Allegretto's own functions is read once for a loading, when a text first needs it.
-with_own(given) => {platform: given.platform, shipped: given.shipped, own: reader.read(given.own, "", no_notations), names: given.names, made: given.made, begun: reader.allegretto_begun, language: []}
+with_own(given) => {platform: given.platform, shipped: given.shipped, own: given.own, names: given.names, made: given.made, begun: reader.allegretto_begun, language: []}
 has_language(given, i) => i < count(given) && (key(given, i) == `language || has_language(given, i + 1))
 // The language the texts are read as: the notation a path names, as a `use` line names one. Its module is found
 // as any module is, beside the text loaded or among the platform's. That module's own text, and the texts it
 // needs, are read as Allegretto: a notation is written in the language below it.
 in_language(file, plain, path) =>
-  if count(path) == 0 then plain
-  else {platform: plain.platform, shipped: plain.shipped, own: plain.own, names: plain.names, made: plain.made, begun: reader.begun(notation_in(file, plain, [], [])(path)), language: {file: beside(file, path[0].name), plain: plain}}
+  if count(path) == 0 then loading(file, plain, [], [])
+  else with_language(file, plain, path, found(file, plain, [], path[0].name, []))
+// The language's module is loaded once, before the text, and the loading of the text begins with it loaded.
+// Only that module is carried over: a text the language needs was read as Allegretto, and the same text
+// needed by the text loaded is read again, as the language.
+with_language(file, plain, path, r) =>
+  loading(file, {platform: plain.platform, shipped: plain.shipped, own: plain.own, names: plain.names, made: plain.made, begun: reader.begun(picked(bare(r, file, path[0].name), path, 1)), language: {file: beside(file, path[0].name), plain: plain}}, [], if is_failure(r) then [] else found_file(r.loaded, beside(file, path[0].name), 0))
 for_file(file, given) => if count(given.language) > 0 && file == given.language.file then given.language.plain else given
 no_notations = {notation: path => refuse("Allegretto's own functions use no notation")}
 

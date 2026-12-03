@@ -611,7 +611,7 @@ are:
 | N2b (the standard language's forms that have no pattern) | rebuild | the list of `docs/records/book-pass/m4-types-seam.md` §2 less matching, each form a call of a function of the standard module; the stand-in language replaced; the two findings of chunk N1 | each form's program writes what it states; steps beside the Allegretto equivalent |
 | N2c (matching in the standard language) | rebuild | `when` and patterns, on the nodes of N2a | the patterns of the demos bind and compare as §8 of the record rules |
 | N2d (the standard language's forms that add a rule) | rebuild | cut from N2b by ruling of 2026-12-03: a type written beside a value, a function with types, `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces, `none` | each form's program writes what it states; steps beside the Allegretto equivalent |
-| N2e (the standard language's grammar prepared once) | rebuild | chunk N1's finding: a notation handed at the start has its grammar prepared at each loading. The standard language's prepared grammar is saved as the engine's is | a text read as the standard language takes the steps of one read as Allegretto, less what its forms add |
+| N2e (the standard language's grammar prepared once) | rebuild | chunk N1's finding: a notation handed at the start has its grammar prepared at each loading. The standard language's prepared grammar is saved as the engine's is | a text read as the standard language takes the steps of one read as Allegretto, less what its forms add. First half built 2026-12-03 (section 7): the cause was text read again, not the grammar prepared again. A loading read as the standard language went from 8.4 to 3.9 million steps. Second half, keeping the language between loadings, awaits a ruling |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
 | E2 (what the engine stands on) | rebuild | a test runner for Allegretto modules under `next/ext/`; a map and a set written in Allegretto; shipped primitives for terminals, the first of them one that measures a run of characters of a class | done 2026-11-24: the runner `next/ext/ext.test.ts`, `next/ext/lib/map.alg` and `set.alg` with their test modules, and the primitives `text.byte`, `text.span`, `text.starts`, `text.until`; a map of 10,000 entries is built and read in 4,652,564 steps, 4.75 times the steps of one of 2,500 |
 | E3 (the engine: every parse) | rebuild | a grammar as a value in the seven rule forms; terminals as functions; every parse of a text, with no meaning given to the order of alternatives; the farthest point where no parse goes on; an analysis of the grammar for the characters each alternative can start with and for the rules worth remembering; the engine specialized over a grammar | done 2026-11-25: `class.alg`, `grammar.alg`, `analysis.alg`, `engine.alg` and `flat.alg` under `next/ext/lib/`, each with a test module; **the speed target is met: a module of 207 lines is read in 2,280,434 steps and about 7 seconds**; the engine specialized over a grammar is measured and gains little (§7) |
@@ -3890,6 +3890,40 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-03 — chunk N2e, first half as built** (the review
+  session). Chunk N2e (the standard language's grammar prepared once)
+  was planned on a finding of chunk N1 that was wrong about the cause.
+  Measured on one kernel, changing Allegretto's grammar by the
+  standard notation and preparing the result take about 0.1 million
+  steps together. The steps went into reading text:
+  - *The language's own text was read twice in a loading.* The loader
+    loaded the notation's module to begin the reading and let go of
+    what it had loaded, so the program's forms, which call that
+    module, had it loaded again. `standard.alg` takes 3.8 million
+    steps to read. Mended in `next/ext/lib/loader.alg`
+    (`with_language`): the module is loaded once, before the text,
+    and the text's loading begins with it loaded. Only that module is
+    carried over. A text the language needs was read as Allegretto;
+    the same text needed by the program is still read again, as the
+    language.
+  - *The text of Allegretto's own functions was read at every
+    loading*, 0.8 million steps. Mended: the loader exports
+    `own_read`, `next/ext/run.ts` calls it once for a kernel, and
+    `given.own` is the tree.
+  - *Steps of a loading, before and after*, second loading on one
+    kernel: a two-line text read as Allegretto 807,430 and 22,037;
+    a two-line text read as the standard language 8,433,954 and
+    3,905,219; `first.main.alg` 8,809,037 and 4,261,571;
+    `forms.main.alg` 9,147,460 and 4,599,993.
+  - *Tests*, two in `next/ext/standard.test.ts`: a loading reads
+    `standard.alg` once, and a short text's second loading takes
+    fewer than 100,000 steps. Both fail with the loader as it was, on
+    a copy of the tree.
+  - *What is left*, for the second half: every loading still reads
+    `standard.alg` once, 3.8 million of the 3.9 million steps a short
+    standard text takes. A `use` line also loads its notation's
+    module and lets go of it, so a text that both uses and imports a
+    module reads it twice. Proposed on the chunk's PR, not built.
 - **2026-12-03 — trial B ended, and the marks of its oracle taken
   off** (the review session). The kernel's seven walks keep stacks
   of their own: `npx tsx next/kernel/deep-walks-score.ts` reads 10
