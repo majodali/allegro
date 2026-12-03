@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-03 — A function applied to a list of arguments (the
+  book pass).** Chunk K20 (a function applied to a list of arguments) of `docs/plans/book-pass.md`. The
+  kernel primitive `apply(function, arguments)` in both kernels, by
+  `docs/records/book-pass/kernel-apply.md`: the application a text
+  writes with its arguments in a row, made from a list. The
+  kernel's interface is version 3. The standard language's notation
+  gives `applied(f, args)` for every application and every sign,
+  and the two functions named by a number of operands are gone.
+
 - **2026-12-03 — The standard language's forms give calls (the book
   pass).** The first part of chunk N2b (the standard language's forms that have no pattern)
   of `docs/plans/book-pass.md`. `next/ext/standard/standard.alg` is
