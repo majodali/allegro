@@ -4559,20 +4559,65 @@ maintainer's gate as it is. They are not commitments.
 The nine milestones of `docs/plans/rebuild.md` §5 govern. Milestones
 1 to 3 are signed.
 
-| Phase | What it holds | Guess |
-|---|---|---|
-| The kernel track | B-207 (the walks over an expression made iterative); metadata fields and their rules; the rest of Part II: values, authority, correctness; capabilities that offer streams; a session at a prompt; the bootstrap retired, which is milestone 8 | 4 to 6 weeks |
-| The standard language's notation | the notation as one the engine reads, with its `grammar { … }` block | 2 to 3 weeks |
-| Milestone 4 | types, as extensions written in Allegro | 4 to 6 weeks |
-| Milestone 5 | refinements, claims and proofs, laws, effects, contracts, termination | 6 to 8 weeks |
-| Milestones 6 and 7 | the first models: units of measure, then planning and the loop over a plan | 4 to 6 weeks |
-| Milestone 9 | the launcher in a browser, the chapters a reader needs, the present tree deleted | 4 to 6 weeks |
+**Replaced on 2026-12-03**, at the maintainer's word of that day.
+The table before guessed weeks only, 24 to 35 in all, with the
+maintainer's gate on every pull request. Since then three pieces of
+work were decided by a harness (`docs/plans/harness-decided-trials.md`
+and the plan it follows), and a pull request with no open ask merges
+on green. This table counts chunks, the maintainer's time and usage
+beside the weeks. It covers the kernel stream's chunks only. Every
+figure is the review session's guess, and none is a commitment.
 
-No document defines "the kernel complete". Here it is what this
-stream owes before the standard language can begin, and the bootstrap
-retired. The widest doubt is on milestones 4 and 5: nothing of the
-standard language is in `next/` yet. The book follows this order; no
-chapter's detailed content is scheduled yet.
+| Phase | Chunks | Need a ruling | Suited to a harness | Elapsed | The maintainer's time |
+|---|---|---|---|---|---|
+| Before trial C: the tests of the mended walks, the standard grammar prepared once, the trial's oracle | 3 | 0 | 0 | 2 to 3 days | 5 minutes |
+| Trial C: the engine's reading made quicker | 5 to 7 | 0 | all | half a day and its review | 40 minutes |
+| The rest of the notation: matching, and the forms that add a rule | 4 to 5 | 2 | 0 | 3 to 5 days | 1 hour |
+| The rest of the kernel track: Part II's remaining decisions, capabilities that offer streams, a session at a prompt, the kernel items filed in the backlog, the bootstrap retired | 15 to 22 | 10 | 4 to 6 | 2 to 3 weeks | 3 to 5 hours |
+| Milestone 4: specialization and partial evaluation made one, then types as extensions; trial D | 20 to 30 | 10 to 12 | 5 to 8 | 3 to 4 weeks | 4 to 7 hours |
+| Milestone 5: refinements, claims and proofs, laws, effects, contracts, termination | 25 to 35 | 15 to 20 | 8 to 12 | 4 to 6 weeks | 5 to 10 hours |
+| Milestones 6 and 7: the first models | 12 to 18 | 6 | 4 to 6 | 2 to 3 weeks | 2 to 4 hours |
+| Milestone 9: the launcher in a browser, 34 chapters, the present tree deleted | 40 to 45 | 5, and every chapter read | few | 3 to 5 weeks | 13 to 26 hours |
+| All | 125 to 165 | about 50, and the chapters | 25 to 40 | 15 to 23 weeks | 30 to 55 hours |
+
+*Usage.* Trial B cost 1.88 million tokens for three chunks and its
+record: about 0.6 million for a chunk decided by a harness, so 15 to
+25 million for the chunks suited to one. The first trial used about
+four tenths of a week's subscription in four and a half hours. At
+that rate six to eight trials take two to three weeks' worth of
+subscription, spread over the whole. What the review session uses
+building a chunk itself had not been measured when this was written.
+
+*Measured, and what the guess rests on.* 126 pull requests of the
+book pass merged in the 30 days to 2026-12-03. Trial B's time,
+tokens and the maintainer's minutes. Five chunks in the day of
+2026-12-03, merged on green, with the maintainer answering within
+minutes.
+
+*Assumed.* A chunk is two or three pull requests. Ten chunks a week
+hold where a ruling comes within a day. The maintainer spends 15 to
+30 minutes on a chunk that needs a ruling, a minute on one that
+merges on green, 40 minutes on a trial with its review, and 20 to 40
+minutes reading a chapter: only the trial's figure was measured. The
+acceptance stream keeps pace; its chunks, cases and usage are not in
+the table. How much of the kernel track's rest has already landed
+was not counted.
+
+*What it says.* The weeks fall because the gate no longer adds hours
+to a pull request that carries no ask. The count of chunks does not
+fall, and a trial adds chunks: an oracle before it and what its
+review finds after. Work that waits on a ruling moves as before. The
+widest doubt is still on milestones 4 and 5. The largest row for the
+maintainer's time is milestone 9, since every chapter is read.
+
+*The review session's usage, measured from 2026-12-03.* Each pull
+request of a chunk says in its notes what the session used on the
+chunk: the replies, the tokens written, and the tokens read, from
+the session's own transcript between the chunk's start and its last
+push. The first measure: from 15:56Z to 21:34Z on 2026-12-03 the
+session wrote 0.19 million tokens in 311 replies, and read 72
+million, nearly all of them the conversation read again from a
+cache at each reply.
 
 ### 11.2 The rule for work on speed
 

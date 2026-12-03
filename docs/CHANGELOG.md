@@ -583,6 +583,12 @@ name.
   entry is skipped. A fault of the specializer found on the way is
   filed as B-218 (a function made that applies an unknown where it means nothing).
 
+- **2026-12-03 — The road's estimate replaced (the book pass).**
+  `docs/plans/book-pass.md` §11.1 now counts chunks, the maintainer's
+  time and usage beside the weeks: 125 to 165 chunks, 15 to 23 weeks
+  where the table before guessed 24 to 35. The review session's usage
+  is measured for each chunk from here.
+
 - **2026-12-03 — The marks of trial B's oracle taken off (the book
   pass).** Trial B mended every walk its oracle reaches. The ten
   tests of `next/kernel/deep-walks.test.ts` and
@@ -2935,6 +2941,12 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-03 — Trial C planned (B-210 (the harness-decided
+  trials)).** `docs/plans/harness-decided-trials.md` §11: the engine's
+  reading made quicker by mends of its own source, of costs
+  specialization could not remove; four hours or two million tokens,
+  with no target of steps. It starts after two chunks of the book
+  pass and its own oracle have merged.
 - **2026-12-03 — The maintainer's rulings on trial B (B-210 (the
   harness-decided trials)).** Every ask ruled as the review session
   recommended, recorded in `docs/plans/harness-decided-trials.md` §8
