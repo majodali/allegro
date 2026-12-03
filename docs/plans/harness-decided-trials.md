@@ -11,7 +11,7 @@ oracle:
   - npm run lint:streams
   - npx tsx next/prims/reference-score.ts
   - npx tsx next/prims/mends-score.ts
-chunks: [A0, A1, A2, A3]
+chunks: [A0, A1, A2, A3, B0, B1, B2, B3]
 reserves: [B-210]
 boundary:
   - next/prims/index.ts
@@ -19,6 +19,9 @@ boundary:
   - next/prims/reference.ts
   - next/prims/reference-score.ts
   - next/prims/reference/**
+  - next/kernel/core.ts
+  - next/kernel/machine.ts
+  - next/kernel/walk.ts
 ---
 
 # Four pieces of work decided by a harness, each reviewed before the next — the harness-decided trials
@@ -33,6 +36,10 @@ boundary:
 > `docs/classification.md`. A0 merged in pull request #367 on
 > 2026-12-02 at 20:54Z, which starts the clock of ruling S6. The
 > status line and the header's `status` say the same thing.
+>
+> Trial A ended and was reviewed on 2026-12-03 (§8). Trial B is
+> planned in §10, an amendment of 2026-12-03 ratified by the merge of
+> its own pull request, as ruling S7 asks.
 >
 > **Reader**: the session that runs a trial, starting with no
 > context, and the maintainer who watches it. Assumed known: the
@@ -473,3 +480,121 @@ Filed: B-215 (step budgets for real programs).
   alone. It works by §3 to §5.
 - The acceptance stream is not touched by trial A. Trial D is to
   work on its cases, and is planned with it.
+
+## 10. Trial B
+
+An amendment of 2026-12-03, written by the review session at the
+maintainer's go of that day. The merge of its pull request ratifies
+rulings S8 to S13 below as recommended. Trial B starts at the merge
+of chunk B0 (the oracle of trial B).
+
+**The work.** The kernel's walks that still call themselves once for
+each level of what they walk, made to keep a stack of their own.
+An earlier chunk did this for the walks over an expression and left
+these out by name:
+B-207 (the walks over an expression made iterative). A count made on
+2026-12-03 finds:
+
+| Walk | Where | What it walks | Fails today |
+|---|---|---|---|
+| `known` | `next/kernel/core.ts` | a structure's entries, to say nothing in it waits | near 5,200 levels, measured |
+| `knownInFull` | `next/kernel/core.ts` | the same, for what a primitive is handed | not measured |
+| `asData` | `next/kernel/core.ts` | plain data from the host, made safe to hand on | near 6,700 levels, measured |
+| `contained` | `next/kernel/machine.ts` | a value made during a specialization, to say it holds nothing unknown | not measured |
+| `captures` | `next/kernel/machine.ts` | a function as written, to say it holds something put into it | not measured |
+| `saidIn` | `next/kernel/machine.ts` | an expression, said in the terms of the function called | stops at 400 levels by a count written into it, and gives nothing |
+| `leftOf` | `next/kernel/machine.ts` | values that are decided, one inside another | not measured |
+
+The two measured figures are of a structure nested in its last
+entry, on the machine this was written on. Where a walk fails inside
+a specialization the answer is "limit" and no function is made.
+
+**The chunks.**
+
+| Chunk | What | How it ends |
+|---|---|---|
+| B0 (the oracle of trial B) | `next/kernel/deep-walks.test.ts`: for each walk of the table, a test that reaches it with a value nested 100,000 deep, each to do; and `next/kernel/deep-walks-score.ts`, which counts how many hold. A walk the review session cannot reach at depth through the kernel's interface is recorded with the reason and left out of the trial. | merged with the maintainer's gate, under B-174 (the book pass), before the trial starts |
+| B1 (the core's three walks) | `known`, `knownInFull` and `asData` keep a stack of their own. Both kernels have them: they share the core. | merged on green and a clean review |
+| B2 (what a specialization holds) | `contained` and `captures` | the same |
+| B3 (what a call says) | `saidIn` and `leftOf`. The count of 400 goes if ruling S11 says so. | the same |
+
+The chunk of the core's walks and the chunk of what a
+specialization holds change different files and may be worked at
+once. The chunk of what a call says changes the file the second of
+them changes, and begins from `main` after that one has merged, by
+rule 5 of §3.
+
+**The oracle.** `npx tsx next/kernel/deep-walks-score.ts`: 0 of the
+tests hold at the merge of B0, and all hold at the end. And
+`npm run test:shards`, green, on every chunk. Chunk B0 adds the
+score command to this plan's header. A walk made iterative must give
+what it gave before: the order parts are walked in does not change,
+and the tests of `next/kernel/` that hold today hold unchanged.
+
+**The boundary** is the header's, of which trial B uses
+`next/kernel/core.ts`, `next/kernel/machine.ts` and
+`next/kernel/walk.ts`. Outside it: the two files of B0;
+`next/kernel/kernel.ts`, the reference kernel, which evaluates on
+the host's stack by ruling; and `next/kernel/interface.ts`, a
+contract between the two streams. A walk is written with `walked` of
+`next/kernel/walk.ts`, or with a stack written by hand where it runs
+at every call, as B-207 chose between them.
+
+**Found and not in the trial.** Four more places call themselves
+once a level and are not walks of a value's depth as a program
+writes it: the scheduler's `revive`, `mark` and `behind` of
+`next/kernel/machine.ts`, which follow tasks that hold tasks; the
+walk inside `restored` and the reading of a description in `build`,
+of `next/kernel/core.ts`. Whether each can be made to fail by a
+program is not known. They are filed, not mended: ruling S12.
+
+**What changes from trial A**, from its report and the rulings on it
+(§8). Each is a rule of trial B beside the eight of §3.
+
+9. *The orchestrating session is a session of its own, in its own
+   container. Each worker and each reviewer has its own worktree
+   and a `dist/` nobody else writes.* A shared checkout gave trial A
+   a failure count that was a stale cache's.
+10. *A pull request's description is written once, after the last
+    mend.* Until then the review rounds are kept in the record of
+    §8 and copied in at the end. 23 of trial A's 50 findings were a
+    description a mend had made stale.
+11. *A mend that changes comments or a description only is read by
+    one reviewer, who reads the diff and does not run the oracle
+    again.* The gate's own run on the pull request stands for it.
+12. *The orchestrating session is given the book pass's measures at
+    the start*, so the report compares all three.
+13. *One heavy job at a time in one container*: the gate, the whole
+    suite, a score of minutes. This is the project's rule; it is
+    said here because a trial runs many.
+
+**Stop conditions.** One day by the clock from the merge of B0, or
+six pull requests. Every chunk is merged or held. `main` red by a
+merge of the trial, and one mend has not made it green. An oracle
+found wrong: it is the maintainer's to change.
+
+**Beside B-208 (specialization and partial evaluation made one).**
+That item is placed at the start of milestone 4 and will change the
+specializer. Trial B runs first, by the maintainer's ruling of
+2026-12-03: a walk that keeps its own stack stays one through that
+change, and the tests of B0 become part of what holds it.
+
+**Rulings.**
+
+- **S8 — the chunks, the oracle and the boundary of trial B**, as
+  above.
+- **S9 — rules 9 to 13.**
+- **S10 — the budget of trial B**: one day or six pull requests,
+  as S6 gave trial A. Agreed by the maintainer on 2026-12-03.
+- **S11 — the count of 400 in `saidIn` goes** when the walk keeps
+  its own stack, unless its chunk finds it bounds something other than the
+  host's stack. If it does, the worker parks the question and leaves
+  the count.
+- **S12 — the four places found and not in the trial are filed**
+  as one backlog item by the review session with B0, and are not
+  touched by a worker.
+- **S13 — trial B runs before B-208 and in a session of its own.**
+  Agreed by the maintainer on 2026-12-03.
+
+**The record** of trial B is written into §8 under a heading of its
+own, in the form of trial A's.
