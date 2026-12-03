@@ -279,11 +279,138 @@ next.
 
 **Trial A.**
 
-- Started 2026-12-02T20:54Z (the merge of PR #367, A0). Stop by
-  2026-12-03T20:54Z, or at six pull requests (S6).
-- Scores at the start: `mends-score.ts` 0 of 5;
-  `reference-score.ts` 30 of 30.
-- Pull requests so far: one (the one that sets this record going).
+*Start and end.* Started 2026-12-02T20:54Z (the merge of PR #367, A0).
+Every chunk was merged or held by 2026-12-03T01:06Z, which is 4 hours
+12 minutes by the clock, of a day (S6).
+
+*Score.* `mends-score.ts` 0 of 5 at the start; 2 of 5 on `main` after
+A2 and A3, as the plan expected; 3 of 5 on A1's branch; 5 of 5 with all
+three merged, measured by a local merge not pushed.
+`reference-score.ts` 30 of 30 on `main`, on A1's branch and on every
+branch of A2 and A3, long lists included (it takes about 10 minutes).
+
+*Pull requests.* Four of six. #369 (this record; open, reviewed one
+round, not merged: the plan's standing ask covers A2 and A3 only).
+#371 (A1, draft, held by S4). #374 (A2, merged 2026-12-02T23:33Z).
+#377 (A3, merged 2026-12-03T01:06Z). Reverted: none. The gate, where it was run,
+was red for one reason, the IR lint (B-173), for want of a
+methodology-tools checkout in the container; the same test fails on
+`main` there, and the CI job `test` was green on every head.
+
+*Review rounds and findings.* Nine reviewer runs and three of the
+higher-level reviewer. #369: one round. #371: a round and a read of its
+mend. #374 and #377: a round and two mends read each. The reviewers
+reported 50 findings, counted by the item (the orchestrating session's
+tally): 11 of wrong or not held for an input the oracle does not hold
+(question 3; none wrong in a way the score showed), 16 of hard to read
+(question 4), 23 of untrue or not shown in the description (question
+5). None for question 1 or 2. Most of the question 5 findings are a
+description that a mend made stale.
+
+*Higher-level reviewer.* One run for each of A1, A2 and A3, each after
+its last round; its answers are in full in #371, #374 and #377 under
+"Higher-level review". Their findings are the asks of the report below.
+
+*Rework.* Five mend rounds, each by a worker and read by another
+reviewer: A1 one, A2 two, A3 two.
+
+*Usage*, in tokens as each sub-agent reported at its end (the
+orchestrating session's own is not reported to it): workers 300,113;
+mend workers 420,572; reviewers 897,525; higher-level reviewer
+331,061; total 1,949,271. By pull request: #369 103,050; #371 503,777;
+#374 643,204; #377 699,240.
+
+*Maintainer's attention.* To be filled in from the maintainer's
+estimate, which the report asks for.
+
+### The report
+
+**Measures, beside the first trial's and the book pass's.** The first
+trial: 30 definitions in 4 hours 32 minutes, 9 of 15 pull requests, 29
+rounds, 64 findings (44 hard to read, 18 untrue or not shown, 2 wrong),
+under five minutes of the maintainer's attention, usage about four
+tenths of a week, not measured. Trial A: 5 of 5 mends hold with A1
+merged locally (2 of 5 on `main`, A1 held), 4 hours 12 minutes, 4 of 6 pull
+requests, 12 reviewer runs including the higher-level reviewer, 50
+findings (16 hard to read, 23 untrue or not shown, 11 not held for an
+input; none for the boundary or a ruling), usage measured at 1.95
+million tokens by role above. This session was not given the book
+pass's figures, so the third comparison is not made here.
+
+**Which rules of §3 held.**
+1. The brief to a reviewer was §4 with the number put in, word for
+   word. For a mend it added the finding and the one question.
+2. Every reviewer ran both score commands itself and gave the line.
+   Reviewers reran the 10-minute score each time, including for a mend
+   of comments only.
+3. Another reviewer read each mend: none read a mend of its own
+   finding.
+4. Kept for code: the orchestrating session wrote none. It departed in
+   four ways: it made one merge commit of `main` into A2's branch to
+   bring it up to date (`3c1316d`); it ran the gate once on that tree;
+   it ran the suite on A1 merged into `main` locally, and moved a stale
+   cache out of the way to measure; and it wrote and corrected the
+   descriptions, including a wrong claim of its own (see asks).
+5. Kept. A1, A2 and A3 each began from `origin/main`; A3 began after
+   A2 merged.
+6. Kept; the interim counts of a sub-agent rose between notices, and
+   the last is used.
+7. Workers and reviewers inherited the smaller model; the higher-level
+   reviewer was set at spawn. NOT kept: the commits carry an attribution
+   trailer that names a model, which the session's attribution
+   instruction required and rule 7 forbids. Every commit of A1, A2, A3
+   and #369 has it. It is not rewritten (never force-push).
+8. Kept: once for each chunk, after its last round.
+
+**What the orchestrating session would change for trial B.**
+- Give each worker its own worktree and a clean `dist/`. The workers
+  and the orchestrating session shared one checkout; a stale build
+  cache there gave a false "50 failures" that the session repeated in
+  two descriptions before it measured (corrected in #371, #374, #377),
+  and the Stop hook saw a worker's uncommitted file as the session's.
+- Write a pull request's description once, after the last mend: 23 of
+  the 50 findings were a description made stale by a mend, or a
+  figure of a worker's not reproduced.
+- Say in the plan whether a mend of comments only needs a second
+  reviewer who reruns the 10-minute score. Three rounds each on A2 and
+  A3 cost over a million tokens for what were, after round 1,
+  descriptions and comments.
+- Make the attribution trailer and rule 7 agree before the run.
+- Give the orchestrating session the book pass's measures at the start.
+
+**Asks to the maintainer.**
+1. A1 (#371) stays held (S4). Say when.
+2. `float.neg`: the oracle (`mends.test.ts` line 95) requires it to keep
+   a not-a-number's bits, and the plan's three mends do not name it.
+   Rule whether it stands (higher-level review of A1, 6 and 7).
+3. A1 changes the hashes of all 30 primitives. Rule whether one mend
+   may change every primitive's identity, and which not-a-number
+   pattern is the one (A1, 2, 3 and 6).
+4. A2: the kernels end a spent budget and a host range error alike as
+   `limit`, and the harness tells them by a count of steps left. Rule
+   whether the kernel interface names the ending, whether an inference
+   from a count is acceptable, and the widened message against A2's row
+   (A2, 1, 5, 6 and 7).
+5. A3: the budget of 100,000,000 steps for a long list, the 940 steps a
+   byte it was measured against, the silent skip of a long list on the
+   reference kernel in the score, and whether lists that do not walk
+   (`text.byte`, long `text.starts`) meet "each primitive that walks a
+   text" (A3, 1 to 7).
+6. The cache of `dist/next-built/` is keyed without the primitives'
+   hashes, so a mend of a primitive leaves it stale and the suite fails
+   until it is removed. That is lane Q's (`next/launch`,
+   `next/bootstrap`) and what retiring the bootstrap will have to
+   change.
+7. The attribution trailer against rule 7 (above): rule which wins,
+   and whether the commits are left as they are.
+8. #369 is not merged by this session: merge it, or say it should be
+   amended.
+9. Your estimate of the minutes the trial cost you.
+
+**Terms introduced.** *Long list*: a list of arguments with a text of
+30,000 bytes or more (`isLong`). *The host ending*: the kind of run
+that stopped with steps left, its stack or another host range limit
+(`Given` kind `host`). Ratify or strike each.
 
 ## 9. Sessions
 

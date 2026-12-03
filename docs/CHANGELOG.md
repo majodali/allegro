@@ -2849,6 +2849,14 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-03 — Trial A ends; its report (B-210 (the
+  harness-decided trials)).** A1 held (#371: the three mends of host
+  code), A2 merged (#374: the harness tells the host's stack from
+  steps), A3 merged (#377: each text primitive is checked on a long
+  text on the machine kernel). `mends-score.ts` reads 2 of 5 on `main`,
+  3 on A1's branch, 5 with all three; `reference-score.ts` 30 of 30. 4
+  hours 12 minutes, 4 of 6 pull requests. The plan's §8 holds the
+  report and nine asks.
 - **2026-12-02 — Trial A starts (B-210 (the harness-decided trials)).**
   The plan is active: its pull request, #366, merged, and chunk A0 (the
   oracle, `next/prims/mends-score.ts`) merged in #367 at 20:54Z,
