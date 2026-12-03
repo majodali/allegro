@@ -2926,6 +2926,12 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-03 — Trial C planned (B-210 (the harness-decided
+  trials)).** `docs/plans/harness-decided-trials.md` §11: the engine's
+  reading made quicker by mends of its own source, of costs
+  specialization could not remove; four hours or two million tokens,
+  with no target of steps. It starts after two chunks of the book
+  pass and its own oracle have merged.
 - **2026-12-03 — The maintainer's rulings on trial B (B-210 (the
   harness-decided trials)).** Every ask ruled as the review session
   recommended, recorded in `docs/plans/harness-decided-trials.md` §8

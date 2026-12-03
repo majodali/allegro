@@ -12,7 +12,7 @@ oracle:
   - npx tsx next/prims/reference-score.ts
   - npx tsx next/prims/mends-score.ts
   - npx tsx next/kernel/deep-walks-score.ts
-chunks: [A0, A1, A2, A3, B0, B1, B2, B3]
+chunks: [A0, A1, A2, A3, B0, B1, B2, B3, C0, C1, C2]
 reserves: [B-210]
 boundary:
   - next/prims/index.ts
@@ -23,6 +23,16 @@ boundary:
   - next/kernel/core.ts
   - next/kernel/machine.ts
   - next/kernel/walk.ts
+  - next/ext/lib/engine.alg
+  - next/ext/lib/grammar.alg
+  - next/ext/lib/reader.alg
+  - next/ext/lib/levels.alg
+  - next/ext/lib/flat.alg
+  - next/ext/lib/offside.alg
+  - next/ext/lib/class.alg
+  - next/ext/lib/map.alg
+  - next/ext/lib/set.alg
+  - next/ext/lib/names.alg
 ---
 
 # Four pieces of work decided by a harness, each reviewed before the next — the harness-decided trials
@@ -42,6 +52,9 @@ boundary:
 > 2026-12-03, every chunk merged, and its report is in §8. Trial B is
 > planned in §10, an amendment of 2026-12-03 ratified by the merge of
 > its own pull request, as ruling S7 asks.
+>
+> Trial B was reviewed on 2026-12-03 (§8). Trial C is planned in §11,
+> an amendment of 2026-12-03, and has not started.
 >
 > **Reader**: the session that runs a trial, starting with no
 > context, and the maintainer who watches it. Assumed known: the
@@ -953,3 +966,117 @@ change, and the tests of B0 become part of what holds it.
 
 **The record** of trial B is written into §8 under a heading of its
 own, in the form of trial A's.
+
+## 11. Trial C
+
+An amendment of 2026-12-03, written by the review session after the
+maintainer's review of trial B that day. The maintainer ruled its
+shape in the review session's conversation on 2026-12-03; the merge
+of its pull request ratifies rulings S14 to S19 below as they record
+it.
+
+**The work.** The engine's reading made quicker. The engine is the
+program of `next/ext/lib/engine.alg` and the modules it reads with.
+It takes a grammar and a text and gives a tree. Its cost is counted
+in the kernel's steps.
+
+**The approach**, ruled by the maintainer on 2026-12-03. The trial
+mends the engine's own source by hand. It mends only a cost that
+specialization could not remove. The first chunk of the trial sorts
+every cost it finds into two classes:
+
+- *Work the engine does that it need not do*: a scan repeated, a
+  table made again, a list walked twice. The trial mends these.
+- *The cost of being interpreted*: a call through a function that
+  only hands on, a lookup of a name known when the grammar is
+  prepared, a rule chosen by a value that never changes. These are
+  left for
+  B-208 (specialization and partial evaluation made one),
+  and their share of the steps is reported.
+
+A worker that cannot tell which class a cost is in parks the
+question and leaves the cost.
+
+**The chunks.**
+
+| Chunk | What | How it ends |
+|---|---|---|
+| C0 (the oracle of trial C) | by the review session, under B-174 (the book pass): the texts the trial reads, fixed as a list; for each, the tree the engine gives or the refusal with its place, kept in a file; `next/ext/reading-score.ts`, which reads every text, says whether each tree is the one kept, and prints the steps of each and their sum; tests of the parts and the order of a reading, each shown to catch a fault put into a copy of the tree; the sum of steps on `main` at the start | merged on green before the trial starts |
+| C1 (where the steps of a reading go) | a worker measures, for the texts of C0, where the engine's steps are spent, and sorts each cost into the two classes above, with the steps of each. No source of the boundary changes. The measure is a record under `docs/records/` named by the orchestrating session, and is reviewed like a chunk | merged on green and a clean review |
+| C2 (the mends of trial C) | one pull request for each cost of the first class, the largest first, each named C2 with a letter after it. Each says the steps before and after | each merged on green and a clean review, as many as the time allows |
+
+**The oracle.** `npx tsx next/ext/reading-score.ts`: every tree is
+the one kept, and the sum of steps is no more than it was before the
+chunk. And `npm run test:shards`, green, on every chunk. Chunk C0
+adds the score command to this plan's header. A text that was
+refused is refused with the same words at the same place.
+
+**The target is a time, not a number**, by the maintainer's ruling:
+nobody knows yet what gain is realistic. The trial may end with a
+measure and few mends, and that is a fair result.
+
+**The boundary** is the header's, of which trial C uses the ten
+files of `next/ext/lib/` named there, and the saved forms they are
+built into, which a worker makes again with the commands the
+repository gives. Outside it: the files of C0; the kernel; the
+grammars the engine reads (`next/ext/lib/allegretto.alg`,
+`next/ext/standard/`), since a changed grammar is a changed
+language; `next/ext/lib/meaning.alg`, which is not reading; and
+every file of the acceptance stream.
+
+**Before the trial**, by the maintainer's rulings of 2026-12-03, the
+review session merges two chunks of
+B-174 (the book pass): chunk
+K21 (the parts and the order of the walks trial B mended, held by tests),
+and chunk
+N2e (the standard language's grammar prepared once),
+so that the measure at the start already has what was ruled without
+a trial.
+
+**What changes from trial B**, from its report and the rulings on it
+(§8). Each is a rule of trial C beside the thirteen before it.
+
+14. *The orchestrating session merges a pull request on green and a
+    clean review. It holds one only for a question that blocks it,
+    and asks the maintainer nothing else before the report.* This
+    covers the pull requests of the trial's own record.
+15. *Every worker and reviewer is given a checkout of
+    `majodali/methodology-tools`* and its path, so the gate runs
+    whole in its container. Where the checkout cannot be had, the
+    run of the gate on the pull request stands for it, and the
+    record says so.
+16. *A lesson goes in two places*: the header comment of the file it
+    is about, and the trial's record in §8. A lesson is something a
+    later change to that file must know.
+17. *A mend meets every finding of a reviewer about a wrong
+    statement, a misleading name or the same code written twice.* A
+    finding of taste may be left; the record lists each one left,
+    with the reviewer's words.
+18. *A branch is brought up to date with `main` by a worker*, not by
+    the orchestrating session.
+
+**Stop conditions.** Four hours by the clock from the start of the
+orchestrating session, or two million tokens. No chunk starts after
+either; a chunk in review then is finished. `main` red by a merge of
+the trial, and one mend has not made it green. An oracle found
+wrong: it is the maintainer's to change.
+
+**Rulings.**
+
+- **S14 — the work, the chunks, the oracle and the boundary of
+  trial C**, as above.
+- **S15 — the approach**: mends by hand of the engine's source, of
+  costs specialization could not remove; the rest measured and left.
+  Ruled by the maintainer on 2026-12-03.
+- **S16 — rules 14 to 18.**
+- **S17 — the budget of trial C**: four hours or two million
+  tokens, with no target of steps. Ruled by the maintainer on
+  2026-12-03.
+- **S18 — two chunks of the book pass merge before the trial
+  starts**, named above. Ruled by the maintainer on 2026-12-03.
+- **S19 — the grammars are outside the boundary.** This one the
+  maintainer has not ruled; the merge of this amendment's pull
+  request rules it.
+
+**The record** of trial C is written into §8 under a heading of its
+own, in the form of trial B's.
