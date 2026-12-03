@@ -3867,6 +3867,10 @@ its approval.
     rule `primary`; a minus before a number is then a negation of a
     call, and the least integer cannot be written. Both are for
     chunk N2.
+  - *Ruled on PR #378, 2026-12-03*: the maintainer confirmed the
+    chunk as built, took the correction, and took both findings as
+    work for chunk N2. The term "stand-in language" stands until
+    chunk N2 replaces what it names.
 
 ## 8. Sessions
 

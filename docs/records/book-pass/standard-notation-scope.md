@@ -150,3 +150,5 @@ Added 2026-12-03.
 - Two things for N2: the changed grammar is prepared again at each
   loading, about three times the steps; and a number written out is
   no rule of its own, which a minus before a number shows.
+- The maintainer confirmed the chunk on PR #378, 2026-12-03, with
+  both findings as work for N2.
