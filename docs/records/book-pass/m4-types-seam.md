@@ -1,6 +1,6 @@
 # Milestone 4's types: the functions the forms call
 
-> **Status: ruled in part** (§7) — written 2026-12-03 by the review session.
+> **Status: ruled** (§7, §8; two points open by use case, §8) — written 2026-12-03 by the review session.
 > It is the first output of the decision review for milestone 4's
 > types, which the maintainer asked for on 2026-12-02 (PR #376, ask
 > 3). It names the function each form of the standard language's
