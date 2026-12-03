@@ -3871,6 +3871,32 @@ its approval.
     chunk as built, took the correction, and took both findings as
     work for chunk N2. The term "stand-in language" stands until
     chunk N2 replaces what it names.
+- **2026-12-03 — the decision review for milestone 4's types, its
+  first output proposed** (the review session).
+  `docs/records/book-pass/m4-types-seam.md` names the function each
+  form of the standard language's notation calls, and what it is
+  handed. Four asks: the rule that a form names one function and
+  decides nothing about types; the list; a name in a pattern always
+  binds; one function for every sign. Nothing is built.
+  - *Ruled on PR #379, 2026-12-03*: the rule agreed; one function
+    for every sign agreed; the term "seam" ratified. The list agreed
+    for most, with two changes: `a && b` gives `both(a, b)` with no
+    function written around `b`, since the kernel evaluates an
+    argument when it is needed; and `member` gives a method bound to
+    its value. A name in a pattern is not ruled and is discussed
+    first.
+  - *Ruled in the session, 2026-12-03*: names in patterns, as a
+    mechanism (the record's §8). A form says what it wants of a
+    name through a function that gives a node of the tree: bind,
+    read, or read-or-bind. The meaning rules resolve the nodes when
+    the scope has been read. Kernel names and namespaces do not
+    count as bound; a name is bound inside its own definition; a
+    name twice in one pattern is one binding. A form learns which
+    names turned out bound through `use_bindings`, and the two
+    reading functions are written with it. A form that holds a
+    value once across several bindings binds several names to one
+    expression, and the meaning rules write the hidden name. Open:
+    narrower scopes, by use case.
 
 ## 8. Sessions
 
