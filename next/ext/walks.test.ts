@@ -151,10 +151,11 @@ test("captures: a parameter of the function around is not taken for something pu
   assert.ok(m.made < 250, shown(m));
 });
 
-// Found while this file was written, on 2026-12-03, and there before trial B: on the text " xy" the function
-// made answers with an expression where the original answers 3. The function `x => g(x)` holds the unknown `g`
-// of the instance it is written in, and what is made applies it where `g` means nothing.
-test("captures: a function that applies a specialized instance's unknown, handed to a function that calls itself", { todo: "the function made answers with an expression on one text: filed in the backlog with chunk K21" }, (t) => {
+// The function `x => g(x)` holds the unknown `g` of the instance it is written in, and it is written directly as
+// an argument. Such a function was not asked what it holds, and an instance of `walk_with` was made around it:
+// on the text " xy" the function made answered with an expression where the original answers 3. Found while
+// this file was written, on 2026-12-03, and there before trial B; mended in chunk K22 (B-218 of docs/backlog.md).
+test("captures: a function that applies a specialized instance's unknown, handed to a function that calls itself", (t) => {
   const m = measure("applies_inside");
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));

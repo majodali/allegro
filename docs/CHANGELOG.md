@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-03 — A function written as an argument is asked what it
+  holds (the book pass).** Chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+  `specializedFor` of `next/kernel/machine.ts` evaluates a function
+  written directly as an argument before it reads the arguments, so
+  one that holds an unknown of the body around it gets no specialized
+  instance outside that body. B-218 (a function made that applies an unknown where it means nothing)
+  is closed, and its test in `next/ext/walks.test.ts` is no longer
+  marked to do. Record: `docs/plans/book-pass.md` section 7.
 - **2026-12-03 — A loading reads each text once (the book pass).**
   Chunk N2e (the standard language's grammar prepared once), first
   half. The cost the chunk was planned for was text read again, not a
