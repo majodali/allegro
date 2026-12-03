@@ -4360,6 +4360,8 @@ Ruled: neither project moves onto the other now.
    fall, a mode in which the owner approves each pull request, checks
    filtered by path. The orchestrator's state model becomes a named
    specification for milestone 7's planning model.
+   The needs are written out in
+   `docs/records/book-pass/orchestrator-requirements.md`.
 2. *The orchestrator serves this project first, on one kind of work*:
    the cases due at milestones 4 to 9, which are many, small and
    checked by machine. The kernel stream stays as it is: what limits
