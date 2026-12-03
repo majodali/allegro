@@ -58,7 +58,8 @@ export const LONG = 30_000;
  * The steps a definition is given for a long list: a definition that walks a text of LONG bytes
  * spends some tens of steps for each byte, so this is far above what BUDGET gives a short list.
  * Chosen by measure: the slowest long list (`text.span`, 30,000 bytes of "a", class "az") takes
- * 28,275,391 steps on the machine kernel, so the budget is a little over three times that.
+ * 28,275,391 steps on the machine kernel (the other `text.span` lists walking 30,000 bytes take 27.9 to 28.3 million),
+ * so the budget is about 3.5 times that.
  */
 export const LONG_BUDGET = 100_000_000;
 /** How many of a primitive's lists the suite checks, the refused ones besides. */
@@ -149,19 +150,16 @@ export const isLong = (args: readonly Arg[]): boolean => args.some((a) => "bytes
 /** The steps a definition is given for a list. */
 export const budgetOf = (args: readonly Arg[]): number => (isLong(args) ? LONG_BUDGET : BUDGET);
 
-/** The long texts the lists are made of, each of LONG bytes. */
-const LONG_TEXTS = {
-  // The same byte throughout: the walk meets nothing else.
-  uniform: text("a".repeat(LONG)),
-  // The one different byte is the last.
-  endsInX: text("a".repeat(LONG - 1) + "X"),
-  // The one different byte is near the end: a class of letters stops the walk there.
-  digitNearEnd: text("a".repeat(LONG - 3) + "5aa"),
-  // Bytes of 0x80 and above: two-byte letters, and bytes that are no text at all.
-  accented: text("\u00e9".repeat(LONG / 2)),
-  notText: raw(Array.from({ length: LONG }, (_, i) => (i % 2 === 0 ? 0xff : 0x80))),
-};
-const { uniform, endsInX, digitNearEnd, accented, notText } = LONG_TEXTS;
+/** Long texts, each of LONG bytes: the same byte throughout, so the walk meets nothing else. */
+const uniform = text("a".repeat(LONG));
+/** Long text whose one different byte is the last. */
+const endsInX = text("a".repeat(LONG - 1) + "X");
+/** Long text whose one different byte is near the end: a class of letters stops the walk there. */
+const digitNearEnd = text("a".repeat(LONG - 3) + "5aa");
+/** Long text of two-byte letters (bytes of 0x80 and above). */
+const accented = text("\u00e9".repeat(LONG / 2));
+/** Long bytes that are no text at all, 0xff and 0x80 in turn. */
+const notText = raw(Array.from({ length: LONG }, (_, i) => (i % 2 === 0 ? 0xff : 0x80)));
 /** A long prefix that differs from the uniform text at its last byte. */
 const nearlyUniform = text("a".repeat(LONG - 1) + "b");
 
@@ -170,8 +168,9 @@ const nearlyUniform = text("a".repeat(LONG - 1) + "b");
  * place, the second text). A place of 0 is the start of the text. These are checked on the machine
  * kernel only (ruling S5 of docs/plans/harness-decided-trials.md): the reference kernel evaluates
  * on the host's stack, which a definition that calls itself once for each of LONG bytes overruns.
- * `text.byte` and `text.starts` at place 0 do not walk in their definitions: those lists check that
- * a long text is accepted, not that a walk completes.
+ * Not every list walks: no `text.byte` list does (669 to 2,807 steps, even at the last place), and
+ * the `text.starts` lists with a long second text take about 11,500 steps. Those lists check that a
+ * long text is accepted, not that a walk completes. The `text.span` and `text.until` lists walk.
  */
 const LONG_ROWS: readonly (readonly [string, Arg, bigint, Arg?])[] = [
   ["text.byte", uniform, 0n],
@@ -183,8 +182,8 @@ const LONG_ROWS: readonly (readonly [string, Arg, bigint, Arg?])[] = [
   ["text.span", uniform, 0n, text("09")],
   ["text.span", uniform, BigInt(LONG - 1), text("az")],
   ["text.span", digitNearEnd, 0n, text("az")],
-  ["text.span", accented, 0n, text("\u00e9")],
-  ["text.span", notText, 0n, raw([0xff, 0x80])],
+  ["text.span", accented, 0n, raw([0xa9, 0xc3])],
+  ["text.span", notText, 0n, raw([0x80, 0xff])],
   ["text.starts", uniform, 0n, text("a")],
   ["text.starts", uniform, 0n, text("b")],
   ["text.starts", uniform, BigInt(LONG - 1), text("ab")],
