@@ -143,7 +143,65 @@ expr(e, c) =>
   else if e.k == `record then record(e.fields, c, e.at, 0, [])
   else if e.k == `list then structure(c, mapped(e.items, i => expr(i, c), 0, []), e.at)
   else if e.k == `from then apply(c, kernel("get"), [named(hidden(e.module)), datum(e.name)], e.at)
+  else if e.k == `use_bindings then told(e, c)
+  else if e.k == `finding then finding(e.message, e.at)
   else block_value(e, c)
+
+// ---- Names a notation's part asks about ----
+
+// A notation's form does not know which names are bound where it is
+// written: a binding may come later in the block, or in a block around
+// it. So a form gives a node that asks,
+//
+//   {k: `use_bindings, symbols, parts, then, at}
+//
+// and the rules answer here, when the scope is known. `symbols` are the
+// names asked about, as symbols; one written twice is one name. `then`
+// is a function of two lists of symbols, those bound and those not, in
+// the order asked: it gives the part of the tree that stands in the
+// node's place. A name it finds not bound it may bind, as a parameter of
+// a function it writes there. `parts` are the parts of the tree `then`
+// places: what they use is seen through them without calling it, and
+// what `then` gives may read no name and no module beyond the symbols
+// and what the parts read. A notation that breaks that has a finding.
+//
+// The kernel's names, the namespaces and Allegretto's own functions do
+// not count as bound: a text that binds one of those names itself has
+// bound it.
+//
+// {k: `finding, message, at} is a finding `then` may give.
+told(e, c) => told_as(e, c, e.then(asked(e.symbols, c, true, 0, []), asked(e.symbols, c, false, 0, [])))
+told_as(e, c, part) => faulty(beyond(e, part), expr(part, c))
+asked(symbols, c, want, i, out) =>
+  if i == count(symbols) then out
+  else if has(out, symbols[i], 0) || is_bound(looked(c.scope, spelling(symbols[i]))) != want then asked(symbols, c, want, i + 1, out)
+  else asked(symbols, c, want, i + 1, put(out, [], symbols[i]))
+is_bound(m) => count(m) > 0 && m.k != `kernel && m.k != `namespace && m.k != `own
+// A finding for each name or module the part reads that the node does not show.
+beyond(e, part) => beyond_in(e, less(froms(part, []), froms_each(e.parts, 0, []), 0, []), "module", 0, beyond_in(e, less(free(part, []), free(e, []), 0, []), "name", 0, []))
+beyond_in(e, over, what, i, out) => if i == count(over) then out else beyond_in(e, over, what, i + 1, put(out, [], finding("a notation's part reads the " ++ what ++ " " ++ over[i] ++ ", which its node does not show", e.at)))
+symbol_texts(symbols, i, out) => if i == count(symbols) then out else symbol_texts(symbols, i + 1, with_name(out, spelling(symbols[i])))
+
+// A form may bind several names to one value, held once:
+//
+//   {header: false, k: `bind, names, value, each, exported, at}
+//
+// a line of a block. `names` are names as the tree has them, {name, at}.
+// `each(held, i)` gives the part of the tree that takes the i-th name's
+// value from the value held, `held` being a name that reads it. The
+// rules write the binding that holds the value, under a name made from
+// the line's place that no text can write, and one binding for each
+// name: so the value is evaluated once, and no notation invents a name.
+spread(items, i, out) =>
+  if i == count(items) then out
+  else if !items[i].header && items[i].k == `bind then spread(items, i + 1, spread_names(items[i], held_name(items[i].at), 0, put(out, [], {header: false, k: `binding, name: {name: held_name(items[i].at), at: items[i].at}, value: items[i].value, exported: false, at: items[i].at})))
+  else spread(items, i + 1, put(out, [], items[i]))
+spread_names(it, held, j, out) =>
+  if j == count(it.names) then out
+  else spread_names(it, held, j + 1, put(out, [], {header: false, k: `binding, name: it.names[j], value: it.each({k: `name, name: held, at: it.at}, j), exported: it.exported, at: it.at}))
+held_name(at) => "<" ++ int.text(at.start.line) ++ ":" ++ int.text(at.start.column) ++ ">"
+lines_of(e) => spread(e.items, 0, [])
+spread_tree(tree) => {headers: tree.headers, items: spread(tree.items, 0, []), at: tree.at}
 
 name_used(e, c, m) => if count(m) == 0 then finding("the name " ++ e.name ++ " is bound nowhere in the text", e.at) else standing(c, e.name, m)
 
@@ -201,7 +259,7 @@ key_meant(c, m) => if count(m) > 0 && m.k == `param && m.role == `key then [para
 // ---- Blocks ----
 
 // A block written as an expression has a scope of its own.
-block_value(e, c) => faulty(out_of_place(e.items, 0, []), or_refused(block(e.items, {scope: {names: [], outer: c.scope}, level: c.level, placing: c.placing, given: c.given}, false, [], e.sync, e.at, []), e.at))
+block_value(e, c) => faulty(out_of_place(lines_of(e), 0, []), or_refused(block(lines_of(e), {scope: {names: [], outer: c.scope}, level: c.level, placing: c.placing, given: c.given}, false, [], e.sync, e.at, []), e.at))
 or_refused(b, at) => if count(b) == 0 then finding("a block with no statement has no value", at) else b[0]
 
 is_binding(i) => i.k == `binding || i.k == `function || i.k == `arrow
@@ -272,7 +330,8 @@ free(e, out) =>
   else if e.k == `unary then free(e.operand, out)
   else if e.k == `record then free_fields(e.fields, 0, out)
   else if e.k == `list then free_each(e.items, 0, out)
-  else if e.k == `block then less(free_items(e.items, 0, []), bound_texts(e.items, 0, []), 0, out)
+  else if e.k == `block then less(free_items(lines_of(e), 0, []), bound_texts(lines_of(e), 0, []), 0, out)
+  else if e.k == `use_bindings then free_each(e.parts, 0, symbol_texts(e.symbols, 0, out))
   else out
 with_name(out, n) => if has(out, n, 0) then out else put(out, [], n)
 // Each of `names` that is not among `bound`, added to `out`.
@@ -321,7 +380,7 @@ own_from(items, name, i, c) => if items[i].name.name == name then lambda(c, item
 
 // ---- The module ----
 
-export module_of(tree, given) => gathered(module(tree, given))
+export module_of(tree, given) => gathered(module(spread_tree(tree), given))
 gathered(m) => judged(m, findings(m.description, m.findings))
 judged(m, found) => if count(found) > 0 then {failure: `not_a_module, findings: found} else {description: m.description, declares: m.declares, keys: m.keys}
 
@@ -367,7 +426,8 @@ hidden_entries(c, tree, all, used, i, out) =>
 // The modules read so, each once, in the order met.
 used_modules(tree) => froms_items(tree.items, 0, froms_items(tree.headers, 0, []))
 // The modules a text needs emitted before it: those it imports, and those its notations' parts read.
-export needed(tree) => joined(used_less(used_modules(tree), tree.headers, 0, []), 0, import_names(tree.headers, 0, []))
+export needed(tree) => needed_in(spread_tree(tree))
+needed_in(tree) => joined(used_less(used_modules(tree), tree.headers, 0, []), 0, import_names(tree.headers, 0, []))
 import_names(headers, i, out) => if i == count(headers) then out else import_names(headers, i + 1, if headers[i].k == `import then put(out, [], headers[i].name.name) else out)
 used_less(used, headers, i, out) => if i == count(used) then out else used_less(used, headers, i + 1, if place_of_import(headers, used[i], 0) >= 0 then out else put(out, [], used[i]))
 froms(e, out) =>
@@ -382,7 +442,8 @@ froms(e, out) =>
   else if e.k == `unary then froms(e.operand, out)
   else if e.k == `record then froms_fields(e.fields, 0, out)
   else if e.k == `list then froms_each(e.items, 0, out)
-  else if e.k == `block then froms_items(e.items, 0, out)
+  else if e.k == `block then froms_items(lines_of(e), 0, out)
+  else if e.k == `use_bindings then froms_each(e.parts, 0, out)
   else out
 froms_each(es, i, out) => if i == count(es) then out else froms_each(es, i + 1, froms(es[i], out))
 froms_fields(fs, i, out) => if i == count(fs) then out else froms_fields(fs, i + 1, froms(fs[i].value, if fs[i].k == `named then out else froms(fs[i].key, out)))
