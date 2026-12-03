@@ -3936,6 +3936,10 @@ its approval.
     of the tree, one at a time, and each made a test fail; the first
     run missed one, that each name reads the value held, and a claim
     was added for it.
+  - *Ruled on PR #384, 2026-12-03*: the chunk stands as built. The
+    node's `parts` and the check that holds its function to them
+    stand. Allegretto's own functions do not count as bound. The
+    node makers live in `next/ext/lib/names.alg`.
 
 ## 8. Sessions
 
