@@ -1,7 +1,7 @@
 # The types extension's own surface — what the standard module holds beyond the forms
 
 > **Status: ruled in part (§10)** — written 2026-12-03 by the review
-> session; five asks ruled that day, three answered and open.
+> session; seven asks ruled that day; ask 3 is open.
 > It is the second output of the decision review for milestone 4's
 > types. The first, `docs/records/book-pass/m4-types-seam.md`, names
 > the function each form of the notation calls. This one says what
@@ -278,3 +278,37 @@ written in a type, where a reader finds it.
   the two, and the reversed question, each by a ruling when a use
   case asks. A ruling is wanted on whether that is too strict to
   start with.
+
+### Second round, 2026-12-03
+
+- **Ask 2, ruled**: a function with no annotation passes where a
+  function type with parameters is asked. It will be rare. Allegro
+  code should not import a module with untyped members: what
+  Allegretto and the kernel give is to be wrapped by typed modules.
+- **Ask 5, ruled**: the left operand's method handles coercion,
+  and partial evaluation of that method is the dispatch. Milestone
+  4 starts with `Int` and `Float` refusing each other.
+- **Ask 7, ruled** as the review session read it: (a) in
+  milestone 4, (b) by a proposal to the kernel, which looks at
+  what two mechanisms cost.
+- **Ask 3, open.** The maintainer asked which a type with
+  instances is: a function that is the constructor, or an object
+  whose `type` is `Type` with one or more constructor methods, and
+  said they had assumed the second. §3 proposes the first, with
+  the members in a structure the function carries in a second
+  field of the module's. The two compared:
+
+  | | The type is a function (§3) | The type is an object |
+  |---|---|---|
+  | Where the members are | a second field the function carries | the object's own entries |
+  | `Point(1, 2)` | an application like any other | needs application to be a form, ``applied(Point, [1, 2])``, or the text `Point.new(1, 2)` |
+  | The type's own type | read from the field before the kind, an order to hold | `Type`, read as any value's |
+  | Several constructors, or none | not said | each a method; none for an abstract type |
+  | Fields of the module's | two | one |
+
+  The review session now recommends the object. It is what the
+  reworded ask 3 says, it has one concept fewer, and a type of
+  several shapes and an abstract type fall out of it. Its cost is
+  the form on every application, opened by the specializer where
+  the callee is known, and a test at each call where it is not.
+  Chunk N2b measures it.
