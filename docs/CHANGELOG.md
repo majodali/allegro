@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-03 — The road's estimate replaced (the book pass).**
+  `docs/plans/book-pass.md` §11.1 now counts chunks, the maintainer's
+  time and usage beside the weeks: 125 to 165 chunks, 15 to 23 weeks
+  where the table before guessed 24 to 35. The review session's usage
+  is measured for each chunk from here.
+
 - **2026-12-03 — The marks of trial B's oracle taken off (the book
   pass).** Trial B mended every walk its oracle reaches. The ten
   tests of `next/kernel/deep-walks.test.ts` and
