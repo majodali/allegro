@@ -477,8 +477,8 @@ Filed: B-215 (step budgets for real programs).
 
 *Start and end.* Started 2026-12-03T16:01:20Z, the merge of pull
 request #387 (the amendment of §10 with the oracle). Every chunk was
-merged by 2026-12-03T19:39:08Z, the merge of #391, which is 3 hours 37
-minutes 48 seconds by the clock, of a day (S10). The report followed.
+merged by 2026-12-03T19:39:07Z, the merge of #391, which is 3 hours 37
+minutes 47 seconds by the clock, of a day (S10). The report followed.
 
 *Score.* `deep-walks-score.ts` 0 of 10 at the start. After B1 (#389,
 merged 17:21:13Z), 6 of 10: the three tests of its walks, and the two
@@ -486,7 +486,7 @@ tests that hand a structure nested 100,000 levels to a primitive in a
 run and in a specialization, which reach more than one walk, and the
 one of `knownInFull`. The branch of B2 (what a specialization holds), cut
 before B1 merged, read 2 of 10 (its two walks); `main` was not scored
-between B2 and B3 (what a call says). After B3 (#391, merged 19:39:08Z), 10 of 10 on
+between B2 and B3 (what a call says). After B3 (#391, merged 19:39:07Z), 10 of 10 on
 `main` at 9c80e60, measured by the orchestrating session after the
 merge. The two tests of `saidIn` and `keyOf` held at the end of B3 and
 not before.
@@ -502,8 +502,8 @@ passed. Each worker said so in its hand-back and the PR descriptions
 say so.
 
 *Review rounds and findings.* Eight reviewer runs (two for each of
-#388 to #391; the second of each read the mend, and the one of #388
-did not run the oracle, by rule 11) and three of the higher-level
+#388 to #391; the second of each read the mend, and the read of #388's
+mend did not run the oracle, by rule 11) and three of the higher-level
 reviewer, one for each of B1, B2 and B3. The reviewers reported 38
 findings, counted by the item (the orchestrating session's tally, so
 approximate): 2 of a change the plan's rulings do not clearly allow
@@ -519,10 +519,9 @@ the project's report ("For the other stream") that a stub lacks.
 carry its findings.
 
 *Rework.* Four mend rounds, each by a worker and read by another
-reviewer: #388 one, #389 one, #390 one, #391 one. Four pull requests
-were brought up to date with `main` by a merge made by the
-orchestrating session after other merges (#388 twice, #390 once,
-#391 once); it is a merge and holds no authored change.
+reviewer: #388 one, #389 one, #390 one, #391 one. Four merges of `main` into three pull-request branches (#388 twice,
+#390 once, #391 once), made by the orchestrating session after other
+merges; each is a merge and holds no authored change.
 
 *Usage*, in tokens as each sub-agent reported at its end (the
 orchestrating session's own is not reported to it; a few sub-agents
@@ -534,9 +533,9 @@ workers 433,219 (#388 78,509; #389 88,715; #390 97,788; #391
 #389 500,620; #390 498,930; #391 639,720. This report's own review
 is not included.
 
-*Maintainer's attention.* Not measured. Two messages of the
+*Maintainer's attention.* Not measured. One message of the
 maintainer's came in the trial: it allowed merging on green unless a
-question blocks, and nothing else. The estimate is asked for in the
+question blocks. The estimate is asked for in the
 report.
 
 ### Trial B — the report
@@ -544,22 +543,35 @@ report.
 **The measures beside the others.** All figures of trial A are from
 the record above in this section.
 
-| | Trial A | Trial B | The book pass (to 2026-12-03) |
-|---|---|---|---|
-| By the clock | 4 h 12 min | 3 h 37 min 48 s | 126 pull requests of B-174 (the book pass) in 30 days |
-| Pull requests | 4 of 6 (1 held) | 5 of 6, all merged | median 2 h 01 min open to merge; nine in ten within 23 h 12 min; the 43 since 2026-11-26 median 3 h 16 min |
-| Open to merge | | #389 49 min, #390 37 min, #391 1 h 32 min, #388 1 h 39 min; median of the four 1 h 11 min | |
-| Review | 9 reviewer runs, 3 higher-level; 50 findings | 8 reviewer runs, 3 higher-level; 38 findings | the maintainer's reading of a four-part report, and a ruling in conversation; no reviewer rounds |
-| Rework | 5 mend rounds | 4 mend rounds | not measured |
-| Usage | 1,949,271 tokens | 1,882,743 tokens | not measured |
-| Maintainer's minutes | under 1 minute | not measured, asked below | not measured |
+| | Trial A | Trial B |
+|---|---|---|
+| By the clock | 4 h 12 min | 3 h 37 min 47 s |
+| Pull requests of 6 merged | 4 | 5 |
+| Pull requests of 6 held | 1 | 0 |
+| Reviewer runs | 9 | 8 |
+| Higher-level reviewer runs | 3 | 3 |
+| Findings | 50 | 38 |
+| Mend rounds | 5 | 4 |
+| Usage, tokens | 1,949,271 | 1,882,743 |
+| Maintainer's minutes | under 1 | not measured, asked below |
 
-Against trial A: trial B was 35 minutes shorter by the clock, merged
+Trial B, open to merge: #389 49 min, #390 37 min, #391 1 h 32 min,
+#388 1 h 39 min; median of the four 1 h 11 min.
+
+The book pass (B-174), to 2026-12-03:
+- 126 pull requests titled B-174 merged between 2026-11-03 and
+  2026-12-03, each by the maintainer.
+- Median 2 h 01 min from opening to merge; nine in ten within 23 h 12 min.
+- The 43 opened since 2026-11-26: median 3 h 16 min.
+- Review there is the maintainer's reading of a four-part report with
+  asks and a ruling in conversation; no reviewer rounds.
+- Minutes and usage: not measured.
+
+Against trial A: trial B was 34 minutes shorter by the clock, merged
 all its pull requests where trial A held one, and used 3.4% fewer
 tokens (1,882,743 against 1,949,271) with one pull request more. Against
-the book pass: two of trial B's four pull requests were open to merge for
-less than the book pass's median of 2 hours 1 minute and so were the
-other two (1 h 32 min and 1 h 39 min); #388 waited for the maintainer's
+the book pass: all four were open to merge for less than the book pass's
+median of 2 hours 1 minute; #388 waited for the maintainer's
 ruling on merging a pull request outside the boundary, and #391 for two
 reviewer rounds and a mend of 168,207 tokens. The book pass's minutes
 and usage were not measured, and neither were the maintainer's minutes on
@@ -589,8 +601,8 @@ parts of the walks; no worker may change a test.
 3. *Kept.* Every mend was read by another reviewer, briefed the same
    way and given the finding.
 4. *Kept, with one gap to say.* The orchestrating session wrote no code
-   and no mend: workers did, from a brief. It made the merge commits
-   that brought four branches up to date with `main`, and wrote the
+   and no mend: workers did, from a brief. It made four merges of
+   `main` into three pull-request branches, and wrote the
    descriptions and this record. Whether a merge commit is a mend is
    for the maintainer.
 5. *Kept.* B1 and B2 began from `main` at once; B3 began from `main`
@@ -661,35 +673,44 @@ does not cover; it was merged under that message.
    order or the parts of the mended walks. Tests are outside the
    boundary of every chunk. Say whether a chunk adds them.
 4. *The findings of the higher-level reviewer*, each an ask:
-   - B1 (#389): `entriesKnown` is a third way to write a walk, and
-     `asData` carries a second hand stack of another shape: should it
-     use `walked`? The generator cost is asserted, not measured. The
-     walks charge no steps and `known` remembers only a true answer:
-     should a walk with no bound but memory charge steps, or remember a
-     false answer? Can a block's recursive bindings make a structure
+   - 4a. B1 (#389): `entriesKnown` is a third way to write a walk, and
+     `asData` carries a second hand stack of another shape. Should
+     `asData` use `walked`?
+   - 4b. B1 (#389): the generator cost is asserted, not measured. Run
+     `npm run bench:next` before and after?
+   - 4c. B1 (#389): the walks charge no steps and `known` remembers
+     only a true answer. Should a walk with no bound but memory charge
+     steps, or remember a false answer?
+   - 4d. B1 (#389): can a block's recursive bindings make a structure
      that holds itself (`knownInFullStep`), which would turn an answer
-     of `limit` into a process out of memory? Run `npm run bench:next`
-     before and after.
-   - B2 (#390): `answer` and the three ways chunks write a step belong
-     in `next/kernel/walk.ts` or one inventory note; the counted map
-     of own parameters (`withParams`) is the one new mechanism and B3
-     and B-208 (specialization and partial evaluation made one) will
-     copy it; the no-cycle comment on `capturesWalk` against `visiting`
-     in `containedWalk` states an invariant not ruled.
-   - B3 (#391): the three additions of a second keeping (`said`), a
-     split of an empty answer, and `NO_PLACES` and `NO_OWN`; the
-     invariant that `standsFor` leads down and never round, held only
-     in a comment, replaces the count of 400; whether keepings by
-     context survive B-208 (specialization and partial evaluation made
-     one) and are ruled in the rebuild
-     ("Expressions memoize per evaluation context" is unsettled);
-     `shapes` takes an entry for every saying for the kernel's life.
+     of `limit` into a process out of memory?
+   - 4e. B2 (#390): `answer` and the three ways chunks write a step
+     belong in `next/kernel/walk.ts` or one inventory note. Where?
+   - 4f. B2 (#390): the counted map of own parameters (`withParams`) is
+     the one new mechanism, and B3 and B-208 (specialization and
+     partial evaluation made one) will copy it. Rule on it.
+   - 4g. B2 (#390): the no-cycle comment on `capturesWalk` against
+     `visiting` in `containedWalk` states an invariant not ruled.
+     Rule on it.
+   - 4h. B3 (#391): the three additions of a second keeping (`said`), a
+     split of an empty answer, and `NO_PLACES` and `NO_OWN`. Accept
+     them?
+   - 4i. B3 (#391): the invariant that `standsFor` leads down and never
+     round, held only in a comment, replaces the count of 400. Rule on
+     it.
+   - 4j. B3 (#391): do keepings by context survive B-208, and are they
+     ruled in the rebuild ("Expressions memoize per evaluation
+     context" is unsettled)?
+   - 4k. B3 (#391): `shapes` takes an entry for every saying for the
+     kernel's life. Accept it?
 5. *Minor findings left unmended*, by the reviewers' own word not
-   blocking: on #388 the last changelog sentence joins two facts; on
-   #389 `known` scans entries twice with `skip`; on #390 `withParams`
-   does both add and remove by a sign; on #391 the `saidIn` comment is
-   long, `Said` is declared mid-file, and `noteEmpty`'s optional `part`
-   has two meanings. Say whether to mend them.
+   blocking. Say for each whether to mend it:
+   - 5a. #388: the last changelog sentence joins two facts.
+   - 5b. #389: `known` scans entries twice with `skip`.
+   - 5c. #390: `withParams` does both add and remove by a sign.
+   - 5d. #391: the `saidIn` comment is long.
+   - 5e. #391: `Said` is declared mid-file.
+   - 5f. #391: `noteEmpty`'s optional `part` has two meanings.
 6. *The oracle's marks.* Each oracle test is still marked `todo` with
    `trial B`; the review session removes them, as after trial A. All
    ten hold.
