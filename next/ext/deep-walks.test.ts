@@ -26,7 +26,6 @@ const DEEP = 100_000;
 /** The depth for the walk that says an expression in a function's terms: its work today grows with the square of the depth. */
 const DEEP_SAID = 20_000;
 const SHALLOW = 100;
-const TODO = { todo: "trial B" };
 
 /** The functions the cases are written with, and the case for a nesting of `n` levels. */
 const lines = (n: number): string[] => [
@@ -84,20 +83,20 @@ const specialized = (name: Case, n: number): { made: boolean; steps: number; sam
   return { made: true, steps: r1.steps, same };
 };
 
-test(`a value made anew, nested ${DEEP} levels and handed on unchanged, is looked through for what it holds`, TODO, () => {
+test(`a value made anew, nested ${DEEP} levels and handed on unchanged, is looked through for what it holds`, () => {
   const r = specialized("contained", DEEP);
   assert.equal(r.made, true, "the answer is a function, not the failure `limit`");
   assert.equal(r.same, true);
 });
 
-test(`a structure nested ${DEEP} levels is handed to a primitive in a run`, TODO, () => {
+test(`a structure nested ${DEEP} levels is handed to a primitive in a run`, () => {
   const { k, member } = kernelWith(DEEP);
   const r = k.evaluate(k.expression(member("known"), [k.bits(new Uint8Array([45, 45]))]), { steps: 1e9 });
   assert.equal(r.ended, "complete");
   assert.deepEqual([...k.bitsOf(k.current(r.value)).bytes].at(-1), 1);
 });
 
-test(`a function that hands a structure nested ${DEEP} levels to a primitive is specialized`, TODO, () => {
+test(`a function that hands a structure nested ${DEEP} levels to a primitive is specialized`, () => {
   const r = specialized("known", DEEP);
   assert.equal(r.made, true, "the answer is a function, not the failure `limit`");
   assert.equal(r.same, true);
@@ -105,13 +104,13 @@ test(`a function that hands a structure nested ${DEEP} levels to a primitive is 
 
 // The steps the function made takes grow with the nesting: the expression is evaluated at a run. What is beyond
 // that growth is what the specializer left undecided, and is the same at any depth where nothing is given up.
-test(`two expressions nested ${DEEP} levels are known to be the same, as two nested ${SHALLOW} are`, TODO, () => {
+test(`two expressions nested ${DEEP} levels are known to be the same, as two nested ${SHALLOW} are`, () => {
   const [shallow, deep] = [specialized("keyed", SHALLOW), specialized("keyed", DEEP)];
   assert.equal(shallow.made && deep.made && shallow.same && deep.same, true);
   assert.equal(deep.steps - 2 * DEEP, shallow.steps - 2 * SHALLOW, "the steps beyond two for each level");
 });
 
-test(`what a branch learnt of an expression nested ${DEEP_SAID} levels is said to the function called, as of one nested ${SHALLOW}`, TODO, () => {
+test(`what a branch learnt of an expression nested ${DEEP_SAID} levels is said to the function called, as of one nested ${SHALLOW}`, () => {
   const [shallow, deep] = [specialized("said", SHALLOW), specialized("said", DEEP_SAID)];
   assert.equal(shallow.made && deep.made && shallow.same && deep.same, true);
   assert.equal(deep.steps - 8 * DEEP_SAID, shallow.steps - 8 * SHALLOW, "the steps beyond eight for each level");
