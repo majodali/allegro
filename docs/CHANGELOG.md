@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-03 — The oracle of trial B (the book pass).** The first
+  chunk of trial B in `docs/plans/harness-decided-trials.md` §10. `next/kernel/deep-walks.test.ts` and
+  `next/ext/deep-walks.test.ts` hold ten tests, each to do, that
+  reach a walk of the kernel with a value nested 100,000 levels;
+  `npx tsx next/kernel/deep-walks-score.ts` reads 0 of 10. What the
+  oracle found goes into the plan in a pull request of its own: a
+  walk the first count missed (`keyOf` with `contentKeyOf`), one
+  left out because nothing nests deep enough to reach it (`leftOf`),
+  and that two walks stop at a count and are tested by the steps of
+  the function made.
+  Filed: B-216 (the kernel's other places that call themselves once a level).
+
 - **2026-12-03 — A notation's form asks which names are bound (the
   book pass).** Chunk N2a (the nodes by which a notation's form asks
   about names) of `docs/plans/book-pass.md`, by the rulings of
