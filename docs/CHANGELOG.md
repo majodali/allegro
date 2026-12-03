@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-03 — The engine's reading scored (the book pass).** The
+  oracle of trial C: `npx tsx next/ext/reading-score.ts` reads 31
+  texts with the engine, compares each tree or refusal with the one
+  kept under `next/ext/reading/kept/`, and prints the steps. At the
+  start: 31 of 31, and 8,420,188 steps. `next/ext/reading-score.test.ts`
+  holds it in the suite. Of 14 faults put into the engine's texts on a
+  copy of the tree, the score caught 11 and the engine's own tests the
+  other 3. Record: `docs/plans/book-pass.md` section 7.
 - **2026-12-03 — A function written as an argument is asked what it
   holds (the book pass).** Chunk K22 (the cause of a function made that applies an unknown where it means nothing).
   `specializedFor` of `next/kernel/machine.ts` evaluates a function
