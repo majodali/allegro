@@ -284,7 +284,7 @@ export const createMachine: CreateKernel = () => {
    * specialization began; `ranges` are the counts between which a value of the program was
    * worked out, in order and apart; `within` is how many such stand one inside another now.
    */
-  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Specialized | undefined; readonly n: number }>; current: Specialized | undefined; facts: Fact[]; readonly standsFor: Map<Param, V>; readonly asking: Specialized[]; readonly using: Set<Fact>[]; readonly answers: WeakMap<Lazy, { facts: readonly Fact[]; value: Lazy }[]>; readonly keys: WeakMap<Expr, number>; readonly instancesMade: Map<Fn, Specialized[]>; readonly made: Specialized[] } | undefined;
+  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Specialized | undefined; readonly n: number }>; current: Specialized | undefined; facts: Fact[]; readonly standsFor: Map<Param, V>; readonly asking: Specialized[]; readonly using: Set<Fact>[]; readonly answers: WeakMap<Lazy, { facts: readonly Fact[]; value: Lazy }[]>; readonly keys: WeakMap<Expr, number>; readonly unkeyed: WeakSet<Expr>; readonly said: WeakMap<object, WeakMap<Expr, string[]>>; readonly instancesMade: Map<Fn, Specialized[]>; readonly made: Specialized[] } | undefined;
   /**
    * A specialized instance: the function the specializer makes for one function as written and the arguments
    * of it that are known. `args` holds a value where the argument is known and nothing where
@@ -1860,9 +1860,24 @@ export const createMachine: CreateKernel = () => {
     }
     return x instanceof Decided ? leftOf(x.inner) : x;
   };
-  /** The key of an expression's content, or nothing where it may perform something or is not yet evaluated. */
-  const keyOf = (p: NonNullable<typeof programs>, v: V, deep = 0): number | undefined => {
-    const content = contentKeyOf(p, v, deep);
+  /**
+   * The key of an expression's content, or nothing where it may perform something or is not yet evaluated.
+   *
+   * The walk keeps a stack of its own (B-207), so an expression's depth costs memory and not the host's
+   * stack, and there is no count of levels. A key once found is kept with the expression (`keys`). So is
+   * an expression that can never have one (`unkeyed`): it performs something, or holds a part
+   * that does. Without these, each expression of a deep chain would be walked to the bottom again.
+   */
+  const keyOf = (p: NonNullable<typeof programs>, v: V): number | undefined => {
+    const x = leftOf(v);
+    if (x instanceof Expr) {
+      const kept = p.keys.get(x);
+      if (kept !== undefined) return kept;
+    }
+    return walked(keyOfWalk(p, v));
+  };
+  const keyOfWalk = function* (p: NonNullable<typeof programs>, v: V): Walk<number | undefined> {
+    const content = yield* answer(contentKeyOfWalk(p, v));
     if (content !== undefined) return content;
     // What is left of a value may be something with no content to compare: a call left as a
     // call, say. The value is still one value, evaluated once: it is itself wherever it is read.
@@ -1870,27 +1885,36 @@ export const createMachine: CreateKernel = () => {
     while (x instanceof Lazy && (x.done || finals?.has(x))) [innermost, x] = [x, x.value];
     return innermost !== undefined && !(x instanceof Lazy) ? numberOfObject(innermost) : undefined;
   };
-  const contentKeyOf = (p: NonNullable<typeof programs>, v: V, deep: number): number | undefined => {
+  const contentKeyOfWalk = function* (p: NonNullable<typeof programs>, v: V): Walk<number | undefined> {
     const x = leftOf(v);
-    if (x === undefined || deep > 400) return undefined;
+    if (x === undefined) return undefined;
     if (x instanceof Bits) return x.bitLength <= 64 && x.whole ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
     if (x instanceof Sym) return numberOfShape(`s${x.fqn}`);
     if (x instanceof Param) {
       // A specialized instance's own unknown stands, for the call it was made at, for what it was given there:
       // so what the caller's branch knows of that is known of it.
       const given = p.standsFor.get(x);
-      return (given === undefined ? undefined : keyOf(p, given, deep + 1)) ?? numberOfObject(x);
+      return (given === undefined ? undefined : yield* answer(keyOfWalk(p, given))) ?? numberOfObject(x);
     }
     if (x instanceof Prim || x instanceof KernelPrim || x instanceof Struct || x instanceof Fn || x instanceof Key || x instanceof CellV || x instanceof Quoted) return numberOfObject(x);
     if (!(x instanceof Expr)) return undefined;
     const kept = p.keys.get(x);
     if (kept !== undefined) return kept;
+    if (p.unkeyed.has(x)) return undefined;
     const f = leftOf(x.fn);
-    if (!((f instanceof Prim && f.declaration.purity === "pure") || (f instanceof KernelPrim && PERFORMS_NOTHING.has(f.name)))) return undefined;
+    if (!((f instanceof Prim && f.declaration.purity === "pure") || (f instanceof KernelPrim && PERFORMS_NOTHING.has(f.name)))) {
+      // A function that is there and performs something stays so. One not yet evaluated may yet be pure.
+      if (f !== undefined) p.unkeyed.add(x);
+      return undefined;
+    }
     const parts: number[] = [];
     for (const a of x.args) {
-      const k = keyOf(p, a, deep + 1);
-      if (k === undefined) return undefined;
+      const k = yield* answer(keyOfWalk(p, a));
+      if (k === undefined) {
+        const part = leftOf(a);
+        if (part instanceof Expr && p.unkeyed.has(part)) p.unkeyed.add(x);
+        return undefined;
+      }
       parts.push(k);
     }
     // Equality is the same either way round.
@@ -1951,9 +1975,19 @@ export const createMachine: CreateKernel = () => {
    * argument where that argument stands, so that two calls that hand over different things
    * say the same of what they hand over. Nothing where the expression mentions an unknown of
    * the caller's that is not handed over, or may perform something.
+   *
+   * The walk keeps a stack of its own (B-207), and has no count of levels. It is called for each
+   * application left, and a saying is as long as the expression is deep, so what is said of an
+   * expression is kept (`said`), for the places or the own parameters it was said under: a
+   * deep chain is then said once, and each application above it finds the part below said.
+   * Only what stays true is kept: a saying, which holds of the same expression under the same
+   * places always, and an empty saying of an expression that performs something or holds a part
+   * that is kept empty so. An empty saying for want of an answer that may yet come is not kept.
+   * A saying of an expression names its parts by a number for each text, so it is as long as one
+   * level and not as the depth: two texts are the same where their numbers are.
    */
-  const saidIn = (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], v: V, own?: readonly Param[], deep = 0): string[] => {
-    if (deep > 400) return [];
+  const saidIn = (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], v: V, own?: readonly Param[]): string[] => walked(saidWalk(p, places, v, own));
+  const saidWalk = function* (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], v: V, own: readonly Param[] | undefined): Walk<string[]> {
     const x = leftOf(v);
     // In an instance's own body, its unknowns are said by their own places, whatever they stand for.
     if (own !== undefined && x instanceof Param && own.includes(x)) return [`p${own.indexOf(x)}`];
@@ -1964,20 +1998,34 @@ export const createMachine: CreateKernel = () => {
     if (x === undefined) return [];
     if (x instanceof Param) {
       const given = p.standsFor.get(x);
-      return given === undefined ? [] : saidIn(p, places, given, own, deep + 1);
+      return given === undefined ? [] : yield* answer(saidWalk(p, places, given, own));
     }
     if (!(x instanceof Expr)) return k === undefined ? [] : [`k${k}`];
+    const context: object = own ?? places;
+    let kept = p.said.get(context);
+    if (kept === undefined) p.said.set(context, (kept = new WeakMap()));
+    const known = kept.get(x);
+    if (known !== undefined) return known;
     const f = leftOf(x.fn);
-    if (!((f instanceof Prim && f.declaration.purity === "pure") || (f instanceof KernelPrim && PERFORMS_NOTHING.has(f.name)))) return [];
+    if (!((f instanceof Prim && f.declaration.purity === "pure") || (f instanceof KernelPrim && PERFORMS_NOTHING.has(f.name)))) {
+      if (f !== undefined) kept.set(x, []);
+      return [];
+    }
     let ways: string[][] = [[]];
     for (const a of x.args) {
-      const ts = saidIn(p, places, a, own, deep + 1);
-      if (ts.length === 0) return [];
+      const ts = yield* answer(saidWalk(p, places, a, own));
+      if (ts.length === 0) {
+        const part = leftOf(a);
+        if (part instanceof Expr && kept.get(part)?.length === 0) kept.set(x, []);
+        return [];
+      }
       // Every way of saying each part, up to a few: the first is the one with the lowest places.
       ways = ways.flatMap((w) => ts.map((t) => [...w, t])).slice(0, 8);
     }
     const same = f instanceof KernelPrim && f.name === "same";
-    return ways.map((parts) => `(${numberOfObject(f)} ${(same ? [...parts].sort() : parts).join(" ")})`);
+    const said = ways.map((parts) => `#${numberOfShape(`say ${numberOfObject(f)} ${(same ? [...parts].sort() : parts).join(" ")}`)}`);
+    kept.set(x, said);
+    return said;
   };
   /**
    * The knowledge that applies to a call of a function: the facts in force about what the
@@ -2170,7 +2218,7 @@ export const createMachine: CreateKernel = () => {
     speculative = true;
     finals = new Set();
     const wasPrograms = programs;
-    const mine: NonNullable<typeof programs> = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, facts: [], standsFor: new Map(), asking: [], using: [], answers: new WeakMap(), keys: new WeakMap(), instancesMade: new Map(), made: [] });
+    const mine: NonNullable<typeof programs> = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, facts: [], standsFor: new Map(), asking: [], using: [], answers: new WeakMap(), keys: new WeakMap(), unkeyed: new WeakSet(), said: new WeakMap(), instancesMade: new Map(), made: [] });
     // The body is evaluated with parameters of its own. What is left may hold the original
     // function, as a call to itself that was not opened, and the two must not share theirs.
     const params = f.params.map((p) => new Param(p.name));
