@@ -346,6 +346,14 @@ claim(keyed_read(v => {q: v}).reason == "the line that ends at 1:4 reads one way
 claim(keyed_read(v => {p: "b"}).reason == "the line that ends at 1:4 reads one way before the change of the grammar and another after it. Before: (p:a) After: (p:b)")
 // A place is left out of the comparison and of the outline: two readings of the same bytes that are alike in all else have the same places.
 claim(keyed_read(v => {p: v, at: 7}).failure == `refuted && keyed_read(v => {at: 1, p: v}).failure == `refuted)
+// An entry that holds a function on both sides is passed over too: a form may give a node holding one for the rules
+// of meaning to call. What else the two hold is still compared, and a function that is a line's whole value is alike to nothing.
+keyed_of(made) => grammar.grammar(`lines, {lines: grammar.turns(`lines, ref(`line), lit(";"), v => if kind(v) == `symbol then [v] else []), line: keyed_line(made)})
+read_from(first, made) => attempt(size(engine.parses_with(engine.prepared(keyed_of(first)), "!;a", "", keyed_of(first), replacing(made))), 400000)
+claim(read_from(v => {p: v, then: x => x}, v => {p: v, then: y => [y]}) == 1)
+claim(read_from(v => {p: v, then: x => x}, v => {p: "b", then: x => x}).failure == `refuted)
+claim(read_from(v => {p: v, then: x => x}, v => {p: v, then: 1}).failure == `refuted)
+claim(read_from(v => (x => x), v => (x => x)).failure == `refuted)
 
 // ---- Parts of the state ----
 // The state is parts by name, and a terminal reads and changes the one it names. Round brackets are counted
