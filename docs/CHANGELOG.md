@@ -583,6 +583,15 @@ name.
   lists the reference kernel did not see, by primitive: 28, all with
   a text of 30,000 bytes, which that kernel cannot walk on the
   host's stack. Whole score: 30 of 30 agree.
+- **2026-12-03 — A text read as a language whoever begins the
+  reading names (the book pass).** Chunk N1 (a reading that begins in
+  a notation handed to it), the first of the standard language's
+  notation. The loader takes the path of a notation, and the texts it
+  loads are read in Allegretto's grammar changed by it. A stand-in,
+  `next/ext/standard/standard.alg`, changes what a literal and two
+  signs give; `next/ext/standard.test.ts` runs its programs. The
+  meaning rules are unchanged.
+
 - **2026-12-02 — The bound of capabilities, built (the book pass).**
   Chunk K18 (the bound of capabilities as a claim), to its proposal
   as ruled the same day. `next/ext/lib/bounds.alg` is two functions
