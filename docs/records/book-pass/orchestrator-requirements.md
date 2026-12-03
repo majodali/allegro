@@ -1,6 +1,6 @@
 # What this project needs of the project-orchestrator
 
-> **Status: handed over** — written 2026-12-02 by the review session
+> **Status: answered, three needs open** — written 2026-12-02 by the review session
 > at the maintainer's request. It writes out the needs that §11.3 of
 > `docs/plans/book-pass.md` names in one sentence. The maintainer
 > confirmed the list the same day and handed it to
@@ -132,3 +132,54 @@ By the same ruling: its state model is a named specification for
 milestone 7's planning model, and after milestone 7 its core is
 written as a model on this platform. Nothing of that is owed before
 then.
+
+## 11. The orchestrator's answer
+
+Added 2026-12-03. `majodali/project-orchestrator` recorded this list
+on its plan as the line P6 (adoption by Allegro), and answered each
+need. Nothing of the answer is built yet. Three words below are the
+orchestrator's and are not taken into this project's vocabulary: a
+*node* is a unit of its plan, a *fence* is a node's list of
+permitted paths with exclusions, and an *acceptance check* is paths
+with a command, outside the fence, written before the work: what
+this document calls the oracle.
+
+| Need | Answer | State |
+|---|---|---|
+| §1, the three gates | gates 1 and 2 are nodes of P6's plan; each node carries a merge rule, and this project's default is "owner approves" | met |
+| §2, lanes | it builds none; `npm run lint:lanes` stays this project's check | met by this project |
+| §2, a fence for each task | each node carries a fence; the service reads the pull request's files and refuses the task's close if one is outside | met |
+| §2, the oracle | held as an acceptance check; a pull request that touches it is refused | met |
+| §3, a merge rule of two | on each node | met |
+| §3, no rebase; no task cut from one not merged | not enforced yet; they stay this project's rules until P6's plan covers them | met by this project |
+| §4, baselines | no answer | **open** |
+| §4, tests are not weakened | existing tests are protected by leaving them out of the fence | **open in part** |
+| §5, the backlog | it writes neither the backlog nor the changelog for now; a task's pull request updates its own item, row and section | met for now |
+| §5, a state change | its state lives in a repository of its own and never commits to this project's `main` | met |
+| §6, review | all six: the reviewer gets the diff, the criteria, the acceptance check and the check results, runs the check, and is a new session each time; the session that hands out work writes no code; the parent node's verification is the higher level; every report is kept | met |
+| §7, the owner's | a parked decision blocks only its node's merge; a budget sits on a parent node; one report of four parts ends a run | met |
+| §8, what is measured | attention by kind, time and the owner's estimate; pull requests, rounds, findings, rework; usage by pull request and role; models named in no file | met |
+| §9, the machine | it enforces neither rule; this project writes both in its own instructions | met by this project |
+
+**The three open needs**, which the maintainer agreed are gaps and
+took back to the orchestrator on 2026-12-03:
+
+1. *Baselines.* A count that may only fall cannot be an acceptance
+   check as described: lowering one means editing its file, and a
+   pull request that touches an acceptance check is refused. The need
+   stands as §4 states it.
+2. *Tests are not weakened.* Leaving a test file out of the fence
+   protects a file the task does not touch. A task that adds a test
+   to an existing file has that file inside its fence, and its
+   existing conditions are then unprotected. The need is a check on
+   the change to a test file, not on its path.
+3. *The backlog giving way to the orchestrator's state.* The answer
+   says the owner intends this, by a later ruling. Two things here
+   read the backlog's ids, the lane check and the stream-plan check,
+   and the kernel stream is not run by the orchestrator. Both need a
+   plan before that ruling.
+
+**What this project does**, by the maintainer's word of 2026-12-03:
+the two rules of §9 go into `CLAUDE.md`, in a pull request of its
+own.
+
