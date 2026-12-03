@@ -78,12 +78,12 @@ function setup() {
 
 test("the kernel is passive and states its interface", () => {
   const k = createKernel();
-  assert.equal(k.interfaceVersion, 2);
+  assert.equal(k.interfaceVersion, 3);
   assert.deepEqual(k.waiting(), []);
   // The record of claims was added on 2026-11-18 (cluster 13 of the second review): with nothing to do, there are none.
   assert.deepEqual(k.advance(), { ended: "complete", steps: 0, refuted: [], claims: [] });
   // `carried` and `register` were added on 2026-12-12 with chunk K17 (metadata fields and their rules): the list grew by those two.
-  assert.deepEqual([...k.kernelPrimitiveNames()].sort(), ["also", "assume", "attempt", "block", "build", "carried", "claim", "count", "describe", "first", "get", "if", "join", "key", "kind", "length", "made", "put", "refuse", "register", "same", "sample", "slice", "specialize", "spelling", "symbol", "then", "undecided"]);
+  assert.deepEqual([...k.kernelPrimitiveNames()].sort(), ["also", "apply", "assume", "attempt", "block", "build", "carried", "claim", "count", "describe", "first", "get", "if", "join", "key", "kind", "length", "made", "put", "refuse", "register", "same", "sample", "slice", "specialize", "spelling", "symbol", "then", "undecided"]);
 });
 
 test("values of the seven kinds are made and read back", () => {
@@ -2705,7 +2705,7 @@ test("a fill is bounded by the budget of the evaluation it works for", () => {
 
 test("the interface is version 2: the older forms are gone", () => {
   const k = createKernel();
-  assert.equal(k.interfaceVersion, 2);
+  assert.equal(k.interfaceVersion, 3);
   assert.equal("scope" in k, false, "a kernel has no scope to give");
 });
 

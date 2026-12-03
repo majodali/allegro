@@ -88,7 +88,7 @@ found_in(scope, name, m) => if count(m) > 0 then m else looked(scope.outer, name
 in_names(names, name, i) => if i == count(names) then [] else if names[i].name == name then names[i].m else in_names(names, name, i + 1)
 has_name(names, name, i) => i < count(names) && (names[i].name == name || has_name(names, name, i + 1))
 
-kernel_names = ["then", "also", "first", "attempt", "describe", "build", "refuse", "assume", "undecided", "get", "count", "claim", "put", "key", "kind", "symbol", "spelling", "specialize", "sample", "register", "carried"]
+kernel_names = ["then", "also", "apply", "first", "attempt", "describe", "build", "refuse", "assume", "undecided", "get", "count", "claim", "put", "key", "kind", "symbol", "spelling", "specialize", "sample", "register", "carried"]
 namespaces = ["int", "float", "text", "bits"]
 own_public = ["is_failure", "handle", "each", "each_at_once", "each_within", "all"]
 allegretto_scope = scope_of(kernel_names)

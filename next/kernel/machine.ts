@@ -2619,6 +2619,16 @@ export const createMachine: CreateKernel = () => {
       const open = openEntries(s);
       return place < open.count ? evaluate(open.at(place)[1], scope) : new Refuted(`place ${place} is outside a structure of ${open.count} entr${open.count === 1 ? "y" : "ies"}`, undefined);
     }
+    if (fn.name === "apply") {
+      // The application a text writes with its arguments in a row, made from a list of them. An argument is an
+      // entry with no key; it is evaluated only where the function needs it, as any argument is.
+      const s = seen(args[1]);
+      if (!(s instanceof Struct)) return known(args[1]) ? new Refuted("a function is applied to a structure of arguments", args[1]) : waits();
+      const view = viewOf(s);
+      const given: V[] = [];
+      for (let i = 0; i < view.length; i++) if (view.items[i][0] === null) given.push(view.items[i][1]);
+      return evaluate(new Expr(args[0], given), scope);
+    }
     throw new KernelFault(`the kernel primitive "${fn.name}" has no evaluation`);
   };
 

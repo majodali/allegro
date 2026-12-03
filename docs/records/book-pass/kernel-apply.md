@@ -1,10 +1,10 @@
 # A function applied to a list of arguments — a kernel primitive proposed, and the kernel's other calls reviewed
 
-> **Status: ruled (§7)** — written 2026-12-03 by the review session,
+> **Status: ruled (§7) and built (§8)** — written 2026-12-03 by the review session,
 > at the maintainer's word of that day on pull request #392: a
 > kernel primitive that makes a function call from arguments whose
 > number is not fixed, and a review of which of the kernel's calls a
-> program should reach. Nothing is built.
+> program should reach.
 >
 > **Reader**: the maintainer, who rules §5, and the acceptance
 > stream, whose kernel shares the list of primitives.
@@ -160,3 +160,18 @@ The maintainer, 2026-12-03, on PR #393. All six asks confirmed.
   number, 2 today. It changes to 3 with the primitive. The
   maintainer noted that a version in two parts would let an
   addition change the lesser part only; that is not asked for now.
+
+## 8. As built
+
+Chunk K20 (a function applied to a list of arguments), 2026-12-03. The primitive is as §2 and §7 have it,
+in both kernels; `next/kernel/apply.test.ts` holds each sentence of
+§2 on both.
+
+- The specializer needed no change: the application made is opened
+  as one written out is.
+- Steps, measured where §2 expected two more for an application: an
+  application takes 4 more than `applied(f)(a, b)` took, and a sign
+  5 more than `operated_2` took. The table is in
+  `docs/plans/book-pass.md` §7.
+- The bootstrap's emitter does not bind the name. No text it reads
+  uses it.
