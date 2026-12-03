@@ -1074,9 +1074,9 @@ wrong: it is the maintainer's to change.
   2026-12-03.
 - **S18 — two chunks of the book pass merge before the trial
   starts**, named above. Ruled by the maintainer on 2026-12-03.
-- **S19 — the grammars are outside the boundary.** This one the
-  maintainer has not ruled; the merge of this amendment's pull
-  request rules it.
+- **S19 — the grammars are outside the boundary.** Ruled by the
+  maintainer on 2026-12-03, on this amendment's pull request, with
+  rule 17 as written.
 
 **The record** of trial C is written into §8 under a heading of its
 own, in the form of trial B's.
