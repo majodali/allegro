@@ -772,6 +772,28 @@ ask was ruled as the review session recommended it.
 6. **The review session removes the marks.**
 7. **The maintainer's attention: less than ten minutes.**
 
+**The two checks, and what was ruled on them**, 2026-12-03.
+
+- *4b.* `npm run bench:next`, twice on the commit before B1 and
+  twice on `main` after the trial, one at a time. Over 29 sizes of
+  three programs the new kernel's time after is 0.97 of its time
+  before; over the 18 runs of 50 ms or more it is 1.00. Two passes
+  of one commit differ by 10 to 20 percent. The bench sees no cost.
+- *4d.* `ones = [1, ones]` handed to `int.text` ends in `limit` on
+  both kernels under a million steps, as it did before the trial.
+  `knownInFull` is not reached with it: the walk that evaluates
+  every entry runs first and charges a step for each. Under four
+  thousand million steps the fast kernel ends the process out of
+  memory, at a cap of 3 GB, before and after the trial alike.
+- *4g, ruled.* The comment on `capturesWalk` that says no cycle can
+  occur says more than is true, and is corrected in chunk K21. No
+  way was found to reach that walk with a structure that holds
+  itself.
+- *The ending out of memory, ruled.* Filed with
+  B-215 (step budgets for real programs),
+  not mended: the walk charges steps, and the budget is larger than
+  memory allows.
+
 **The maintainer's account of the trial.** "The orchestrator was not
 merging PRs and was raising questions early on, so I gave
 instructions to merge on green, and only hold up a PR if there is a

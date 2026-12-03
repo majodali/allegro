@@ -4077,6 +4077,10 @@ table and the stream plans.
   2026-12-03 at the maintainer's word: a better way to set a budget
   than a constant fitted to a measurement, and one that makes a
   separate test for long texts unnecessary. Not a priority yet.
+  Added 2026-12-03 by a ruling on trial B: a structure that holds
+  itself (`ones = [1, ones]`), handed to a primitive under a budget
+  of four thousand million steps, ends the fast kernel's process out
+  of memory where the answer should be `limit`.
 - [ ] **B-216** (the kernel's other places that call themselves once a level) ·
   L0 · Filed 2026-12-03 by a ruling of
   `docs/plans/harness-decided-trials.md` §10 (its twelfth). Found while trial B
