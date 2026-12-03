@@ -497,7 +497,8 @@ An amendment of 2026-12-03, written by the review session at the
 maintainer's go of that day. The merge of its pull request ratifies
 rulings S8 to S13 below as recommended. Trial B starts at the merge
 of the pull request that amended this section with the oracle, #387,
-at 2026-12-03T16:01:20Z (see "Amended with the oracle").
+at 2026-12-03T16:01:20Z (the last bullet of "Amended with the
+oracle").
 
 **The work.** The kernel's walks that still call themselves once for
 each level of what they walk, made to keep a stack of their own.
@@ -603,8 +604,9 @@ S12 and rule 11 stand as written.
 - *Ruled by the merge of the oracle's pull request, #385, on
   2026-12-03*: the test of `saidIn` at 20,000 levels, `leftOf` left
   out, and `learnt` filed and not in the trial. The trial's clock
-  starts at the merge of this amendment's pull request, which
-  carries the score command into the header.
+  starts at the merge of this amendment's pull request, #387,
+  merged 2026-12-03T16:01:20Z, which carries the score command
+  into the header.
 
 **What changes from trial A**, from its report and the rulings on it
 (§8). Each is a rule of trial B beside the eight of §3.
@@ -627,9 +629,10 @@ S12 and rule 11 stand as written.
     said here because a trial runs many.
 
 **Stop conditions.** One day by the clock from the merge of #387
-(2026-12-03T16:01:20Z), or six pull requests. Every chunk is merged or held. `main` red by a
-merge of the trial, and one mend has not made it green. An oracle
-found wrong: it is the maintainer's to change.
+(2026-12-03T16:01:20Z), or six pull requests. Every chunk is
+merged or held. `main` red by a merge of the trial, and one mend has
+not made it green. An oracle found wrong: it is the maintainer's to
+change.
 
 **Beside B-208 (specialization and partial evaluation made one).**
 That item is placed at the start of milestone 4 and will change the
