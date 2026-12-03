@@ -22,6 +22,9 @@ output.write(shout(!(1 == 1)))
 output.write(shout("a" == "a"))
 output.write(shout(1 == "a"))
 output.write(int.text((add)(2, 2)))
+// What the two signs give carries a type, whichever operand it came from.
+output.write(standard.type_of(1 > 2 && 1 < 2).name)
+output.write(standard.type_of(1 < 2 || 1 > 2).name)
 // expect: Object
 // expect: 25
 // expect: Array
@@ -37,3 +40,5 @@ output.write(int.text((add)(2, 2)))
 // expect: yes
 // expect: no
 // expect: 4
+// expect: Bool
+// expect: Bool
