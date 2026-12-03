@@ -96,19 +96,23 @@ export const createCore = () => {
   const entriesKnown = (v: V, step: (v: V) => Step, skip: (k: V | null) => boolean): boolean => {
     const first = step(v);
     if (typeof first === "boolean") return first;
-    const stack: { s: Struct; i: number }[] = [{ s: first, i: 0 }];
+    // A structure being read: the next entry to read, and whether one of its entries was skipped.
+    const stack: { s: Struct; i: number; skipped: boolean }[] = [{ s: first, i: 0, skipped: false }];
     while (stack.length > 0) {
       const top = stack[stack.length - 1]!;
       if (top.i === top.s.entries.length) {
-        if (!top.s.entries.some(([k]) => skip(k))) settled.add(top.s);
+        if (!top.skipped) settled.add(top.s);
         stack.pop();
         continue;
       }
       const [k, e] = top.s.entries[top.i++]!;
-      if (skip(k)) continue;
+      if (skip(k)) {
+        top.skipped = true;
+        continue;
+      }
       const r = step(e);
       if (r === false) return false;
-      if (r !== true) stack.push({ s: r, i: 0 });
+      if (r !== true) stack.push({ s: r, i: 0, skipped: false });
     }
     return true;
   };

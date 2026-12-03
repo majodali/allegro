@@ -2133,7 +2133,12 @@ export const createMachine: CreateKernel = () => {
     // Evaluates the body of a new instance, knowing the facts given and no others.
     const made = (knowingText: string, facts: Fact[], general: boolean, then: (instance: Specialized) => Step): Step => {
       const instance: Specialized = { fn, args, knowing: knowingText, params: fn.params.filter((_, i) => args[i] === undefined).map((q) => new Param(q.name)), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), places, whole: false };
-      instance.params.forEach((q, i) => p.standsFor.set(q, rest[i]));
+      // What an unknown stands for is set once, here, where the unknown is made: so it was evaluated before the
+      // unknown existed, and following `standsFor` leads down and never round (`keyOf`, `saidIn`).
+      instance.params.forEach((q, i) => {
+        if (p.standsFor.has(q)) throw new KernelFault("a specialized instance's unknown was given what it stands for twice");
+        p.standsFor.set(q, rest[i]);
+      });
       p.instancesMade.set(fn, [...(p.instancesMade.get(fn) ?? []), instance]);
       p.made.push(instance);
       let next = 0;
@@ -2197,9 +2202,12 @@ export const createMachine: CreateKernel = () => {
   /**
    * `own` counts the parameters of the functions the walk is inside, one list shared by every level: a
    * function's parameters are added on entering it and taken off on leaving, so the work for a depth is
-   * its own and not the depth of every level before it. A value is built from values that already exist
-   * and never changes, so what this walk reads (expressions, structures, functions) has no cycle; a cycle
-   * is reached only through a cell or a name, and the walk stops at those.
+   * its own and not the depth of every level before it. The walk has no set of what it has visited. A
+   * program can make a structure that holds itself, through a name of a block (`ones = [1, ones]`). This
+   * walk meets such a structure as it is written, where the way round is a name, or as it was evaluated,
+   * where the way round is a value put off: it stops at both, and at a cell. An expression, a structure
+   * as written and a function are built from parts that already exist and do not change after, so through
+   * those alone there is no way round. No program was found that brings this walk round (2026-12-03).
    */
   const capturesWalk = function* (v: V, own: Map<Param, number>): Walk<boolean> {
     if (v instanceof Lazy) return true;

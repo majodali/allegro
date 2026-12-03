@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-03 — The mended walks' parts and order held by tests (the
+  book pass).** Chunk K21 (the parts and the order of the walks trial B mended, held by tests):
+  `next/kernel/walks.test.ts` and `next/ext/walks.test.ts`, 19 tests
+  and one to do. Of 22 faults put into the walks one at a time, 17
+  are caught where 11 were. The kernel faults where an unknown is
+  given what it stands for twice. `entriesKnown` asks once whether an
+  entry is skipped. A fault of the specializer found on the way is
+  filed as B-218 (a function made that applies an unknown where it means nothing).
+
 - **2026-12-03 — The road's estimate replaced (the book pass).**
   `docs/plans/book-pass.md` §11.1 now counts chunks, the maintainer's
   time and usage beside the weeks: 125 to 165 chunks, 15 to 23 weeks
