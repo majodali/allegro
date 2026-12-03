@@ -22,27 +22,9 @@ import floats
 
 // ---- What is not a number ----
 
-// The NaN given where an operation on numbers has no answer: the difference
-// of two infinities, zero times an infinity, zero divided by zero, an
-// infinity divided by an infinity. It is the NaN an x86-64 processor gives,
-// the usual NaN with the sign set, and the host's on such a processor. Which
-// NaN an operation gives is a parked ask of the plan
-// (docs/plans/reference-definitions-trial.md, section 7, ask 4).
-made_nan = floats.negated(0x7FF8000000000000)
-
-// A NaN as the host gives it back from an operation: its sign and fraction
-// kept, and the first bit of the fraction set.
-quiet(x) => bits.slice(x, 0, 12) ++ true ++ bits.slice(x, 13, 51)
-
-// What an operation gives where one of its two floats is a NaN, or both: the
-// one named first here where it is a NaN, and otherwise the second. Which of
-// its floats an operation names first is the host's way, and each definition
-// says it. One case is not settled by the host: of two NaNs with different
-// bits, its sum and its product give the second at first, and afterward the
-// first or the second, by how its engine has compiled the code. The
-// definitions give the second. Its difference and quotient always give the
-// first. This case is part of the same parked ask.
-export nan_of(first, second) => if floats.is_nan(first) then quiet(first) else quiet(second)
+// What is not a number: always 7FF8000000000000, whatever the operands. Only a
+// change of sign keeps a NaN's bits.
+export nan = 0x7FF8000000000000
 
 // ---- Numbers: taken from a float, moved, and rounded to a float ----
 
@@ -152,7 +134,7 @@ finite_sum(greater, lesser) =>
 // or two infinities of one sign, give the infinity; two infinities of
 // different signs have no sum.
 export sum(a, b) =>
-  if !floats.is_finite(a) then (if floats.is_finite(b) || a == b then a else made_nan)
+  if !floats.is_finite(a) then (if floats.is_finite(b) || a == b then a else nan)
   else if !floats.is_finite(b) then b
   else if integer.less(floats.size(a), floats.size(b)) then finite_sum(b, a)
   else finite_sum(a, b)
@@ -200,7 +182,7 @@ finite_product(negative, x, y) =>
 // them is. An infinity times zero has no product; times anything else it is
 // an infinity. Zero times anything finite is zero.
 export product(a, b) =>
-  if !floats.is_finite(a) || !floats.is_finite(b) then (if floats.size(a) == 0 || floats.size(b) == 0 then made_nan else infinity(floats.sign(a) != floats.sign(b)))
+  if !floats.is_finite(a) || !floats.is_finite(b) then (if floats.size(a) == 0 || floats.size(b) == 0 then nan else infinity(floats.sign(a) != floats.sign(b)))
   else if floats.size(a) == 0 || floats.size(b) == 0 then zero(floats.sign(a) != floats.sign(b))
   else finite_product(floats.sign(a) != floats.sign(b), normal_of(a), normal_of(b))
 
@@ -228,8 +210,8 @@ finite_quotient(negative, x, y) =>
 // infinity. Anything finite by an infinity, and zero by anything else, give
 // zero.
 export quotient(a, b) =>
-  if !floats.is_finite(a) then (if floats.is_finite(b) then infinity(floats.sign(a) != floats.sign(b)) else made_nan)
+  if !floats.is_finite(a) then (if floats.is_finite(b) then infinity(floats.sign(a) != floats.sign(b)) else nan)
   else if !floats.is_finite(b) then zero(floats.sign(a) != floats.sign(b))
-  else if floats.size(b) == 0 then (if floats.size(a) == 0 then made_nan else infinity(floats.sign(a) != floats.sign(b)))
+  else if floats.size(b) == 0 then (if floats.size(a) == 0 then nan else infinity(floats.sign(a) != floats.sign(b)))
   else if floats.size(a) == 0 then zero(floats.sign(a) != floats.sign(b))
   else finite_quotient(floats.sign(a) != floats.sign(b), normal_of(a), normal_of(b))
