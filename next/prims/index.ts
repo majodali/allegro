@@ -53,6 +53,11 @@ function fromInt(n: bigint, c: PrimitiveContext): Value {
   new DataView(bytes.buffer).setBigInt64(0, BigInt.asIntN(64, n));
   return c.bits(bytes);
 }
+// Why that pattern (ruled 2026-12-03, docs/plans/harness-decided-trials.md section 8): a pure
+// primitive must be a function of its operands, so an operation that computes an answer that is
+// not a number gives one pattern. 7ff8000000000000 is the plain quiet one: the first bit clear, the
+// exponent all ones, the top bit of the fraction set and the rest clear. A target whose arithmetic
+// gives another writes this one after the operation.
 /** A float's bits. An answer that is not a number is always the one pattern 7ff8000000000000: the host's own bits for it vary with the operands and with how the engine has compiled the code. */
 function fromFloat(x: number, c: PrimitiveContext): Value {
   const bytes = new Uint8Array(8);
@@ -116,7 +121,8 @@ export const shipped: readonly Pure[] = [
   floatTest("float.lt", "true where the first binary64 float is less than the second; false where either is not a number", (a, b) => a < b),
   float2("float.mul", "the product of two binary64 floats, rounded to nearest, ties to even", (a, b) => a * b),
   primitive("float.neg", 1, "a binary64 float with its sign changed", (a, c) => {
-    // The first bit is changed and the other 63 kept, of any float, a NaN included.
+    // A change of sign computes nothing: the first bit is changed and the other 63 kept, of any float.
+    // So the rule of `fromFloat` has no exception here: no answer is computed that could be not a number.
     float("float.neg", a[0], c);
     const turned = Uint8Array.from(c.bitsOf(a[0]).bytes);
     turned[0] ^= 0x80;
