@@ -2899,6 +2899,12 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-03 — Trial B starts (B-210 (the harness-decided
+  trials)).** The clock starts at the merge of #387, 16:01:20Z, which
+  amended §10 of `docs/plans/harness-decided-trials.md` with the
+  oracle. §10 says so in the two places that named the merge of chunk
+  B0 (the oracle of trial B). The score at the start is 0 of 10, and
+  the record of the trial begins in §8.
 - **2026-12-03 — Trial B planned, by amendment (B-210 (the
   harness-decided trials)).** `docs/plans/harness-decided-trials.md`
   §10: the kernel's seven walks that still call themselves once a
