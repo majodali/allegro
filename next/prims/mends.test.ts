@@ -1,4 +1,5 @@
 // What five mends are to make true. Each test is to do until its mend is made.
+// The last two are made (chunks A2 and A3 of docs/plans/harness-decided-trials.md) and hold as tests.
 //
 // Whose: the kernel stream (lane R). The oracle of the first of the
 // harness-decided trials, docs/plans/harness-decided-trials.md, chunk A0,
@@ -107,7 +108,7 @@ const FIXTURE: Pure = {
   },
 };
 
-test("a definition that runs out of the host's stack is told apart from one that runs out of steps", { todo: TODO }, () => {
+test("a definition that runs out of the host's stack is told apart from one that runs out of steps", () => {
   // It calls itself and joins after: each turn waits for the next. The reference kernel
   // evaluates on the host's stack and runs out of it; the machine keeps its own, and runs out of steps.
   const text = "deep(x) => deep(x) ++ x\nexport definition(x) => deep(x)\n";
@@ -121,7 +122,7 @@ test("a definition that runs out of the host's stack is told apart from one that
   assert.doesNotMatch(of("machine"), /the host's stack/, c.findings.join("\n"));
 });
 
-test("each primitive that walks a text has a list with a text of thirty thousand bytes, which the host answers and the suite's sample leaves out", { todo: TODO }, () => {
+test("each primitive that walks a text has a list with a text of thirty thousand bytes, which the host answers and the suite's sample leaves out", () => {
   for (const name of ["text.byte", "text.span", "text.starts", "text.until"]) {
     const lists = argumentLists(name);
     const long = lists.filter((l) => "bytes" in l[0] && l[0].bytes.length >= 30_000);

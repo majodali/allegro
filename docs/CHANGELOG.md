@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-03 — Two mends hold as tests (the book pass).** Chunks
+  A2 and A3 of `docs/plans/harness-decided-trials.md` merged, so the
+  two tests of `next/prims/mends.test.ts` they answer lose their
+  to-do mark: a host's stack told apart from steps run out, and a
+  long text for each primitive that walks one. Three stay to do
+  until chunk A1 merges. `mends-score.ts`: 2 of 5 hold.
 - **2026-12-02 — The bound of capabilities, built (the book pass).**
   Chunk K18 (the bound of capabilities as a claim), to its proposal
   as ruled the same day. `next/ext/lib/bounds.alg` is two functions
