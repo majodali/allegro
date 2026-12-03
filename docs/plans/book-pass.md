@@ -3891,10 +3891,12 @@ its approval.
     read, or read-or-bind. The meaning rules resolve the nodes when
     the scope has been read. Kernel names and namespaces do not
     count as bound; a name is bound inside its own definition; a
-    name twice in one pattern is one binding. Open: how a form
-    learns which names turned out bound (`use_bindings` proposed),
-    narrower scopes, and names no text may collide with. `when` is
-    not built before the first of these is ruled.
+    name twice in one pattern is one binding. A form learns which
+    names turned out bound through `use_bindings`, and the two
+    reading functions are written with it. A form that holds a
+    value once across several bindings binds several names to one
+    expression, and the meaning rules write the hidden name. Open:
+    narrower scopes, by use case.
 
 ## 8. Sessions
 

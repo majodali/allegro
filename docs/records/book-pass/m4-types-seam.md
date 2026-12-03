@@ -247,18 +247,33 @@ instead what it wants of a name, and the meaning rules
    in an expression for a value that is missing and filled later.
    It is not a word for the use of a name.
 
+**Ruled next, the same day.**
+
+9. A form learns which of its names turned out bound through
+   `use_bindings(symbols, (bound, unbound) => …)`. It gives a node
+   holding the symbols and the function. When the scope has been
+   read, the meaning rules call the function and take what it gives
+   as standing in the node's place.
+10. The reader's comparison of two readings passes over the entry
+    that holds the function, as it passes over a place today. Two
+    readings of the same bytes by the same form hold the same
+    function.
+11. What the function gives may bind names only inside functions it
+    writes, never into the scope just resolved. Otherwise an answer
+    of "unbound" already given could become wrong.
+12. The functions that read a name, and that read or bind one, are
+    written with `use_bindings`. The meaning rules have one kind of
+    node for all three. The function may give a finding.
+13. A form that must hold a value once across several bindings of
+    the block it is written in (`[a, b] = e`) binds several names to
+    one expression. The meaning rules write the binding that holds
+    the value, under a name no text can spell. No notation invents
+    a name.
+
 **Open.**
 
-- How a form learns which of its names turned out bound, so it can
-  write the function its branch is. The maintainer proposes
-  `use_bindings(symbols, (bound, unbound) => …)`: it gives a node at
-  once, and the meaning rules call the function when every symbol
-  is resolved and put what it gives in the node's place. Under
-  discussion.
 - Whether a form may give a name a narrower scope than the function
   it writes. Not needed for `when`; decided by use case, and it may
   differ by form.
-- Names a form must write that no text may collide with. One case
-  is known: a form that adds bindings to the block it is written in
-  and must hold a value once, as `[a, b] = e`. To be examined case
-  by case.
+- Other cases of a name no text may collide with, examined as the
+  forms are written.
