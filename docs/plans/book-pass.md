@@ -3959,6 +3959,59 @@ its approval.
     Changed from the proposal: a type is an object whose `type` is
     `Type`, with its constructors as methods, and an application is
     a form, ``applied(f, [a, b])``.
+- **2026-12-03 — chunk N2b (the standard language's forms that have no pattern), its first part built**
+  (the review session).
+  - *Built.* `next/ext/standard/standard.alg` is the standard
+    language's notation in place of the stand-in. It adds no rule
+    to Allegretto's grammar and changes what five rules give. A
+    value written out gives a call of `literal`; a list and a
+    record, of `array` and `object`; a sign between operands, of
+    `operated` with the sign's name; `&&` and `||`, of `both` and
+    `either`; `p.a`, of `member`; `p[i]`, of `at`; an application
+    and a pipe, of `applied`. A function with no annotation and a
+    symbol are left as written.
+  - *The functions the forms call are the least that runs a
+    program*: four types of values written out, with the methods of
+    their signs. They are not the types extension, which replaces
+    their bodies and keeps their names.
+  - *One finding of chunk N1 mended.* A minus before a number
+    written out is part of the number, and the least integer can be
+    written. The notation's call remembers the number as written;
+    no rule of Allegretto's grammar changed.
+  - *Three places the build left the seam*, each an ask.
+    `applied(f)(a, b)` in place of ``applied(f, [a, b])``: Allegretto
+    has no way to apply a function to a list of arguments. A sign
+    before one operand calls `operated_alone`, a second function:
+    the kernel's functions take a fixed number of arguments. And
+    `member` reads an entry of a structure that carries no type,
+    which is what a module and a capability are.
+  - *What a ruling means in a program.* `int.text(1) ++ "!"` is
+    refused: what a primitive gives carries no type. The program of
+    chunk N1 that joined such texts now writes them one by one.
+  - *Measured*, steps for each form in a loop, beside the same text
+    read as Allegretto. Hand-written ideal: not written.
+
+    | Form | Allegretto | Standard |
+    |---|---|---|
+    | a turn of the loop: `==`, `-`, an application, two numbers | 5 | 207 |
+    | `a + b` | 1 | 39 |
+    | `if a < b then … else …` | 2 | 96 |
+    | `a == a && b == b`, in an `if` | 6 | 280 |
+    | `p.a` | 2 | 31 |
+    | `p[i]` | 2 | 26 |
+    | `f(a)` | 1 | 6 |
+    | `[a, b]` | 1 | 10 |
+    | `{x: a}` | 1 | 10 |
+
+    Nothing is specialized here. The seam rests on the specializer
+    opening these calls where the types are known, which is
+    B-208 (specialization and partial evaluation made one).
+  - *Not in this part*: the forms that need a rule added to the
+    grammar (a type written beside a value, a function with types,
+    `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with
+    parts in braces, `none`); and chunk N1's other finding, that a
+    notation handed at the start has its grammar prepared at each
+    loading.
 
 ## 8. Sessions
 
