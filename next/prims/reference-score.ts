@@ -17,5 +17,7 @@ for (const [name, findings] of Object.entries(s.findings)) {
   console.log(`${name}: does not agree`);
   for (const f of findings) console.log(`  ${f}`);
 }
+const unseen = Object.entries(s.unseen);
+if (unseen.length > 0) console.log(`checked on the machine kernel only, and not seen by the reference kernel: ${unseen.map(([n, c]) => `${n} ${c}`).join(", ")} list(s)`);
 console.log(`reference definitions: ${s.agree.length} of ${s.total} agree · ${s.defined.length} written · ${s.total - s.defined.length} not written`);
 if (s.agree.length !== s.defined.length) process.exit(1);

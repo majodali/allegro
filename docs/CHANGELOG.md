@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-03 — A budget that grows with a list's bytes (the book
+  pass).** By the maintainer's ruling on trial A of B-210 (the
+  harness-decided trials). In `next/prims/reference.ts` a definition
+  is given 3,300 steps for each byte of its list's arguments, and
+  never fewer than the 2,000,000 it had; the constant of 100,000,000
+  for a list with a long text is gone. The score prints how many
+  lists the reference kernel did not see, by primitive: 28, all with
+  a text of 30,000 bytes, which that kernel cannot walk on the
+  host's stack. Whole score: 30 of 30 agree.
 - **2026-12-03 — The five mends hold as tests (the book pass).**
   Chunks A1, A2 and A3 of `docs/plans/harness-decided-trials.md`
   merged, so the five tests of `next/prims/mends.test.ts` lose their

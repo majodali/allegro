@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import { KERNEL_VARIANTS } from "../kernel/create.js";
 import { Refusal, type PrimitiveDeclaration } from "../kernel/interface.js";
 import { shipped } from "./index.js";
-import { argumentLists, checked, definitionOf, hostGives, readDefinitions, sampleOf, same, score, type Arg, BUDGET, DIR, SAMPLE } from "./reference.js";
+import { argumentLists, checked, definitionOf, hostGives, readDefinitions, sampleOf, same, score, type Arg, BUDGET, DIR, SAMPLE, budgetOf, machineOnly, MACHINE_ONLY_FROM, STEPS_A_BYTE } from "./reference.js";
 
 type Pure = Extract<PrimitiveDeclaration, { purity: "pure" }>;
 
@@ -171,3 +171,35 @@ test("every reference definition written agrees with its primitive on the suite'
   assert.equal(s.total, 30);
   for (const name of s.defined) assert.ok(definitionOf(name) !== undefined);
 });
+
+// ---- A budget that grows with the list, and what the reference kernel does not see ----
+// Ruled 2026-12-03 (docs/plans/harness-decided-trials.md section 8).
+
+/** A list whose one argument has the bytes from which a list is checked on the machine kernel only. */
+const WIDE: Arg[] = [bits(Array.from({ length: MACHINE_ONLY_FROM }, () => 0x80))];
+
+test("a list's budget is never under the fewest steps, and grows with its bytes", () => {
+  assert.equal(budgetOf([bits([0x80])]), BUDGET);
+  assert.equal(budgetOf([{ structure: true }]), BUDGET);
+  assert.equal(budgetOf(WIDE), STEPS_A_BYTE * MACHINE_ONLY_FROM);
+  assert.ok(budgetOf(WIDE) > BUDGET);
+  // Every argument's bytes count, and twice the bytes are given twice the steps.
+  assert.equal(budgetOf([...WIDE, ...WIDE]), 2 * budgetOf(WIDE));
+});
+
+test("a list with so many bytes is checked on the machine kernel only, and counted as not seen by the reference kernel", () => {
+  assert.ok(machineOnly(WIDE) && !machineOnly(LISTS[0]));
+  assert.ok(machineOnly([bits([0x80]), ...WIDE]), "whichever argument holds the bytes");
+  const agreeing = checked(FIRST, "export definition(x) => bits.slice(x, 0, 1)\n", [...LISTS, WIDE], none);
+  assert.ok(agreeing.agrees, agreeing.findings.join("\n"));
+  assert.equal(agreeing.lists, LISTS.length + 1);
+  assert.equal(agreeing.unseen, 1);
+  assert.equal(checked(FIRST, "export definition(x) => bits.slice(x, 0, 1)\n", LISTS, none).unseen, 0);
+  // A definition wrong on that list alone is found, on the machine kernel and not on the other.
+  const wrong = checked(FIRST, `export definition(x) => if bits.length(x) == ${MACHINE_ONLY_FROM * 8} then bits.slice(x, 1, 1) else bits.slice(x, 0, 1)\n`, [...LISTS, WIDE], none);
+  assert.ok(!wrong.agrees);
+  assert.ok(wrong.findings.every((f) => f.startsWith("on the machine kernel")), wrong.findings.join("\n"));
+  // The suite's sample holds none, so its score sees every list on both kernels.
+  assert.ok(!sampleOf(FIRST, [...LISTS, WIDE]).includes(WIDE));
+});
+
