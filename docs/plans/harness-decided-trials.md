@@ -590,6 +590,11 @@ S12 and rule 11 stand as written.
 - *How the oracle was checked.* At 300 levels all 10 tests hold. On
   a copy of the tree with experimental mends of four walks, the six
   tests of those walks hold at full depth and the other four do not.
+- *Ruled by the merge of the oracle's pull request, #385, on
+  2026-12-03*: the test of `saidIn` at 20,000 levels, `leftOf` left
+  out, and `learnt` filed and not in the trial. The trial's clock
+  starts at the merge of this amendment's pull request, which
+  carries the score command into the header.
 
 **What changes from trial A**, from its report and the rulings on it
 (§8). Each is a rule of trial B beside the eight of §3.
