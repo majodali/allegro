@@ -82,12 +82,38 @@ export const createCore = () => {
 
   // ---- What is fully known ------------------------------------------------
 
+  /** What one step of a walk answers: false or true where the value is settled at once, or the structure whose entries are still to be walked. */
+  type Step = boolean | Struct;
+
   /**
-   * One step of `known`: false or true where the value is answered at once, or the structure whose
-   * entries are still to be walked. A walk keeps a stack of its own, so a structure nested
-   * deeply costs memory and not the host's stack (B-210).
+   * Walks a value for `known` and `knownInFull`, which differ only in `step` (the rule for one
+   * value) and `skip` (the entries that are not looked at). The walk keeps a stack of its own, not
+   * `walked` of `next/kernel/walk.ts`: it runs at every call, so a generator for each part would cost
+   * more than the plain frames, and the plan's section 10 and B-207 allow this. A structure nested
+   * deeply costs memory and not the host's stack (B-210). A structure whose entries all held, none
+   * of them skipped, is remembered as settled.
    */
-  const knownStep = (v: V): boolean | Struct => {
+  const entriesKnown = (v: V, step: (v: V) => Step, skip: (k: V | null) => boolean): boolean => {
+    const first = step(v);
+    if (typeof first === "boolean") return first;
+    const stack: { s: Struct; i: number }[] = [{ s: first, i: 0 }];
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1]!;
+      if (top.i === top.s.entries.length) {
+        if (!top.s.entries.some(([k]) => skip(k))) settled.add(top.s);
+        stack.pop();
+        continue;
+      }
+      const [k, e] = top.s.entries[top.i++]!;
+      if (skip(k)) continue;
+      const r = step(e);
+      if (r === false) return false;
+      if (r !== true) stack.push({ s: r, i: 0 });
+    }
+    return true;
+  };
+
+  const knownStep = (v: V): Step => {
     for (;;) {
       if (v instanceof Bits || v instanceof Prim || v instanceof KernelPrim || v instanceof Quoted || v instanceof Refuted || v instanceof Fn || v instanceof Key) return true;
       if (v instanceof Decided) { v = v.inner; continue; }
@@ -102,29 +128,12 @@ export const createCore = () => {
   };
 
   /** True when nothing in the value waits: no unbound name, unfilled cell, parameter or unevaluated application. */
-  const known = (v: V): boolean => {
-    const first = knownStep(v);
-    if (typeof first === "boolean") return first;
-    const stack: { s: Struct; entries: ReadonlyArray<readonly [V | null, V]>; i: number }[] = [{ s: first, entries: first.entries, i: 0 }];
-    while (stack.length > 0) {
-      const top = stack[stack.length - 1]!;
-      if (top.i === top.entries.length) {
-        settled.add(top.s);
-        stack.pop();
-        continue;
-      }
-      const r = knownStep(top.entries[top.i++]![1]);
-      if (r === false) return false;
-      if (r !== true) stack.push({ s: r, entries: r.entries, i: 0 });
-    }
-    return true;
-  };
+  const known = (v: V): boolean => entriesKnown(v, knownStep, () => false);
 
   /** True for an entry keyed by a key: one only code that holds the key can reach. */
   const hidden = (k: V | null): boolean => k !== null && seen(k) instanceof Key;
 
-  /** One step of `knownInFull`: the answer where it is at once, or the structure still to be walked. */
-  const knownInFullStep = (v: V): boolean | Struct => {
+  const knownInFullStep = (v: V): Step => {
     for (;;) {
       if (v instanceof Decided) { v = v.inner; continue; }
       if (v instanceof Lazy) { if (!v.done) return false; v = v.value; continue; }
@@ -137,30 +146,16 @@ export const createCore = () => {
     }
   };
 
-  /** True when nothing in the value waits and no entry is left unevaluated: what a primitive function needs. */
-  const knownInFull = (v: V): boolean => {
-    const first = knownInFullStep(v);
-    if (typeof first === "boolean") return first;
-    const stack: { s: Struct; entries: ReadonlyArray<readonly [V | null, V]>; i: number }[] = [{ s: first, entries: first.entries, i: 0 }];
-    while (stack.length > 0) {
-      const top = stack[stack.length - 1]!;
-      if (top.i === top.entries.length) {
-        // An entry keyed by a key is not handed to a primitive function, so it is not needed.
-        if (!top.entries.some(([k]) => hidden(k))) settled.add(top.s);
-        stack.pop();
-        continue;
-      }
-      const [k, e] = top.entries[top.i++]!;
-      if (hidden(k)) continue;
-      const r = knownInFullStep(e);
-      if (r === false) return false;
-      if (r !== true) stack.push({ s: r, entries: r.entries, i: 0 });
-    }
-    return true;
-  };
+  /**
+   * True when nothing in the value waits and no entry is left unevaluated: what a primitive function needs.
+   * An entry keyed by a key is not handed to a primitive function, so it is not needed.
+   */
+  const knownInFull = (v: V): boolean => entriesKnown(v, knownInFullStep, hidden);
 
   /** Plain data from the host or a primitive, made safe to hand on: its symbols are data, not names. */
   const asData = (v: V, what: string): V => {
+    // A structure being copied: its entries, the copies made so far, the next to read, and the key it has in its parent.
+    type Frame = { key: V | null; entries: ReadonlyArray<readonly [V | null, V]>; made: (readonly [V | null, V])[]; i: number };
     const leaf = (x: V): V => {
       if (x instanceof Bits || x instanceof Quoted || x instanceof Struct) return x;
       if (x instanceof Sym) return new Quoted(x);
@@ -168,8 +163,7 @@ export const createCore = () => {
     };
     const first = leaf(v);
     if (!(first instanceof Struct)) return first;
-    type Frame = { entries: ReadonlyArray<readonly [V | null, V]>; made: (readonly [V | null, V])[]; i: number };
-    const stack: Frame[] = [{ entries: first.entries, made: [], i: 0 }];
+    const stack: Frame[] = [{ key: null, entries: first.entries, made: [], i: 0 }];
     for (;;) {
       const top = stack[stack.length - 1]!;
       if (top.i === top.entries.length) {
@@ -178,12 +172,12 @@ export const createCore = () => {
         stack.pop();
         const parent = stack[stack.length - 1];
         if (parent === undefined) return s;
-        parent.made.push([parent.entries[parent.i - 1]![0], s]);
+        parent.made.push([top.key, s]);
         continue;
       }
       const [k, e] = top.entries[top.i++]!;
       const r = leaf(e);
-      if (r instanceof Struct) stack.push({ entries: r.entries, made: [], i: 0 });
+      if (r instanceof Struct) stack.push({ key: k, entries: r.entries, made: [], i: 0 });
       else top.made.push([k, r]);
     }
   };
