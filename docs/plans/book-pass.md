@@ -10,7 +10,7 @@ oracle:
   - npx tsx scripts/doc-ref-lint.ts
   - npm run lint:streams
   - npm test
-chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, N1, N2a, N2b, N2c, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
+chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, N1, N2a, N2b, N2c, N2d, N2e, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
 reserves: [B-184, B-186]
 boundary:
   - docs/book/**
@@ -607,6 +607,8 @@ are:
 | N2a (the nodes by which a notation's form asks about names) | rebuild | the rulings of `docs/records/book-pass/m4-types-seam.md` §8: a node that asks which names are bound, answered by the meaning rules when the scope has been read; a line that binds several names to one value held once; the reader's comparison passing over an entry that holds a function | done 2026-12-03: `next/ext/lib/meaning.alg`, `next/ext/lib/names.alg` and their test modules; no form of the standard language |
 | N2b (the standard language's forms that have no pattern) | rebuild | the list of `docs/records/book-pass/m4-types-seam.md` §2 less matching, each form a call of a function of the standard module; the stand-in language replaced; the two findings of chunk N1 | each form's program writes what it states; steps beside the Allegretto equivalent |
 | N2c (matching in the standard language) | rebuild | `when` and patterns, on the nodes of N2a | the patterns of the demos bind and compare as §8 of the record rules |
+| N2d (the standard language's forms that add a rule) | rebuild | cut from N2b by ruling of 2026-12-03: a type written beside a value, a function with types, `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces, `none` | each form's program writes what it states; steps beside the Allegretto equivalent |
+| N2e (the standard language's grammar prepared once) | rebuild | chunk N1's finding: a notation handed at the start has its grammar prepared at each loading. The standard language's prepared grammar is saved as the engine's is | a text read as the standard language takes the steps of one read as Allegretto, less what its forms add |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
 | E2 (what the engine stands on) | rebuild | a test runner for Allegretto modules under `next/ext/`; a map and a set written in Allegretto; shipped primitives for terminals, the first of them one that measures a run of characters of a class | done 2026-11-24: the runner `next/ext/ext.test.ts`, `next/ext/lib/map.alg` and `set.alg` with their test modules, and the primitives `text.byte`, `text.span`, `text.starts`, `text.until`; a map of 10,000 entries is built and read in 4,652,564 steps, 4.75 times the steps of one of 2,500 |
 | E3 (the engine: every parse) | rebuild | a grammar as a value in the seven rule forms; terminals as functions; every parse of a text, with no meaning given to the order of alternatives; the farthest point where no parse goes on; an analysis of the grammar for the characters each alternative can start with and for the rules worth remembering; the engine specialized over a grammar | done 2026-11-25: `class.alg`, `grammar.alg`, `analysis.alg`, `engine.alg` and `flat.alg` under `next/ext/lib/`, each with a test module; **the speed target is met: a module of 207 lines is read in 2,280,434 steps and about 7 seconds**; the engine specialized over a grammar is measured and gains little (§7) |
@@ -3978,11 +3980,11 @@ its approval.
     written out is part of the number, and the least integer can be
     written. The notation's call remembers the number as written;
     no rule of Allegretto's grammar changed.
-  - *Three places the build left the seam*, each an ask.
+  - *Three places the build left the seam*, each ruled below.
     `applied(f)(a, b)` in place of ``applied(f, [a, b])``: Allegretto
     has no way to apply a function to a list of arguments. A sign
-    before one operand calls `operated_alone`, a second function:
-    the kernel's functions take a fixed number of arguments. And
+    names a function by its number of operands, `operated_1` and
+    `operated_2`: a function takes a fixed number of arguments. And
     `member` reads an entry of a structure that carries no type,
     which is what a module and a capability are.
   - *What a ruling means in a program.* `int.text(1) ++ "!"` is
@@ -4012,6 +4014,24 @@ its approval.
     parts in braces, `none`); and chunk N1's other finding, that a
     notation handed at the start has its grammar prepared at each
     loading.
+  - *Ruled on PR #392, 2026-12-03.* `applied(f)(a, b)` approved.
+    The maintainer preferred that a sign go through `applied` too,
+    with the sign's name in place of the function, and failing that
+    a function named by the number of operands. The first does not
+    work: what `applied` gives would have to take one argument for
+    `-a` and two for `a + b`, and Allegretto writes no function of
+    any number of arguments. So the functions are `operated_1` and
+    `operated_2`; no sign takes three. A structure with no type is
+    supported, as a function with none is. The chunk is cut in two:
+    the forms that add a rule are
+    N2d (the standard language's forms that add a rule). Chunk N1's
+    other finding is a chunk of its own:
+    N2e (the standard language's grammar prepared once). The steps
+    table is the goal for the specializer: close to Allegretto's
+    counts now, and a redesign where that is not enough.
+    To review after this chunk: which of the kernel's calls a
+    program should reach as primitives, as was discussed for a cell
+    and for building a function.
 
 ## 8. Sessions
 

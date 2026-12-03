@@ -15,9 +15,9 @@
 //                          and `truth
 //   [a, b]                 array([a, b])
 //   {x: a}                 object({x: a})
-//   a + b, each sign       operated(`add, a, b): the sign's name
-//   a != b                 operated(`not, operated(`eq, a, b))
-//   -a, !a                 operated_alone(`neg, a), operated_alone(`not, a)
+//   a + b, each sign       operated_2(`add, a, b): the sign's name
+//   a != b                 operated_1(`not, operated_2(`eq, a, b))
+//   -a, !a                 operated_1(`neg, a), operated_1(`not, a)
 //   a && b, a || b         both(a, b), either(a, b)
 //   p.a                    member(p, `a)
 //   p[i]                   at(p, i)
@@ -103,9 +103,10 @@ export array(items) => typed(items, Array)
 export object(entries) => typed(entries, Object)
 
 // A sign is a method of its first operand's type. A type with no such method refuses.
-export operated(sign, a, b) => method(type_of(a), sign)(a, b)
-// A sign before one operand: the kernel's functions take a fixed number of arguments, so it is a second function.
-export operated_alone(sign, a) => method(type_of(a), sign)(a)
+export operated_2(sign, a, b) => method(type_of(a), sign)(a, b)
+// A sign with one operand. A function takes a fixed number of arguments, so each number of operands has a function,
+// named by the number. No sign takes three.
+export operated_1(sign, a) => method(type_of(a), sign)(a)
 method(t, sign) => method_at(t, sign, 0)
 method_at(t, sign, i) =>
   if i == count(t.methods) then refuse("no " ++ spelling(sign) ++ " on " ++ t.name)
@@ -162,9 +163,9 @@ after_operand(v, at) =>
 // A sign before an operand. A minus before a number written out is part of the number.
 before_operand(v, at) =>
   if v.k != `unary then v
-  else if v.op == "!" then calling("operated_alone", [datum("not", at), v.operand], at)
+  else if v.op == "!" then calling("operated_1", [datum("not", at), v.operand], at)
   else if is_written(v.operand) && v.operand.written_as.bare then negative(v.operand.written_as, at)
-  else calling("operated_alone", [datum("neg", at), v.operand], at)
+  else calling("operated_1", [datum("neg", at), v.operand], at)
 negative(n, at) =>
   if n.k == `float then a_literal("float", {k: `float, value: float.neg(n.value), at: at, written: n.written, bare: false})
   else if n.written == "9223372036854775808" then a_literal("int", {k: `int, value: -9223372036854775807 - 1, at: at, written: n.written, bare: false})
@@ -179,8 +180,8 @@ between(before) => (sign, left, right, at) =>
   if sign == "&&" then calling("both", [left, right], at)
   else if sign == "||" then calling("either", [left, right], at)
   else if sign == "|>" then application(right, [left], at)
-  else if sign == "!=" then calling("operated_alone", [datum("not", at), calling("operated", [datum("eq", at), left, right], at)], at)
-  else if sign_name(sign) != "" then calling("operated", [datum(sign_name(sign), at), left, right], at)
+  else if sign == "!=" then calling("operated_1", [datum("not", at), calling("operated_2", [datum("eq", at), left, right], at)], at)
+  else if sign_name(sign) != "" then calling("operated_2", [datum(sign_name(sign), at), left, right], at)
   else before(sign, left, right, at)
 
 export language = [

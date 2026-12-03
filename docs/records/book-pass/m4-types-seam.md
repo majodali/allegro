@@ -285,3 +285,19 @@ instead what it wants of a name, and the meaning rules
   differ by form.
 - Other cases of a name no text may collide with, examined as the
   forms are written.
+
+## 9. Changed at the build
+
+Chunk N2b (the standard language's forms that have no pattern) built the forms of §2 that change what a rule of
+Allegretto's grammar gives. The maintainer ruled three changes to
+the list on PR #392, 2026-12-03. §2 above is as first ruled.
+
+| Form | §2 | As built and ruled |
+|---|---|---|
+| `f(a, b)` | no form of its own; then ``applied(f, [a, b])`` by the ruling on the types surface | `applied(f)(a, b)`: Allegretto has no way to apply a function to a list of arguments |
+| `a \|> f` | not listed | `applied(f)(a)` |
+| `a + b` | ``operated(`add, a, b)`` | ``operated_2(`add, a, b)`` |
+| `-a`, `!a` | ``operated(`neg, a)`` | ``operated_1(`neg, a)``: a function takes a fixed number of arguments, so each number of operands has a function |
+| `a != b` | the negation of `eq` | ``operated_1(`not, operated_2(`eq, a, b))`` |
+| `p.a` | `member(p, `\``a)` | the same, and `member` reads an entry of a structure that carries no type: a module, a capability |
+| `x => e` | `function(x => e)` | no call, by the ruling on the types surface |
