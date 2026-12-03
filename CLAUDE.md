@@ -293,6 +293,15 @@ evaluator/runtime set; this is the complete session list):
   branch and never on a stale base. Two branches lowering the same file
   conflict at that commit, which is the point: the second re-measures.
   Never lower a baseline in the commit that earns the lowering.
+- **Heavy jobs run one at a time.** The whole suite, the gate, a
+  corpus comparison and a fault probe do not share one container: the
+  process is killed for want of memory (exit code 137). Start the next
+  when the one before has ended. Where the new tree's suite is killed
+  on its own, run it with `--test-concurrency=2`.
+- **A fault probe runs on a copy of the tree, never in place.** A
+  deliberate fault written into the working tree can be committed, or
+  read by another job running there. Copy the tree, break the copy,
+  and keep an unchanged control beside the faults.
 - Commit messages with backticks: write to a file, `git commit -F` —
   inline `-m` backticks get shell-expanded.
 
