@@ -3940,6 +3940,14 @@ its approval.
     node's `parts` and the check that holds its function to them
     stand. Allegretto's own functions do not count as bound. The
     node makers live in `next/ext/lib/names.alg`.
+- **2026-12-03 — the decision review for milestone 4's types, its
+  second output proposed** (the review session).
+  `docs/records/book-pass/m4-types-surface.md` says what the
+  functions of the seam work on: one field `type` that no primitive
+  hands on; a type as its constructor, carrying what it is; members
+  looked up on the type; a sign with no method refused; interfaces
+  declared; and two ways to keep a member private. Eight asks.
+  Nothing is built.
 
 ## 8. Sessions
 
