@@ -2119,7 +2119,13 @@ export const createMachine: CreateKernel = () => {
     }
     let open: readonly V[] | undefined;
     for (let i = opening.length - 1; i >= 0 && open === undefined; i--) if (opening[i] === fn) open = openingWith[i];
-    const args = given.map((l, i): V | undefined => {
+    // A function written as an argument is handed over tied to its scope and not put off: nothing has
+    // evaluated it, so it has not been asked whether it holds an unknown of the body it is written in (see
+    // `evaluate` of a function). It is evaluated here, as an argument put off is above. Before, it counted as known, and a
+    // specialized instance was made around a function that reads an unknown of another instance, which
+    // means nothing there (B-218 of docs/backlog.md).
+    const met = given.map((l): V => (l instanceof Fn ? (run(evaluate(l, scope)) as V) : l));
+    const args = met.map((l, i): V | undefined => {
       const x = seen(l);
       if (x instanceof Refuted || x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV || !known(x)) return undefined;
       if (typeof x === "object" && x !== null && p.anew.has(x) && !(open !== undefined && sameInformation(open[i], x) && contained(p, x, new Set()))) return undefined;

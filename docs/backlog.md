@@ -4105,7 +4105,12 @@ table and the stream plans.
   description, two structures kept in step by hand. The primitive
   that applies a function to a list is aligned with the description's
   form of an application as far as it goes. A proposal first.
-- [ ] **B-218** (a function made that applies an unknown where it means nothing) · L0 · Filed
+- [x] **B-218** (a function made that applies an unknown where it means nothing) · L0 · DONE
+  2026-12-03, in the chunk of `docs/plans/book-pass.md` that the
+  ruling below asked for: a function
+  written directly as an argument was never asked whether it holds an
+  unknown of the body it is written in, and `specializedFor` of
+  `next/kernel/machine.ts` now evaluates it first. The test holds. Filed
   2026-12-03 by the review session, found while the tests of the
   walks trial B mended were written, and there before trial B. `specialize` of
   `t => applies_inside(if byte(t, 0) == 32 then inc else dec, t, 0)`
