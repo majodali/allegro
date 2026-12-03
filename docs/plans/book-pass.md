@@ -3877,8 +3877,14 @@ its approval.
   form of the standard language's notation calls, and what it is
   handed. Four asks: the rule that a form names one function and
   decides nothing about types; the list; a name in a pattern always
-  binds; one function for every sign. Nothing is built. Awaits the
-  maintainer's ruling.
+  binds; one function for every sign. Nothing is built.
+  - *Ruled on PR #379, 2026-12-03*: the rule agreed; one function
+    for every sign agreed; the term "seam" ratified. The list agreed
+    for most, with two changes: `a && b` gives `both(a, b)` with no
+    function written around `b`, since the kernel evaluates an
+    argument when it is needed; and `member` gives a method bound to
+    its value. A name in a pattern is not ruled and is discussed
+    first.
 
 ## 8. Sessions
 

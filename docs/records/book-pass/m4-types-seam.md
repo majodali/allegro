@@ -1,6 +1,6 @@
 # Milestone 4's types: the functions the forms call
 
-> **Status: proposed** — written 2026-12-03 by the review session.
+> **Status: ruled in part** (§7) — written 2026-12-03 by the review session.
 > It is the first output of the decision review for milestone 4's
 > types, which the maintainer asked for on 2026-12-02 (PR #376, ask
 > 3). It names the function each form of the standard language's
@@ -32,8 +32,12 @@ Three consequences.
 - A form names one function, whatever the types of its parts. The
   function finds the type. Where the type is known before the run,
   specialization opens the call, so the choice costs nothing then.
-- A part that must not be evaluated at once is handed as a function
-  of no arguments, or as a function of the names the form binds.
+- A part is handed as it is written. The kernel evaluates an
+  argument when it is needed, so a part that may not be needed is
+  an argument like any other. Only a part that reads names the form
+  binds is handed as a function, of those names. (Corrected at the
+  ruling, §7: the proposal handed such a part as a function of no
+  arguments, which nothing needs.)
 - A name the user writes is handed as a symbol. Which member it
   names is the function's to find ("Members are keyed by symbol and
   conformance is membership").
@@ -61,10 +65,10 @@ the substance.
 |---|---|---|
 | `a + b`, and each sign between two operands | `operated(`\``add, a, b)`: the sign's name, the operands | An operator is a method of its operand's type |
 | `-a`, `!a` | `operated(`\``neg, a)`, `operated(`\``not, a)` | the same |
-| `a && b`, `a \|\| b` | `both(a, () => b)`, `either(a, () => b)` | the right operand is evaluated only where it is needed |
+| `a && b`, `a \|\| b` | `both(a, b)`, `either(a, b)` | the right operand is an argument, and an argument is evaluated only where it is needed |
 | `a == b`, `a != b` | `operated(`\``eq, a, b)`, and its negation | the same as `+` |
 | `p.a` | `member(p, `\``a)` | Members are keyed by symbol; a private member is one whose key not all code holds |
-| `p.a(x)` | `member(p, `\``a)(x)`: no form of its own | |
+| `p.a(x)` | `member(p, `\``a)(x)`: no form of its own | where `a` is a method, `member` gives it bound to `p`. So `b(p.a)` hands `b` a bound method |
 | `p[i]` | `at(p, i)` | an array's entry, and a generic applied: `Array[Int]` is `at(Array, Int)`. Generics are memoized type constructors |
 
 ### Types written beside a value
@@ -82,7 +86,7 @@ the substance.
 
 | Form | Gives |
 |---|---|
-| `when v is P then e else f` | `matched(v, P', b => e', () => f)` |
+| `when v is P then e else f` | `matched(v, P', b => e', f)` |
 | `when v` with several `is P then e` lines | the same, nested: each `else` is the next line. With no line left, `unmatched(v)` |
 | `is P and c` | the pattern `guarded(P', b => c')` |
 
@@ -174,3 +178,25 @@ them apart, so one function serves both and goes by what `p` is.
 - **seam**: the names and arguments of the functions the notation's
   forms call; what chunk N2 and the types extension both write
   against.
+
+## 7. Rulings
+
+The maintainer, 2026-12-03, on PR #379.
+
+1. **The rule of §1: agreed.**
+2. **The list of §2: agreed for most, with two changes made above
+   and the rest open to discussion.**
+   - `a && b` gives `both(a, b)`. No function is written around
+     `b`: the kernel evaluates an argument when it is needed. The
+     review session checked it: `both(false, refuse("…"))` gives
+     false and refuses nothing. The same holds for the last part of
+     `matched`.
+   - `member(p, a)` gives a method bound to `p`, so `b(p.a)` hands
+     `b` a bound method.
+3. **A name in a pattern: not ruled.** The maintainer asks what
+   "always binds" means in the example. To be discussed; §3 stands
+   as a proposal until then, and chunk N2 does not build `when`
+   before it.
+4. **One function for every sign: agreed.**
+5. **The term *seam*: ratified.**
+
