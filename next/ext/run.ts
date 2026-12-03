@@ -30,8 +30,8 @@ import { shippedByName } from "../prims/index.js";
 import { declarationsOf, platform as builtPlatform, type Platform } from "./built.js";
 import { filesRead, modulesParts, type Made } from "./capabilities.js";
 
-/** The kernel's primitives for metadata fields. */
-const FIELD_NAMES: readonly string[] = ["register", "carried"];
+/** The kernel's primitives the bootstrap's emitter does not write: those for metadata fields, and `apply`. */
+const FIELD_NAMES: readonly string[] = ["register", "carried", "apply"];
 
 /** What a run gave: the lines written, or why there was no run; and how the evaluation ended. */
 export interface Ran {
