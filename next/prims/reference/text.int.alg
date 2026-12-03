@@ -1,10 +1,9 @@
 // text.int: the signed 64-bit integer a UTF-8 text writes in decimal
 // digits, with an optional leading minus; refused for any other text or a
 // number that does not fit.
-// The host code decodes the text as UTF-8 before it reads it. Decoding
-// changes nothing of a text of digits and a minus, and whatever else it
-// gives is no digit, with one exception: it drops a byte order mark at the
-// start of the text.
+// A text that begins with a byte order mark, the three bytes EF BB BF, is
+// refused: the mark is no digit, and the host code refuses it before it
+// decodes the text.
 import integer
 import bytes
 import decimal
@@ -14,10 +13,6 @@ begins(t, start) => !integer.less(bits.length(t), bits.length(start)) && bits.sl
 
 // The bits t after its first n bits. t has at least n bits.
 rest(t, n) => bits.slice(t, n, integer.difference(bits.length(t), n))
-
-// The text t without the byte order mark, the three bytes EF BB BF, where
-// it begins with one. A second mark stays, and is no digit.
-unmarked(t) => if begins(t, bits.slice(0xEFBBBF, 40, 24)) then rest(t, 24) else t
 
 // The integer a digit's byte writes; any other byte is refused. `byte` is
 // an integer from 0 to 255: "0" is 48 and "9" is 57.
@@ -66,7 +61,7 @@ signed(size, minus) =>
 // `bytes.held` refuses what is not bits. `then` puts the magnitude first,
 // so that it is not found put off inside the negation.
 export definition(t) =>
-  plain = unmarked(bytes.held(t))
+  plain = bytes.held(t)
   minus = begins(plain, "-")
   size = unsigned(if minus then rest(plain, 8) else plain)
   then(size, signed(size, minus))
