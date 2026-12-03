@@ -3940,6 +3940,25 @@ its approval.
     node's `parts` and the check that holds its function to them
     stand. Allegretto's own functions do not count as bound. The
     node makers live in `next/ext/lib/names.alg`.
+- **2026-12-03 — the decision review for milestone 4's types, its
+  second output proposed** (the review session).
+  `docs/records/book-pass/m4-types-surface.md` says what the
+  functions of the seam work on: one field `type` that no primitive
+  hands on; a type as its constructor, carrying what it is; members
+  looked up on the type; a sign with no method refused; interfaces
+  declared; and two ways to keep a member private. Eight asks.
+  Nothing is built.
+  - *Ruled 2026-12-03, in three rounds on the record's pull
+    request* (its §10). As proposed: the field; what is left out of
+    milestone 4; the default `eq`; the names. A function with no
+    annotation needs no call, and passes where a function type with
+    parameters is asked. A missing method refuses; the left
+    operand's method handles coercion, and `Int` with `Float`
+    refuses to start with. Private members are the module's by a
+    key now, and the type's by a later proposal to the kernel.
+    Changed from the proposal: a type is an object whose `type` is
+    `Type`, with its constructors as methods, and an application is
+    a form, ``applied(f, [a, b])``.
 
 ## 8. Sessions
 
