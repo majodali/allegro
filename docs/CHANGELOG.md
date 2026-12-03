@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-03 — The standard language's forms give calls (the book
+  pass).** The first part of chunk N2b (the standard language's forms that have no pattern)
+  of `docs/plans/book-pass.md`. `next/ext/standard/standard.alg` is
+  the standard language's notation in place of chunk N1's stand-in:
+  a value written out, a list, a record, a sign, a member, an entry
+  by place and an application each give a call of a function of
+  that module, by `docs/records/book-pass/m4-types-seam.md` §2. The
+  functions are the least that runs a program, for the types
+  extension to replace. A minus before a number written out is part
+  of the number. Eight programs under `next/ext/standard/` state
+  what they write. Steps for each form are in the plan's §7.
+
 - **2026-12-03 — The oracle of trial B (the book pass).** The first
   chunk of trial B in `docs/plans/harness-decided-trials.md` §10. `next/kernel/deep-walks.test.ts` and
   `next/ext/deep-walks.test.ts` hold ten tests, each to do, that

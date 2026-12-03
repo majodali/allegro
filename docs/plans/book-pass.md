@@ -10,7 +10,7 @@ oracle:
   - npx tsx scripts/doc-ref-lint.ts
   - npm run lint:streams
   - npm test
-chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, N1, N2a, N2b, N2c, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
+chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, K20, N1, N2a, N2b, N2c, N2d, N2e, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
 reserves: [B-184, B-186]
 boundary:
   - docs/book/**
@@ -603,10 +603,13 @@ are:
 | K17 (metadata fields and their rules) | rebuild | the eight decisions of the chapter "Metadata": a value carries fields, an extension registers a field with its rule and holds the writer, the kernel asks a rule where a primitive is applied to a value that carries its field; filed 2026-12-12 as the next item of §11.1 | a proposal first, `docs/records/book-pass/k17-metadata-fields-proposal.md`, and the maintainer's ruling on it |
 | K18 (the bound of capabilities as a claim) | rebuild | the decision "What code may do is bounded by the capabilities it is given, and that bound is a claim": what a function holds, read from what evaluating it ahead leaves; filed 2026-12-02 from the audit of Part II | a proposal first, `docs/records/book-pass/k18-capability-bounds-proposal.md`, and the maintainer's ruling on it |
 | K19 (a value's origin) | rebuild | the decision "A value's origin is a description": the application that computed a value, kept where an evaluation is set to keep it and read under the inspection right; filed 2026-12-02 from the audit of Part II | a proposal, `docs/records/book-pass/k19-origins-proposal.md`; held by the maintainer 2026-12-02 until a case shows what a reader asks |
+| K20 (a function applied to a list of arguments) | rebuild | the kernel primitive `apply(function, arguments)`, by `docs/records/book-pass/kernel-apply.md`; the interface's version 3; the name bound in Allegretto; the standard language's forms back to one function, `applied` | a program applies a function to a list; an entry is evaluated only where needed; the specializer opens the application where the function and the number of entries are known; steps for each form beside chunk N2b's |
 | N1 (a reading that begins in a notation handed to it) | rebuild | the first chunk of the standard language's notation, by `docs/records/book-pass/standard-notation-scope.md` §5: a text read as a language whoever begins the reading names, shown on a stand-in | the programs of `next/ext/standard/` write what they state, read as the stand-in language, and the same text read as Allegretto means something else |
 | N2a (the nodes by which a notation's form asks about names) | rebuild | the rulings of `docs/records/book-pass/m4-types-seam.md` §8: a node that asks which names are bound, answered by the meaning rules when the scope has been read; a line that binds several names to one value held once; the reader's comparison passing over an entry that holds a function | done 2026-12-03: `next/ext/lib/meaning.alg`, `next/ext/lib/names.alg` and their test modules; no form of the standard language |
 | N2b (the standard language's forms that have no pattern) | rebuild | the list of `docs/records/book-pass/m4-types-seam.md` §2 less matching, each form a call of a function of the standard module; the stand-in language replaced; the two findings of chunk N1 | each form's program writes what it states; steps beside the Allegretto equivalent |
 | N2c (matching in the standard language) | rebuild | `when` and patterns, on the nodes of N2a | the patterns of the demos bind and compare as §8 of the record rules |
+| N2d (the standard language's forms that add a rule) | rebuild | cut from N2b by ruling of 2026-12-03: a type written beside a value, a function with types, `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces, `none` | each form's program writes what it states; steps beside the Allegretto equivalent |
+| N2e (the standard language's grammar prepared once) | rebuild | chunk N1's finding: a notation handed at the start has its grammar prepared at each loading. The standard language's prepared grammar is saved as the engine's is | a text read as the standard language takes the steps of one read as Allegretto, less what its forms add |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
 | E2 (what the engine stands on) | rebuild | a test runner for Allegretto modules under `next/ext/`; a map and a set written in Allegretto; shipped primitives for terminals, the first of them one that measures a run of characters of a class | done 2026-11-24: the runner `next/ext/ext.test.ts`, `next/ext/lib/map.alg` and `set.alg` with their test modules, and the primitives `text.byte`, `text.span`, `text.starts`, `text.until`; a map of 10,000 entries is built and read in 4,652,564 steps, 4.75 times the steps of one of 2,500 |
 | E3 (the engine: every parse) | rebuild | a grammar as a value in the seven rule forms; terminals as functions; every parse of a text, with no meaning given to the order of alternatives; the farthest point where no parse goes on; an analysis of the grammar for the characters each alternative can start with and for the rules worth remembering; the engine specialized over a grammar | done 2026-11-25: `class.alg`, `grammar.alg`, `analysis.alg`, `engine.alg` and `flat.alg` under `next/ext/lib/`, each with a test module; **the speed target is met: a module of 207 lines is read in 2,280,434 steps and about 7 seconds**; the engine specialized over a grammar is measured and gains little (§7) |
@@ -3959,6 +3962,90 @@ its approval.
     Changed from the proposal: a type is an object whose `type` is
     `Type`, with its constructors as methods, and an application is
     a form, ``applied(f, [a, b])``.
+- **2026-12-03 — chunk N2b (the standard language's forms that have no pattern), its first part built**
+  (the review session).
+  - *Built.* `next/ext/standard/standard.alg` is the standard
+    language's notation in place of the stand-in. It adds no rule
+    to Allegretto's grammar and changes what five rules give. A
+    value written out gives a call of `literal`; a list and a
+    record, of `array` and `object`; a sign between operands, of
+    `operated` with the sign's name; `&&` and `||`, of `both` and
+    `either`; `p.a`, of `member`; `p[i]`, of `at`; an application
+    and a pipe, of `applied`. A function with no annotation and a
+    symbol are left as written.
+  - *The functions the forms call are the least that runs a
+    program*: four types of values written out, with the methods of
+    their signs. They are not the types extension, which replaces
+    their bodies and keeps their names.
+  - *One finding of chunk N1 mended.* A minus before a number
+    written out is part of the number, and the least integer can be
+    written. The notation's call remembers the number as written;
+    no rule of Allegretto's grammar changed.
+  - *Three places the build left the seam*, each ruled below.
+    `applied(f)(a, b)` in place of ``applied(f, [a, b])``: Allegretto
+    has no way to apply a function to a list of arguments. A sign
+    names a function by its number of operands, `operated_1` and
+    `operated_2`: a function takes a fixed number of arguments. And
+    `member` reads an entry of a structure that carries no type,
+    which is what a module and a capability are.
+  - *What a ruling means in a program.* `int.text(1) ++ "!"` is
+    refused: what a primitive gives carries no type. The program of
+    chunk N1 that joined such texts now writes them one by one.
+  - *Measured*, steps for each form in a loop, beside the same text
+    read as Allegretto. Hand-written ideal: not written.
+
+    | Form | Allegretto | Standard |
+    |---|---|---|
+    | a turn of the loop: `==`, `-`, an application, two numbers | 5 | 207 |
+    | `a + b` | 1 | 39 |
+    | `if a < b then … else …` | 2 | 96 |
+    | `a == a && b == b`, in an `if` | 6 | 280 |
+    | `p.a` | 2 | 31 |
+    | `p[i]` | 2 | 26 |
+    | `f(a)` | 1 | 6 |
+    | `[a, b]` | 1 | 10 |
+    | `{x: a}` | 1 | 10 |
+
+    Nothing is specialized here. The seam rests on the specializer
+    opening these calls where the types are known, which is
+    B-208 (specialization and partial evaluation made one).
+  - *Not in this part*: the forms that need a rule added to the
+    grammar (a type written beside a value, a function with types,
+    `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with
+    parts in braces, `none`); and chunk N1's other finding, that a
+    notation handed at the start has its grammar prepared at each
+    loading.
+  - *Ruled on PR #392, 2026-12-03.* `applied(f)(a, b)` approved.
+    The maintainer preferred that a sign go through `applied` too,
+    with the sign's name in place of the function, and failing that
+    a function named by the number of operands. The first does not
+    work: what `applied` gives would have to take one argument for
+    `-a` and two for `a + b`, and Allegretto writes no function of
+    any number of arguments. So the functions are `operated_1` and
+    `operated_2`; no sign takes three. A structure with no type is
+    supported, as a function with none is. The chunk is cut in two:
+    the forms that add a rule are
+    N2d (the standard language's forms that add a rule). Chunk N1's
+    other finding is a chunk of its own:
+    N2e (the standard language's grammar prepared once). The steps
+    table is the goal for the specializer: close to Allegretto's
+    counts now, and a redesign where that is not enough.
+    To review after this chunk: which of the kernel's calls a
+    program should reach as primitives, as was discussed for a cell
+    and for building a function.
+- **2026-12-03 — a kernel primitive that applies a function to a
+  list of arguments, proposed** (the review session).
+  `docs/records/book-pass/kernel-apply.md`, at the maintainer's word
+  on PR #392. `apply(f, args)` is the interface's `expression`
+  reached by a program. With it the standard language has one
+  function behind every application and every sign. The record
+  reviews the kernel's other calls and proposes no other. Six asks.
+  Nothing is built.
+  - *Ruled on PR #393, 2026-12-03*: all six asks confirmed. The
+    primitive is aligned with the description's form of an
+    application, a function and a list of arguments. The
+    interface's version goes from 2 to 3. Filed:
+    B-217 (one representation for an expression and its description).
 
 ## 8. Sessions
 

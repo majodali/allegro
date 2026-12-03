@@ -4091,6 +4091,12 @@ table and the stream plans.
   makes it fail and a mend, or the reason none can. `learnt` at
   4,000 levels did not end in 110 seconds: its cost is a question
   beside its depth.
+- [ ] **B-217** (one representation for an expression and its description) · L0 · Filed
+  2026-12-03 by the review session at the maintainer's word on
+  PR #393: the kernel holds an expression and a program holds its
+  description, two structures kept in step by hand. The primitive
+  that applies a function to a list is aligned with the description's
+  form of an application as far as it goes. A proposal first.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations
