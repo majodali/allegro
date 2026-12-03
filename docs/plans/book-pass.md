@@ -3871,6 +3871,14 @@ its approval.
     chunk as built, took the correction, and took both findings as
     work for chunk N2. The term "stand-in language" stands until
     chunk N2 replaces what it names.
+- **2026-12-03 — the decision review for milestone 4's types, its
+  first output proposed** (the review session).
+  `docs/records/book-pass/m4-types-seam.md` names the function each
+  form of the standard language's notation calls, and what it is
+  handed. Four asks: the rule that a form names one function and
+  decides nothing about types; the list; a name in a pattern always
+  binds; one function for every sign. Nothing is built. Awaits the
+  maintainer's ruling.
 
 ## 8. Sessions
 
