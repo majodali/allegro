@@ -581,6 +581,14 @@ name.
   suite counts them. Chunk K21 (the parts and the order of the walks trial B mended, held by tests)
   is added to `docs/plans/book-pass.md`, by the rulings on the trial.
 
+- **2026-12-03 — A function applied to a list of arguments (the
+  book pass).** Chunk K20 (a function applied to a list of arguments) of `docs/plans/book-pass.md`. The
+  kernel primitive `apply(function, arguments)` in both kernels, by
+  `docs/records/book-pass/kernel-apply.md`: the application a text
+  writes with its arguments in a row, made from a list. The
+  kernel's interface is version 3. The standard language's notation
+  gives `applied(f, args)` for every application and every sign,
+
 - **2026-12-03 — The standard language's forms give calls (the book
   pass).** The first part of chunk N2b (the standard language's forms that have no pattern)
   of `docs/plans/book-pass.md`. `next/ext/standard/standard.alg` is

@@ -4057,6 +4057,47 @@ its approval.
     application, a function and a list of arguments. The
     interface's version goes from 2 to 3. Filed:
     B-217 (one representation for an expression and its description).
+- **2026-12-03 — chunk K20 (a function applied to a list of arguments), built**
+  (the review session).
+  - *Built.* The kernel primitive `apply(function, arguments)` in
+    both kernels, by `docs/records/book-pass/kernel-apply.md`. The
+    arguments are the entries of a structure that have no key. It
+    makes the application a text writes with its arguments in a row
+    and evaluates it as that one is: an entry is evaluated only
+    where the function needs it, and too few or too many refuses in
+    the same words. The interface's version is 3. Allegretto binds
+    the name.
+  - *The specializer needed nothing.* Where the function and the
+    list are known the application made is opened as any other, and
+    the function made holds no call of `apply`
+    (`next/kernel/apply.test.ts`).
+  - *The standard language has one function behind every
+    application and every sign*: `applied(f, args)`. What is
+    applied is a function, or a symbol, which is the method of that
+    name on the first argument's type. `operated_1` and
+    `operated_2` are taken out.
+  - *The bootstrap does not know the name.* Its emitter's list of
+    the names Allegretto binds is the acceptance stream's; no text
+    it reads uses `apply`. The engine's runner hands the name to
+    the texts it reads, beside the two for metadata fields.
+  - *Measured*, steps for each form, as chunk N2b measured them.
+    Hand-written ideal: not written.
+
+    | Form | Allegretto | Chunk N2b | Now |
+    |---|---|---|---|
+    | a turn of the loop | 5 | 207 | 221 |
+    | `a + b` | 1 | 39 | 44 |
+    | `if a < b then … else …` | 2 | 96 | 101 |
+    | `a == a && b == b`, in an `if` | 6 | 280 | 290 |
+    | `p.a` | 2 | 31 | 35 |
+    | `p[i]` | 2 | 26 | 30 |
+    | `f(a)` | 1 | 6 | 10 |
+    | `[a, b]` | 1 | 10 | 14 |
+    | `{x: a}` | 1 | 10 | 14 |
+
+    An application costs 4 steps more and a sign 5. The last four
+    rows each hold one application more than the form named, so
+    their rise is that application's.
 
 ## 8. Sessions
 
