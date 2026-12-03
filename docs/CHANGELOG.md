@@ -2875,6 +2875,16 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-03 — Trial B planned, by amendment (B-210 (the
+  harness-decided trials)).** `docs/plans/harness-decided-trials.md`
+  §10: the kernel's seven walks that still call themselves once a
+  level, in three chunks after an oracle of tests at depth. Two were
+  measured: `known` fails near 5,200 levels of a nested structure
+  and `asData` near 6,700. Five rules are added from trial A's
+  report, among them a worktree for each worker and a description
+  written once. Four more places that call themselves are named and
+  left out. Nothing is built; the trial starts at the merge of its
+  oracle.
 - **2026-12-03 — Trial A ends; its report (B-210 (the
   harness-decided trials)).** A1 held (#371: the three mends of host
   code), A2 merged (#374: the harness tells the host's stack from
