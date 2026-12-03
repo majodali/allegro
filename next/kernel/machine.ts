@@ -66,6 +66,11 @@ import { walked, type Walk } from "./walk.js";
 import { Bits, CellV, Decided, Expr, Fn, INSPECT, KernelPrim, Key, Lazy, LimitReached, NameRef, Param, Prim, Quoted, Refuted, ScopeV, Struct, Sym, Writer } from "./values.js";
 import type { Account, Mark, V } from "./values.js";
 
+/** Inside a walk: walks a part and gives back its answer, typed. */
+function* answer<T>(part: Walk<T>): Walk<T> {
+  return (yield part) as T;
+}
+
 /** What evaluating gives: a value, or a call still to be run. */
 type Step = V | Call;
 /** A frame: it asks for calls to be run, is handed their values, and ends in a value or in a call that takes its place. */
@@ -2089,7 +2094,7 @@ export const createMachine: CreateKernel = () => {
    * must not hold what only one place knows: an unknown of the specialized instance in whose body it was
    * made, or a function written there, which may read one.
    */
-  const contained = (p: NonNullable<typeof programs>, v: V, visiting: Set<V>): boolean => {
+  const containedWalk = function* (p: NonNullable<typeof programs>, v: V, visiting: Set<V>): Walk<boolean> {
     const x = seen(v);
     if (x instanceof Bits || x instanceof Prim || x instanceof KernelPrim || x instanceof Quoted || x instanceof Key) return true;
     if (x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV || x instanceof Refuted || x instanceof Decided) return false;
@@ -2097,21 +2102,52 @@ export const createMachine: CreateKernel = () => {
     if (!(x instanceof Struct)) return false; // a function written during the specialization
     if (visiting.has(x)) return true;
     visiting.add(x);
-    return x.entries.every(([, e]) => contained(p, e, visiting));
+    for (const [, e] of x.entries) if (!(yield* answer(containedWalk(p, e, visiting)))) return false;
+    return true;
   };
+  const contained = (p: NonNullable<typeof programs>, v: V, visiting: Set<V>): boolean => walked(containedWalk(p, v, visiting));
   /** True of a function as written that holds something put into it: an argument, or a parameter that is not its own. */
   const capturing = new WeakMap<Fn, boolean>();
-  const captures = (v: V, own: readonly Param[]): boolean => {
+  /**
+   * `own` counts the parameters of the functions the walk is inside, one list shared by every level: a
+   * function's parameters are added on entering it and taken off on leaving, so the work for a depth is
+   * its own and not the depth of every level before it. A value is built from values that already exist
+   * and never changes, so what this walk reads (expressions, structures, functions) has no cycle; a cycle
+   * is reached only through a cell or a name, and the walk stops at those.
+   */
+  const capturesWalk = function* (v: V, own: Map<Param, number>): Walk<boolean> {
     if (v instanceof Lazy) return true;
-    if (v instanceof Param) return !own.includes(v);
-    if (v instanceof Expr) return captures(v.fn, own) || v.args.some((a) => captures(a, own));
-    if (v instanceof Struct) return !settled.has(v) && v.entries.some(([, e]) => captures(e, own));
+    if (v instanceof Param) return !own.has(v);
+    if (v instanceof Expr) {
+      if (yield* answer(capturesWalk(v.fn, own))) return true;
+      for (const a of v.args) if (yield* answer(capturesWalk(a, own))) return true;
+      return false;
+    }
+    if (v instanceof Struct) {
+      if (settled.has(v)) return false;
+      for (const [, e] of v.entries) if (yield* answer(capturesWalk(e, own))) return true;
+      return false;
+    }
     if (!(v instanceof Fn)) return false;
-    if (own.length > 0) return captures(v.body, [...own, ...v.params]);
-    let r = capturing.get(v);
-    if (r === undefined) capturing.set(v, (r = captures(v.body, v.params)));
+    if (own.size === 0) {
+      let r = capturing.get(v);
+      if (r === undefined) capturing.set(v, (r = yield* answer(capturesWalk(v.body, withParams(new Map(), v.params, 1)))));
+      return r;
+    }
+    withParams(own, v.params, 1);
+    const r = yield* answer(capturesWalk(v.body, own));
+    withParams(own, v.params, -1);
     return r;
   };
+  const withParams = (own: Map<Param, number>, params: readonly Param[], by: 1 | -1): Map<Param, number> => {
+    for (const q of params) {
+      const n = (own.get(q) ?? 0) + by;
+      if (n === 0) own.delete(q);
+      else own.set(q, n);
+    }
+    return own;
+  };
+  const captures = (v: V, own: readonly Param[]): boolean => walked(capturesWalk(v, withParams(new Map(), own, 1)));
   /** The kernel's primitives whose value is a value made anew. */
   const ANEW = new Set(["join", "slice", "put", "build", "length", "count", "same", "kind", "key", "symbol", "spelling"]);
   /** In `openingWith`, an argument of a specialized instance that is not known: the same as no value. */
