@@ -269,6 +269,14 @@ instead what it wants of a name, and the meaning rules
     one expression. The meaning rules write the binding that holds
     the value, under a name no text can spell. No notation invents
     a name.
+    The form gives one node: the names, the expression, and a
+    function saying how the i-th name is taken from the value
+    held. The rules write the holding binding under a symbol made
+    from the node's place between characters no name may hold, as
+    `<3:1>`, and one binding for each name. A place is unique in
+    its text and a block's names are looked up in that block, so
+    the name collides with nothing. The expression is evaluated
+    once, as any binding of a block is.
 
 **Open.**
 
