@@ -2899,6 +2899,13 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-03 — Trial B ends; its report (B-210 (the
+  harness-decided trials)).** All three chunks merged: B1 (#389: `known`,
+  `knownInFull` and `asData` keep a stack of their own), B2 (#390:
+  `contained` and `captures`), B3 (#391: `saidIn`, and `keyOf` with
+  `contentKeyOf`, with the count of 400 gone). `deep-walks-score.ts` reads
+  10 of 10 on `main`. 3 hours 37 minutes, 5 of 6 pull requests, none
+  held or reverted. The plan's §8 holds the report and seven asks.
 - **2026-12-03 — Trial B starts (B-210 (the harness-decided
   trials)).** The clock starts at the merge of #387, 16:01:20Z, which
   amended §10 of `docs/plans/harness-decided-trials.md` with the
