@@ -3842,6 +3842,48 @@ its approval.
     milestone 6. The decision review for milestone 4's types begins
     beside the notation. The standard language's texts live in
     `next/ext/standard/`.
+- **2026-12-03 — chunk K21 (the parts and the order of the walks trial B mended, held by tests), built**
+  (the review session). `next/kernel/walks.test.ts`, 12 tests of
+  `known`, `knownInFull` and `asData` called on the core, and
+  `next/ext/walks.test.ts`, 7 tests of `captures` and `saidIn`
+  reached through `specialize`, with one more marked to do.
+  - *The probe.* 22 faults, each put alone into a copy of the tree:
+    the 18 the workers of trial B listed and 4 of the review
+    session's. The suite of 2026-12-03 before this chunk caught 11.
+    With the two files it catches 17, and the two files alone catch
+    15.
+  - *Five are not caught, and no test was found for them.* The parts
+    of a key in reverse, and the parts of a saying in reverse: each
+    is the same key or saying for the same expression and a
+    different one for a different expression, so nothing can tell
+    them from the order as written. An expression noted empty for
+    good while its function is not yet evaluated, or because of a
+    part not itself noted so: no program was found that asks the key
+    of an expression before a part of it is evaluated and again
+    after. What is said kept by the places only: no caller today
+    says one expression under two sets of own parameters, as trial
+    B's reviewer found. The maintainer is asked to accept the five.
+  - *A fault found.* A function written in a specialized instance's
+    body that applies the instance's unknown, handed to a function
+    that calls itself: the function made answers with an expression
+    on one text. It was there before trial B. Filed as
+    B-218 (a function made that applies an unknown where it means nothing),
+    with a test marked to do.
+  - *The kernel holds the invariant of ruling 4i.* What an unknown
+    stands for is set once, where the unknown is made; set again, the
+    kernel faults. So following it leads down and never round.
+  - *Ruling 5b.* `entriesKnown` asks once of each entry whether it is
+    skipped, and notes it in the structure's frame.
+  - *Ruling 4a, by measure.* `asData` keeps its stack written by
+    hand. Written with `walked` it took 35 to 41 us on a row of
+    1,000 entries where it takes 24, and 184 to 200 ms on a nesting
+    of 100,000 where it takes 138. On a row of 3 the two differ by
+    less than half a microsecond.
+  - *Ruling 4g.* The comment on `capturesWalk` says what brings the
+    walk to a stop and that no program was found to bring it round;
+    it no longer says there is no way round.
+  - *Ruling 4e.* Five lessons of trial B are in the header of
+    `next/kernel/walk.ts`.
 - **2026-12-03 — trial B ended, and the marks of its oracle taken
   off** (the review session). The kernel's seven walks keep stacks
   of their own: `npx tsx next/kernel/deep-walks-score.ts` reads 10

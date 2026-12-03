@@ -4101,6 +4101,18 @@ table and the stream plans.
   description, two structures kept in step by hand. The primitive
   that applies a function to a list is aligned with the description's
   form of an application as far as it goes. A proposal first.
+- [ ] **B-218** (a function made that applies an unknown where it means nothing) · L0 · Filed
+  2026-12-03 by the review session, found while the tests of the
+  walks trial B mended were written, and there before trial B. `specialize` of
+  `t => applies_inside(if byte(t, 0) == 32 then inc else dec, t, 0)`
+  in `next/ext/walks.test.ts` gives a function that answers with an
+  expression on the text `" xy"`, where the original answers 3. The
+  function `x => g(x)` is written in a specialized instance's body
+  and holds the instance's unknown `g`; it is handed to a function
+  that calls itself, and what is made applies it outside that body.
+  A test marked to do holds it. A wrong answer, so it is mended
+  before B-208 (specialization and partial evaluation made one)
+  builds on the specializer, or by it.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations

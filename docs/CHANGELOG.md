@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-03 — The mended walks' parts and order held by tests (the
+  book pass).** Chunk K21 (the parts and the order of the walks trial B mended, held by tests):
+  `next/kernel/walks.test.ts` and `next/ext/walks.test.ts`, 19 tests
+  and one to do. Of 22 faults put into the walks one at a time, 17
+  are caught where 11 were. The kernel faults where an unknown is
+  given what it stands for twice. `entriesKnown` asks once whether an
+  entry is skipped. A fault of the specializer found on the way is
+  filed as B-218 (a function made that applies an unknown where it means nothing).
+
 - **2026-12-03 — The marks of trial B's oracle taken off (the book
   pass).** Trial B mended every walk its oracle reaches. The ten
   tests of `next/kernel/deep-walks.test.ts` and

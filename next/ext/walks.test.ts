@@ -33,6 +33,9 @@ const HELPERS = [
   "applying(t, from) =>\n  walk = (q, s, at) => if q.k == `end then (if from == 1 then inc else dec)(at) else if byte(s, at) == q.b then walk(q.next, s, at + 1) else at\n  walk(pat_spaces, t, from)",
   "in_entry(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then in_entry(p.next, t, entering(t, at + 1)) else 0 - 1",
   "entering(t, from) =>\n  walk = (q, s, at) => if q.k == `end then at + {a: from}.a else if byte(s, at) == q.b then walk(q.next, s, at + 1) else at\n  walk(pat_spaces, t, from)",
+  // A function written there that holds no unknown of the instance, with a function inside it that reads its parameter.
+  "nested_own(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then nested_own(p.next, t, nesting(t, at + 1)) else 0 - 1",
+  "nesting(t, from) =>\n  walk = (q, s, at) => if q.k == `end then (z => z + at)(0) else if byte(s, at) == q.b then walk(q.next, s, at + 1) else at\n  walk(pat_spaces, t, from)",
   "pat_inner = {k: `b, b: 47, next: {k: `b, b: 47, next: {k: `end}}}",
   "pat_spaces = {k: `b, b: 32, next: {k: `b, b: 32, next: {k: `end}}}",
   // The same function written in a specialized instance's body, holding the instance's unknown `g`.
@@ -53,6 +56,7 @@ const HELPERS = [
 const CASES = {
   applies: ["t => applies(pat_inner, t, 0)", ['"/  /  "', '"/ /  "', '"//"', '"/ x"', '""']],
   in_entry: ["t => in_entry(pat_inner, t, 0)", ['"/  /  "', '"/ /  "', '"//"', '"/ x"', '""']],
+  nested_own: ["t => nested_own(pat_inner, t, 0)", ['"/  /  "', '"/ /  "', '"//"', '"/ x"', '""']],
   applies_inside: ["t => applies_inside(if byte(t, 0) == 32 then inc else dec, t, 0)", ['"  y"', '"y"', '"xxy"', '" xy"', '""']],
   two_calls: ["t => two_calls(t, bits.length(t) / 8 - 2)", ['"ab--"', '"abc-d"', '"--"']],
   other_test: ["t => other_test(t, bits.length(t) / 8 - 2)", ['"ab-d"', '"ab d"', '"abzd"']],
@@ -136,6 +140,15 @@ test("captures: an unknown held only as an entry of a structure is found", (t) =
   const m = measure("in_entry");
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
+});
+
+test("captures: a parameter of the function around is not taken for something put into the function inside", (t) => {
+  const m = measure("nested_own");
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // The function inside reads `at`, which is the outer function's own. So the outer one holds nothing of the
+  // instance and gets instances of its own: 227 steps. Taken for something put in, it gets none: 272.
+  assert.ok(m.made < 250, shown(m));
 });
 
 // Found while this file was written, on 2026-12-03, and there before trial B: on the text " xy" the function
