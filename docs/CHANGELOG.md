@@ -574,6 +574,13 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-03 — The marks of trial B's oracle taken off (the book
+  pass).** Trial B mended every walk its oracle reaches. The ten
+  tests of `next/kernel/deep-walks.test.ts` and
+  `next/ext/deep-walks.test.ts` are no longer marked to do, and the
+  suite counts them. Chunk K21 (the parts and the order of the walks trial B mended, held by tests)
+  is added to `docs/plans/book-pass.md`, by the rulings on the trial.
+
 - **2026-12-03 — The standard language's forms give calls (the book
   pass).** The first part of chunk N2b (the standard language's forms that have no pattern)
   of `docs/plans/book-pass.md`. `next/ext/standard/standard.alg` is
