@@ -1,13 +1,14 @@
-// A text read as a language that whoever begins the reading names.
+// A text read as the standard language, which whoever begins the reading names.
 //
-// Whose: the kernel stream (lane R). Chunk N1 of
-// docs/records/book-pass/standard-notation-scope.md, ruled 2026-12-02:
-// the standard language is one notation over Allegretto's grammar, handed
-// by whoever begins a reading. The texts of next/ext/standard/ are a
-// stand-in for it: a notation that changes what a literal and two signs
-// give, and the functions those parts call. Each program states what it
-// writes in `// expect:` lines, or the reason it is refuted in a
-// `// refuted:` line.
+// Whose: the kernel stream (lane R). Chunks N1 and N2b of
+// docs/plans/book-pass.md section 7. The standard language is one
+// notation over Allegretto's grammar, handed by whoever begins a reading
+// (docs/records/book-pass/standard-notation-scope.md). The notation is
+// next/ext/standard/standard.alg: each form gives a call of a function of
+// that module, by docs/records/book-pass/m4-types-seam.md section 2. The
+// functions there are the least that lets a program run; the types
+// extension replaces them. Each program states what it writes in
+// `// expect:` lines, or the reason it is refuted in a `// refuted:` line.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -26,7 +27,7 @@ const reading = (file: string): string | undefined => {
 const told = (r: Ran): string => JSON.stringify({ lines: r.lines, findings: r.findings, refuted: r.refuted });
 
 test("there are programs, and each states what it writes or why it is refuted", () => {
-  assert.ok(programs.length >= 4, `${programs.length} programs`);
+  assert.ok(programs.length >= 8, `${programs.length} programs`);
   for (const f of programs) assert.match(fs.readFileSync(path.join(DIR, f), "utf8"), /^\/\/ (expect|refuted): /m, f);
 });
 
@@ -44,9 +45,9 @@ for (const file of programs)
 test("what a text is read as is whoever begins the reading's to say: the same text read as Allegretto means something else", () => {
   const r = runFile(`${DIR}/first.main.alg`, reading);
   assert.deepEqual(r.findings, [], told(r));
-  // Allegretto's `+` is the integer operation, and its literal carries nothing.
-  assert.deepEqual(r.lines, ["3", "unknown"], told(r));
-  assert.equal(r.refuted, "int.add takes an integer of 64 bits", told(r));
+  // Allegretto's `+` is the integer operation, and its literal carries nothing: the first line asked for a type refuses.
+  assert.deepEqual(r.lines, ["3"], told(r));
+  assert.equal(r.refuted, "a value with no type: no function of the standard language made it", told(r));
 });
 
 test("the notation's own module is read as Allegretto, and a text beside the program as the program is", () => {
@@ -63,7 +64,7 @@ test("a language that names no module, or a value that is no notation, is a find
   assert.deepEqual(none.lines, [], told(none));
   assert.equal(none.findings.length, 1, told(none));
   assert.match(none.findings[0], /the module nowhere is found neither as next\/ext\/standard\/nowhere\.alg nor among the platform's modules/, told(none));
-  const wrong = runFile(`${DIR}/first.main.alg`, reading, {}, undefined, ["standard", "sum"]);
+  const wrong = runFile(`${DIR}/first.main.alg`, reading, {}, undefined, ["standard", "literal"]);
   assert.deepEqual(wrong.lines, [], told(wrong));
   assert.equal(wrong.findings.length, 1, told(wrong));
   assert.match(wrong.findings[0], /is no notation: a notation is a list of changes to a grammar/, told(wrong));
