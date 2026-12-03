@@ -3885,6 +3885,16 @@ its approval.
     argument when it is needed; and `member` gives a method bound to
     its value. A name in a pattern is not ruled and is discussed
     first.
+  - *Ruled in the session, 2026-12-03*: names in patterns, as a
+    mechanism (the record's §8). A form says what it wants of a
+    name through a function that gives a node of the tree: bind,
+    read, or read-or-bind. The meaning rules resolve the nodes when
+    the scope has been read. Kernel names and namespaces do not
+    count as bound; a name is bound inside its own definition; a
+    name twice in one pattern is one binding. Open: how a form
+    learns which names turned out bound (`use_bindings` proposed),
+    narrower scopes, and names no text may collide with. `when` is
+    not built before the first of these is ruled.
 
 ## 8. Sessions
 

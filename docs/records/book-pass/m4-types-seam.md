@@ -193,10 +193,72 @@ The maintainer, 2026-12-03, on PR #379.
      `matched`.
    - `member(p, a)` gives a method bound to `p`, so `b(p.a)` hands
      `b` a bound method.
-3. **A name in a pattern: not ruled.** The maintainer asks what
-   "always binds" means in the example. To be discussed; §3 stands
-   as a proposal until then, and chunk N2 does not build `when`
-   before it.
+3. **A name in a pattern: ruled as a mechanism, §8.** The three
+   ways of §3 are all set aside. `when` waits on the two points §8
+   leaves open.
 4. **One function for every sign: agreed.**
 5. **The term *seam*: ratified.**
 
+## 8. Names a form binds or reads
+
+The maintainer, 2026-12-03, in the session, after §7. This replaces
+the three ways of §3.
+
+A form is not handed the names bound where it is written: a binding
+may come later in the block or in a block around it. A form says
+instead what it wants of a name, and the meaning rules
+(`next/ext/lib/meaning.alg`) answer when the scope has been read.
+
+**Ruled.**
+
+1. A notation has functions that say what a form wants of a name:
+   one that binds a name to an expression in the scope, one that
+   reads a name and gives a finding where nothing binds it, and one
+   that reads a name where something binds it and binds it
+   otherwise. Each gives a node of the tree. The meaning rules
+   resolve the nodes. Nothing is done to a scope while a text is
+   parsed: the engine is Allegretto with no effects, and the reader
+   holds readings it later drops.
+2. For the third function, the kernel's names and the namespaces
+   `int`, `float`, `text` and `bits` do not count as bound. They are
+   not bound to typed values. Modules will give typed versions, and
+   a text that needs one imports it.
+3. A name is bound inside its own definition, with no exception.
+   Whether a construction that reads itself is sound is for the
+   program to settle, not the parse. The kernel does this today:
+   `ones = [1, ones]` runs and `ones[1][1][0]` gives 1, while
+   `n = n + 1` is refuted as "a value that needs itself to be
+   known" (run 2026-12-03). So `n = when v is n then …` compares
+   `v` with the `n` being defined.
+4. A name written twice in one pattern is one binding and one node,
+   whether or not something binds it elsewhere. `{x: n, y: n}`
+   holds where both places agree. `matched` compares them with the
+   type's own equality, through `operated`, so a pattern and `==`
+   never disagree.
+5. The first function used twice for one name in one scope stays a
+   finding, as a name bound twice in a block is today.
+6. That a binding added far away turns a pattern that binds into
+   one that compares is a risk the user owns. A warning may be
+   added for some cases. Every use of the third function is to be
+   examined as it is written.
+7. No function for a program to make or fill a missing value's
+   place is added. The nodes do that work here.
+8. The word "cell" keeps the meaning it has everywhere else: a place
+   in an expression for a value that is missing and filled later.
+   It is not a word for the use of a name.
+
+**Open.**
+
+- How a form learns which of its names turned out bound, so it can
+  write the function its branch is. The maintainer proposes
+  `use_bindings(symbols, (bound, unbound) => …)`: it gives a node at
+  once, and the meaning rules call the function when every symbol
+  is resolved and put what it gives in the node's place. Under
+  discussion.
+- Whether a form may give a name a narrower scope than the function
+  it writes. Not needed for `when`; decided by use case, and it may
+  differ by form.
+- Names a form must write that no text may collide with. One case
+  is known: a form that adds bindings to the block it is written in
+  and must hold a value once, as `[a, b] = e`. To be examined case
+  by case.
