@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-03 — The five mends hold as tests (the book pass).**
+  Chunks A1, A2 and A3 of `docs/plans/harness-decided-trials.md`
+  merged, so the five tests of `next/prims/mends.test.ts` lose their
+  to-do mark and fail the suite if they stop passing.
+  `mends-score.ts`: 5 of 5 hold. By the maintainer's rulings on
+  trial A, `next/prims/index.ts` says beside `fromFloat` why the one
+  pattern is `7ff8000000000000`, and beside `float.neg` that a
+  change of sign computes nothing; no hash changes.
 - **2026-12-03 — A text read as a language whoever begins the
   reading names (the book pass).** Chunk N1 (a reading that begins in
   a notation handed to it), the first of the standard language's
