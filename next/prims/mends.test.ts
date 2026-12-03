@@ -1,5 +1,5 @@
-// What five mends are to make true. Each test is to do until its mend is made.
-// The last two are made (chunks A2 and A3 of docs/plans/harness-decided-trials.md) and hold as tests.
+// What five mends make true. Each test was to do until its mend was made. All five are made
+// (chunks A1, A2 and A3 of docs/plans/harness-decided-trials.md) and hold as tests.
 //
 // Whose: the kernel stream (lane R). The oracle of the first of the
 // harness-decided trials, docs/plans/harness-decided-trials.md, chunk A0,
@@ -28,7 +28,6 @@ import { shippedByName } from "./index.js";
 import { argumentLists, checked, hostGives, sampleOf, type Arg } from "./reference.js";
 
 type Pure = Extract<PrimitiveDeclaration, { purity: "pure" }>;
-const TODO = "to do: the mend is not made";
 const primitive = (name: string): Pure => shippedByName.get(name) as Pure;
 const bytes = (hex: string): Uint8Array => Uint8Array.from(hex.match(/../g) ?? [], (h) => parseInt(h, 16));
 const hexOf = (b: Uint8Array): string => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -49,14 +48,14 @@ function gives(name: string, args: (kernel: ReturnType<typeof createKernelOf>) =
 }
 const both = (x: string): string[] => KERNEL_VARIANTS.map(() => x);
 
-test("bits.int refuses a structure, as every other primitive does", { todo: TODO }, () => {
+test("bits.int refuses a structure, as every other primitive does", () => {
   assert.deepEqual(gives("bits.int", (k) => [k.structure([])]), both("refused"));
   // What it answered before, it answers still.
   assert.deepEqual(gives("bits.int", (k) => [k.bits(bytes("ff"))]), both("00000000000000ff"));
   assert.deepEqual(gives("bits.int", (k) => [k.bits(bytes("010203040506070809"))]), both("refused"));
 });
 
-test("text.int refuses a text that begins with a byte order mark", { todo: TODO }, () => {
+test("text.int refuses a text that begins with a byte order mark", () => {
   assert.deepEqual(gives("text.int", (k) => [k.bits(bytes("efbbbf3132"))]), both("refused"));
   assert.deepEqual(gives("text.int", (k) => [k.bits(bytes("efbbbf"))]), both("refused"));
   // The mark in the middle was refused before, and is still.
@@ -65,7 +64,7 @@ test("text.int refuses a text that begins with a byte order mark", { todo: TODO 
   assert.deepEqual(gives("text.int", (k) => [k.bits(bytes("2d3132"))]), both("fffffffffffffff4"));
 });
 
-test("a float operation whose answer is not a number gives one bit pattern, whatever its operands and however long the code has run", { todo: TODO }, () => {
+test("a float operation whose answer is not a number gives one bit pattern, whatever its operands and however long the code has run", () => {
   const NAN = "7ff8000000000000";
   const [INF, NEG_INF, ZERO, ONE] = ["7ff0000000000000", "fff0000000000000", "0000000000000000", "3ff0000000000000"];
   // What is not a number, in four other bit patterns: the sign set, a payload, a signalling one, and both.
