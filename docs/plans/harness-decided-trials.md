@@ -1127,7 +1127,7 @@ score must count those apart before another trial mends by hand.
 
 *Start and end.* The orchestrating session read the brief and started at
 2026-12-04T19:05:03Z. The last chunk it started, D2c (the members of `tests/dot-access.alg`), was merged at
-21:55:15Z (#427), which is 2 hours 50 minutes by the clock, of four hours
+21:55:13Z (#427), which is 2 hours 50 minutes by the clock, of four hours
 (S24 (the budget of trial D)). No chunk was started after that. The report is this section; its
 merge time is on its merge commit.
 
@@ -1144,7 +1144,7 @@ programs; 31 hold. `reading score: 31 of 31 trees are the ones kept` at the
 end. The 33 pins of the first four programs that do not hold are blocked by
 members the trial built and removed or parked, not by members left unbuilt
 (§ parked questions below); on a scratch copy of `tests/dot-access.alg`
-without its four blocked lines, 19 of its 23 pins hold (command in #427).
+without its four blocked lines, which also removes the four pins of those lines, 19 of its 19 pins hold; the other 4 pins of the program are the blocked ones (command in #427). The header's `boundary` names `next/ext/standard/types.claims.alg` (#421 merged). The checkout of `majodali/methodology-tools` was at `/home/user/majodali/methodology-tools` (rule 15). The orchestrating session worked in a worktree of its own (rule 20). The ids of `lint:docs:check` (the bare identifiers the lint counts by file) were 781 at the start of the trial, its baseline then.
 
 *The census, in short* (`docs/records/book-pass/types-members-census.md`,
 #424). The present tree has 77 named members: `Int` 14, `Float` 25,
@@ -1160,10 +1160,10 @@ absence refuses it). Built and removed: `String.length`. Not built, parked:
 the optional `end` of `slice` and the count of `replace`.
 
 *Pull requests.* Four merged, none reverted, none held, and one branch with
-no pull request. #422 (the start of this record; merged 19:18:30Z). #424
-(D1, the census; merged 19:30:49Z). #426 (D2b (the members of `tests/objects.alg`), `Array.length` and
-`Object.keys`; merged 20:54:11Z). #427 (D2c, the `String` methods and three
-`toString`; merged 21:55:15Z). The branch `claude/d2a-types-alg` (D2a (the member of `tests/types.alg`),
+no pull request. #422 (the start of this record; merged 19:18:29Z). #424
+(D1, the census; merged 19:30:48Z). #426 (D2b (the members of `tests/objects.alg`), `Array.length` and
+`Object.keys`; merged 20:54:10Z). #427 (D2c, the `String` methods and three
+`toString`; merged 21:55:13Z). The branch `claude/d2a-types-alg` (D2a (the member of `tests/types.alg`),
 `String.add`, head 1681a7d) was pushed to keep the work and was not opened:
 building `String.add` turns red `next/ext/standard/missing.main.alg`, which
 `next/ext/standard.test.ts` runs to show that a type with no method for a
@@ -1207,7 +1207,9 @@ by another reviewer: #424 two, #426 two, #427 one. One chunk lost: D2a, whose
 worker built the member and stopped for the conflict (about 26 minutes of its
 container). Two members built and removed or left unmerged for the same cause
 (`String.add`, `String.length`). No merge of `main` by the orchestrating
-session; one by a worker (#424; rule 18).
+session. One merge of `main` into a branch by a worker: the commit 2310974 of #424,
+a mend commit whose message says "Merge origin/main" (rule 18). The commits of
+#426 and #427, listed with the GitHub API (`pulls/N/commits`), hold no merge.
 
 *Usage*, in tokens as each sub-agent reported at its end (the orchestrating
 session's own is not reported to it, and is not in the figures; the last
@@ -1216,20 +1218,26 @@ D2a 102,370; D2b 121,883; D2c 168,282, each with its mends); reviewers
 863,402 (#422 84,922; #424 112,535, 127,465 and 76,240; #426 85,577, 93,790
 and 76,177; #427 100,237 and 106,459); higher-level reviewer 325,763
 (#424 110,009; #426 109,691; #427 106,063). Total 1,873,552 before the
-review of this report, which stops the trial at the limit of two million
-(S24) once the review of this report and the orchestrating session's own
-unreported tokens are added; the first stop condition to bind was this one,
-not the four hours.
+review of this report. By pull request (tokens): #422 reviewer 84,922; #424
+worker 291,852, reviewers 316,240 (112,535 + 127,465 + 76,240),
+higher-level reviewer 110,009; #426 worker 121,883, reviewers 255,544 (85,577
++ 93,790 + 76,177), higher-level reviewer 109,691; #427 worker 168,282,
+reviewers 206,696 (100,237 + 106,459), higher-level reviewer 106,063; D2a (no
+pull request) worker 102,370. These sum to the role totals above (684,387;
+863,402; 325,763). The sum of the sub-agents' reported figures is 1,873,552
+before the review of this report, under the two million of S24; the
+orchestrating session's own tokens are not reported to it. The stop was
+reached by the budget being near (not exceeded by reported figures), and no
+further chunk was started because the chunks left wait on rulings (parked
+questions 1 to 3) or on matching in the standard language (S22, the arrays
+program).
 
 *Measures beside the earlier trials'* (rule 12; the maintainer's minutes on
 the book pass were not measured and are not estimated here). Trial C, as its
 report holds it: 2 hours 4 minutes by the clock, 1,736,673 tokens for four
 pull requests of work. Trial D: 2 hours 50 minutes, 1,873,552 tokens before
 this report's review, for four merged pull requests, one of them a census
-and one the opening of this record, so two pull requests of code. Per merged
-line of code the trial costs more than trial C: it is the first trial that
-builds something new and its first chunk of every kind (the census, a
-member) paid for the reading of the whole file first.
+and one the opening of this record, so two pull requests of code.
 
 *Parked questions* (each blocks a pin or a member).
 1. **The tests of absence.** `next/ext/standard/missing.main.alg` expects
