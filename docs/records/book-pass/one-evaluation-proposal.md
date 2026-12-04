@@ -362,3 +362,20 @@ the form of a function with types narrows each parameter, but not
 one of a loose type and not one of `Function`, as a stand-in until
 the types extension. The term *narrowing* is ratified. Narrowing is
 built in the pull request after this one.
+
+**Narrowing as built, 2026-12-04.** The form binds each parameter
+again after its claim, to `narrowed` of the value and its declared
+type (`next/ext/standard/lib/standard.alg`). Measured as above:
+
+| `add(a: Int, b: Int): Int => a + b` | As written | Specialized |
+|---|---|---|
+| before the form narrowed | 197 | 68 |
+| with it | 271 | 40 |
+| narrowed by hand | 195 | 31 |
+
+Specialized, it saves 28 of 68 steps. As written it costs 74 more:
+each parameter is bound again through a function and a test of its
+type's kind. A function that is not specialized is slower by that
+much until step 3 (a function made is specialized where it is made),
+which is what makes the saving the usual case. The 9 steps between
+the form and the version by hand are not looked into.
