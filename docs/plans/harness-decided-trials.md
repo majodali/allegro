@@ -1233,10 +1233,12 @@ higher-level reviewer 110,009; #426 worker 121,883, reviewers 255,544 (85,577
 reviewers 206,696 (100,237 + 106,459), higher-level reviewer 106,063; D2a (no
 pull request) worker 102,370. These sum to the role totals above (684,387;
 863,402; 325,763). The reported total before the review of this report was
-1,873,552. The review of this report (reviewer 102,553 tokens; mend worker
-88,355; the worker of the second mend is not known here) takes the sum of
-reported figures past two million (S24). The orchestrating session's own
-tokens are not reported to it. No further chunk was started because the
+1,873,552. The review of this report used: reviewer 102,553 tokens; reader of
+the first mend 85,929; the worker of both mends 92,619 in all. The sum of all
+reported figures, with these, is 2,154,653 (1,873,552 + 102,553 + 85,929 +
+92,619), over the two million of S24 (the budget of trial D) by 154,653. The
+orchestrating session's own tokens are not included; they are not reported to
+it. No further chunk was started because the
 chunks left wait on rulings (parked questions 1 to 3) or on matching in the
 standard language (S22, the arrays program).
 
@@ -1271,10 +1273,13 @@ and one the opening of this record, so two pull requests of code.
    slice ruling makes it false. No program of the five pins it.
 6. Ten more in §8 of the census, listed there.
 
-*Rules.* Kept: 1, 2, 3, 4, 5 (D2b was cut from `main` while D2a, an unmerged
+*Rules.* Kept: 1, 2, 4, 5 (D2b was cut from `main` while D2a, an unmerged
 branch with no pull request, was parked; no chunk was cut from an unmerged
 pull request), 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23. Kept
-with a note: 6 (the orchestrating session's own usage is not reported to it);
+with a note: 3 (a mend is read by another reviewer than the one whose finding
+it answers: kept for every mend but the second mend of this report, whose
+two-sentence diff was read by the orchestrating session itself because the
+reported usage was already past two million); 6 (the orchestrating session's own usage is not reported to it);
 7 (the commit trailer of the system prompt names a model, as in trial A; the
 reviewer of #427 noted it; no repository file or pull request description
 names one); 8 (three higher-level reviews, one for each merged chunk of
