@@ -28,6 +28,7 @@ import type { Declaration, Kernel, Value } from "../kernel/interface.js";
 import { load } from "../kernel/saved-program.js";
 import { shippedByName } from "../prims/index.js";
 import { declarationsOf, platform as builtPlatform, type Platform } from "./built.js";
+import { shipped } from "./shipped.js";
 import { filesRead, modulesParts, type Made } from "./capabilities.js";
 
 /** The kernel's primitives the bootstrap's emitter does not write: those for metadata fields, and `apply`. */
@@ -224,8 +225,9 @@ let shared: Started | undefined;
 
 /** Loads the text of a file through `readText` and runs it. `inputs` are handed at the start. */
 export function runFile(file: string, readText: ReadText, inputs: Readonly<Record<string, Plain>> = {}, made?: (m: Made) => void, language: readonly string[] = [], handed?: string): Ran {
-  // One kernel loads for every run: starting it is most of the time of a short one.
-  const l = (shared ??= start());
+  // One kernel loads for every run: starting it is most of the time of a short one. It starts from what is
+  // shipped built: the platform's modules, and the standard language's (next/ext/shipped.ts).
+  const l = (shared ??= start(shipped()));
   const { k } = l;
   const before = l.steps();
   const steps = (): number => l.steps() - before;
