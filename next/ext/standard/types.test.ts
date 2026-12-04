@@ -96,3 +96,24 @@ test("a text method refuses an argument of another type, a negative place or cou
   assert.equal(refused("print(\"ab\".replace(\"\", \"x\"))\n"), "a text is cut at an empty text");
   assert.equal(refused("print(\"ab\".repeat(1.5))\n"), "no repeat of Int and Float");
 });
+
+test("the sign + on two texts is String.add: it joins them, and refuses a second operand that is not a text", () => {
+  const r = standard("print(\"hello\" + \" \" + \"world\")\n");
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["hello world"]], told(r));
+  const bad = standard("print(\"a\" + 1)\n");
+  assert.equal(bad.refuted, "no + of String and Int", told(bad));
+});
+
+test("a text has a length, read with no call and counted in bytes", () => {
+  const r = standard("print(\"abc\".length)\nprint(\"\".length)\n");
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["3", "0"]], told(r));
+});
+
+test("an entry of an object is read by its name, written as a text or as the symbol keys gives; a name it has not is refused", () => {
+  const r = standard("p = {name: \"alice\", age: 30}\nprint(p[\"name\"])\nk = p.keys()\nprint(p[k[1]])\n");
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["alice", "30"]], told(r));
+  const none = standard("p = {name: \"alice\"}\nprint(p[\"nothing\"])\n");
+  assert.equal(none.refuted, "no entry nothing on Object", told(none));
+  const place = standard("p = {name: \"alice\"}\nprint(p[0])\n");
+  assert.equal(place.refuted, "no entry by place on Object", told(place));
+});
