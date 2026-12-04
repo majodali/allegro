@@ -326,6 +326,13 @@ level it holds to the end of the text.
 add a line that begins with a name; were `use` a name, a `use` line
 after it would read two ways.
 
+Allegretto reserves seven words, each one its own forms need: `if`,
+`else`, `import`, `export`, `true`, `false` and `use`. Any other word
+is a name a text may bind. A language reserves only the words its own
+forms need: the standard notation reserves `none`, `when`, `is`, `of`,
+`and`, `error`, `instanceof` and `subtypeof` for a text read with it,
+and they are names in a text of Allegretto.
+
 A part of the text that a notation gives meaning to may read a binding
 of the notation's module. It reads the module itself, whatever the text
 has bound under the module's name.

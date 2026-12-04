@@ -224,3 +224,29 @@ test("a first loading in the standard language pays for no reading of the langua
   assert.deepEqual("findings" in loaded ? loaded.findings : [], []);
   assert.ok(l.steps() - before < 1_500_000, `${l.steps() - before} steps`);
 });
+
+// ---- Reserved words and supplied names (docs/records/book-pass/reserved-words-and-shadowing.md, ruled 2026-12-04) ----
+
+test("each language reserves only its own words: the standard language's seven are names in a text of Allegretto", () => {
+  const words = ["when", "is", "of", "and", "error", "instanceof", "subtypeof"];
+  const text = `capability output\n${words.map((w, i) => `${w} = ${i + 1}`).join("\n")}\noutput.write(int.text(${words.join(" + ")}))\n`;
+  const read = (file: string): string | undefined => (file === `${DIR}/words.alg` ? text : reading(file));
+  const plain = runFile(`${DIR}/words.alg`, read);
+  assert.deepEqual([plain.findings, plain.lines], [[], ["28"]], told(plain));
+  // Read as the standard language each is reserved: the first binding has no reading.
+  const standard = runFile(`${DIR}/words.alg`, read, {}, undefined, LANGUAGE);
+  assert.match(standard.findings.join("\n"), /no reading at/, told(standard));
+});
+
+test("a supplied name is resolved where the form is defined: a text that binds `then` and `claim` changes nothing of a function with types", () => {
+  const head = "capability output\nimport standard\nInt = standard.Int\n";
+  const half = "half(n: Int): Int => n / 2\noutput.write(standard.shown(half(10)))\n";
+  const plain = inStandard(head + half);
+  assert.deepEqual([plain.findings, plain.refuted, plain.lines], [[], undefined, ["5"]], told(plain));
+  // Before the ruling the second text was refuted: its own `then` gave the claim and not the body.
+  const bound = inStandard(`${head}then(a, b) => a\nclaim(a) => a\n${half}`);
+  assert.deepEqual([bound.findings, bound.refuted, bound.lines], [[], undefined, ["5"]], told(bound));
+  // The claims are still made: an argument of another type is refuted, with the text's own `claim` bound or not.
+  const wrong = inStandard(`${head}claim(a) => a\nhalf(n: Int): Int => n / 2\noutput.write(standard.shown(half("a")))\n`);
+  assert.equal(wrong.refuted, "a claim that is not true", told(wrong));
+});
