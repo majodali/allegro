@@ -1,8 +1,8 @@
 # Specialization and partial evaluation made one: a proposal
 
-> **Status: proposed, not ruled** — written 2026-12-04 by the review
+> **Status: ruled (§8)** — written 2026-12-04 by the review
 > session for B-208 (specialization and partial evaluation made one).
-> Nothing here is built. §7 holds the asks.
+> Nothing here is built. §7 holds the asks and §8 the ruling.
 >
 > **Reader**: the maintainer, who rules §7. Assumed known: the
 > kernel's `specialize`, and the measure of 2026-12-10 that the
@@ -242,3 +242,26 @@ one that does not fit stays as written.
    own measure.
 8. **Two terms**: an unknown that *arrives*, and one that *does not
    arrive*. Ratify or strike.
+
+## 8. Ruled
+
+**2026-12-04, on PR #425.** The maintainer: "all eight confirmed as
+recommended." So:
+
+1. The account of §3 stands: one operation, an unknown that arrives
+   or does not, rules 1 and 2.
+2. A claim that holds is knowledge, and is built first.
+3. A function made is specialized where it is made, by the kernel.
+   Each has a budget of its own, and one that does not fit stays as
+   written.
+4. The check hands the function made to the run. The launcher's part
+   is asked of the acceptance stream on that step's pull request.
+5. A return type not written is the type found where every path
+   gives one. Where none is found, nothing is claimed.
+6. The counted map of own parameters is kept. The decision
+   "Expressions memoize per evaluation context" is reworded to "an
+   answer is kept with the facts it used", in the pull request of
+   step 1.
+7. The order of §5 stands. Step 2 may be dropped on its own measure.
+8. The terms *an unknown that arrives* and *an unknown that does not
+   arrive* are ratified.
