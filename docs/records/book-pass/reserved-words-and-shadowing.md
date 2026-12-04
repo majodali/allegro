@@ -1,6 +1,6 @@
 # Reserved words, shadowing, and what a form may read
 
-> **Status: ruled in part (§7); three asks open (§8)** — written
+> **Status: ruled (§7, §10); one term open (§10)** — written
 > 2026-12-04 by the review session,
 > at the maintainer's request on PR #415: "we should discuss reserved
 > words as well as shadowing in general and come up with a principled
@@ -207,3 +207,30 @@ Not ratified. §6 stands for the record as first written.
 
 With them ruling 2 reads: a supplied name is resolved where the form
 is defined; a part is resolved where it stands.
+
+## 10. Rulings, second round
+
+The maintainer, 2026-12-04, in the review session's conversation.
+
+- **The model.** A form behaves like a function, not like a macro.
+  The maintainer: macros have a long history of failing silently.
+- **Point 4 (§8, ask 1): confirmed.**
+- **A name a form binds (§8, ask 3): the rule is correct.** A binding
+  within a form's meaning is private, unless the meaning makes it
+  with one of the binding functions. Building it waits for a form
+  that needs it.
+- **The terms (§9).** *Shape*, *meaning* and *supplied name* work.
+  Each is a common word, so each is written with its owner: "a
+  form's shape", "a form's meaning". *Part* is not taken: "a form's
+  part" is not clear.
+
+**Open: the word for what a form's meaning is handed.** Proposed in
+place of *part*, from the model of a function:
+
+- **a form's parameter**: a named place in a form's shape, which the
+  form's meaning takes.
+- **a form's argument**: the text an author wrote at that place in
+  one use of the form.
+
+Ruling 2 of §7 then reads: a supplied name is resolved where the
+form is defined; an argument is resolved where it stands.
