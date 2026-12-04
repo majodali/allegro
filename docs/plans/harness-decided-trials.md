@@ -1144,7 +1144,15 @@ programs; 31 hold. `reading score: 31 of 31 trees are the ones kept` at the
 end. The 33 pins of the first four programs that do not hold are blocked by
 members the trial built and removed or parked, not by members left unbuilt
 (§ parked questions below); on a scratch copy of `tests/dot-access.alg`
-without its four blocked lines, which also removes the four pins of those lines, 19 of its 19 pins hold; the other 4 pins of the program are the blocked ones (command in #427). The header's `boundary` names `next/ext/standard/types.claims.alg` (#421 merged). The checkout of `majodali/methodology-tools` was at `/home/user/majodali/methodology-tools` (rule 15). The orchestrating session worked in a worktree of its own (rule 20). The ids of `lint:docs:check` (the bare identifiers the lint counts by file) were 781 at the start of the trial, its baseline then.
+without its four blocked lines, which also removes the four pins of those lines, 19 of its 19 pins hold; the other 4 pins of the program are the blocked ones (command in #427).
+
+*Setup.* The header's `boundary` names `next/ext/standard/types.claims.alg`
+(#421 merged). The checkout of `majodali/methodology-tools` was at
+`/home/user/majodali/methodology-tools` (rule 15). The orchestrating session
+worked in a worktree of its own (rule 20). For `lint:docs:check`, the ids (the
+bare identifiers the lint counts by file) in the baseline of
+`scripts/doc-lint-baseline.json` were 783 and the measured count was 781 at the
+start of the trial.
 
 *The census, in short* (`docs/records/book-pass/types-members-census.md`,
 #424). The present tree has 77 named members: `Int` 14, `Float` 25,
@@ -1224,13 +1232,13 @@ higher-level reviewer 110,009; #426 worker 121,883, reviewers 255,544 (85,577
 + 93,790 + 76,177), higher-level reviewer 109,691; #427 worker 168,282,
 reviewers 206,696 (100,237 + 106,459), higher-level reviewer 106,063; D2a (no
 pull request) worker 102,370. These sum to the role totals above (684,387;
-863,402; 325,763). The sum of the sub-agents' reported figures is 1,873,552
-before the review of this report, under the two million of S24; the
-orchestrating session's own tokens are not reported to it. The stop was
-reached by the budget being near (not exceeded by reported figures), and no
-further chunk was started because the chunks left wait on rulings (parked
-questions 1 to 3) or on matching in the standard language (S22, the arrays
-program).
+863,402; 325,763). The reported total before the review of this report was
+1,873,552. The review of this report (reviewer 102,553 tokens; mend worker
+88,355; the worker of the second mend is not known here) takes the sum of
+reported figures past two million (S24). The orchestrating session's own
+tokens are not reported to it. No further chunk was started because the
+chunks left wait on rulings (parked questions 1 to 3) or on matching in the
+standard language (S22, the arrays program).
 
 *Measures beside the earlier trials'* (rule 12; the maintainer's minutes on
 the book pass were not measured and are not estimated here). Trial C, as its
