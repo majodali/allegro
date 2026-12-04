@@ -34,6 +34,7 @@ boundary:
   - next/ext/lib/map.alg
   - next/ext/lib/set.alg
   - next/ext/lib/names.alg
+  - docs/records/book-pass/reading-cost-measure.md
 ---
 
 # Four pieces of work decided by a harness, each reviewed before the next — the harness-decided trials
@@ -824,7 +825,51 @@ blocking question.
 `/home/user/majodali/methodology-tools` (shallow); workers and
 reviewers are given the path (rule 15).
 
-*Parked.* Nothing yet.
+*Pull requests.* #405 (the start of this record; merged
+2026-12-04T01:28:22Z). #407 (C1, in review).
+
+*Review rounds.* #405: one reviewer run, 85,481 tokens; three findings
+of taste left (name PR #404 beside the hash 4ac8760; the changelog and
+the record write the step count in two styles; the description does
+not show the 66-second timing or the checkout path). #407: round 1 by
+a reviewer who ran the score (`31 of 31 ... 8420188 steps`), 89,152
+tokens; its mends were read by three more reviewers without the score
+(rule 11; 95,422, 90,136 and 96,342 tokens; they found the record had been
+overwritten by an error of the orchestrating session's working tree,
+restored in a new commit, and four slips of arithmetic and wording,
+all mended). Round 1 gave about eleven findings (the orchestrating session's tally): seven mended in the record (the integer test
+sorted class 1 yet parked; the six costs summing above the class-1
+total; a saving larger than its cost; unclear "in the boundary"
+marks; the measured base; the weight of 31 readings; a third ask),
+one for the description (the boundary-header edit and the count of
+parked questions, mended in the description), and three left: the
+cost table's long cells (mended as a list anyway), the savings on
+copies not recommitted ("No copy, patch or profile is committed, so
+none of the savings can be rechecked"), and the boundary-header edit
+itself, which the reviewer says "is a decision the plan does not give
+the worker" (kept; it is a third ask).
+
+*Usage so far*, in tokens: C1 worker 326,042 (the measure and its
+mend, as last reported); reviewers 456,533.
+
+*Parked.* Five questions are in the record of C1; three need the
+maintainer, and the trial goes on without them, leaving the costs they
+touch.
+1. Does `next/ext/lib/analysis.alg` (and `change.alg`) join the
+   boundary? They are outside it by the brief. They hold 1,503,505
+   steps (17.9%). The largest first-class cost of C1, the begin-sets of
+   rules walked again for every alternative (582,538 steps, 6.9%), runs
+   partly there (382,191 steps in `analysis.alg`, the rest in `map.alg`
+   and `set.alg`, which are inside).
+2. Is a test rewritten to cost fewer steps (`count(x) > 0` for
+   `count(x) == 0`) a first-class cost, or an artifact of how the
+   kernel counts? The worker sorted it class 1 and asked; the record
+   counts it in class 1 provisionally and shows the totals with and
+   without it (class 1 is 25.3% with it, 19.9% without). By §11 a C2
+   mend of it waits for the ruling.
+3. May the record of C1 be named in the plan's `boundary` header? It
+   is, in the pull request of C1, because the lane check needs it; the
+   header is the maintainer's, so the edit is asked to be ratified.
 
 ## 9. Sessions
 

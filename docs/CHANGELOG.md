@@ -2978,6 +2978,15 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-04 — C1 measure (B-210 (the harness-decided trials)).**
+  Chunk C1 of trial C measured where the 8,420,188 steps of the 31
+  texts go: class 1 (work the engine need not do) 25.3%, class 2 (the
+  cost of being interpreted) 28.1%, unsorted 46.6%. Six class-1 costs
+  are ranked, largest first, with four mends tried on copies (lines
+  table -288,567 steps, integer tests -257,972, class test -138,807,
+  second errors check -83,193). Costs in `analysis.alg` and
+  `change.alg` are outside the boundary. Record:
+  `docs/records/book-pass/reading-cost-measure.md`. No source changed.
 - **2026-12-04 — Trial C starts (B-210 (the harness-decided
   trials)).** The orchestrating session started at 01:07Z. Its record
   is under "Trial C — record" in §8 of the plan. The score at the
