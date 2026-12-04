@@ -3914,8 +3914,11 @@ its approval.
     it is kept again, and the sum is 11,799,084 steps where it was
     12,544,156.
   - *Tests.* `next/ext/standard/types.test.ts`, seven, and
-    `next/ext/standard/lib/types.test.alg`, the claims of the types'
-    own methods. Fault with a control, in place and restored: a
+    `next/ext/standard/types.claims.alg`, the claims of the types'
+    own methods, run on the modules as shipped built. It is no
+    `.test.alg`: those are run by the acceptance stream's runner,
+    which has no platform module to import. The trials plan's header
+    is mended to name it in a pull request of its own. Fault with a control, in place and restored: a
     method looked for before a computed member, and the test of the
     order fell.
 - **2026-12-04 — chunk N3 (what a text is handed), second part as

@@ -2,14 +2,14 @@
 //
 // Whose: the kernel stream (lane R). Chunk D0 of docs/plans/harness-decided-trials.md
 // section 12, second part. The fourth harness-decided trial adds its tests here and in
-// next/ext/standard/lib/types.test.alg: both are in its boundary.
+// next/ext/standard/types.claims.alg: both are in its boundary.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import { runFile, type Ran } from "./../run.js";
 import { runStandard } from "./configuration.js";
-import { STANDARD, standardNames } from "../shipped.js";
+import { standardNames } from "../shipped.js";
 
 const told = (r: Ran): string => JSON.stringify({ lines: r.lines, findings: r.findings, refuted: r.refuted });
 const under = (file: string): string | undefined => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : undefined);
@@ -21,8 +21,8 @@ test("the standard language is three modules: what a value carries, the types, a
   assert.deepEqual(standardNames(), ["standard", "types", "value"]);
 });
 
-test("the claims of the types' own test file hold", () => {
-  const r = runFile(`${STANDARD}/types.test.alg`, under);
+test("the claims about the types hold, on the modules as shipped built", () => {
+  const r = runFile("next/ext/standard/types.claims.alg", under);
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["held"]], told(r));
 });
 

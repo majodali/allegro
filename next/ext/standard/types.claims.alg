@@ -1,4 +1,6 @@
-// Tests of next/ext/standard/lib/types.alg: each claim is of one method or one computed member of a type.
+// Claims about next/ext/standard/lib/types.alg: each is of one method or one computed member of a type.
+// Run by next/ext/standard/types.test.ts on the modules as shipped built. It is no `.test.alg`: those are run
+// by next/ext/ext.test.ts with the acceptance stream's runner, which has no platform modules to import.
 // Written in Allegretto, as the module is: `typed` gives a value its type, and a method is applied to values.
 capability output
 import types
