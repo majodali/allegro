@@ -38,9 +38,9 @@
 //                          not claimed, and with no R nothing is
 //                          returned through `returning`. One type at
 //                          least is written, or it is Allegretto's
-//                          function. `then` and `claim` are read as the
-//                          text binds them: they are the kernel's unless
-//                          the text binds those names.
+//                          function. `then` and `claim` are this
+//                          module's `in_turn` and `claim_that`, the
+//                          kernel's, whatever the text binds.
 //   v instanceof T         conforms(v, T), as tight as `<`
 //   A subtypeof B          subtype(A, B), the same
 //   ~T                     loose(T), a sign before an operand
@@ -139,6 +139,11 @@ export at(p, i) => if has_type(p, Array) then get(p, i) else refuse("no entry by
 export conforms(v, t) => truth(fits(type_of(v), t))
 fits(vt, t) => if has_key(t, `loose, 0) then has_each(vt.methods, t.methods, 0) else vt.name == t.name
 has_each(have, asked, i) => i == count(asked) || has_key(have, key(asked, i), 0) && has_each(have, asked, i + 1)
+// The kernel's `then` and `claim`, as this module has them. A form's meaning names them through the module,
+// as it names every function it supplies: a supplied name is resolved where the form is defined, so a text
+// that binds `then` or `claim` changes nothing of a function with types.
+export in_turn = then
+export claim_that = claim
 // The value, where the claim that it conforms holds.
 export conforming(v, t) => then(claim(conforms(v, t)), v)
 // What a function with types gives where the claim on it holds; and the function, carrying what was written of its types.
@@ -277,7 +282,7 @@ types_of(ps, i, out, at) => if i == count(ps) then out else types_of(ps, i + 1, 
 claimed(ps, i, body, at) =>
   if i == count(ps) then body
   else if count(ps[i].type) == 0 then claimed(ps, i + 1, body, at)
-  else {k: `apply, fn: read("then", at), args: [{k: `apply, fn: read("claim", at), args: [calling("conforms", [read(ps[i].name.name, ps[i].name.at), ps[i].type[0][1]], at)], at: at}, claimed(ps, i + 1, body, at)], at: at}
+  else calling("in_turn", [calling("claim_that", [calling("conforms", [read(ps[i].name.name, ps[i].name.at), ps[i].type[0][1]], at)], at), claimed(ps, i + 1, body, at)], at)
 returned(r, body, at) => if count(r) == 0 then body else calling("returning", [r[0][1], body], at)
 function_with_types(ps, r, body, at) => calling("function_of", [
   {k: `list, items: types_of(ps, 0, [], at), at: at},
@@ -296,7 +301,7 @@ line_forms = [
 with_forms(form, more) => grammar.alt(with_each(more, 0, [form]))
 
 export language = [
-  change.reserve(`keywords, ["none"]),
+  change.reserve(`keywords, ["none", "when", "is", "of", "and", "error", "instanceof", "subtypeof"]),
   change.wrap(`primary, form => with_forms(grammar.giving(form, alone), operand_forms)),
   change.wrap(`applied, form => grammar.giving(form, after_operand)),
   change.wrap(`prefixed, form => with_forms(grammar.giving(form, before_operand), before_forms)),

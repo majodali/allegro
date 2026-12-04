@@ -3892,6 +3892,34 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-04 — reserved words moved, and a function with types
+  made safe from the text's own bindings** (the review session). By
+  the rulings of `docs/records/book-pass/reserved-words-and-shadowing.md`
+  §7, points 1 and 2.
+  - *The words.* Allegretto reserves seven: `if`, `else`, `import`,
+    `export`, `true`, `false`, `use`. The seven it never used are
+    reserved by the standard notation, beside `none`. A text of
+    Allegretto may bind `when`, `is`, `of`, `and`, `error`,
+    `instanceof` and `subtypeof`. `next/ext/allegretto/forms.md` says
+    so. The bootstrap still reserves them: it is the acceptance
+    stream's, and reads no text that binds one.
+  - *The function with types.* Its form no longer writes the names
+    `then` and `claim` into the tree. The standard module exports the
+    kernel's two as `in_turn` and `claim_that`, and the form names
+    them through the module, as every other form names what it
+    calls. A text that binds `then` and `claim` gets 5 from
+    `half(10)`, where on PR #415 it was refuted.
+  - *What this does not build.* The ruling is general: a supplied
+    name is resolved where the form is defined. What is built reaches
+    only a name the defining module exports, and the form's author
+    writes the node by hand. A name the module keeps to itself, and a
+    way to write a form's meaning so that its names are scoped with
+    no such node, are a design of their own: asked in the pull
+    request.
+  - *Measured.* Reading score 31 of 31 after the tree of
+    `standard.alg` is kept again, 11,776,240 steps. Types score 30 of
+    96, unchanged.
+  - *Tests.* Two in `next/ext/standard.test.ts`.
 - **2026-12-04 — the standard module's types in a file of their own,
   and the three kinds of member** (the review session). It is the
   second part of the first chunk of the fourth harness-decided
