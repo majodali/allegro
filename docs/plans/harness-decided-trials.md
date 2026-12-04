@@ -1011,6 +1011,8 @@ outside the boundary (ask 4).
   `++` at a line's end); "the sorting and merging were most of its calls"
   is "unmeasured... plausible, but unshown"; "a call more for each range"
   is "reasoning, not a measurement. It is true by construction."
+- #410: rule 14's parenthesis is "awkward"; "No chunk was started after
+  that" "says nothing beyond 'every chunk was merged by 03:11:48Z'".
 
 **What this would change for trial D** (or another trial of this kind).
 - Name the test files of the mended files in the boundary at the start. Both
