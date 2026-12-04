@@ -19,6 +19,10 @@
 // `methods.add` of the type of `a`. A type with no such method refuses.
 // `shown` is the method that gives a value's text, as `print` writes it.
 //
+// A computed member is a function of the value alone (`length: a => typed(count(a), Int)`). The names of an
+// object's entries are symbols, as `key` gives them; two arrays cannot be compared with `==` here, so a claim
+// about an array compares its length and its elements.
+//
 // Written in Allegretto: here `+` is the integer operation and a text
 // written out carries no type. `typed` gives a value its type.
 import value
@@ -70,8 +74,10 @@ export Bool = {name: "Bool", methods: {
   not: a => truth(!a),
   shown: a => typed(if a then "true" else "false", String)},
   computed: {}}
-export Array = {name: "Array", methods: {}, computed: {}}
-export Object = {name: "Object", methods: {}, computed: {}}
+export Array = {name: "Array", methods: {}, computed: {length: a => typed(count(a), Int)}}
+// The names of an object's entries, in the order written; each is the symbol that names it, as `key` gives it.
+names(o, i, out) => if i == count(o) then out else names(o, i + 1, put(out, [], key(o, i)))
+export Object = {name: "Object", methods: {keys: o => typed(names(o, 0, []), Array)}, computed: {}}
 export Function = value.Function
 export None = {name: "None", methods: {eq: (a, b) => truth(type_of(b).name == "None"), shown: a => typed("none", String)}, computed: {}}
 export Error = {name: "Error", methods: {}, computed: {}}
