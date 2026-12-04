@@ -817,8 +817,8 @@ blocking question.
 
 *Start and end.* The orchestrating session read the brief and started at
 2026-12-04T01:07:36Z. Every chunk it started was merged by
-03:11:50Z, the merge of #409, which is 2 hours 4 minutes by the clock, of
-four hours (S17). No chunk was started after 03:15Z. The report followed;
+03:11:48Z, the merge of #409, which is 2 hours 4 minutes by the clock, of
+four hours (S17). No chunk was started after that. The report followed;
 its merge time is on its merge commit.
 
 *Score.* `reading score: 31 of 31 trees are the ones kept; 8420188 steps`
@@ -843,10 +843,11 @@ of the steps, and the score's driver prepares a grammar 20 times, so a real
 program would pay it once. One text, `standard.alg`, is 43.3% of the sum.
 
 *Pull requests.* Five. #405 (the start of this record; merged
-01:28:22Z). #407 (C1, the measure; merged 01:59:27Z). #408 (C2a, the
-lines table; merged 02:45:12Z). #409 (C2b, `class.made`; merged
-03:11:50Z). This report is the fifth. None reverted, none held. The CI
-job `test` was green on the head of every merge. In each worker's
+01:28:21Z). #407 (C1, the measure; merged 01:59:26Z). #408 (C2a, the
+lines table; merged 02:45:11Z). #409 (C2b, `class.made`; merged
+03:11:48Z). This report is the fifth. None reverted, none held. The CI
+job `test` was green on the head of #405, #407, #408 and #409 when each
+was merged. In each worker's
 container the gate passed (`GATE: PASSED`) with `MTOOL_HOME` set to the
 checkout; one first run without it failed only the IR lint.
 
@@ -863,7 +864,7 @@ The mends of the errors check (`reader.alg`, measured -83,193 on a copy),
 cost 6 and cost 2 were not made: the last two wait on rulings (asks 2 and
 4 below), and the first was not started for the budget (below).
 
-*Review rounds and findings.* Twelve reviewer runs and three of the
+*Review rounds and findings.* Nine reviewer runs and three of the
 higher-level reviewer, one for each of C1, C2a and C2b. #405: one reviewer.
 #407: a reviewer who ran the score, then the reads of three mends. #408: a
 reviewer and the read of one mend. #409: the same. Each mend was read by a
@@ -923,9 +924,9 @@ from the records above; the book pass's, from trial B's report.
 | | Trial A | Trial B | Trial C |
 |---|---|---|---|
 | By the clock | 4 h 12 min | 3 h 37 min 47 s | 2 h 4 min to the last merge of a mend |
-| Pull requests of the plan merged | 4 of 6 | 5 of 6 | 5 (the fifth is this report) |
+| Pull requests of the plan merged | 4 of 6 | 5 of 6 | 4, and this report (the fifth) |
 | Held | 1 | 0 | 0 |
-| Reviewer runs | 9 | 8 | 12 |
+| Reviewer runs | 9 | 8 | 9 (and the higher-level runs of the next row) |
 | Higher-level reviewer runs | 3 | 3 | 3 |
 | Findings | 50 | 38 | about 28 |
 | Mend rounds | 5 | 4 | 5 |
@@ -987,7 +988,7 @@ outside the boundary (ask 4).
     session ran under `flock /tmp/heavy.lock`; no process was reported killed.
 14. *Kept.* Each pull request was merged on green and a clean review; the
     maintainer was asked nothing. The CI job of #405 did not start for about
-    14 minutes; the orchestrating session waited and did not push to kick it.
+    14 minutes (the orchestrating session's own observation); the orchestrating session waited and did not push to kick it.
 15. *Kept.* The checkout was had and the gate ran whole in the workers'
     containers with `MTOOL_HOME` set.
 16. *Kept*: the lessons above.
