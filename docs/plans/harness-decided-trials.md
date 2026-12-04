@@ -833,7 +833,11 @@ of taste left (name PR #404 beside the hash 4ac8760; the changelog and
 the record write the step count in two styles; the description does
 not show the 66-second timing or the checkout path). #407: round 1 by
 a reviewer who ran the score (`31 of 31 ... 8420188 steps`), 89,152
-tokens, about eleven findings (the orchestrating session's tally): seven mended in the record (the integer test
+tokens; its mends were read by two more reviewers without the score
+(rule 11; 95,422 and 90,136 tokens; they found the record had been
+overwritten by an error of the orchestrating session's working tree,
+restored in a new commit, and four slips of arithmetic and wording,
+all mended), about eleven findings (the orchestrating session's tally): seven mended in the record (the integer test
 sorted class 1 yet parked; the six costs summing above the class-1
 total; a saving larger than its cost; unclear "in the boundary"
 marks; the measured base; the weight of 31 readings; a third ask),
@@ -846,23 +850,26 @@ itself, which the reviewer says "is a decision the plan does not give
 the worker" (kept; it is a third ask).
 
 *Usage so far*, in tokens: C1 worker 326,042 (the measure and its
-mend, as last reported); reviewers 270,055.
+mend, as last reported); reviewers 360,191.
 
-*Parked.* Three questions, for the maintainer; the trial goes on
-without them, and leaves the costs they touch.
+*Parked.* Five questions are in the record of C1; three need the
+maintainer, and the trial goes on without them, leaving the costs they
+touch.
 1. Does `next/ext/lib/analysis.alg` (and `change.alg`) join the
    boundary? They are outside it by the brief. They hold 1,503,505
-   steps (17.9%), and the largest first-class cost of C1, the begin-sets
-   of rules walked again for every alternative (about 582,000 steps,
-   6.9%), runs in `analysis.alg`.
+   steps (17.9%). The largest first-class cost of C1, the begin-sets of
+   rules walked again for every alternative (582,538 steps, 6.9%), runs
+   partly there (382,191 steps in `analysis.alg`, the rest in `map.alg`
+   and `set.alg`, which are inside).
 2. Is a test rewritten to cost fewer steps (`count(x) > 0` for
    `count(x) == 0`) a first-class cost, or an artifact of how the
    kernel counts? The worker sorted it class 1 and asked; the record
    counts it in class 1 provisionally and shows the totals with and
    without it (class 1 is 25.3% with it, 19.9% without). By §11 a C2
    mend of it waits for the ruling.
-3. Whether the record of C1 may be named in the plan's `boundary`:
-   done in the pull request of C1, because the lane check needs it.
+3. May the record of C1 be named in the plan's `boundary` header? It
+   is, in the pull request of C1, because the lane check needs it; the
+   header is the maintainer's, so the edit is asked to be ratified.
 
 ## 9. Sessions
 
