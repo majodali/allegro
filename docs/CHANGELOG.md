@@ -2977,7 +2977,6 @@ this line.
   second errors check -83,193). Costs in `analysis.alg` and
   `change.alg` are outside the boundary. Record:
   `docs/records/book-pass/reading-cost-measure.md`. No source changed.
-
 - **2026-12-04 — Trial C starts (B-210 (the harness-decided
   trials)).** The orchestrating session started at 01:07Z. Its record
   is under "Trial C — record" in §8 of the plan. The score at the
