@@ -2978,6 +2978,13 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-04 — C2a (B-210 (the harness-decided trials)).**
+  The first mend of trial C: the table of line starts in
+  `next/ext/lib/engine.alg` is built from one newline to the next with
+  `grammar.reach`, not a byte at a time (cost 5 of the C1 record). The
+  score: 31 of 31 trees are the ones kept; 8,420,188 steps before,
+  8,131,621 after (-288,567, 3.4%). No test added: the lane check
+  holds `next/ext/lib/engine.test.alg` outside the boundary.
 - **2026-12-04 — C1 measure (B-210 (the harness-decided trials)).**
   Chunk C1 of trial C measured where the 8,420,188 steps of the 31
   texts go: class 1 (work the engine need not do) 25.3%, class 2 (the
