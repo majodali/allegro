@@ -1,0 +1,29 @@
+// Claims about next/ext/standard/lib/types.alg: each is of one method or one computed member of a type.
+// Run by next/ext/standard/types.test.ts on the modules as shipped built. It is no `.test.alg`: those are run
+// by next/ext/ext.test.ts with the acceptance stream's runner, which has no platform modules to import.
+// Written in Allegretto, as the module is: `typed` gives a value its type, and a method is applied to values.
+capability output
+import types
+import value
+
+int(n) => value.typed(n, types.Int)
+text(t) => value.typed(t, types.String)
+name_of(v) => value.type_of(v).name
+
+// Every type has a name, its methods and its computed members.
+claim(types.Int.name == "Int" && types.Float.name == "Float" && types.String.name == "String")
+claim(types.Bool.name == "Bool" && types.Object.name == "Object" && types.Array.name == "Array")
+claim(count(types.Array.computed) == 0 && count(types.Object.methods) == 0)
+
+// Int: a sign gives an Int, a comparison a Bool, and what it shows is a String.
+claim(types.Int.methods.add(int(2), int(3)) == 5 && name_of(types.Int.methods.add(int(2), int(3))) == "Int")
+claim(types.Int.methods.lt(int(2), int(3)) && name_of(types.Int.methods.lt(int(2), int(3))) == "Bool")
+claim(types.Int.methods.shown(int(42)) == "42" && name_of(types.Int.methods.shown(int(42))) == "String")
+// String: joined with a String, and shown as itself.
+claim(types.String.methods.concat(text("a"), text("b")) == "ab")
+claim(types.String.methods.shown(text("a")) == "a")
+// Bool.
+claim(types.Bool.methods.shown(types.truth(1 < 2)) == "true")
+claim(!types.Bool.methods.not(types.truth(1 < 2)))
+
+output.write("held")
