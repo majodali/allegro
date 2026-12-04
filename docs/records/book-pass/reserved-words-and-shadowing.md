@@ -1,0 +1,151 @@
+# Reserved words, shadowing, and what a form may read
+
+> **Status: proposed** — written 2026-12-04 by the review session,
+> at the maintainer's request on PR #415: "we should discuss reserved
+> words as well as shadowing in general and come up with a principled
+> position." Nothing here is built.
+>
+> **Reader**: the maintainer, who rules §5. Assumed known:
+> `next/ext/allegretto/forms.md`, and the seam,
+> `docs/records/book-pass/m4-types-seam.md`.
+>
+> **What it rests on**: `next/ext/lib/allegretto.alg`,
+> `next/ext/lib/meaning.alg` and `next/ext/standard/standard.alg` as
+> of chunk N2d (the standard language's forms that add a rule), read
+> on 2026-12-04, and one run of that day, in §1.
+
+## 1. What is there today
+
+**Words.** Allegretto reserves fourteen words: `if`, `else`, `when`,
+`is`, `of`, `and`, `import`, `export`, `true`, `false`, `error`,
+`instanceof`, `subtypeof`, `use`. Its own grammar uses seven of
+them. The other seven, `when`, `is`, `of`, `and`, `error`,
+`instanceof` and `subtypeof`, are used only by the standard
+language. `none` was a fifteenth until the ruling of 2026-12-04.
+
+Allegretto's grammar also uses eight words it does not reserve:
+`then`, `sync`, `with`, `without`, `changing`, `capability`, `input`,
+`key`. Each stands only where no name can, so a text may bind any of
+them. `then` is both: the word of `if … then … else`, and the name
+of a kernel function.
+
+A notation can reserve a word of its own, with `change.reserve`.
+The standard notation does so for `none`.
+
+**Names.** A text may bind any name that is not reserved, and the
+nearest binding is the one read. `forms.md` says so of `int`,
+`float`, `text` and `bits`: "a block that binds one of these four
+names hides it, as with any name." The same holds for a kernel name
+and for a name a text is handed (chunk N3 (what a text is handed)).
+A binding reaches the module that holds it and no other.
+
+**What a form reads.** A form of a notation gives a part of the
+tree. Where that part calls a function of the notation's module, it
+names the module itself, whatever the text has bound: `p.a` gives a
+call of the standard module's `member` even in a text that binds
+`member`. One form breaks this. A function with types gives
+`then(claim(…), e)` with `then` and `claim` written as names, and
+they are looked up where the function stands.
+
+Run on 2026-12-04, on the branch of PR #415:
+
+```
+half(n: Int): Int => n / 2
+half(10)                       // writes 5
+```
+
+```
+then(a, b) => a
+half(n: Int): Int => n / 2
+half(10)                       // refuted: a claim that is not true
+```
+
+A module that imports `half` from another text, and binds `then`
+itself, writes 5. So nothing crosses an import. The trouble is
+inside one module: nothing in its text shows that a typed function
+uses `then`.
+
+## 2. Three questions, kept apart
+
+The maintainer named three things to think about. They have
+different answers, and reserving a word answers only the first.
+
+**Ambiguity in the grammar.** A word must be kept from being a name
+only where a text could otherwise be read two ways: `if (a) …` as a
+form, or as a call of a function named `if`. That is a property of
+one grammar. A word that stands only where no name can needs no
+reserving, as `then` and `with` show.
+
+**Ambiguity in meaning.** A text means something other than its
+author can see. Reserving words does not cure it: `then` could be
+reserved, and the next form would read some other name. The cure is
+a rule about forms: a form reads no name the author did not write.
+
+**Ergonomics.** How easy each road is to build and to live with.
+Every reserved word is a name taken from every program, and a word
+reserved by a language below takes it from every language above.
+Against that, a word that is sometimes a name is harder to read.
+
+## 3. The position proposed
+
+1. **A language reserves the words its own forms need, and no
+   other.** A word is reserved where its form begins at a place a
+   name could stand. Allegretto gives up the seven words it does not
+   use; the standard notation reserves them, as it now reserves
+   `none`. A language built above may then use a word the language
+   below never knew, and may leave a word of the language below
+   alone.
+2. **A form reads no name the author did not write.** What a form
+   needs it names directly: a function of its own module, as today,
+   or a kernel function by a part of the tree that says "the
+   kernel's", whatever the text binds. The parts of a form that the
+   author wrote are read where they stand, as ever.
+3. **A text may bind any name that is not reserved**, a kernel name
+   and a name it is handed included. The nearest binding is read.
+   With point 2 this is safe: a binding changes only what the
+   author's own text says.
+4. **A term is redefined by a language, not by accident.** A
+   language changes what a form gives through its notation, and what
+   a name stands for through its module and the lines a text is
+   handed. That is how the standard language makes `+` a method and
+   `none` a value. A program redefines a name for itself by binding
+   it, and then every use of it is in its own text.
+
+## 4. What it would take
+
+- *Point 1*: seven words out of one list in
+  `next/ext/lib/allegretto.alg` and into one line of
+  `next/ext/standard/standard.alg`. Whether each of the seven needs
+  reserving by the standard notation is checked word by word at the
+  build: `instanceof` stands between two operands, where no name
+  can. Not checked here. The bootstrap's grammar is the acceptance
+  stream's and reserves words of its own.
+- *Point 2*: the meaning rules already know a kernel name, as what a
+  name stands for when nothing binds it. A form needs a part of the
+  tree that says so outright. The typed function's form then gives
+  the same `then(claim(…), e)` the seam writes, and no text can
+  change it. The other road, a function of the module that makes
+  the claim, needs nothing new but moves the claim out of the
+  function's body.
+- *Points 3 and 4* are as built.
+
+## 5. Asks
+
+1. **Each language reserves only the words its own forms need**
+   (§3, point 1), and Allegretto gives up the seven.
+2. **A form reads no name the author did not write** (§3, point 2),
+   by a part of the tree that names a kernel function. Recommended
+   over a function of the module, because the claim stays in the
+   function's body, where the seam's list and the decision "A typed
+   function claims its parameter types on entry and its return type
+   on exit" put it.
+3. **A text may bind any name that is not reserved** (§3, point 3),
+   with no notice where it hides a kernel name or a name it is
+   handed. A notice can be added later; the ruling on names in a
+   pattern left the same door open.
+4. **A term is redefined by a language through its notation, its
+   module and the lines handed** (§3, point 4).
+
+## 6. Terms introduced
+
+No terms introduced.
