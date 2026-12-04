@@ -574,6 +574,19 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-04 — A claim that holds is knowledge (the book pass).**
+  The first step of
+  `docs/records/book-pass/one-evaluation-proposal.md`, whose eight
+  asks were confirmed that day. While a function is specialized, what
+  follows a claim is evaluated knowing it; a value made after a claim
+  rests on it; a field written on a value not known is known. A fault
+  mended: writing out what a specialization left did not end on a
+  value that holds itself, as a type does. The decision "Expressions
+  memoize per evaluation context" is now "An answer is kept with the
+  facts it used". A function with types specialized is unchanged at 68
+  steps a call; narrowed by hand it takes 31. Three asks in the
+  record's §9.
+
 - **2026-12-04 — Specialization and partial evaluation made one,
   proposed (the book pass).**
   `docs/records/book-pass/one-evaluation-proposal.md`, for

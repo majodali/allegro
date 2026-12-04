@@ -106,6 +106,19 @@ const HELPERS = [
   "held_last(t, x, y, n) => if n == 0 then (if byte(t, y) == 45 then 1 else 2) else held_last(t, x, y, n - 1)",
   "paired_last(t, a) => if byte(t, a) == 45 then held_last(t, a, a, bits.length(t) / 8 - 2) else 0",
   "paired(t, a) => if byte(t, a) == 45 then held_at(t, a, a, bits.length(t) / 8 - 2) + held_at(t, a, a + 1, bits.length(t) / 8 - 2) else 0",
+  // What follows a claim knows the claim (2026-12-04).
+  "claimed(t) => then(claim(byte(t, 0) == 47), if byte(t, 0) == 47 then 1 else costly(t, 0, 9))",
+  "claimed_twice(t) => then(claim(byte(t, 0) == 47), then(claim(47 == byte(t, 0)), bits.length(t)))",
+  "claimed_other(t) => then(claim(byte(t, 0) == 47), if byte(t, 1) == 47 then 1 else 2)",
+  "claimed_far(t) => then(claim(byte(t, 0) == 47), one_more(if byte(t, 0) == 47 then byte(t, 1) else costly(t, 0, 9)))",
+  "one_more(v) => v + 1",
+  "claimed_before(t) => (if byte(t, 0) == 47 then 1 else 2) + then(claim(byte(t, 0) == 47), 0)",
+  // A known structure that holds a function that holds the structure, left in what a specialization made (2026-12-04).
+  "ring = {name: 7, eq: same_as(ring)}",
+  "same_as(r) => a => a == r.name",
+  "warm = if ring.eq(7) then 1 else 0",
+  "pair(x, r) => {v: x, t: r}",
+  "ringed(x) => (if x == 0 then pair(x + warm, ring) else pair(1, ring)).t.name + x",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -123,6 +136,12 @@ const CASES = {
   blank_tested_3: ["t => t3(t, blank(t, 0))", ['"  x"', '"x"']],
   first_column: ["t => first_column(t, 0, 0, blank(t, 0))", ['"x"', '" x"', '""']],
   power_known: ["x => power(x, 5)", ["3", "2"]],
+  ringed: ["x => ringed(x)", ["0", "3"]],
+  claimed: ["t => claimed(t)", ['"/"', '"/ x"']],
+  claimed_twice: ["t => claimed_twice(t)", ['"/"', '"/ x"']],
+  claimed_other: ["t => claimed_other(t)", ['"//"', '"/ x"']],
+  claimed_far: ["t => claimed_far(t)", ['"/"', '"/ x"']],
+  claimed_before: ["t => claimed_before(t)", ['"/"', '"/ x"']],
   power_thousand: ["x => power(x, 1000)", ["1", "3"]],
   power_far: ["x => power(x, 20000)", ["1", "3"]],
   program_known: ["x => run(prog, x)", ["3", "10"]],
@@ -191,7 +210,8 @@ const kernelWith = (): { k: Kernel; member: (name: string) => Value } => {
   return { k, member };
 };
 
-const measure = (name: Name, budget: number): Measured => {
+/** `describing` false leaves the parts uncounted: a function made that holds a value holding itself cannot be described (see the test of it). */
+const measure = (name: Name, budget: number, describing = true): Measured => {
   const { k, member } = kernelWith();
   const f = member(`case_${name}`);
   const b = new Uint8Array(4);
@@ -208,7 +228,7 @@ const measure = (name: Name, budget: number): Measured => {
     for (const [key, x] of entries) if (named(key) !== "at") n += parts(x);
     return n;
   };
-  const described = k.evaluate(k.expression(k.kernelPrimitive("describe"), [k.inspectionRight(), done.value]), { steps: 1e8 });
+  const described = describing ? k.evaluate(k.expression(k.kernelPrimitive("describe"), [k.inspectionRight(), done.value]), { steps: 1e8 }) : undefined;
   let original = 0;
   let made = 0;
   let same = true;
@@ -220,7 +240,7 @@ const measure = (name: Name, budget: number): Measured => {
     const [v0, v1] = [k.current(r0.value), k.current(r1.value)];
     same &&= k.kind(v0) === "bits" && k.kind(v1) === "bits" && Buffer.from(k.bitsOf(v0).bytes).equals(Buffer.from(k.bitsOf(v1).bytes));
   });
-  return { ends, steps: done.steps, parts: parts(described.value), original, made, same };
+  return { ends, steps: done.steps, parts: described === undefined ? 0 : parts(described.value), original, made, same };
 };
 
 const shown = (m: Measured): string =>
@@ -604,4 +624,53 @@ test("an expression that two arguments both are is said by either place: what is
   assert.ok(m.ends && m.same, shown(m));
   // Said by the later place too, the fact applies and the test at the end of the loop is gone: 148 steps. Said by the first only, 178.
   assert.ok(m.made < 165, shown(m));
+});
+
+// ---- What follows a claim knows the claim. docs/records/book-pass/one-evaluation-proposal.md, rule 4.
+
+test("what follows a claim is evaluated knowing the claim: a test of what was claimed is decided", (t) => {
+  const m = measure("claimed", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  // What is left is the claim and 1: the branch that calls `costly` is gone.
+  assert.ok(m.parts < 30, shown(m));
+});
+
+test("a claim made again after it was made is decided while specializing, either way round", (t) => {
+  const [once, twice] = [measure("claimed", 100_000), measure("claimed_twice", 100_000)];
+  t.diagnostic(shown(twice));
+  assert.ok(twice.ends && twice.same, shown(twice));
+  // One claim is left, not two: no more parts than the case with one claim and a number has, and a few for `bits.length`.
+  assert.ok(twice.parts <= once.parts + 6, `${shown(twice)}; one claim leaves ${once.parts}`);
+});
+
+test("a claim teaches only what it claims: a test of something else is left", (t) => {
+  const [known, other] = [measure("claimed", 100_000), measure("claimed_other", 100_000)];
+  t.diagnostic(shown(other));
+  assert.ok(other.ends && other.same, shown(other));
+  assert.ok(other.parts > known.parts + 10, `${shown(other)}; with the test decided ${known.parts}`);
+});
+
+test("a claim teaches what follows it and nothing beside it", (t) => {
+  const [known, before] = [measure("claimed", 100_000), measure("claimed_before", 100_000)];
+  t.diagnostic(shown(before));
+  assert.ok(before.ends && before.same, shown(before));
+  // The test beside the claim is not behind it, and stays a test.
+  assert.ok(before.parts > known.parts + 10, `${shown(before)}; behind the claim ${known.parts}`);
+});
+
+test("a known structure that holds a function that holds the structure is written out once: the specialization ends", (t) => {
+  // Before the mend the walk that writes out what is left followed the circle and ran out of memory.
+  const m = measure("ringed", 100_000, false);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("a value made after a claim, and not known, still rests on the claim: it is not worked out again knowing nothing", (t) => {
+  const [known, far] = [measure("claimed", 100_000), measure("claimed_far", 100_000)];
+  t.diagnostic(shown(far));
+  assert.ok(far.ends && far.same, shown(far));
+  // The argument of `one_more` is made after the claim and comes to `byte(t, 1)`, which no one knows. The branch
+  // that calls `costly` is gone from it all the same: what is left is the claim, one byte read and an addition.
+  assert.ok(far.parts < known.parts + 30, `${shown(far)}; the claim and a number leave ${known.parts}`);
 });
