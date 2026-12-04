@@ -42,7 +42,7 @@ Five things the review session should know before it reads on.
 - `tests/objects.alg:46` (`person["name"]`) cannot be held inside the
   boundary: `at` of `next/ext/standard/lib/standard.alg` refuses what
   is not an array (§8, question 1).
-- The suite pins `1 == 1.0` as true (`src/test/equality-laws.ts:180`, the title is line 179).
+- The suite pins `1 == 1.0` as true (`src/test/equality-laws.ts:180,181,183`; the test is titled at line 179).
   The ruling of the slice record makes it false. None of the five
   programs pins it.
 - `neq`, `and` and `or` are never called by the sign they would stand
@@ -207,7 +207,7 @@ position and length below counts them. All pins are ASCII.
 |---|---|---|---|---|
 | `and` | method | `Bool`, `Bool` to `Bool` | held by nothing. `and` is a reserved word, so `x.and(y)` does not parse; `&&` is the primitive `typed_and` (`src/primitives.ts:2308`) | none |
 | `or` | method | `Bool`, `Bool` to `Bool` | held by nothing. As `and`; `||` is `typed_or` (line 2417) | none |
-| `not` | method | `Bool` to `Bool` | no pin calls it. `true.not()` runs and gives `false`. `!` is the primitive `typed_not` (line 2450); `L:20,23,44` and `T:48` are held by that. In the new tree `!` is this method, so those lines need it | L and T need it in the new tree (`L:20,23,44`, `T:48`); no pin of the five calls it in the present tree |
+| `not` | method | `Bool` to `Bool` | no pin calls it. `true.not()` runs and gives `false`. `!` is the primitive `typed_not` (line 2450); `L:20,23,44` and `T:48` are held by that. In the new tree `!` is this method, so L and T need it (`L:20,23,44`, `T:48`) | none |
 | `eq` | method; sign `==` | `Bool`, `Bool` to `Bool` | `EL:90` (`true == true`, `true == 1`) | none |
 | `neq` | method; no sign calls it | `Bool`, `Bool` to `Bool` | held by nothing | none |
 | `toString` | method | `Bool` to `String` | `D:30`; `TC:248`; `G2L:726`; `EL:122` | D |
@@ -351,7 +351,7 @@ Each is a question the rulings do not answer. None is decided here.
    `charAt` and `toCharCodes` count UTF-16 code units; `toUpperCase`
    and `toLowerCase` follow Unicode. A text of the new tree is bytes.
    Every pin is ASCII, so the pins do not say.
-5. **`1 == 1.0`.** `EL:180-184` pins it as true (the test is titled at line 179), through the kernel
+5. **`1 == 1.0`.** `EL:180` (`1 == 1.0`), `EL:181` (`1.0 == 1`) and `EL:183` (`1 != 1.0` is false) pin it as true; `EL:182` pins `2 == 1.0` as false and `EL:184` pins `1 != 2.0` as true; the test is titled at line 179. It is true through the kernel
    `Int` to `Float` coercion. The ruling (§8, ask 6 of the slice
    record) makes it false in this trial. The score does not pin it,
    and the census lists the pin so no D2 worker takes it from the
