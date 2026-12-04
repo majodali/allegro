@@ -1546,5 +1546,8 @@ wrong: it is the maintainer's to change.
   session's**, and merges before the trial starts: the types in a file of their own,
   and the three kinds of member.
 
+Rulings S22 to S25 were confirmed as written by the maintainer on
+2026-12-04, in the review session's conversation.
+
 **The record** of trial D is written into §8 under a heading of its
 own, in the form of trial C's.
