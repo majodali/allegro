@@ -4,15 +4,18 @@
 > `docs/plans/harness-decided-trials.md` section 11, under
 > B-210 (the harness-decided trials). Reader: the orchestrating session
 > and the maintainer, who choose the mends of chunk C2. Measured on
-> `origin/main` at `4ac87603`, 2026-12-04. Main has since moved to
-> `cc7c4fae`; only documents changed between the two, so the score and
-> every count here are unchanged. No file of the boundary and no file of
+> `origin/main` at `4ac87603`, 2026-12-04. Main has since moved, to
+> `cc7c4fae` (documents only) and then past #406, which changed
+> `loader.alg` and `run.ts` ("a language kept between loadings"). After
+> merging #406 the score still prints 8,420,188 steps, so the score and
+> every count here are unchanged by it; the score's driver does not
+> read through the loader's kept language. No file of the boundary and no file of
 > the oracle changed.
 
 ## Asks
 
 1. Rule whether `analysis.alg` and `change.alg` join the boundary of
-   trial C. They hold 1,515,000 of the 8,420,188 steps (18%), they are
+   trial C. They hold 1,503,505 of the 8,420,188 steps (17.9%), they are
    outside the ten files, and the largest class-1 costs run in them.
 2. Rule whether a test written to cost fewer steps counts as class 1.
    Cost 2 below (an integer `==` costs two steps) is one. I counted it
@@ -40,9 +43,12 @@ one evaluation of a call or an operation, which costs one step.
 ## Outcome: the totals by class
 
 The 31 texts cost 8,420,188 steps. Each step is sorted by the rules of
-the method section. Class 1 is counted as the steps of the code the
-costs run in, so it is an upper bound on what a mend can save; the
-savings measured on copies are given per cost.
+the method section. Class 1 is counted as the steps sorted to the
+cost, in the code the cost runs in. A mend cannot save more than that
+from those steps, but it can also remove steps sorted to another class:
+cost 5's mend saved 288,567, more than its 171,080 class-1 steps,
+because it also removed 105,690 steps of class 2 and 21,138 unsorted
+steps (see cost 5). The savings measured on copies are given per cost.
 
 Cost 2 is in class 1 only provisionally (Ask 2). The totals are shown
 with it and without it. Without it, its 458,247 steps are unsorted.
@@ -66,17 +72,24 @@ table, 257,972 (3.1%) for the integer tests in `engine.alg`, 138,807
 in `reader.alg`. Together 768,539 steps (9.1%); they were not run
 together.
 
-**Two things to read before the costs.**
+**Three things to read before the costs.**
 
 - The score's driver (`next/ext/reading-score.ts`, a file of the oracle)
   prepares the standard grammar again at every one of its 11 standard
-  readings, and each `use` line prepares one too. So costs 1, 3 and 4,
-  which are all grammar preparation, are weighted by 31 readings. A real
-  program prepares a grammar once and would pay them once. The count of
+  readings, and each `use` line prepares one too: 20 preparations in
+  all. So costs 1, 3 and 4, which are all grammar preparation, are
+  weighted by those 20. A real program prepares a grammar once and
+  would pay them once. The count of
   13 integer tests in `engine.alg` for cost 2 holds for these texts: it
   is the set of tests I rewrote, not every such test in the file.
 - No mend in the boundary removes that repetition. Only a cheaper
   preparation helps.
+- Whether these 31 texts stand for real use is not known. They are the
+  oracle's fixed list: 20 read as Allegretto and 11 as the standard
+  language, 10 of them refused. One text, `standard.alg`, costs
+  3,650,019 steps, 43.3% of the sum, so the shares are mostly that
+  text's. I took no profile of any other program. A different mix of
+  texts would change the shares, and I do not know in which direction.
 
 ## Class 1, largest first
 
@@ -99,6 +112,10 @@ in cost 5:
   hand-on wrapper), so only 171,080 are in class 1.
 
 582,538 + 458,247 + 433,744 + 279,642 + 171,080 + 207,380 = 2,132,631.
+
+The class-1 shares add up the same way: 6.9% + 5.4% + 5.2% + 3.3% +
+2.0% + 2.5% = 25.3%. Cost 5 counts 2.0% here, not the 3.3% of its full
+276,770 steps.
 
 1. **The begin-set of a rule walked again for every item.** `begins`
    follows every rule its form reaches, from nothing, for each `alt`
@@ -146,8 +163,8 @@ in cost 5:
 ")` is one
    step to the next newline.
    - Steps: 276,770 (3.3%) = 171,080 in `line_starts` and
-     `line_starts_next` + 105,690 in the `grammar.byte` calls (class 2,
-     above).
+     `line_starts_next` (2.0%, the class-1 share) + 105,690 in the
+     `grammar.byte` calls (class 2, above).
    - Inside the boundary: `engine.alg`, `grammar.alg`. Outside: none.
    - Measured: `line_starts` by `grammar.reach`, -288,567. This exceeds
      the 276,770 because 21,138 more steps lie in the test
@@ -163,8 +180,14 @@ in cost 5:
    - Measured: a class of 256 bytes, tested by an aligned slice,
      -138,807 net of the added `b * 8` and the longer class.
 
-Costs 1, 3 and 4 are one family, the preparation of a grammar, which is
-2,315,424 steps (27.5%).
+Costs 1, 3 and 4 are one family, the preparation of a grammar. The
+family is 2,083,746 steps (24.7%): costs 1, 3 and 4, 1,295,924; the
+rest of the preparation, 609,733 steps of application; and 178,089
+charges in those files, of which 120,176 are cost 2's `count` tests and
+57,913 are other charges. The files are `analysis.alg`, `change.alg`,
+`map.alg`, `set.alg` and `class.alg` without `has`. (An earlier figure,
+2,315,424, put the charges of `class.alg` `has` on `engine.alg`; it was
+wrong.)
 
 Files two mends touch together: costs 2 and 5 both touch `engine.alg`;
 costs 4 and 6 both touch `class.alg`. Costs 2, 5 and 6 and the
@@ -189,16 +212,27 @@ comparisons (`==`) 12.0% and their charges 6.9%.
 
 ## Unsorted
 
-3,921,297 steps. The main parts, with what is not known:
+3,921,297 steps, with cost 2's `count` charges not in it (they are in
+class 1). The earlier figure of about 1,640,000 for the result records
+came from sums by function and counted those charges twice; it is
+corrected here. The parts add up to the total:
 
 | Part | Steps | Why not sorted |
 |---|---|---|
-| Result records rebuilt at each stage: `link` 471,771, `fronted` 367,407, `acted_each` 260,202, `as_seq_each` 127,139, `laid` 118,169, `turned` 91,102, `joined` 85,258, `before` 50,307, `longer` 40,002, `maybe_each` 27,283 | about 1,640,000 (includes some class-1 charges of cost 2) | Each stage walks the results again and copies five fields. A seq builds its value as a chain and lays it out afterwards. Whether that is a list walked twice, or needed because `put` appends, I did not settle. Rewriting the field reads through a helper took off only 24,249 steps. |
-| Places: `line_at`, `line_half`, `location`, `located` | 381,550 | A binary search for each of 4,871 positions; 3,632 are distinct, so at most 25% is repeated. The score forces every place. |
-| `terminal`, `barred`, `among`, `gate` | about 425,000 | Matching and the reserved-word scan. The words are known when the grammar is prepared but the name is not. |
-| Allegretto's blank scan (`blank`, `blank_on`) and the offside terminals | about 264,000 | Several terminals rescan the blanks from one position; I did not count how often. |
-| Preparation not in costs 1 to 4 | 609,733 | The preparation's own work. |
-| The kernel's other charges | 152,514 | |
+| Result records rebuilt at each stage: `link`, `fronted`, `acted_each`, `as_seq_each`, `laid`, `turned`, `joined`, `before`, `longer`, `maybe_each` | 1,470,918 | Each stage walks the results again and copies five fields. A seq builds its value as a chain and lays it out afterwards. Whether that is a list walked twice, or needed because `put` appends, I did not settle. Rewriting the field reads through a helper took off only 24,249 steps. |
+| Places: `line_at`, `line_half`, `location`, `located`, `place` | 388,759 | A binary search for each of 4,871 positions; 3,632 are distinct, so at most 25% is repeated. The score forces every place. |
+| `terminal`, `barred`, `among`, `gate`, `stepped` | 296,148 | Matching and the reserved-word scan. The words are known when the grammar is prepared but the name is not. |
+| Other functions of `engine.alg` | 303,078 | The largest are `branch` 80,217 (1.0%) and `grow` 66,771; not examined one by one. |
+| Allegretto's blank scan (`blank`, `blank_on`) | 212,531 | Several terminals rescan the blanks from one position; I did not count how often. |
+| The rest of `allegretto.alg` | 137,576 | The functions that make the tree. Needed work as far as I can tell. |
+| `offside.alg` | 78,632 | The offside terminals. |
+| `levels.alg` | 36,685 | Operator levels. |
+| `grammar.alg`, without the `byte` wrapper | 106,683 | Terminal matching. |
+| `class.alg`: the application steps of `has` (207,380) and other charges (32,183) | 239,563 | The byte test itself; its 256-bit charge is cost 6. |
+| Preparation not in costs 1 to 4 (`analysis.alg`, `change.alg`, `map.alg`) | 635,463 | The preparation's own work, 609,733 of application and 25,730 of charges. |
+| `reader.alg` and other files | 15,261 | |
+
+The parts sum to 3,921,297.
 
 ## Method
 
