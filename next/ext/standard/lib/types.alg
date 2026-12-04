@@ -19,6 +19,10 @@
 // `methods.add` of the type of `a`. A type with no such method refuses.
 // `shown` is the method that gives a value's text, as `print` writes it.
 //
+// `+` and `++` are two signs and so two methods: `String.add` is the text joined by `+`
+// (tests/types.alg), `String.concat` is the text joined by `++`. Both refuse a second operand
+// that is not a String, and name the sign written in the refusal.
+//
 // Written in Allegretto: here `+` is the integer operation and a text
 // written out carries no type. `typed` gives a value its type.
 import value
@@ -61,6 +65,7 @@ export Float = {name: "Float", methods: {
   shown: a => typed(float.text(a), String)},
   computed: {}}
 export String = {name: "String", methods: {
+  add: (a, b) => typed(a ++ other(String, "+", b), String),
   concat: (a, b) => typed(a ++ other(String, "++", b), String),
   eq: equal(String),
   shown: a => a},

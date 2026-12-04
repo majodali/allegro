@@ -22,6 +22,8 @@ claim(types.Int.methods.shown(int(42)) == "42" && name_of(types.Int.methods.show
 // String: joined with a String, and shown as itself.
 claim(types.String.methods.concat(text("a"), text("b")) == "ab")
 claim(types.String.methods.shown(text("a")) == "a")
+// String.add is the sign `+` on two texts: a String, and the same text as concat gives.
+claim(types.String.methods.add(text("a"), text("b")) == "ab" && name_of(types.String.methods.add(text("a"), text("b"))) == "String")
 // Bool.
 claim(types.Bool.methods.shown(types.truth(1 < 2)) == "true")
 claim(!types.Bool.methods.not(types.truth(1 < 2)))

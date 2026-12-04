@@ -62,3 +62,10 @@ test("in the standard language a method is read by its name and called: `x.shown
   const r = standard("x = 41\nprint(x.shown())\nf = x.add\nprint(f(1))\n");
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["41", "42"]], told(r));
 });
+
+test("the sign + on two texts is String.add: it joins them, and refuses a second operand that is not a text", () => {
+  const r = standard("print(\"hello\" + \" \" + \"world\")\n");
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["hello world"]], told(r));
+  const bad = standard("print(\"a\" + 1)\n");
+  assert.equal(bad.refuted, "no + of String and Int", told(bad));
+});
