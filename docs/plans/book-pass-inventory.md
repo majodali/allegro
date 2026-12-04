@@ -34,7 +34,7 @@ As ruled in DR2 (2026-11-11), with the chapter titles the maintainer confirmed o
 3. **Values** (13 decisions). What exists in the kernel: one universe of values in seven kinds, bits the kernel does not compute on, one composite, names.
    - Decisions: One value universe; Seven representation kinds; The kernel's plain data is a sequence of bits, and it gives them no meaning but a count; One composite kind: Structure; The kernel shares what an operation does not change; Structures immutable by default; derive, never mutate; Arrays are structures with unkeyed entries; A symbol names something, and the same spelling is the same symbol; Value as a contract, seven kind units and an assembly; The composite is one sequence of optionally-keyed entries; Construction only through factories, one host class; Binding state belongs to the binding, not the value; Symbols interned by spelling.
 4. **Programs as values** (4 decisions). Expressions and functions are ordinary values, so a program can be built, read and partly evaluated like any other data.
-   - Decisions: An expression is the kernel's value, and a program holds a description of one; Positional parameters owned by membership; A composed function is parameters and a body; Expressions memoize per evaluation context.
+   - Decisions: An expression is the kernel's value, and a program holds a description of one; Positional parameters owned by membership; A composed function is parameters and a body; An answer is kept with the facts it used.
 5. **Authority** (8 decisions). The right to do what not all code may do is an unforgeable value that reading never yields; capabilities are granted, bounded by claims and supplied per target.
    - Decisions: Authority is an unforgeable value; Reading an expression never yields authority; A description is plain data in a fixed set of forms; Describing a function requires authority; A live expression is built only from live values; A capability is granted, never acquired; What code may do is bounded by the capabilities it is given, and that bound is a claim; A capability is supplied per target; Machine arithmetic is a set of pure primitives that ships with the platform.
 6. **Metadata** (8 decisions). Every value carries independent fields, each registered by its owner with a pure, bounded rule; every value keeps its origin.
@@ -901,8 +901,8 @@ They came together over years of exploration into most of what Allegro is today.
 - Notes (2026-11-15, titles made accurate): retitled from "Functions are data: params plus body", and the sentence that building and inspecting a function "needs no reflection API" replaced: by the rulings on values and descriptions a function is opaque to code outside the kernel.
 - Chapter: Programs as values
 
-#### Expressions memoize per evaluation context
-- Decides: an Expression carries a memo table keyed by evaluation context, and a clone shares it.
+#### An answer is kept with the facts it used
+- Decides: while the kernel evaluates with an unknown that does not arrive, a value is evaluated at most once for each thing known that its answer used. An answer that used nothing is the value's one answer. An answer that used what a branch or a claim taught is kept with those facts and serves wherever they hold.
 - Status: settled
 - Type: implementation — concepts.md files it as an implementation choice
 - Rationale kind: technical
@@ -914,6 +914,7 @@ They came together over years of exploration into most of what Allegro is today.
 - Sources: docs/book/concepts.md IC-6, T0 §6; docs/plans/metadata-on-values.md §3.3 (the clone shares the memo)
 - Book home (fragments' proposal): kinds chapter (planned)
 - Notes (2026-11-18, the second adversarial review, cluster 10): this entry gives meaning to one node standing in two places. In the rebuild it has none: what says "once" is a parameter or a block's binding. To settle when the entry is written.
+- Notes (2026-12-04, ruled on `docs/records/book-pass/one-evaluation-proposal.md`, ask 6): retitled from "Expressions memoize per evaluation context" and reworded. The evaluation context is the facts the answer used. Written in `next/kernel/machine.ts`: the keepings of an answer with its facts, and the sayings of an expression in a specialized instance's terms.
 - Chapter: Programs as values
 
 ### Authority
