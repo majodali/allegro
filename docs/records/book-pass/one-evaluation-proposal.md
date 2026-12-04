@@ -334,8 +334,8 @@ under the 36 of a version written by hand with two claims and an
 addition.
 
 **Not built, and found.** `describe` of a value that holds itself
-does not end either. No test describes one; it is filed with the
-asks.
+does not end either. No test describes one; it is filed as
+B-219 (describing a value that holds itself).
 
 **Asks.**
 
