@@ -613,7 +613,7 @@ are:
 | N2d (the standard language's forms that add a rule) | rebuild | cut from N2b by ruling of 2026-12-03: a type written beside a value, a function with types, `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces, `none` | each form's program writes what it states; steps beside the Allegretto equivalent. Built 2026-12-04 (section 7): all nine forms, by a sub-agent of the review session and reviewed by it |
 | N2e (the standard language's grammar prepared once) | rebuild | chunk N1's finding: a notation handed at the start has its grammar prepared at each loading. The standard language's prepared grammar is saved as the engine's is | a text read as the standard language takes the steps of one read as Allegretto, less what its forms add. First half built 2026-12-03 (section 7): the cause was text read again, not the grammar prepared again. A loading read as the standard language went from 8.4 to 3.9 million steps. Second half built 2026-12-04 (section 7): the runner keeps a language between loadings, and a two-line standard text loads in 24,625 steps |
 | N2f (the standard language shipped built) | rebuild | ruled 2026-12-04 on PR #415: the standard module's text doubled at chunk N2d (the standard language's forms that add a rule), and every first loading read it. The module ships as a record, as the engine does | a program read as the standard language is given the module `standard` with no text of it read. Built 2026-12-04 (section 7): a first loading takes 570,028 steps where it took 8.34 million |
-| N3 (what a text is handed) | rebuild | by the rulings of 2026-12-04 on `docs/records/book-pass/m4-types-slice.md` §8: whoever begins a loading hands every text lines it does not write, a capability, a module, a name; a loading may hand others, or none | a text that writes none of the lines runs as if it wrote them; a line the text writes itself is the only one. First part built 2026-12-04 (section 7): the loader and the runner. `print` and the names of the standard module follow chunk N2d (the standard language's forms that add a rule) |
+| N3 (what a text is handed) | rebuild | by the rulings of 2026-12-04 on `docs/records/book-pass/m4-types-slice.md` §8: whoever begins a loading hands every text lines it does not write, a capability, a module, a name; a loading may hand others, or none | a text that writes none of the lines runs as if it wrote them; a line the text writes itself is the only one. First part built 2026-12-04 (section 7): the loader and the runner. Second part built 2026-12-04 (section 7): the usual configuration of the standard language hands `output`, the module, `print` and the types by name; `tests/logical.alg` runs whole as it is written |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
 | E2 (what the engine stands on) | rebuild | a test runner for Allegretto modules under `next/ext/`; a map and a set written in Allegretto; shipped primitives for terminals, the first of them one that measures a run of characters of a class | done 2026-11-24: the runner `next/ext/ext.test.ts`, `next/ext/lib/map.alg` and `set.alg` with their test modules, and the primitives `text.byte`, `text.span`, `text.starts`, `text.until`; a map of 10,000 entries is built and read in 4,652,564 steps, 4.75 times the steps of one of 2,500 |
 | E3 (the engine: every parse) | rebuild | a grammar as a value in the seven rule forms; terminals as functions; every parse of a text, with no meaning given to the order of alternatives; the farthest point where no parse goes on; an analysis of the grammar for the characters each alternative can start with and for the rules worth remembering; the engine specialized over a grammar | done 2026-11-25: `class.alg`, `grammar.alg`, `analysis.alg`, `engine.alg` and `flat.alg` under `next/ext/lib/`, each with a test module; **the speed target is met: a module of 207 lines is read in 2,280,434 steps and about 7 seconds**; the engine specialized over a grammar is measured and gains little (§7) |
@@ -3892,6 +3892,34 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-04 — chunk N3 (what a text is handed), second part as
+  built** (the review session). By the rulings on asks 2 and 3 of
+  `docs/records/book-pass/m4-types-slice.md` §8.
+  - *What is built.* `next/ext/standard/configuration.ts`: the usual
+    configuration of the standard language, as lines whoever begins a
+    reading hands. They are `capability output`, `import standard`,
+    `print(v) => output.write(standard.shown(v))`, and one binding for
+    each of the module's nine types. `runStandard` runs a file so.
+    Nothing of the loader or the module changed.
+  - *The oracle of the fourth trial.* `npx tsx next/ext/types-score.ts`
+    runs the five programs of the slice as they are written and counts
+    the pins that hold, each by its place among the lines printed. As
+    built: 30 of 96. `tests/logical.alg` holds all 19. `tests/types.alg`
+    holds 3 and is refuted at "no add on String"; `tests/dot-access.alg`
+    0, at "no member length on String"; `tests/objects.alg` 8, at
+    `keys`; `tests/arrays.alg` 0, refused at a form of
+    chunk N2c (matching in the standard language). 3,874,257 steps
+    for the five.
+  - *Only the types are handed by name.* The module also exports the
+    functions its forms call, `member` and `applied` among them. A
+    form names those through the module, so a text needs none of them
+    bound, and handing them would hide a program's own name of the
+    same spelling.
+  - *Found.* A type is not yet a value with a type, so `Int == Int`
+    is refuted: "a value with no type". It is the types extension's.
+  - *Tests.* Seven in `next/ext/standard/configuration.test.ts`. Fault
+    with a control, in place and restored: `print` made to show 1
+    whatever it is given, and four tests fell.
 - **2026-12-04 — chunk N2f (the standard language shipped built) as
   built** (the review session). Ruled on PR #415 the same day.
   - *What is built.* The standard language's modules are the texts of

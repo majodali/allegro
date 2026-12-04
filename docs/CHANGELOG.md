@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-04 — What a text is handed, second part, and the types
+  score (the book pass).** Chunk N3 (what a text is handed). The
+  usual configuration of the standard language hands a text `output`,
+  the standard module, `print` and the types by name
+  (`next/ext/standard/configuration.ts`). `tests/logical.alg` runs
+  whole as it is written. `npx tsx next/ext/types-score.ts` is the
+  oracle of the fourth harness-decided trial: 30 of 96 pins hold.
+
 - **2026-12-04 — The standard language shipped built (the book
   pass).** Chunk N2f (the standard language shipped built), ruled on
   PR #415. The standard module moved to `next/ext/standard/lib/` and
