@@ -52,37 +52,38 @@ shown_float(a) => typed(float.text(a), String)
 shown_bool(a) => typed(if a then "true" else "false", String)
 
 // ---- Text: a text is bytes, and a position and a count count bytes ----
-size(a) => bits.length(a) / 8
+text_size(a) => bits.length(a) / 8
 // The bytes of a text from a position, for a count; carries no type.
-part(a, from, n) => bits.slice(a, from * 8, n * 8)
+text_part(a, from, n) => bits.slice(a, from * 8, n * 8)
 // An Int argument that is a count or a place: it is not negative.
-place(who, n) => if other(Int, who, n) < 0 then refuse(who ++ " takes a number of at least 0") else n
-upto(n, limit) => if n < limit then n else limit
-range(a, from, to) => if to <= from then "" else part(a, from, to - from)
+text_place(who, n) => if other(Int, who, n) < 0 then refuse(who ++ " takes a number of at least 0") else n
+text_upto(n, limit) => if n < limit then n else limit
+text_range(a, from, to) => if to <= from then "" else text_part(a, from, to - from)
 // Where a text first holds another, from a position on, or -1. `text.until` counts to the end of the text where there is none.
-find(a, s, from) => if size(s) == 0 then from else seek(from, text.until(a, from, s), size(a))
-seek(from, until, n) => if from + until < n then from + until else -1
+text_find(a, s, from) => if text_size(s) == 0 then from else text_seek(from, text.until(a, from, s), text_size(a))
+text_seek(from, until, n) => if from + until < n then from + until else -1
 // The pieces of a text between the places another holds, in order, from a position on. The other is not empty.
-pieces(a, s, from, out) =>
-  if size(s) == 0 then refuse("a text is cut at an empty text")
-  else cut(a, s, from, find(a, s, from), out)
-cut(a, s, from, at, out) =>
-  if at < 0 then put(out, [], typed(part(a, from, size(a) - from), String))
-  else pieces(a, s, at + size(s), put(out, [], typed(part(a, from, at - from), String)))
-joined_with(ps, between, i, out) => if i == count(ps) then out else joined_with(ps, between, i + 1, if i == 0 then ps[0] else out ++ between ++ ps[i])
+text_pieces(a, s, from, out) =>
+  if text_size(s) == 0 then refuse("a text is cut at an empty text")
+  else text_pieces_found(a, s, from, text_find(a, s, from), out)
+// `at` is where `text_find` found the other from `from`, or -1: the last piece, or a piece and the pieces after it.
+text_pieces_found(a, s, from, at, out) =>
+  if at < 0 then put(out, [], typed(text_part(a, from, text_size(a) - from), String))
+  else text_pieces(a, s, at + text_size(s), put(out, [], typed(text_part(a, from, at - from), String)))
+text_joined_with(ps, between, i, out) => if i == count(ps) then out else text_joined_with(ps, between, i + 1, if i == 0 then ps[0] else out ++ between ++ ps[i])
 // A byte of ASCII white space: tab to carriage return, and the space.
-blank(b) => b == 32 || (b >= 9 && b <= 13)
-skip_blank(a, i) => if i < size(a) && blank(text.byte(a, i)) then skip_blank(a, i + 1) else i
+text_blank(b) => b == 32 || (b >= 9 && b <= 13)
+text_skip_blank(a, i) => if i < text_size(a) && text_blank(text.byte(a, i)) then text_skip_blank(a, i + 1) else i
 // The place after the last byte that is not blank, searching back from a place down to a floor.
-back_blank(a, i, floor) => if i > floor && blank(text.byte(a, i - 1)) then back_blank(a, i - 1, floor) else i
-trimmed(a, lead) => part(a, lead, back_blank(a, size(a), lead) - lead)
+text_back_blank(a, i, floor) => if i > floor && text_blank(text.byte(a, i - 1)) then text_back_blank(a, i - 1, floor) else i
+text_trimmed(a, lead) => text_part(a, lead, text_back_blank(a, text_size(a), lead) - lead)
 // The case of a text, for ASCII: a byte of the 26 that begin at `lo` is moved by `shift`.
-shift_byte(b, lo, shift) => if b >= lo && b < lo + 26 then b + shift else b
-shifted(a, lo, shift, i, out) =>
-  if i == size(a) then out
-  else shifted(a, lo, shift, i + 1, out ++ bits.slice(shift_byte(text.byte(a, i), lo, shift), 56, 8))
-repeated(a, n, out) => if n == 0 then out else repeated(a, n - 1, out ++ a)
-codes(a, i, out) => if i == size(a) then out else codes(a, i + 1, put(out, [], typed(text.byte(a, i), Int)))
+text_shift_byte(b, lo, shift) => if b >= lo && b < lo + 26 then b + shift else b
+text_shifted(a, lo, shift, i, out) =>
+  if i == text_size(a) then out
+  else text_shifted(a, lo, shift, i + 1, out ++ bits.slice(text_shift_byte(text.byte(a, i), lo, shift), 56, 8))
+text_repeated(a, n, out) => if n == 0 then out else text_repeated(a, n - 1, out ++ a)
+text_codes(a, i, out) => if i == text_size(a) then out else text_codes(a, i + 1, put(out, [], typed(text.byte(a, i), Int)))
 
 export Int = {name: "Int", methods: {
   add: (a, b) => typed(a + other(Int, "+", b), Int),
@@ -116,19 +117,19 @@ export Float = {name: "Float", methods: {
 export String = {name: "String", methods: {
   concat: (a, b) => typed(a ++ other(String, "++", b), String),
   eq: equal(String),
-  slice: (a, start, end) => typed(range(a, upto(place("slice", start), size(a)), upto(place("slice", end), size(a))), String),
-  indexOf: (a, s) => typed(find(a, other(String, "indexOf", s), 0), Int),
-  includes: (a, s) => truth(find(a, other(String, "includes", s), 0) >= 0),
+  slice: (a, start, end) => typed(text_range(a, text_upto(text_place("slice", start), text_size(a)), text_upto(text_place("slice", end), text_size(a))), String),
+  indexOf: (a, s) => typed(text_find(a, other(String, "indexOf", s), 0), Int),
+  includes: (a, s) => truth(text_find(a, other(String, "includes", s), 0) >= 0),
   startsWith: (a, s) => truth(text.starts(a, 0, other(String, "startsWith", s))),
-  endsWith: (a, s) => truth(size(other(String, "endsWith", s)) <= size(a) && text.starts(a, size(a) - size(s), s)),
-  trim: a => typed(trimmed(a, skip_blank(a, 0)), String),
-  replace: (a, s, replacement) => typed(joined_with(pieces(a, other(String, "replace", s), 0, []), other(String, "replace", replacement), 0, ""), String),
-  toUpperCase: a => typed(shifted(a, 97, -32, 0, ""), String),
-  toLowerCase: a => typed(shifted(a, 65, 32, 0, ""), String),
-  charAt: (a, i) => typed(if place("charAt", i) < size(a) then part(a, i, 1) else "", String),
-  repeat: (a, n) => typed(repeated(a, place("repeat", n), ""), String),
-  split: (a, s) => typed(pieces(a, other(String, "split", s), 0, []), Array),
-  toCharCodes: a => typed(codes(a, 0, []), Array),
+  endsWith: (a, s) => truth(text_size(other(String, "endsWith", s)) <= text_size(a) && text.starts(a, text_size(a) - text_size(s), s)),
+  trim: a => typed(text_trimmed(a, text_skip_blank(a, 0)), String),
+  replace: (a, s, replacement) => typed(text_joined_with(text_pieces(a, other(String, "replace", s), 0, []), other(String, "replace", replacement), 0, ""), String),
+  toUpperCase: a => typed(text_shifted(a, 97, -32, 0, ""), String),
+  toLowerCase: a => typed(text_shifted(a, 65, 32, 0, ""), String),
+  charAt: (a, i) => typed(if text_place("charAt", i) < text_size(a) then text_part(a, i, 1) else "", String),
+  repeat: (a, n) => typed(text_repeated(a, text_place("repeat", n), ""), String),
+  split: (a, s) => typed(text_pieces(a, other(String, "split", s), 0, []), Array),
+  toCharCodes: a => typed(text_codes(a, 0, []), Array),
   shown: a => a},
   computed: {}}
 export Bool = {name: "Bool", methods: {
