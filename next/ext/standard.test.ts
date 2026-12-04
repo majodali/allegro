@@ -89,3 +89,43 @@ test("the text of Allegretto's own functions is not read again at each loading: 
   // 22,051 as built. Reading the own functions' text at every loading made it 807,430.
   assert.ok(r.steps < 100_000, `${r.steps} steps`);
 });
+
+// ---- A language kept between loadings (chunk N2e, second half) ----
+
+test("a language is kept between loadings: a second text in it is loaded without its text being read by the engine again", () => {
+  const short = (line: string) => (file: string) => (file === `${DIR}/kept.alg` ? `capability output\nimport standard\noutput.write(standard.type_of(${line}).name)\n` : reading(file));
+  runFile(`${DIR}/kept.alg`, short("1"), {}, undefined, LANGUAGE);
+  const r = runFile(`${DIR}/kept.alg`, short('"a"'), {}, undefined, LANGUAGE);
+  assert.deepEqual([r.lines, r.findings], [["String"], []], told(r));
+  // 3.9 million with the language read at every loading.
+  assert.ok(r.steps < 400_000, `${r.steps} steps`);
+});
+
+test("a language kept is let go when a text read for it has changed", () => {
+  const texts = (v: number) => (file: string) =>
+    file === "kept/lang.alg" ? `export n = []\nexport v = ${v}\n` : file === "kept/main.alg" ? "capability output\nimport lang\noutput.write(int.text(lang.v))\n" : undefined;
+  const first = runFile("kept/main.alg", texts(1), {}, undefined, ["lang", "n"]);
+  assert.deepEqual([first.lines, first.findings], [["1"], []], told(first));
+  const again = runFile("kept/main.alg", texts(1), {}, undefined, ["lang", "n"]);
+  assert.deepEqual([again.lines, again.findings], [["1"], []], told(again));
+  assert.ok(again.steps < first.steps, `${again.steps} steps where the first loading took ${first.steps}`);
+  const changed = runFile("kept/main.alg", texts(2), {}, undefined, ["lang", "n"]);
+  assert.deepEqual([changed.lines, changed.findings], [["2"], []], told(changed));
+});
+
+test("a language that is refused is not kept: each loading finds the refusal", () => {
+  for (let i = 0; i < 2; i++) {
+    const wrong = runFile(`${DIR}/first.main.alg`, reading, {}, undefined, ["standard", "literal"]);
+    assert.equal(wrong.findings.length, 1, told(wrong));
+    assert.match(wrong.findings[0], /is no notation: a notation is a list of changes to a grammar/, told(wrong));
+  }
+});
+
+test("whoever asks to be told of each module made is told of the language's module at every loading", () => {
+  for (let i = 0; i < 2; i++) {
+    const made: string[] = [];
+    const r = runFile(`${DIR}/applies.main.alg`, reading, {}, (m) => made.push(m.identity), LANGUAGE);
+    assert.deepEqual(r.findings, [], told(r));
+    assert.equal(made.length, 2, made.join(", "));
+  }
+});

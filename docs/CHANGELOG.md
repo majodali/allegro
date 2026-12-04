@@ -574,6 +574,16 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-04 — A language kept between loadings (the book pass).**
+  Chunk N2e (the standard language's grammar prepared once), second
+  half, by the maintainer's ruling of 2026-12-04. The loader's
+  `language` gives what a loading needs of its language, and `start`
+  of `next/ext/run.ts` keeps it for a kernel while every text read for
+  it is unchanged. A two-line text read as the standard language loads
+  in 24,625 steps where it took 3.9 million; `first.main.alg` in 0.38
+  million where it took 4.3 million. Four tests in
+  `next/ext/standard.test.ts`. Record: `docs/plans/book-pass.md`
+  section 7.
 - **2026-12-03 — The engine's reading scored (the book pass).** The
   oracle of trial C: `npx tsx next/ext/reading-score.ts` reads 31
   texts with the engine, compares each tree or refusal with the one

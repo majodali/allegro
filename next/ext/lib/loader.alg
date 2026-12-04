@@ -52,6 +52,8 @@
 //              {name}: the texts are read in Allegretto's grammar
 //              changed by it (reader.alg, `begun`). With none they are
 //              read as Allegretto
+//   kept       where there is one, what `language` gave for the same
+//              language and directory at an earlier loading
 capability files
 capability modules
 import meaning
@@ -59,7 +61,7 @@ import reader
 
 // ---- Loading a text ----
 
-export load(file, given) => loaded_or(in_language(file, with_own(given), if has_language(given, 0) then given.language else []))
+export load(file, given) => loaded_or(in_language(file, with_own(given), if has_language(given, 0) then given.language else [], given))
 // The tree of Allegretto's own functions, which `given.own` is: whoever starts the loader reads it once and hands it at every loading.
 export own_read(text) => reader.read(text, "", no_notations)
 loaded_or(r) => if is_failure(r) then r else {module: r.entry.module, identity: r.entry.identity, declares: r.entry.declares}
@@ -68,14 +70,22 @@ has_language(given, i) => i < count(given) && (key(given, i) == `language || has
 // The language the texts are read as: the notation a path names, as a `use` line names one. Its module is found
 // as any module is, beside the text loaded or among the platform's. That module's own text, and the texts it
 // needs, are read as Allegretto: a notation is written in the language below it.
-in_language(file, plain, path) =>
+in_language(file, plain, path, given) =>
   if count(path) == 0 then loading(file, plain, [], [])
-  else with_language(file, plain, path, found(file, plain, [], path[0].name, []))
+  else with_language(file, plain, path, if has_kept(given, 0) then given.kept else language_in(file, plain, path))
 // The language's module is loaded once, before the text, and the loading of the text begins with it loaded.
 // Only that module is carried over: a text the language needs was read as Allegretto, and the same text
 // needed by the text loaded is read again, as the language.
-with_language(file, plain, path, r) =>
-  loading(file, {platform: plain.platform, shipped: plain.shipped, own: plain.own, names: plain.names, made: plain.made, begun: reader.begun(picked(bare(r, file, path[0].name), path, 1)), language: {file: beside(file, path[0].name), plain: plain}}, [], if is_failure(r) then [] else found_file(r.loaded, beside(file, path[0].name), 0))
+with_language(file, plain, path, k) =>
+  loading(file, {platform: plain.platform, shipped: plain.shipped, own: plain.own, names: plain.names, made: plain.made, begun: k.begun, language: {file: beside(file, path[0].name), plain: plain}}, [], k.loaded)
+// What a loading needs of its language: {begun, loaded}, the reading begun in the changed grammar and the
+// language's module as loaded. Whoever starts loadings may ask for it once, keep it, and hand it back as
+// `given.kept` at a later loading of a text in the same directory with the same language. It is theirs to
+// see that every text read for it is still the same: nothing here can tell.
+export language(file, given) => language_in(file, with_own(given), given.language)
+language_in(file, plain, path) => kept_of(file, path, found(file, plain, [], path[0].name, []))
+kept_of(file, path, r) => {begun: reader.begun(picked(bare(r, file, path[0].name), path, 1)), loaded: if is_failure(r) then [] else found_file(r.loaded, beside(file, path[0].name), 0)}
+has_kept(given, i) => i < count(given) && (key(given, i) == `kept || has_kept(given, i + 1))
 for_file(file, given) => if count(given.language) > 0 && file == given.language.file then given.language.plain else given
 no_notations = {notation: path => refuse("Allegretto's own functions use no notation")}
 
