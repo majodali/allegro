@@ -13,17 +13,16 @@
 // may overlap: [] or {lo, hi, t} with t the ranges that follow.
 //
 // Lesson (C2b of docs/plans/harness-decided-trials.md section 11; the
-// record is docs/records/book-pass/reading-cost-measure.md, cost 4). The
-// engine makes a class for every item of a prepared grammar that has one,
-// about 1,300 times for the score's texts, so `made` is called often on
-// short lists (about 3.5 ranges). It once sorted the ranges, merged the
-// ones that touch, and laid the runs out: about 22,500 calls of
-// `ordered` and `placed` for those texts (counted by place). Writing each range over the class as it comes
-// does the same with no sorting and no merging; a later change must keep
-// `made` free of an order of the list: the class is the union of the
-// ranges, so no order is needed. The engine still makes the class
-// again for a set it has made before: that is for analysis.alg, which
-// calls `made` for each item and lies outside this lane's files.
+// record is docs/records/book-pass/reading-cost-measure.md, cost 4).
+// `made` is called for each item of a prepared grammar that has a
+// class, on short lists. It once sorted the ranges, merged those that
+// touch and laid the runs out; the sorting and merging were most of its
+// calls. Now it writes each range over the class as it comes. The class
+// is the union of the ranges, so `made` must not depend on the order of
+// the list: a later change must not bring a sort back. The engine
+// still makes the class again for a set it has made before: that is for
+// analysis.alg, which calls `made` for each item and lies outside this
+// lane's files.
 
 zeros = 0 ++ 0 ++ 0 ++ 0
 ones = -1 ++ -1 ++ -1 ++ -1
@@ -55,6 +54,9 @@ export both(a, b) => if count(a) == 0 then b else both(a.t, with_range(b, a.lo, 
 // ranges in any order, overlapping or touching, give the one class.
 export made(l) => stamped(l, zeros)
 stamped(l, c) => if count(l) == 0 then c else stamped(l.t, stamp(c, l.lo, l.hi))
+// The class c with the bytes lo to hi added: c before lo, ones for lo to
+// hi, c after hi. One line: the layout takes no `++` at a line's end, and
+// a helper for the ones costs a call more for each range.
 stamp(c, lo, hi) => bits.slice(c, 0, lo) ++ bits.slice(ones, 0, hi - lo + 1) ++ bits.slice(c, hi + 1, 255 - hi)
 
 // How many bytes belong to the class c.
