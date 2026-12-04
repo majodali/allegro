@@ -4126,6 +4126,13 @@ table and the stream plans.
   grammar is prepared once; mended there if the mend is small, and
   otherwise put to the proposal of
   B-208 (specialization and partial evaluation made one).
+- [ ] **B-219** (describing a value that holds itself) · L0 · Filed
+  2026-12-04 by the review session, found in step 1 of
+  B-208 (specialization and partial evaluation made one): `describe` of
+  `next/kernel/machine.ts` does not end on a known value that holds
+  itself, as `Int` of the standard language does through `eq`. No test
+  describes one. The walk that makes a function's body met the same
+  value and is mended there (`asBody` of `next/kernel/core.ts`).
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations
