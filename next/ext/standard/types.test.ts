@@ -62,3 +62,10 @@ test("in the standard language a method is read by its name and called: `x.shown
   const r = standard("x = 41\nprint(x.shown())\nf = x.add\nprint(f(1))\n");
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["41", "42"]], told(r));
 });
+
+test("Array.length is read with no call, and Object.keys is called: an Int, and the names in the order written", () => {
+  const r = standard("a = [4, 5, 6]\nprint(a.length)\nk = {x: 1, y: 2}.keys()\nprint(k.length)\nprint(k.length + 1)\n");
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["3", "2", "3"]], told(r));
+  const e = standard("print({}.keys().length)\n");
+  assert.deepEqual([e.findings, e.refuted, e.lines], [[], undefined, ["0"]], told(e));
+});
