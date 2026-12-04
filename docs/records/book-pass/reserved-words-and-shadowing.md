@@ -1,9 +1,11 @@
 # Reserved words, shadowing, and what a form may read
 
-> **Status: proposed** — written 2026-12-04 by the review session,
+> **Status: ruled in part (§7); three asks open (§8)** — written
+> 2026-12-04 by the review session,
 > at the maintainer's request on PR #415: "we should discuss reserved
 > words as well as shadowing in general and come up with a principled
-> position." Nothing here is built.
+> position." Nothing here is built. §3 point 2 is widened by the
+> ruling in §7: read §7 before §3.
 >
 > **Reader**: the maintainer, who rules §5. Assumed known:
 > `next/ext/allegretto/forms.md`, and the seam,
@@ -149,3 +151,59 @@ Against that, a word that is sometimes a name is harder to read.
 ## 6. Terms introduced
 
 No terms introduced.
+
+## 7. Rulings
+
+The maintainer, 2026-12-04, in the review session's conversation.
+
+1. **Each language reserves only the words it needs: agreed.**
+2. **A form reads no name the author did not write: agreed, and made
+   general.** The maintainer: the names a form's definition uses are
+   resolved in the scope where the form is defined, not where it is
+   used. A form's definition is then like a function's: its body is
+   scoped where it is written. This holds for a form of any module,
+   not only the standard language's. A part of the tree that names
+   only the kernel's functions (§3, point 2) is too narrow and is not
+   built. What is built instead: a part of the tree that says "this
+   name, as bound in the module that defined the form". A kernel name
+   is then one of the names that module sees.
+3. **A text may bind any name that is not reserved: agreed for now.**
+   The maintainer does not favour silent shadowing. To be considered,
+   and not ruled: a notice where a binding hides a kernel name or a
+   name the text is handed, and a written form that says the hiding
+   is meant.
+4. **Open.** The maintainer asked for more detail; it is in §8.
+
+## 8. Asks open after the rulings
+
+1. **Point 4, in more detail.** A language changes what a text means
+   in three places and no other. Its notation changes what a piece of
+   syntax gives: `a + b` is a call of a method in the standard
+   language. Its module changes what a name stands for: `none` is the
+   standard module's value. The lines a text is handed change what
+   the text has without writing it: `print` with no import. A program
+   redefines a name only by binding it in its own text. With ruling 2
+   every name in a program is then resolved in the program's text or
+   in the module that defined a form.
+2. **Terms for the parts of a form's definition** (§9).
+3. **A name a form binds.** Ruling 2 covers a name the definition
+   reads. The other half: a name the definition binds, such as a
+   parameter it makes up, must not be seen by the parts the author
+   wrote. No form built needs it. Recommended: the rule is recorded
+   now and built when a form needs it.
+
+## 9. Terms proposed
+
+Not ratified. §6 stands for the record as first written.
+
+- **shape**: the part of a form's definition that says what text the
+  form reads.
+- **meaning** (of a form): the part that says what tree the form
+  gives; a function of the form's parts.
+- **part** (of a form): a piece of the text the author wrote, handed
+  to the meaning.
+- **supplied name**: a name the meaning writes that the author did
+  not.
+
+With them ruling 2 reads: a supplied name is resolved where the form
+is defined; a part is resolved where it stands.

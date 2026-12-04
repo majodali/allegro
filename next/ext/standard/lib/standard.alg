@@ -1,0 +1,334 @@
+// The standard language's notation, and the thinnest functions its
+// forms can call.
+//
+// Whose: the kernel stream (lane R). Chunk N2b of docs/plans/book-pass.md
+// section 7. What each form calls is the seam,
+// docs/records/book-pass/m4-types-seam.md section 2, with the rulings of
+// docs/records/book-pass/m4-types-surface.md section 10.
+//
+// `language` is the notation. It changes what the forms of Allegretto's
+// grammar give, and adds the forms below "The forms that add a rule"
+// (chunk N2d). By the seam's rule a form names one
+// function of this module and hands it the parts, and decides nothing
+// about types.
+//
+//   42, 1.5, "a", true     literal(`int, 42), and so for `float, `text
+//                          and `truth
+//   [a, b]                 array([a, b])
+//   {x: a}                 object({x: a})
+//   a + b, each sign       applied(`add, [a, b]): the sign's name
+//   a != b                 applied(`not, [applied(`eq, [a, b])])
+//   -a, !a                 applied(`neg, [a]), applied(`not, [a])
+//   a && b, a || b         both(a, b), either(a, b)
+//   p.a                    member(p, `a)
+//   p[i]                   at(p, i)
+//   f(a, b)                applied(f, [a, b])
+//   a |> f                 applied(f, [a])
+//
+// A function with no annotation is left as it is written, and so is a
+// symbol. A minus before a number written out is part of the number.
+//
+// The forms that add a rule to the grammar (chunk N2d):
+//
+//   x: T = v               x = conforming(v, T)
+//   (x: T, y): R => e      function_of([T, []], R, (x, y) =>
+//                            returning(R, then(claim(conforms(x, T)), e)))
+//                          and so a line `f(x: T): R => e`. A part not
+//                          written is []: a parameter with no type is
+//                          not claimed, and with no R nothing is
+//                          returned through `returning`. One type at
+//                          least is written, or it is Allegretto's
+//                          function. `then` and `claim` are read as the
+//                          text binds them: they are the kernel's unless
+//                          the text binds those names.
+//   v instanceof T         conforms(v, T), as tight as `<`
+//   A subtypeof B          subtype(A, B), the same
+//   ~T                     loose(T), a sign before an operand
+//   F of v                 field(`F, v): F a name, or `error`; as tight
+//                          as a sign before an operand
+//   error e                raised(e), the same
+//   "a {e} b"              joined([literal(`text, "a "), shown(e),
+//                          literal(`text, " b")]): a text with a part in
+//                          braces at least. A stroke before a brace
+//                          makes it a byte of the text.
+//   none                   the module's `none`. The word is the standard
+//                          language's: this notation reserves it, and
+//                          Allegretto does not
+//
+// The functions below the notation are NOT the types extension. They
+// are the least that lets a program of each form run: four types of
+// values written out, with the methods of their signs. What a type is,
+// `Type.define`, methods bound to a value, interfaces and conformance
+// are the types extension's, which replaces these bodies and keeps
+// their names.
+import allegretto
+import change
+import class
+import grammar
+import levels
+import rules
+
+// ---- What a value carries ----
+
+// One field, which no primitive hands on: what a primitive gives carries no type.
+write = register(`type, rules.nothing)
+typed(value, t) => write(value, t)
+// The type of a value. A function carries none and is one by its kind; nothing else is.
+export type_of(v) => type_or(v, carried(v, `type, []))
+type_or(v, t) =>
+  if count(t) > 0 then t
+  else if kind(v) == `function then Function
+  else refuse("a value with no type: no function of the standard language made it")
+has_type(v, t) => type_of(v).name == t.name
+
+// ---- The types of values written out ----
+
+// The other operand of a sign, where it is of the type the method takes; a refusal otherwise.
+other(t, sign, b) => if has_type(b, t) then b else refuse("no " ++ sign ++ " of " ++ t.name ++ " and " ++ type_of(b).name)
+truth(b) => typed(b, Bool)
+// Equal: of one type, and the same.
+equal(t) => (a, b) => truth(type_of(b).name == t.name && a == b)
+
+export Int = {name: "Int", methods: {
+  add: (a, b) => typed(a + other(Int, "+", b), Int),
+  sub: (a, b) => typed(a - other(Int, "-", b), Int),
+  mul: (a, b) => typed(a * other(Int, "*", b), Int),
+  div: (a, b) => typed(a / other(Int, "/", b), Int),
+  mod: (a, b) => typed(a % other(Int, "%", b), Int),
+  lt: (a, b) => truth(a < other(Int, "<", b)),
+  le: (a, b) => truth(a <= other(Int, "<=", b)),
+  gt: (a, b) => truth(a > other(Int, ">", b)),
+  ge: (a, b) => truth(a >= other(Int, ">=", b)),
+  eq: equal(Int),
+  neg: a => typed(-a, Int),
+  shown: a => typed(int.text(a), String)}}
+export Float = {name: "Float", methods: {
+  add: (a, b) => typed(float.add(a, other(Float, "+", b)), Float),
+  sub: (a, b) => typed(float.sub(a, other(Float, "-", b)), Float),
+  mul: (a, b) => typed(float.mul(a, other(Float, "*", b)), Float),
+  div: (a, b) => typed(float.div(a, other(Float, "/", b)), Float),
+  lt: (a, b) => truth(float.lt(a, other(Float, "<", b))),
+  le: (a, b) => truth(float.le(a, other(Float, "<=", b))),
+  gt: (a, b) => truth(float.gt(a, other(Float, ">", b))),
+  ge: (a, b) => truth(float.ge(a, other(Float, ">=", b))),
+  eq: (a, b) => truth(has_type(b, Float) && float.eq(a, b)),
+  neg: a => typed(float.neg(a), Float),
+  shown: a => typed(float.text(a), String)}}
+export String = {name: "String", methods: {
+  concat: (a, b) => typed(a ++ other(String, "++", b), String),
+  eq: equal(String),
+  shown: a => a}}
+export Bool = {name: "Bool", methods: {
+  eq: equal(Bool),
+  not: a => truth(!a),
+  shown: a => typed(if a then "true" else "false", String)}}
+export Array = {name: "Array", methods: {}}
+export Object = {name: "Object", methods: {}}
+export Function = {name: "Function", methods: {}}
+export None = {name: "None", methods: {eq: (a, b) => truth(type_of(b).name == "None"), shown: a => typed("none", String)}}
+export Error = {name: "Error", methods: {}}
+// What `none` gives: the one value of the type `None`.
+export none = typed([], None)
+
+// ---- What the forms call ----
+
+export literal(what, value) =>
+  if what == `int then typed(value, Int)
+  else if what == `float then typed(value, Float)
+  else if what == `text then typed(value, String)
+  else typed(value, Bool)
+export array(items) => typed(items, Array)
+export object(entries) => typed(entries, Object)
+
+// One function behind every application and every sign. What is applied is a function, or a symbol: the
+// method of that name on the first argument's type. A type with no such method refuses.
+export applied(f, args) =>
+  if kind(f) == `symbol then apply(method(type_of(args[0]), f), args)
+  else if kind(f) == `function then apply(f, args)
+  else refuse("what is applied is no function")
+method(t, sign) => method_at(t, sign, 0)
+method_at(t, sign, i) =>
+  if i == count(t.methods) then refuse("no " ++ spelling(sign) ++ " on " ++ t.name)
+  else if key(t.methods, i) == sign then t.methods[i]
+  else method_at(t, sign, i + 1)
+
+// The second operand is an argument, and an argument is evaluated only where it is needed.
+export both(a, b) => if a then b else a
+export either(a, b) => if a then a else b
+
+// An entry of an object, by its name. A structure with no type is a module or a capability, and is read the same way.
+export member(p, name) => if is_plain(p) || has_type(p, Object) then get(p, name) else refuse("no member " ++ spelling(name) ++ " on " ++ type_of(p).name)
+is_plain(p) => kind(p) == `structure && count(carried(p, `type, [])) == 0
+export at(p, i) => if has_type(p, Array) then get(p, i) else refuse("no entry by place on " ++ type_of(p).name)
+
+// ---- What the forms that add a rule call ----
+
+// Whether a value is of a type. A loose type asks for its methods by name and not for the type itself.
+export conforms(v, t) => truth(fits(type_of(v), t))
+fits(vt, t) => if has_key(t, `loose, 0) then has_each(vt.methods, t.methods, 0) else vt.name == t.name
+has_each(have, asked, i) => i == count(asked) || has_key(have, key(asked, i), 0) && has_each(have, asked, i + 1)
+// The value, where the claim that it conforms holds.
+export conforming(v, t) => then(claim(conforms(v, t)), v)
+// What a function with types gives where the claim on it holds; and the function, carrying what was written of its types.
+export returning(t, v) => then(claim(conforms(v, t)), v)
+export function_of(params, returns, f) => typed(f, {name: "Function", params: params, returns: returns, methods: {}})
+// Here a type is under itself and under no other.
+export subtype(a, b) => truth(a.name == b.name)
+export loose(t) => {name: "~" ++ t.name, methods: t.methods, loose: true}
+// A field of a value by its name: its type, or what was raised with it, and `none` where it carries no such field.
+raise = register(`error, rules.nothing)
+export field(name, v) => if name == `type then type_of(v) else if name == `error then carried(v, `error, none) else refuse("no field " ++ spelling(name))
+export raised(message) => typed(raise([], message), Error)
+// A text of parts: each is a text, and `shown` asks a value's type for its text.
+export shown(v) => apply(method(type_of(v), `shown), [v])
+export joined(parts) => typed(joined_from(parts, 0, ""), String)
+joined_from(parts, i, out) => if i == count(parts) then out else joined_from(parts, i + 1, out ++ parts[i])
+
+// ---- The notation ----
+
+// A part of the tree that calls a function of this module, whatever the text has bound under that name.
+calling(name, args, at) => {k: `apply, fn: {k: `from, module: "standard", name: name, at: at}, args: args, at: at}
+is_calling(v) => v.k == `apply && v.fn.k == `from
+datum(name, at) => {k: `symbol, name: name, at: at}
+
+// A literal written out: a call that remembers the number as written, for a minus before it.
+a_literal(what, v) => {k: `apply, fn: {k: `from, module: "standard", name: "literal", at: v.at}, args: [datum(what, v.at), v], at: v.at, written_as: v}
+is_written(v) => is_calling(v) && has_key(v, `written_as, 0)
+has_key(v, k, i) => i < count(v) && (key(v, i) == k || has_key(v, k, i + 1))
+// What stands in brackets is no longer a number written out.
+unwritten(v) => {k: v.k, fn: v.fn, args: v.args, at: v.at}
+
+// What an operand by itself gives.
+alone(v, at) =>
+  if v.k == `int then a_literal("int", v)
+  else if v.k == `float then a_literal("float", v)
+  else if v.k == `text then a_literal("text", v)
+  else if v.k == `truth then a_literal("truth", v)
+  else if v.k == `list then calling("array", [v], v.at)
+  else if v.k == `record then calling("object", [v], v.at)
+  else if is_written(v) then unwritten(v)
+  else v
+
+// What follows an operand. The row is nested from the left, and its first part was given by `alone`.
+application(f, args, at) => calling("applied", [f, {k: `list, items: args, at: at}], at)
+after_operand(v, at) =>
+  if is_calling(v) then v
+  else if v.k == `apply then application(after_operand(v.fn, at), v.args, v.at)
+  else if v.k == `dot then calling("member", [after_operand(v.object, at), datum(v.name.name, v.name.at)], v.at)
+  else if v.k == `index then calling("at", [after_operand(v.object, at), v.index], v.at)
+  else v
+
+// A sign before an operand. A minus before a number written out is part of the number.
+before_operand(v, at) =>
+  if v.k != `unary then v
+  else if v.op == "!" then application(datum("not", at), [v.operand], at)
+  else if is_written(v.operand) && v.operand.written_as.bare then negative(v.operand.written_as, at)
+  else application(datum("neg", at), [v.operand], at)
+negative(n, at) =>
+  if n.k == `float then a_literal("float", {k: `float, value: float.neg(n.value), at: at, written: n.written, bare: false})
+  else if n.written == "9223372036854775808" then a_literal("int", {k: `int, value: -9223372036854775807 - 1, at: at, written: n.written, bare: false})
+  else a_literal("int", {k: `int, value: -n.value, at: at, written: n.written, bare: false})
+
+// A sign between two operands.
+sign_name(sign) =>
+  if sign == "+" then "add" else if sign == "-" then "sub" else if sign == "*" then "mul" else if sign == "/" then "div" else if sign == "%" then "mod"
+  else if sign == "<" then "lt" else if sign == "<=" then "le" else if sign == ">" then "gt" else if sign == ">=" then "ge"
+  else if sign == "==" then "eq" else if sign == "++" then "concat" else ""
+between(before) => (sign, left, right, at) =>
+  if sign == "&&" then calling("both", [left, right], at)
+  else if sign == "||" then calling("either", [left, right], at)
+  else if sign == "|>" then application(right, [left], at)
+  else if sign == "!=" then application(datum("not", at), [application(datum("eq", at), [left, right], at)], at)
+  else if sign_name(sign) != "" then application(datum(sign_name(sign), at), [left, right], at)
+  else before(sign, left, right, at)
+
+// ---- The forms that add a rule ----
+
+name = allegretto.name
+sign = allegretto.sign
+word = allegretto.word
+wide = allegretto.wide
+seq = grammar.seq
+opt = grammar.opt
+giving = grammar.giving
+read(name, at) => {k: `name, name: name, at: at}
+nothing(at) => {k: `list, items: [], at: at}
+one_byte(b) => bits.slice(b, 56, 8)
+
+// `instanceof` and `subtypeof` are signs as tight as `<`, written as words.
+type_signs = ["instanceof", "subtypeof"]
+word_or_sign(sign) => t => if t == "instanceof" || t == "subtypeof" then word(t) else sign(t)
+with_type_signs(row) => levels.row_ending(row.operand, row.last, row.levels, word_or_sign(row.sign), type_sign(between(row.make)))
+type_sign(before) => (sign, left, right, at) =>
+  if sign == "instanceof" then calling("conforms", [left, right], at)
+  else if sign == "subtypeof" then calling("subtype", [left, right], at)
+  else before(sign, left, right, at)
+
+// What stands before an operand: `~T`, `F of v` and `error e`.
+before_forms = [
+  giving(seq([sign("~"), grammar.ref(`prefixed)]), (v, at) => calling("loose", [v[1]], at)),
+  giving(seq([name, word("of"), grammar.ref(`prefixed)]), (v, at) => calling("field", [datum(v[0].name, v[0].at), v[2]], at)),
+  giving(seq([word("error"), word("of"), grammar.ref(`prefixed)]), (v, at) => calling("field", [datum("error", at), v[2]], at)),
+  giving(seq([word("error"), grammar.ref(`prefixed)]), (v, at) => calling("raised", [v[1]], at))]
+
+// A text with parts in braces. 34 is the quote, 92 the stroke, 123 and 125 the braces. The plain bytes between
+// two parts are read to the next quote or opening brace; a stroke marks the byte after it.
+plain_run = grammar.term("the bytes of a text", (text, at) => run_from(text, at, 0), false, class.no_ranges, true)
+run_from(text, at, n) =>
+  if grammar.byte(text, at + n) == 34 || grammar.byte(text, at + n) == 123 || grammar.byte(text, at + n) == -1 then n
+  else if grammar.byte(text, at + n) == 92 && grammar.byte(text, at + n + 1) != -1 then run_from(text, at, n + 2)
+  else run_from(text, at, n + 1)
+unmarked(v, i, out) =>
+  if i * 8 >= bits.length(v) then out
+  else if bits.slice(v, i * 8, 8) == "\\" then unmarked(v, i + 2, out ++ marked_byte(bits.int(bits.slice(v, (i + 1) * 8, 8))))
+  else unmarked(v, i + 1, out ++ bits.slice(v, i * 8, 8))
+marked_byte(b) =>
+  if b == 34 then "\"" else if b == 92 then "\\" else if b == 110 then "\n" else if b == 116 then "\t" else if b == 123 || b == 125 then one_byte(b)
+  else refuse("a text marks a byte that is none of the six")
+run_part = giving(plain_run, (v, at) => if bits.length(v) == 0 then [] else [a_literal("text", {k: `text, bytes: unmarked(v, 0, ""), at: at})])
+braced_part = giving(seq([grammar.lit(one_byte(123)), wide, grammar.ref(`expression), wide, grammar.lit(one_byte(125)), run_part]), (v, at) => {shown: calling("shown", [v[2]], at), after: v[5]})
+text_of_parts = giving(seq([grammar.lit("\""), run_part, braced_part, grammar.star(braced_part), sign("\"")]), (v, at) => calling("joined", [{k: `list, items: parts_from(v[3], 0, with_part(v[1], v[2])), at: at}], at))
+with_part(out, p) => with_each(p.after, 0, put(out, [], p.shown))
+with_each(l, i, out) => if i == count(l) then out else with_each(l, i + 1, put(out, [], l[i]))
+parts_from(more, i, out) => if i == count(more) then out else parts_from(more, i + 1, with_part(out, more[i]))
+
+operand_forms = [text_of_parts, giving(word("none"), (v, at) => {k: `from, module: "standard", name: "none", at: at})]
+
+// A function with types. A parameter is a name, with a type or without one; R may follow the brackets.
+parameter = giving(seq([name, opt(seq([sign(":"), grammar.ref(`operators)]))]), (v, at) => {name: v[0], type: v[1]})
+typed_head = seq([allegretto.between("(", allegretto.listed(parameter), ")"), opt(seq([sign(":"), grammar.ref(`operators)]))])
+// Not Allegretto's function, which writes no type.
+not_plain = grammar.guard(seq([allegretto.parameters, grammar.lit("=>")]), false)
+names_of(ps, i, out) => if i == count(ps) then out else names_of(ps, i + 1, put(out, [], ps[i].name))
+types_of(ps, i, out, at) => if i == count(ps) then out else types_of(ps, i + 1, put(out, [], if count(ps[i].type) == 0 then nothing(at) else ps[i].type[0][1]), at)
+// The body with a claim before it for each parameter that has a type, the last parameter's claim innermost.
+claimed(ps, i, body, at) =>
+  if i == count(ps) then body
+  else if count(ps[i].type) == 0 then claimed(ps, i + 1, body, at)
+  else {k: `apply, fn: read("then", at), args: [{k: `apply, fn: read("claim", at), args: [calling("conforms", [read(ps[i].name.name, ps[i].name.at), ps[i].type[0][1]], at)], at: at}, claimed(ps, i + 1, body, at)], at: at}
+returned(r, body, at) => if count(r) == 0 then body else calling("returning", [r[0][1], body], at)
+function_with_types(ps, r, body, at) => calling("function_of", [
+  {k: `list, items: types_of(ps, 0, [], at), at: at},
+  if count(r) == 0 then nothing(at) else r[0][1],
+  {k: `lambda, params: names_of(ps, 0, []), body: returned(r, claimed(ps, 0, body, at), at), at: at}], at)
+
+taking_forms = [giving(seq([not_plain, typed_head, sign("=>"), grammar.ref(`expression)]), (v, at) => function_with_types(v[1][0].v, v[1][1], v[3], at))]
+
+// The lines: a binding with a type, and a function with types under a name.
+line_forms = [
+  giving(seq([opt(word("export")), name, sign(":"), grammar.ref(`operators), grammar.lit("="), grammar.ref(`body)]), (v, at) =>
+    {header: false, k: `binding, name: v[1], value: calling("conforming", [v[5], v[3]], at), exported: count(v[0]) == 1, at: at}),
+  giving(seq([opt(word("export")), grammar.guard(seq([allegretto.plain_name, allegretto.parameters, grammar.lit("=>")]), false), allegretto.plain_name, typed_head, grammar.lit("=>"), grammar.ref(`body)]), (v, at) =>
+    {header: false, k: `binding, name: v[2], value: function_with_types(v[3][0].v, v[3][1], v[5], at), exported: count(v[0]) == 1, at: at})]
+
+with_forms(form, more) => grammar.alt(with_each(more, 0, [form]))
+
+export language = [
+  change.reserve(`keywords, ["none"]),
+  change.wrap(`primary, form => with_forms(grammar.giving(form, alone), operand_forms)),
+  change.wrap(`applied, form => grammar.giving(form, after_operand)),
+  change.wrap(`prefixed, form => with_forms(grammar.giving(form, before_operand), before_forms)),
+  change.wrap(`taking, form => with_forms(grammar.giving(form, before_operand), taking_forms)),
+  change.wrap(`operators, form => with_type_signs(levels.with_signs(form, `ordered, type_signs).row)),
+  change.append(`line, line_forms[0]),
+  change.append(`line, line_forms[1])]

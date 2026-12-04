@@ -1,10 +1,10 @@
 // A text read as the standard language, which whoever begins the reading names.
 //
-// Whose: the kernel stream (lane R). Chunks N1 and N2b of
+// Whose: the kernel stream (lane R). Chunks N1, N2b and N2d of
 // docs/plans/book-pass.md section 7. The standard language is one
 // notation over Allegretto's grammar, handed by whoever begins a reading
 // (docs/records/book-pass/standard-notation-scope.md). The notation is
-// next/ext/standard/standard.alg: each form gives a call of a function of
+// next/ext/standard/lib/standard.alg: each form gives a call of a function of
 // that module, by docs/records/book-pass/m4-types-seam.md section 2. The
 // functions there are the least that lets a program run; the types
 // extension replaces them. Each program states what it writes in
@@ -14,7 +14,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { runFile, type Ran } from "./run.js";
+import type { Made } from "./capabilities.js";
+import { runFile, start, type Ran } from "./run.js";
+import { shipped, STANDARD, standardBuilt } from "./shipped.js";
 
 const DIR = "next/ext/standard";
 const LANGUAGE = ["standard", "language"];
@@ -24,6 +26,12 @@ const reading = (file: string): string | undefined => {
   const at = fs.existsSync(file) ? file : path.dirname(file) === DIR && path.basename(file) === "ratio.alg" ? "next/ext/examples/ratio.alg" : undefined;
   return at === undefined ? undefined : fs.readFileSync(at, "utf8");
 };
+/**
+ * The same, with the standard module's text beside the programs. The module ships built (next/ext/shipped.ts),
+ * so a program finds it among the platform's and no text of it is read. A text beside a program hides the
+ * platform's module: what a loader does with a language whose text it must read is tested with this.
+ */
+const withText = (file: string): string | undefined => (file === `${DIR}/standard.alg` ? fs.readFileSync(`${STANDARD}/standard.alg`, "utf8") : reading(file));
 const told = (r: Ran): string => JSON.stringify({ lines: r.lines, findings: r.findings, refuted: r.refuted });
 
 test("there are programs, and each states what it writes or why it is refuted", () => {
@@ -52,7 +60,7 @@ test("what a text is read as is whoever begins the reading's to say: the same te
 
 test("the notation's own module is read as Allegretto, and a text beside the program as the program is", () => {
   const read: string[] = [];
-  const r = runFile(`${DIR}/imports.main.alg`, (file) => (read.push(file), reading(file)), {}, undefined, LANGUAGE);
+  const r = runFile(`${DIR}/imports.main.alg`, (file) => (read.push(file), withText(file)), {}, undefined, LANGUAGE);
   assert.deepEqual(r.lines, ["abab", "8"], told(r));
   // `standard.alg` writes `a + b` for the sum of two numbers. Read as the language it defines, that would be a
   // call of its own `sum`, for ever. `helper.alg` writes `x + x`, and gives a text doubled: it is read as the language.
@@ -70,14 +78,49 @@ test("a language that names no module, or a value that is no notation, is a find
   assert.match(wrong.findings[0], /is no notation: a notation is a list of changes to a grammar/, told(wrong));
 });
 
+// ---- The forms that add a rule (chunk N2d of docs/plans/book-pass.md) ----
+
+/** A text read as the standard language, beside the programs. */
+const inStandard = (text: string): Ran => runFile(`${DIR}/n2d.alg`, (file) => (file === `${DIR}/n2d.alg` ? text : reading(file)), {}, undefined, LANGUAGE);
+
+test("`instanceof` and `subtypeof` are words: a name that begins with one is no sign", () => {
+  const r = inStandard("capability output\nimport standard\nInt = standard.Int\noutput.write(standard.type_of(1 instanceofInt).name)\n");
+  assert.deepEqual(r.lines, [], told(r));
+  assert.equal(r.findings.length, 1, told(r));
+  assert.match(r.findings[0], /no reading/, told(r));
+});
+
+test("a function that writes no type is Allegretto's function: it carries nothing, and no call is made for it", () => {
+  const r = inStandard("capability output\nplain = (a, b) => a\noutput.write(int.text(count(carried(plain, `type, []))))\ntyped = (a: standard.Int, b) => a\noutput.write(int.text(count(carried(typed, `type, []))))\nimport standard\n");
+  assert.deepEqual([r.lines, r.findings], [["0", "4"], []], told(r));
+});
+
+test("a text with a part in braces marks one of six bytes: any other is a finding, as in a text with none", () => {
+  const r = inStandard('capability output\nn = 1\noutput.write("{n} \\q")\n');
+  assert.deepEqual(r.lines, [], told(r));
+  assert.equal(r.findings.length, 1, told(r));
+  assert.match(r.findings[0], /a text marks a byte that is none of the six/, told(r));
+});
+
+test("`error e` and `F of v` take one operand, as a sign before an operand does", () => {
+  // `error "a" ++ "b"` raises "a" and then joins: Error has no such method. `type of 1 == standard.Int` compares a type.
+  const joined = inStandard('capability output\noutput.write(error of (error "a" ++ "b"))\n');
+  assert.equal(joined.refuted, "no concat on Error", told(joined));
+  const whole = inStandard('capability output\noutput.write(error of error ("a" ++ "b"))\n');
+  assert.deepEqual([whole.lines, whole.findings], [["ab"], []], told(whole));
+});
+
 // ---- What a loading reads, and how often (chunk N2e of docs/plans/book-pass.md) ----
 
 test("a loading reads the language's own text once, though the notation and the program's forms both need its module", () => {
   const read: string[] = [];
-  const r = runFile(`${DIR}/first.main.alg`, (file) => (read.push(file), reading(file)), {}, undefined, LANGUAGE);
+  // In a directory of its own, so that no language kept by another test is asked after: the two texts are
+  // the first program and the standard module's, as if beside each other there.
+  const texts: Record<string, string> = { "once/first.main.alg": fs.readFileSync(`${DIR}/first.main.alg`, "utf8"), "once/standard.alg": fs.readFileSync(`${STANDARD}/standard.alg`, "utf8") };
+  const r = runFile("once/first.main.alg", (file) => (read.push(file), texts[file]), {}, undefined, LANGUAGE);
   assert.deepEqual(r.findings, [], told(r));
-  assert.equal(read.filter((f) => f === `${DIR}/standard.alg`).length, 1, read.join(", "));
-  assert.equal(read.filter((f) => f === `${DIR}/first.main.alg`).length, 1, read.join(", "));
+  assert.equal(read.filter((f) => f === "once/standard.alg").length, 1, read.join(", "));
+  assert.equal(read.filter((f) => f === "once/first.main.alg").length, 1, read.join(", "));
 });
 
 test("the text of Allegretto's own functions is not read again at each loading: a short text loads in few steps", () => {
@@ -124,8 +167,60 @@ test("a language that is refused is not kept: each loading finds the refusal", (
 test("whoever asks to be told of each module made is told of the language's module at every loading", () => {
   for (let i = 0; i < 2; i++) {
     const made: string[] = [];
-    const r = runFile(`${DIR}/applies.main.alg`, reading, {}, (m) => made.push(m.identity), LANGUAGE);
+    const r = runFile(`${DIR}/applies.main.alg`, withText, {}, (m) => made.push(m.identity), LANGUAGE);
     assert.deepEqual(r.findings, [], told(r));
     assert.equal(made.length, 2, made.join(", "));
   }
+});
+
+// By the maintainer's ruling of 2026-12-04 on PR #415: `none` is the standard language's word and not
+// Allegretto's. The standard module is written in Allegretto and binds the name.
+test("`none` is a name in Allegretto, and in the standard language the one value of the type None", () => {
+  const texts: Record<string, string> = {
+    [`${DIR}/named.alg`]: "capability output\nnone = 3\noutput.write(int.text(none + 1))\n",
+    [`${DIR}/valued.alg`]: "capability output\nimport standard\noutput.write(standard.type_of(none).name)\n",
+  };
+  const read = (file: string): string | undefined => texts[file] ?? reading(file);
+  const named = runFile(`${DIR}/named.alg`, read);
+  assert.deepEqual([named.findings, named.lines], [[], ["4"]], told(named));
+  // Read as the standard language the word is reserved: a text may not bind it.
+  const bound = runFile(`${DIR}/named.alg`, read, {}, undefined, LANGUAGE);
+  assert.match(bound.findings.join("\n"), /no reading at/, told(bound));
+  const valued = runFile(`${DIR}/valued.alg`, read, {}, undefined, LANGUAGE);
+  assert.deepEqual([valued.findings, valued.lines], [[], ["None"]], told(valued));
+});
+
+// ---- The standard language shipped built (chunk N2f of docs/plans/book-pass.md) ----
+
+test("the standard module ships built: a program read as the standard language is given it with no text of it read", () => {
+  const read: string[] = [];
+  const made: string[] = [];
+  const r = runFile(`${DIR}/first.main.alg`, (file) => (read.push(file), reading(file)), {}, (m) => made.push(m.identity), LANGUAGE);
+  assert.deepEqual(r.findings, [], told(r));
+  assert.deepEqual(r.lines, [...fs.readFileSync(`${DIR}/first.main.alg`, "utf8").matchAll(/^\/\/ expect: (.*)$/gm)].map((m) => m[1]), told(r));
+  // The loader looks beside the program first, and finds no text there. Nothing of the library is read.
+  assert.ok(read.includes(`${DIR}/standard.alg`), read.join(", "));
+  assert.ok(!read.some((f) => f.startsWith(STANDARD)), read.join(", "));
+  // The one module made is the program's own.
+  assert.equal(made.length, 1, made.join(", "));
+});
+
+test("the record shipped is the module the engine makes from the text: the two have one identity", () => {
+  const shippedAs = standardBuilt().find((m) => m.name === "standard");
+  assert.ok(shippedAs !== undefined);
+  const made: Made[] = [];
+  const r = runFile(`${DIR}/applies.main.alg`, withText, {}, (m) => made.push(m), LANGUAGE);
+  assert.deepEqual(r.findings, [], told(r));
+  // With its text beside the program the module is made from the text, first.
+  assert.equal(made[0].identity, shippedAs.identity);
+});
+
+test("a first loading in the standard language pays for no reading of the language's own text", () => {
+  // A kernel of its own, so that nothing is kept from another test. 570,028 steps as built for the first
+  // program; 8.3 million where the standard module's text is read.
+  const l = start(shipped());
+  const before = l.steps();
+  const loaded = l.load(`${DIR}/first.main.alg`, reading, undefined, LANGUAGE);
+  assert.deepEqual("findings" in loaded ? loaded.findings : [], []);
+  assert.ok(l.steps() - before < 1_500_000, `${l.steps() - before} steps`);
 });

@@ -10,7 +10,7 @@ oracle:
   - npx tsx scripts/doc-ref-lint.ts
   - npm run lint:streams
   - npm test
-chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, K20, K21, K22, N1, N2a, N2b, N2c, N2d, N2e, N3, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
+chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, K20, K21, K22, N1, N2a, N2b, N2c, N2d, N2e, N2f, N3, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
 reserves: [B-184, B-186]
 boundary:
   - docs/book/**
@@ -610,8 +610,9 @@ are:
 | N2a (the nodes by which a notation's form asks about names) | rebuild | the rulings of `docs/records/book-pass/m4-types-seam.md` §8: a node that asks which names are bound, answered by the meaning rules when the scope has been read; a line that binds several names to one value held once; the reader's comparison passing over an entry that holds a function | done 2026-12-03: `next/ext/lib/meaning.alg`, `next/ext/lib/names.alg` and their test modules; no form of the standard language |
 | N2b (the standard language's forms that have no pattern) | rebuild | the list of `docs/records/book-pass/m4-types-seam.md` §2 less matching, each form a call of a function of the standard module; the stand-in language replaced; the two findings of chunk N1 | each form's program writes what it states; steps beside the Allegretto equivalent |
 | N2c (matching in the standard language) | rebuild | `when` and patterns, on the nodes of N2a | the patterns of the demos bind and compare as §8 of the record rules |
-| N2d (the standard language's forms that add a rule) | rebuild | cut from N2b by ruling of 2026-12-03: a type written beside a value, a function with types, `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces, `none` | each form's program writes what it states; steps beside the Allegretto equivalent |
+| N2d (the standard language's forms that add a rule) | rebuild | cut from N2b by ruling of 2026-12-03: a type written beside a value, a function with types, `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces, `none` | each form's program writes what it states; steps beside the Allegretto equivalent. Built 2026-12-04 (section 7): all nine forms, by a sub-agent of the review session and reviewed by it |
 | N2e (the standard language's grammar prepared once) | rebuild | chunk N1's finding: a notation handed at the start has its grammar prepared at each loading. The standard language's prepared grammar is saved as the engine's is | a text read as the standard language takes the steps of one read as Allegretto, less what its forms add. First half built 2026-12-03 (section 7): the cause was text read again, not the grammar prepared again. A loading read as the standard language went from 8.4 to 3.9 million steps. Second half built 2026-12-04 (section 7): the runner keeps a language between loadings, and a two-line standard text loads in 24,625 steps |
+| N2f (the standard language shipped built) | rebuild | ruled 2026-12-04 on PR #415: the standard module's text doubled at chunk N2d (the standard language's forms that add a rule), and every first loading read it. The module ships as a record, as the engine does | a program read as the standard language is given the module `standard` with no text of it read. Built 2026-12-04 (section 7): a first loading takes 570,028 steps where it took 8.34 million |
 | N3 (what a text is handed) | rebuild | by the rulings of 2026-12-04 on `docs/records/book-pass/m4-types-slice.md` §8: whoever begins a loading hands every text lines it does not write, a capability, a module, a name; a loading may hand others, or none | a text that writes none of the lines runs as if it wrote them; a line the text writes itself is the only one. First part built 2026-12-04 (section 7): the loader and the runner. `print` and the names of the standard module follow chunk N2d (the standard language's forms that add a rule) |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
 | E2 (what the engine stands on) | rebuild | a test runner for Allegretto modules under `next/ext/`; a map and a set written in Allegretto; shipped primitives for terminals, the first of them one that measures a run of characters of a class | done 2026-11-24: the runner `next/ext/ext.test.ts`, `next/ext/lib/map.alg` and `set.alg` with their test modules, and the primitives `text.byte`, `text.span`, `text.starts`, `text.until`; a map of 10,000 entries is built and read in 4,652,564 steps, 4.75 times the steps of one of 2,500 |
@@ -3891,6 +3892,132 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-04 — chunk N2f (the standard language shipped built) as
+  built** (the review session). Ruled on PR #415 the same day.
+  - *What is built.* The standard language's modules are the texts of
+    `next/ext/standard/lib/`; the one there now is `standard.alg`,
+    moved from beside the programs. `next/ext/shipped.ts` has the
+    engine build each from its text, starting from the platform's
+    records, and saves it as a record. The records are kept under
+    `dist/`, in a file named by a hash of the platform's texts and
+    these, so a changed text is another file. `runFile` of
+    `next/ext/run.ts` starts from the platform's modules with these
+    after them.
+  - *Why the engine and not the bootstrap.* The module binds `none`,
+    which the bootstrap reserves. The bootstrap is the acceptance
+    stream's, and it need not learn the standard language's words.
+  - *What a program sees.* `import standard` and a reading begun with
+    the standard notation find the module among the platform's, made.
+    A `standard.alg` beside a program still hides it, as any text
+    beside a program hides a platform module.
+  - *Measured.* The first program's first loading: 570,028 steps,
+    1.9 s, where it took 8.34 million and about 28 s. Building the
+    record: 8,673,839 steps, 33 s, once for each change of a text.
+    The record is 263,868 bytes. A process that finds no file under
+    `dist/` builds it, so a fresh checkout pays once, in the first
+    process that asks.
+  - *Tests.* Three new in `next/ext/standard.test.ts`: no text of the
+    library is read and one module is made; the record's identity is
+    that of the module made from the text; a first loading stays
+    under 1.5 million steps. Three tests of a language whose text
+    must be read now put the module's text beside the program
+    themselves; none of their conditions changed. Fault with a
+    control: `runFile` started without the records, and the first new
+    test fell with "the module standard is found neither as … nor
+    among the platform's modules"; restored, it passed.
+  - *Not done here.* `next/ext/reading-score.ts` still reads the
+    module's text for its own driver. A launcher of the acceptance
+    stream starts from the platform's records alone; `shipped()` is
+    there for it to call.
+- **2026-12-04 — chunk N2d (the standard language's forms that add
+  a rule) as built** (a sub-agent of the review session built it
+  while the session wrote the types slice; the session read the
+  change, kept the changed tree of the reading score and ran the
+  suite).
+  - *What is built*, in `next/ext/standard/standard.alg` (since chunk
+    N2f (the standard language shipped built) at
+    `next/ext/standard/lib/standard.alg`). `x: T = v`
+    gives `conforming(v, T)`. `(x: T, y): R => e`, and the line
+    `f(x: T): R => e`, give `function_of([T, []], R, …)` with a
+    claim before the body for each parameter that has a type and
+    `returning(R, …)` around it. `v instanceof T` gives `conforms`
+    and `A subtypeof B` gives `subtype`, both as tight as `<`. `~T`
+    gives `loose(T)`. `F of v` gives a call of `field` with the
+    name as a symbol, and `error e` gives `raised(e)`; both bind as
+    a sign before an operand does. A text with a part in braces
+    gives `joined` of its parts, each part in braces through
+    `shown`. `none` reads the module's binding of that name (first
+    built as `no_value`; see the ruling below).
+  - *The functions behind them are stand-ins*, as chunk N2b's are:
+    a type is under itself only, a loose type asks for methods by
+    name, `shown` is a method of the four types of values written
+    out. The types extension replaces them.
+  - *Allegretto's grammar* exports eight of its terminals, with no
+    rule changed, so a notation writes its forms with them.
+  - *Steps for one evaluation*, the Allegretto equivalent first:
+    `x: T = v` 2 and 58; a call of a function with two typed
+    parameters and a typed answer 1 and 145; `instanceof` 36;
+    `subtypeof` 8; `~T` 3; `type of v` 11; `error e` 10; a text
+    with one part in braces 3 and 210; `none` 0 and 1. These are
+    the goal for B-208 (specialization and partial evaluation made
+    one), as chunk N2b's table is.
+  - *What it costs to read.* The text of `standard.alg` doubled, to
+    19.5 KB. Its first loading in a kernel went from 4.26 to 8.34
+    million steps, about 28 seconds; a later loading, with the
+    language kept, went from 380,032 to 406,391 steps for
+    `first.main.alg`. The reading score reads that text, so its sum
+    went from 7,979,261 to 12,515,968 steps, with every other tree
+    the one kept. The review session kept the changed tree of
+    `standard.alg`: the text changed, not the reading. This makes
+    the ruling of 2026-12-04 that the standard language ships
+    built, "later", worth bringing forward: asked on this chunk's
+    pull request.
+  - *Probe.* Twenty faults put into the new functions, with a
+    control, each restored: nineteen caught at first, and the
+    twentieth (a loose type that asks for one method only) after a
+    case was added.
+  - *Left out.* A function type written as a type, `(A) => B`. An
+    error handed on through a sign. A stroke before a brace in a
+    text with no part in braces is still refused.
+  - *Asked on the pull request.* What a part not written is, `[]`
+    as built or a type of everything. The name `no_value` behind
+    `none`, a word Allegretto reserves. That `then` and `claim` in
+    a typed function's body are read as the text binds them, so a
+    text that binds either name changes them. The level of
+    `instanceof` and `subtypeof`.
+  - *Ruled on PR #415, 2026-12-04.* The level of `instanceof` and
+    `subtypeof`: agreed. The standard language shipped built is
+    brought forward: agreed, "fully justified"; it is the next
+    chunk. Three asks were answered with questions and stay open:
+    how a part not written differs from a type of everything, and
+    whether a return type not written is the type partial
+    evaluation finds for the body; what `none` and `no_value` are
+    to each other; and whether a form makes `then` and `claim`
+    reserved, which the maintainer asked to be settled as a
+    position on reserved words and shadowing in general.
+  - *Ruled the same day, second round.* **A part not written is
+    `[]`: agreed.** It means "not written, to be found"; that a
+    return type not written is the type partial evaluation finds
+    for the body goes to the proposal of B-208 (specialization and
+    partial evaluation made one) as a requirement. **`none` is taken
+    out of Allegretto's reserved words and defined in the standard
+    language.** The maintainer: a language built as an extension
+    must be able to redefine terms, or it has to be a language of
+    its own; and `no_value` does not work as a name. Built on this
+    pull request: `next/ext/lib/allegretto.alg` no longer reserves
+    the word, the standard module binds `none`, and the notation
+    reserves it with `change.reserve`, so a text read as the
+    standard language may not bind it. The bootstrap's grammar,
+    which is the acceptance stream's, still reserves it: said in
+    the pull request's section for the other stream. **`then` and
+    `claim`: open**, for the position on reserved words and
+    shadowing. The maintainer asked for an example. Run on this
+    branch: a module that binds `then(a, b) => a` and writes
+    `half(n: Int): Int => n / 2` is refuted at `half(10)` with "a
+    claim that is not true", where the same module without that
+    binding writes 5. A module that imports `half` from another
+    text and binds `then` itself writes 5: the binding reaches only
+    the typed functions of the module that holds it.
 - **2026-12-04 — chunk N3 (what a text is handed), first part as
   built** (the review session), by the maintainer's rulings 2 and 3
   of 2026-12-04 on `docs/records/book-pass/m4-types-slice.md`.

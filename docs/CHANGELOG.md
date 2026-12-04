@@ -574,6 +574,7 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+<<<<<<< HEAD
 - **2026-12-04 — Reserved words, shadowing and what a form may read,
   proposed (the book pass).**
   `docs/records/book-pass/reserved-words-and-shadowing.md`, asked for
@@ -581,6 +582,24 @@ name.
   the words its own forms need; a form reads no name the author did
   not write; a text may bind any name that is not reserved; a term is
   redefined by a language, not by accident. Nothing is built.
+=======
+- **2026-12-04 — The standard language shipped built (the book
+  pass).** Chunk N2f (the standard language shipped built), ruled on
+  PR #415. The standard module moved to `next/ext/standard/lib/` and
+  is built once by the engine into a record under `dist/`
+  (`next/ext/shipped.ts`). A program read as the standard language is
+  given the module with no text of it read: its first loading takes
+  570,028 steps where it took 8.34 million.
+
+- **2026-12-04 — The standard language's forms that add a rule (the
+  book pass).** Chunk N2d (the standard language's forms that add a
+  rule): a type beside a value, a function with types, `instanceof`,
+  `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces,
+  `none`. Each calls one function of `next/ext/standard/standard.alg`;
+  the functions are stand-ins until the types extension. The text of
+  the module doubled, and its first loading takes 8.34 million steps
+  where it took 4.26.
+>>>>>>> origin/main
 
 - **2026-12-04 — What a text is handed, first part (the book pass).**
   Chunk N3 (what a text is handed), by the maintainer's rulings of
