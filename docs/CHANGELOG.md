@@ -583,6 +583,14 @@ name.
   a typed `a + b` takes 198 steps as written and 70 specialized.
   Nothing is built.
 
+- **2026-12-04 — Each language reserves its own words; a function
+  with types reads no name of the text's (the book pass).** By the
+  rulings on `docs/records/book-pass/reserved-words-and-shadowing.md`.
+  Allegretto reserves seven words where it reserved fourteen; the
+  standard notation reserves the other seven. The form of a function
+  with types names the kernel's `then` and `claim` through the
+  standard module, so a text that binds those names changes nothing.
+
 - **2026-12-04 — The standard module's types in a file of their own
   (the book pass).** By a ruling on the fourth harness-decided trial. The
   standard language is three modules: `value.alg`, `types.alg` and
