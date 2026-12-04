@@ -574,6 +574,20 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-04 — The standard module's types in a file of their own
+  (the book pass).** By a ruling on the fourth harness-decided trial. The
+  standard language is three modules: `value.alg`, `types.alg` and
+  `standard.alg` under `next/ext/standard/lib/`. `member` looks for a
+  field, a computed member, then a method, which it gives bound.
+
+- **2026-12-04 — Reserved words, shadowing and what a form may read,
+  proposed (the book pass).**
+  `docs/records/book-pass/reserved-words-and-shadowing.md`, asked for
+  by the maintainer on PR #415. Four points: a language reserves only
+  the words its own forms need; a form reads no name the author did
+  not write; a text may bind any name that is not reserved; a term is
+  redefined by a language, not by accident. Nothing is built.
+
 - **2026-12-04 — What a text is handed, second part, and the types
   score (the book pass).** Chunk N3 (what a text is handed). The
   usual configuration of the standard language hands a text `output`,

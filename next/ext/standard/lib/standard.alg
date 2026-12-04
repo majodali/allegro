@@ -67,66 +67,26 @@ import class
 import grammar
 import levels
 import rules
+import types
+import value
 
-// ---- What a value carries ----
+// ---- What a value carries, and the types ----
 
-// One field, which no primitive hands on: what a primitive gives carries no type.
-write = register(`type, rules.nothing)
-typed(value, t) => write(value, t)
-// The type of a value. A function carries none and is one by its kind; nothing else is.
-export type_of(v) => type_or(v, carried(v, `type, []))
-type_or(v, t) =>
-  if count(t) > 0 then t
-  else if kind(v) == `function then Function
-  else refuse("a value with no type: no function of the standard language made it")
-has_type(v, t) => type_of(v).name == t.name
-
-// ---- The types of values written out ----
-
-// The other operand of a sign, where it is of the type the method takes; a refusal otherwise.
-other(t, sign, b) => if has_type(b, t) then b else refuse("no " ++ sign ++ " of " ++ t.name ++ " and " ++ type_of(b).name)
-truth(b) => typed(b, Bool)
-// Equal: of one type, and the same.
-equal(t) => (a, b) => truth(type_of(b).name == t.name && a == b)
-
-export Int = {name: "Int", methods: {
-  add: (a, b) => typed(a + other(Int, "+", b), Int),
-  sub: (a, b) => typed(a - other(Int, "-", b), Int),
-  mul: (a, b) => typed(a * other(Int, "*", b), Int),
-  div: (a, b) => typed(a / other(Int, "/", b), Int),
-  mod: (a, b) => typed(a % other(Int, "%", b), Int),
-  lt: (a, b) => truth(a < other(Int, "<", b)),
-  le: (a, b) => truth(a <= other(Int, "<=", b)),
-  gt: (a, b) => truth(a > other(Int, ">", b)),
-  ge: (a, b) => truth(a >= other(Int, ">=", b)),
-  eq: equal(Int),
-  neg: a => typed(-a, Int),
-  shown: a => typed(int.text(a), String)}}
-export Float = {name: "Float", methods: {
-  add: (a, b) => typed(float.add(a, other(Float, "+", b)), Float),
-  sub: (a, b) => typed(float.sub(a, other(Float, "-", b)), Float),
-  mul: (a, b) => typed(float.mul(a, other(Float, "*", b)), Float),
-  div: (a, b) => typed(float.div(a, other(Float, "/", b)), Float),
-  lt: (a, b) => truth(float.lt(a, other(Float, "<", b))),
-  le: (a, b) => truth(float.le(a, other(Float, "<=", b))),
-  gt: (a, b) => truth(float.gt(a, other(Float, ">", b))),
-  ge: (a, b) => truth(float.ge(a, other(Float, ">=", b))),
-  eq: (a, b) => truth(has_type(b, Float) && float.eq(a, b)),
-  neg: a => typed(float.neg(a), Float),
-  shown: a => typed(float.text(a), String)}}
-export String = {name: "String", methods: {
-  concat: (a, b) => typed(a ++ other(String, "++", b), String),
-  eq: equal(String),
-  shown: a => a}}
-export Bool = {name: "Bool", methods: {
-  eq: equal(Bool),
-  not: a => truth(!a),
-  shown: a => typed(if a then "true" else "false", String)}}
-export Array = {name: "Array", methods: {}}
-export Object = {name: "Object", methods: {}}
-export Function = {name: "Function", methods: {}}
-export None = {name: "None", methods: {eq: (a, b) => truth(type_of(b).name == "None"), shown: a => typed("none", String)}}
-export Error = {name: "Error", methods: {}}
+// What a value carries is next/ext/standard/lib/value.alg; the types of values written out, their methods and
+// their computed members are next/ext/standard/lib/types.alg. The module gives each under its own name.
+typed = value.typed
+export type_of = value.type_of
+has_type = value.has_type
+truth = types.truth
+export Int = types.Int
+export Float = types.Float
+export String = types.String
+export Bool = types.Bool
+export Array = types.Array
+export Object = types.Object
+export Function = types.Function
+export None = types.None
+export Error = types.Error
 // What `none` gives: the one value of the type `None`.
 export none = typed([], None)
 
@@ -145,7 +105,10 @@ export object(entries) => typed(entries, Object)
 export applied(f, args) =>
   if kind(f) == `symbol then apply(method(type_of(args[0]), f), args)
   else if kind(f) == `function then apply(f, args)
+  else if kind(f) == `structure && has_key(f, `bound, 0) then apply(f.bound, with_self(f.self, args, 0, [f.self]))
   else refuse("what is applied is no function")
+// The arguments of a bound method: the value it is bound to, and then those written.
+with_self(self, args, i, out) => if i == count(args) then out else with_self(self, args, i + 1, put(out, [], args[i]))
 method(t, sign) => method_at(t, sign, 0)
 method_at(t, sign, i) =>
   if i == count(t.methods) then refuse("no " ++ spelling(sign) ++ " on " ++ t.name)
@@ -156,8 +119,17 @@ method_at(t, sign, i) =>
 export both(a, b) => if a then b else a
 export either(a, b) => if a then a else b
 
-// An entry of an object, by its name. A structure with no type is a module or a capability, and is read the same way.
-export member(p, name) => if is_plain(p) || has_type(p, Object) then get(p, name) else refuse("no member " ++ spelling(name) ++ " on " ++ type_of(p).name)
+// A member of a value, by its name. A type holds three kinds, looked for in this order: a field, which is an
+// entry of the value; a computed member, worked out from the value when it is read; and a method, given bound
+// to the value. A structure with no type is a module or a capability, and its entry is read.
+export member(p, name) =>
+  if is_plain(p) then get(p, name)
+  else if has_type(p, Object) && has_key(p, name, 0) then get(p, name)
+  else member_of(p, type_of(p), name)
+member_of(p, t, name) =>
+  if has_key(t, `computed, 0) && has_key(t.computed, name, 0) then apply(get(t.computed, name), [p])
+  else if has_key(t.methods, name, 0) then typed({bound: get(t.methods, name), self: p}, Function)
+  else refuse("no member " ++ spelling(name) ++ " on " ++ t.name)
 is_plain(p) => kind(p) == `structure && count(carried(p, `type, [])) == 0
 export at(p, i) => if has_type(p, Array) then get(p, i) else refuse("no entry by place on " ++ type_of(p).name)
 

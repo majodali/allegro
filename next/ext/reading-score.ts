@@ -66,6 +66,8 @@ const DRIVER = [
 
 const BESIDE: Readonly<Record<string, string>> = {
   "standard.alg": "next/ext/standard/lib/standard.alg",
+  "types.alg": "next/ext/standard/lib/types.alg",
+  "value.alg": "next/ext/standard/lib/value.alg",
   "ratio.alg": "next/ext/examples/ratio.alg",
   "plus.alg": "next/ext/examples/plus.alg",
   "six.alg": "next/ext/examples/six.alg",
