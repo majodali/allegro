@@ -1107,7 +1107,8 @@ session read the two mends and ran the score on `main` after #409:
    session's report.
 
 The two terms the report introduced, *the preparation family* and
-*the score's driver*, were not ruled; ruling 3 uses the second.
+*the score's driver*, are ratified, by the maintainer's ruling of the
+same day.
 
 **The lesson the review session draws.** The gain was small because
 most of the engine's steps are not waste a hand can remove: a quarter
