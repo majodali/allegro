@@ -161,3 +161,20 @@ test("whoever asks to be told of each module made is told of the language's modu
     assert.equal(made.length, 2, made.join(", "));
   }
 });
+
+// By the maintainer's ruling of 2026-12-04 on PR #415: `none` is the standard language's word and not
+// Allegretto's. The standard module is written in Allegretto and binds the name.
+test("`none` is a name in Allegretto, and in the standard language the one value of the type None", () => {
+  const texts: Record<string, string> = {
+    [`${DIR}/named.alg`]: "capability output\nnone = 3\noutput.write(int.text(none + 1))\n",
+    [`${DIR}/valued.alg`]: "capability output\nimport standard\noutput.write(standard.type_of(none).name)\n",
+  };
+  const read = (file: string): string | undefined => texts[file] ?? reading(file);
+  const named = runFile(`${DIR}/named.alg`, read);
+  assert.deepEqual([named.findings, named.lines], [[], ["4"]], told(named));
+  // Read as the standard language the word is reserved: a text may not bind it.
+  const bound = runFile(`${DIR}/named.alg`, read, {}, undefined, LANGUAGE);
+  assert.match(bound.findings.join("\n"), /no reading at/, told(bound));
+  const valued = runFile(`${DIR}/valued.alg`, read, {}, undefined, LANGUAGE);
+  assert.deepEqual([valued.findings, valued.lines], [[], ["None"]], told(valued));
+});

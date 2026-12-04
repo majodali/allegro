@@ -51,7 +51,9 @@
 //                          literal(`text, " b")]): a text with a part in
 //                          braces at least. A stroke before a brace
 //                          makes it a byte of the text.
-//   none                   the module's `no_value`
+//   none                   the module's `none`. The word is the standard
+//                          language's: this notation reserves it, and
+//                          Allegretto does not
 //
 // The functions below the notation are NOT the types extension. They
 // are the least that lets a program of each form run: four types of
@@ -125,8 +127,8 @@ export Object = {name: "Object", methods: {}}
 export Function = {name: "Function", methods: {}}
 export None = {name: "None", methods: {eq: (a, b) => truth(type_of(b).name == "None"), shown: a => typed("none", String)}}
 export Error = {name: "Error", methods: {}}
-// What `none` gives. The word is reserved in Allegretto, which this module is written in, so the binding has another name.
-export no_value = typed([], None)
+// What `none` gives: the one value of the type `None`.
+export none = typed([], None)
 
 // ---- What the forms call ----
 
@@ -175,7 +177,7 @@ export subtype(a, b) => truth(a.name == b.name)
 export loose(t) => {name: "~" ++ t.name, methods: t.methods, loose: true}
 // A field of a value by its name: its type, or what was raised with it, and `none` where it carries no such field.
 raise = register(`error, rules.nothing)
-export field(name, v) => if name == `type then type_of(v) else if name == `error then carried(v, `error, no_value) else refuse("no field " ++ spelling(name))
+export field(name, v) => if name == `type then type_of(v) else if name == `error then carried(v, `error, none) else refuse("no field " ++ spelling(name))
 export raised(message) => typed(raise([], message), Error)
 // A text of parts: each is a text, and `shown` asks a value's type for its text.
 export shown(v) => apply(method(type_of(v), `shown), [v])
@@ -290,7 +292,7 @@ with_part(out, p) => with_each(p.after, 0, put(out, [], p.shown))
 with_each(l, i, out) => if i == count(l) then out else with_each(l, i + 1, put(out, [], l[i]))
 parts_from(more, i, out) => if i == count(more) then out else parts_from(more, i + 1, with_part(out, more[i]))
 
-operand_forms = [text_of_parts, giving(word("none"), (v, at) => {k: `from, module: "standard", name: "no_value", at: at})]
+operand_forms = [text_of_parts, giving(word("none"), (v, at) => {k: `from, module: "standard", name: "none", at: at})]
 
 // A function with types. A parameter is a name, with a type or without one; R may follow the brackets.
 parameter = giving(seq([name, opt(seq([sign(":"), grammar.ref(`operators)]))]), (v, at) => {name: v[0], type: v[1]})
@@ -322,6 +324,7 @@ line_forms = [
 with_forms(form, more) => grammar.alt(with_each(more, 0, [form]))
 
 export language = [
+  change.reserve(`keywords, ["none"]),
   change.wrap(`primary, form => with_forms(grammar.giving(form, alone), operand_forms)),
   change.wrap(`applied, form => grammar.giving(form, after_operand)),
   change.wrap(`prefixed, form => with_forms(grammar.giving(form, before_operand), before_forms)),

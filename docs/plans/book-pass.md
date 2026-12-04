@@ -3906,7 +3906,8 @@ its approval.
     name as a symbol, and `error e` gives `raised(e)`; both bind as
     a sign before an operand does. A text with a part in braces
     gives `joined` of its parts, each part in braces through
-    `shown`. `none` reads the module's `no_value`.
+    `shown`. `none` reads the module's binding of that name (first
+    built as `no_value`; see the ruling below).
   - *The functions behind them are stand-ins*, as chunk N2b's are:
     a type is under itself only, a loose type asks for methods by
     name, `shown` is a method of the four types of values written
@@ -3954,6 +3955,29 @@ its approval.
     to each other; and whether a form makes `then` and `claim`
     reserved, which the maintainer asked to be settled as a
     position on reserved words and shadowing in general.
+  - *Ruled the same day, second round.* **A part not written is
+    `[]`: agreed.** It means "not written, to be found"; that a
+    return type not written is the type partial evaluation finds
+    for the body goes to the proposal of B-208 (specialization and
+    partial evaluation made one) as a requirement. **`none` is taken
+    out of Allegretto's reserved words and defined in the standard
+    language.** The maintainer: a language built as an extension
+    must be able to redefine terms, or it has to be a language of
+    its own; and `no_value` does not work as a name. Built on this
+    pull request: `next/ext/lib/allegretto.alg` no longer reserves
+    the word, the standard module binds `none`, and the notation
+    reserves it with `change.reserve`, so a text read as the
+    standard language may not bind it. The bootstrap's grammar,
+    which is the acceptance stream's, still reserves it: said in
+    the pull request's section for the other stream. **`then` and
+    `claim`: open**, for the position on reserved words and
+    shadowing. The maintainer asked for an example. Run on this
+    branch: a module that binds `then(a, b) => a` and writes
+    `half(n: Int): Int => n / 2` is refuted at `half(10)` with "a
+    claim that is not true", where the same module without that
+    binding writes 5. A module that imports `half` from another
+    text and binds `then` itself writes 5: the binding reaches only
+    the typed functions of the module that holds it.
 - **2026-12-04 — chunk N3 (what a text is handed), first part as
   built** (the review session), by the maintainer's rulings 2 and 3
   of 2026-12-04 on `docs/records/book-pass/m4-types-slice.md`.
