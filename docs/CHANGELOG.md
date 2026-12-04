@@ -2989,6 +2989,12 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-04 — Trial C reviewed; the maintainer's rulings (B-210 (the
+  harness-decided trials)).** Every ask ruled as the review session
+  recommended: no wider boundary before B-208, costs 2 and 6 are not
+  mends, the score stays in steps, a later score counts preparing
+  apart from reading, tests join a boundary. The maintainer's minutes
+  on the trial: none. Plan §8, "The maintainer's rulings on trial C".
 - **2026-12-04 — Trial C ends; its report (B-210 (the harness-decided
   trials)).** Four of the trial's pull requests merged in 2 hours 4
   minutes: #405 (the record's start), #407 (C1, the measure of where the

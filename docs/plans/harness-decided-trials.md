@@ -56,8 +56,8 @@ boundary:
 > its own pull request, as ruling S7 asks.
 >
 > Trial B was reviewed on 2026-12-03 (§8). Trial C is planned in §11,
-> an amendment of 2026-12-03; it started and ended on 2026-12-04, and its
-> report is in §8.
+> an amendment of 2026-12-03; it started and ended on 2026-12-04, its
+> report is in §8, and it was reviewed the same day (§8).
 >
 > **Reader**: the session that runs a trial, starting with no
 > context, and the maintainer who watches it. Assumed known: the
@@ -1071,6 +1071,52 @@ outside the boundary (ask 4).
 while a grammar is prepared, 24.7% of the steps; the word is the C1
 record's. *The score's driver*: the program of `next/ext/reading-score.ts`
 that prepares a grammar and reads each text. Ratify or strike each.
+
+### The maintainer's rulings on trial C
+
+Ruled 2026-12-04, in the review session's conversation, and recorded
+here by the review session. The numbers are the asks' above. Every
+ask was ruled as the review session recommended it. The review
+session read the two mends and ran the score on `main` after #409:
+`reading score: 31 of 31 trees are the ones kept; 7979261 steps`.
+
+1. **`analysis.alg` and `change.alg` do not join the boundary now.**
+   They matter only to another trial of the reading, and none is run
+   before B-208 (specialization and partial evaluation made one): this
+   trial took 5.2% of the steps for 1.8 million tokens.
+2. **Costs 2 and 6 are not mends of the engine, and the score stays
+   in steps.** A test rewritten to cost a step less, and a class
+   widened to fit a slice, change what the kernel charges and not
+   what the engine does. A host scan stays one step whatever its
+   length; the score is not weighted by bytes.
+3. **A later trial's score counts preparing a grammar apart from
+   reading.** The score's driver prepares a grammar 20 times and a
+   program pays once. The score of this trial stands as it was.
+4. **The `.test.alg` files of the files of a boundary are in the
+   boundary** of any later trial. Leaving them out was the review
+   session's fault. The tests of the two mends were added by the
+   review session in #411, merged 2026-12-04T03:56Z.
+5. **The header's `boundary` line for the record of C1 is ratified.**
+6. **The 28.1% of the second class is an upper guess for B-208**, not
+   a measure: it was sorted by pattern and not tried with `specialize`.
+7. **The errors check of `reader.alg` is left**, until a score by
+   ruling 3 exists.
+8. **The findings left are left**, every one.
+9. **The maintainer's minutes: none.** The maintainer was away for the
+   whole of the trial, and its first reading of it was the review
+   session's report.
+
+The two terms the report introduced, *the preparation family* and
+*the score's driver*, are ratified, by the maintainer's ruling of the
+same day.
+
+**The lesson the review session draws.** The gain was small because
+most of the engine's steps are not waste a hand can remove: a quarter
+at most was work it need not do, and a part of that lay outside the
+boundary or was a matter of how a step is charged. The measure of C1
+is worth more than the two mends: it says that the reading gets
+quicker by B-208 and by not preparing a grammar again, and that the
+score must count those apart before another trial mends by hand.
 
 ## 9. Sessions
 
