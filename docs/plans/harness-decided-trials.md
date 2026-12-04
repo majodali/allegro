@@ -56,7 +56,8 @@ boundary:
 > its own pull request, as ruling S7 asks.
 >
 > Trial B was reviewed on 2026-12-03 (§8). Trial C is planned in §11,
-> an amendment of 2026-12-03, and started on 2026-12-04 (§8).
+> an amendment of 2026-12-03; it started and ended on 2026-12-04, and its
+> report is in §8.
 >
 > **Reader**: the session that runs a trial, starting with no
 > context, and the maintainer who watches it. Assumed known: the
@@ -814,62 +815,262 @@ blocking question.
 
 ### Trial C — record
 
-*Start.* The orchestrating session read the brief and started at
-2026-12-04T01:07:36Z. The four hours of ruling S17 end at 05:07Z.
+*Start and end.* The orchestrating session read the brief and started at
+2026-12-04T01:07:36Z. Every chunk it started was merged by
+03:11:48Z, the merge of #409, which is 2 hours 4 minutes by the clock, of
+four hours (S17). No chunk was started after that. The report followed;
+its merge time is on its merge commit.
 
-*Score at the start.* `reading score: 31 of 31 trees are the ones kept;
-8420188 steps`, run by the orchestrating session on `main` at 4ac8760
-(it took 66 seconds).
+*Score.* `reading score: 31 of 31 trees are the ones kept; 8420188 steps`
+at the start, run by the orchestrating session on `main` at 4ac8760.
+After C2a (#408): 8,131,621 steps. After C2b (#409): `reading score: 31 of
+31 trees are the ones kept; 7979261 steps`, run by the orchestrating
+session on `main` at 3450f8c after the merge. The two mends together:
+-440,927 steps (5.2%). Every tree was the one kept on every branch.
 
-*Checkout of methodology-tools.* Had, at
-`/home/user/majodali/methodology-tools` (shallow); workers and
-reviewers are given the path (rule 15).
+*The measure of C1, in short* (`docs/records/book-pass/reading-cost-measure.md`,
+#407). Of 8,420,188 steps: first class (work the engine need not do)
+2,132,631 (25.3%), second class (the cost of being interpreted) 2,366,260
+(28.1%), unsorted 3,921,297 (46.6%). The first class counts the
+integer-test cost provisionally; without it 1,674,384 (19.9%). Six
+first-class costs, ranked: begin-sets walked again for every alternative
+(582,538; partly in `analysis.alg`, outside the boundary); integer `==`
+tests (458,247; parked on a ruling); the errors check run 2.55 times per
+grammar (433,744); a class made again for every item (279,642); the lines
+table built a byte at a time (171,080; mended in C2a); a class test that
+slices 256 bits (207,380; parked on a ruling). Grammar preparation is 24.7%
+of the steps, and the score's driver prepares a grammar 20 times, so a real
+program would pay it once. One text, `standard.alg`, is 43.3% of the sum.
 
-*Pull requests.* #405 (the start of this record; merged
-2026-12-04T01:28:22Z). #407 (C1, in review).
+*Pull requests.* Five. #405 (the start of this record; merged
+01:28:21Z). #407 (C1, the measure; merged 01:59:26Z). #408 (C2a, the
+lines table; merged 02:45:11Z). #409 (C2b, `class.made`; merged
+03:11:48Z). This report is the fifth. None reverted, none held. The CI
+job `test` was green on the head of #405, #407, #408 and #409 when each
+was merged. In each worker's
+container the gate passed (`GATE: PASSED`) with `MTOOL_HOME` set to the
+checkout; one first run without it failed only the IR lint.
 
-*Review rounds.* #405: one reviewer run, 85,481 tokens; three findings
-of taste left (name PR #404 beside the hash 4ac8760; the changelog and
-the record write the step count in two styles; the description does
-not show the 66-second timing or the checkout path). #407: round 1 by
-a reviewer who ran the score (`31 of 31 ... 8420188 steps`), 89,152
-tokens; its mends were read by three more reviewers without the score
-(rule 11; 95,422, 90,136 and 96,342 tokens; they found the record had been
-overwritten by an error of the orchestrating session's working tree,
-restored in a new commit, and four slips of arithmetic and wording,
-all mended). Round 1 gave about eleven findings (the orchestrating session's tally): seven mended in the record (the integer test
-sorted class 1 yet parked; the six costs summing above the class-1
-total; a saving larger than its cost; unclear "in the boundary"
-marks; the measured base; the weight of 31 readings; a third ask),
-one for the description (the boundary-header edit and the count of
-parked questions, mended in the description), and three left: the
-cost table's long cells (mended as a list anyway), the savings on
-copies not recommitted ("No copy, patch or profile is committed, so
-none of the savings can be rechecked"), and the boundary-header edit
-itself, which the reviewer says "is a decision the plan does not give
-the worker" (kept; it is a third ask).
+*The mends.* C2a (#408), `next/ext/lib/engine.alg`: `line_starts` goes
+from one newline to the next with `grammar.reach`: -288,567 steps, equal to
+the measure on a copy; most on `standard.alg` (-132,363). The worker's
+fault probe: all four faults caught by the score. C2b (#409),
+`next/ext/lib/class.alg`: `class.made` writes each range over a class of no
+bytes, with no sorting or merging: -152,360 steps on the merged tree
+(54.5% of the cost's 279,642); the fault probe: four of four caught, none
+for a range with `lo > hi`, which nothing pins. No test was added in either:
+the lane check holds the `.test.alg` of the ten files outside the boundary.
+The mends of the errors check (`reader.alg`, measured -83,193 on a copy),
+cost 6 and cost 2 were not made: the last two wait on rulings (asks 2 and
+4 below), and the first was not started for the budget (below).
 
-*Usage so far*, in tokens: C1 worker 326,042 (the measure and its
-mend, as last reported); reviewers 456,533.
+*Review rounds and findings.* Nine reviewer runs and three of the
+higher-level reviewer, one for each of C1, C2a and C2b. #405: one reviewer.
+#407: a reviewer who ran the score, then the reads of three mends. #408: a
+reviewer and the read of one mend. #409: the same. Each mend was read by a
+different reviewer; the reads of mends did not run the score (rule 11).
+Findings counted by the item, approximately (the orchestrating session's
+tally): none for question 1 beyond the header edit (below), none for question
+2, 3 of wrong or not held for an input the oracle does not hold (question
+3), about 10 of hard to read (question 4), about 15 of untrue or not shown in
+the description or the record (question 5). Question 5 gave the largest
+share again: the record of C1 had figures that did not reconcile (six costs
+summing above the class-1 total; a saving above its cost; a figure
+counted twice; a sum written 2,237,783 for 2,238,321), and the comments of
+both mends carried counts the mend had not shown.
 
-*Parked.* Five questions are in the record of C1; three need the
-maintainer, and the trial goes on without them, leaving the costs they
-touch.
-1. Does `next/ext/lib/analysis.alg` (and `change.alg`) join the
-   boundary? They are outside it by the brief. They hold 1,503,505
-   steps (17.9%). The largest first-class cost of C1, the begin-sets of
-   rules walked again for every alternative (582,538 steps, 6.9%), runs
-   partly there (382,191 steps in `analysis.alg`, the rest in `map.alg`
-   and `set.alg`, which are inside).
-2. Is a test rewritten to cost fewer steps (`count(x) > 0` for
-   `count(x) == 0`) a first-class cost, or an artifact of how the
-   kernel counts? The worker sorted it class 1 and asked; the record
-   counts it in class 1 provisionally and shows the totals with and
-   without it (class 1 is 25.3% with it, 19.9% without). By §11 a C2
-   mend of it waits for the ruling.
-3. May the record of C1 be named in the plan's `boundary` header? It
-   is, in the pull request of C1, because the lane check needs it; the
-   header is the maintainer's, so the edit is asked to be ratified.
+*A fault of the orchestrating session, found by a reviewer.* A commit of
+the orchestrating session on the branch of #407 overwrote the record with
+its earlier text (its working tree was stale when it committed). The
+reviewer reading the mend found that the record lacked the mend; the text
+was restored in a new commit (no history was rewritten). Rule 4 held for
+code, and this is the place it nearly failed for a document.
+
+*Higher-level reviewer.* The answers are in full in #407, #408 and #409
+under "Higher-level review". Its findings are asks 1 to 6 below.
+
+*Rework.* Five mend rounds, each by a worker and read by another reviewer:
+#407 three, #408 one, #409 one; and the restoring commit above. Three
+merges of `main` into branches by a worker (#407 twice, #409 once; rule
+18); none by the orchestrating session.
+
+*Usage*, in tokens as each sub-agent reported at its end (the
+orchestrating session's own is not reported to it; the last figure
+of a worker that was resumed is used): workers 597,037 (C1 331,163; C2a
+116,572; C2b 149,302; each with its mends); reviewers 799,501 (#405
+85,481; #407 371,052; #408 165,476; #409 177,492); higher-level reviewer
+340,135 (126,573; 107,737; 105,825); total 1,736,673 for the four pull
+requests of work. The review of this report: 88,439 tokens, and the read
+of its mend (in the description of this pull request), which keeps the total
+under the two million of S17 (1,825,112 with the first).
+
+*Lessons* (rule 16; each is also in the header of its file or the record
+of C1).
+- `engine.alg`: the table of line starts keeps 0 first, one entry per
+  newline, and a newline at the last byte begins a line of no bytes: the
+  places of trees and refusals are read from it.
+- `class.alg`: `made` must not depend on the order of its list; a class is
+  the union of its ranges. The engine still makes the class again for each
+  item, because `analysis.alg` calls `class.made`.
+- The lane check does not allow `.test.alg` files of the ten, so a mend
+  cannot bring its test; the worker of each mend wrote one and reverted it.
+
+*Maintainer's attention.* Not measured. No message of the maintainer's
+reached the trial after the brief. The estimate is asked for in the report.
+
+### Trial C — the report
+
+**The measures beside the others.** The figures of trials A and B are
+from the records above; the book pass's, from trial B's report.
+
+| | Trial A | Trial B | Trial C |
+|---|---|---|---|
+| By the clock | 4 h 12 min | 3 h 37 min 47 s | 2 h 4 min to the last merge of a mend |
+| Pull requests of the plan merged | 4 of 6 | 5 of 6 | 4, and this report (the fifth) |
+| Held | 1 | 0 | 0 |
+| Reviewer runs | 9 | 8 | 9 (and the higher-level runs of the next row) |
+| Higher-level reviewer runs | 3 | 3 | 3 |
+| Findings | 50 | 38 | about 28 |
+| Mend rounds | 5 | 4 | 5 |
+| Usage, tokens | 1,949,271 | 1,882,743 | 1,825,112 (with the review of this report; its mend's read is in the description) |
+| Maintainer's minutes | under 1 | under 10 | not measured, asked below |
+
+Trial C's gain: 8,420,188 to 7,979,261 steps, 5.2%, in two mends of the
+six first-class costs. The book pass (B-174), to 2026-12-03: 126 pull
+requests, median 2 h 01 min open to merge, review the maintainer's own;
+minutes and usage not measured. Trial C, open to merge (from the pull
+request's opening, after its worker's first hand-back): #408 14 min 45 s,
+#409 17 min 39 s, #405 17 min 55 s, #407 19 min 34 s; median of the four
+17 min 47 s, against the book pass's 2 h 01 min. The mends and review rounds
+fall inside those times, but the workers' first work (the measure of C1 took
+the worker about 25 minutes, the two mends about 30 and 22 minutes) falls
+before the pull request opens. The maintainer's minutes on the book pass were
+not measured, and none is estimated here.
+
+**Where the oracle stood.** It held. Every tree on every branch was the one
+kept. The fault probes of the two mends caught every fault but one kind
+(a rare class with `lo > hi`), and the score cannot see a line table wrong
+for a text that never reaches a place. The tests that would pin those are
+outside the boundary (ask 4).
+
+**Which of rules 1 to 18 were kept, and where not.**
+1. *Kept.* §4 word for word with the number, and for a mend the finding(s)
+   and the one question; environment notes only.
+2. *Kept.* Each reviewer of a code pull request ran the score and gave
+   the line; the reads of mends of comments, names and documents did not
+   (rule 11).
+3. *Kept.* Another reviewer read each mend.
+4. *Kept for code; one departure to say.* The orchestrating session wrote no
+   code and no mend. It edited the plan header and its own record, as the
+   brief allows, and made a commit that overwrote a worker's record (above;
+   restored). It once amended its own unpushed commit.
+5. *Kept, as read.* C1 was cut from `main` while #405 (a record) was in
+   review; C2b was cut from `main` while C2a (another file) was in review. No
+   chunk was cut from a branch not merged. §11 says two mends of one file go
+   one after the other; they did not share a file. A worker merged `main`
+   into C2b's branch before its pull request.
+6. *Kept*, with the caveat that a resumed worker's figure rose.
+7. *Kept for files and descriptions.* Workers and reviewers inherited the
+   smaller model; the higher-level reviewer was set at spawn. The commit
+   trailer names a model, as the session's attribution instruction gives it,
+   as in trial A.
+8. *Kept.* One higher-level run for each of C1, C2a and C2b, after its merge;
+   none for #405 or this report, which are not chunks.
+9. *Kept.* Each worker and reviewer had its own worktree and removed `dist/`.
+   Three times a worker's index was stale after the orchestrating session
+   pushed to its branch: a worker reported it and restored the file. The
+   orchestrating session should not push to a branch a worker has open.
+10. *Kept, with the exceptions §5 gives.* Each description was written once
+    after the last mend; the higher-level review was appended after the merge.
+    A description of #407 and #408 and #409 carries it in full.
+11. *Kept.* Five mends of comments, names and documents were read by reviewers
+    who did not run the score.
+12. *Kept.* The table above.
+13. *Kept.* Every heavy job of a worker, a reviewer and the orchestrating
+    session ran under `flock /tmp/heavy.lock`; no process was reported killed.
+14. *Kept.* Each pull request was merged on green and a clean review; the
+    maintainer was asked nothing. The CI job of #405 did not start for about
+    14 minutes (the orchestrating session's own observation); the orchestrating session waited and did not push to kick it.
+15. *Kept.* The checkout was had and the gate ran whole in the workers'
+    containers with `MTOOL_HOME` set.
+16. *Kept*: the lessons above.
+17. *Kept*, and the left findings are listed below.
+18. *Kept.* Workers merged `main`.
+
+**Findings left, with the reviewers' words** (rule 17; all of taste or
+"unshown but plausible"):
+- #405: "name PR #404 beside the hash 4ac8760"; the changelog and record
+  "follow different number styles"; the description "does not show" the
+  66-second timing or the checkout path.
+- #407: the savings measured on copies are not committed ("No copy, patch or
+  profile is committed, so none of the savings can be rechecked"); the
+  record carries its method.
+- #408: "the code lines ... are 126 to 128 characters, but their neighbours
+  are about as long ... not a regression".
+- #409: `stamp` stays one line (a helper cost 3,923 steps; the layout refuses
+  `++` at a line's end); "the sorting and merging were most of its calls"
+  is "unmeasured... plausible, but unshown"; "a call more for each range"
+  is "reasoning, not a measurement. It is true by construction."
+- #410: rule 14's parenthesis is "awkward"; "No chunk was started after
+  that" "says nothing beyond 'every chunk was merged by 03:11:48Z'".
+
+**What this would change for trial D** (or another trial of this kind).
+- Name the test files of the mended files in the boundary at the start. Both
+  mends were held from their tests by the lane check, and a probe cannot
+  replace a test.
+- Rule, before the chunk, what the score counts. A host scan is one step
+  whatever its length, so a mend that moves a loop into a primitive gains
+  steps that may not be time; and steps spent preparing a grammar are paid
+  once by a real program. Two of three higher-level reviews said so.
+- Say who edits the plan header's `boundary` when a chunk's own record must be
+  named in it; here the orchestrating session did and asked for ratification.
+- The orchestrating session should not check out or commit on a worker's
+  branch in a shared checkout; it should use a worktree of its own.
+- A mend of comments only still cost 77,000 to 96,000 tokens a read.
+  A cheaper read, or a rule that a worker's own re-read of its figures
+  stands for it, would have saved about 400,000 tokens.
+- Count findings by the tally with the reviewers' own list, as the reviewers
+  are not asked to number them.
+
+**Asks of the maintainer.**
+1. *The boundary.* Does `analysis.alg` (and `change.alg`) join it? They hold
+   17.9% of the steps; the largest first-class cost and the true mend of
+   cost 4 (each distinct class made once) are there. Both are parked.
+   (C1's ask 1; higher-level reviews of C1 and C2b.)
+2. *The meter.* Should the score count the bytes a host scan covers
+   (`grammar.reach`, `grammar.spans`) rather than one step each? Without
+   it a mend that moves a loop into a primitive looks free (higher-level
+   review of C2a). Is a test rewritten to cost fewer steps (cost 2) or a class
+   widened to fit a slice (cost 6) a mend of the engine's text or of the
+   kernel's charge, by the test of `docs/book/vision.md` §1b? Both costs are
+   parked until you rule.
+3. *Preparation steps.* Do steps spent preparing a grammar belong in the
+   trial's score at all, given B-208 (specialization and partial evaluation
+   made one) and that the driver prepares a grammar 20 times? (Higher-level
+   reviews of C1 and C2b, 7.) The share reported for B-208 as class 2 is now
+   overstated by 105,690 steps that C2a removed.
+4. *Tests.* Do the `.test.alg` files of the ten join the boundary, so a
+   mend brings its test? The tests the workers wrote and reverted are in
+   their hand-backs: lines (blank lines, a newline at the last byte, no
+   newline) and `made` (the same ranges in other orders, duplicated,
+   overlapping; a range ending at 255). (C2a and C2b.)
+5. *The boundary header.* The orchestrating session added the record of C1
+   to the `boundary` in this plan's header, for the lane check. Ratify
+   or strike it.
+6. *Class 2.* The class-2 share is sorted by pattern and never tested
+   against `specialize`, and the book pass's E3 row says the engine
+   specialized over a grammar "gains little". Is 28.1% a credible input to
+   B-208? (Higher-level review of C1.)
+7. *The costs not mended.* The errors check of `reader.alg` (-83,193 on a
+   copy, 5.2% of the steps in its family) was not started for the budget.
+   Say whether it is mended in a later trial, or after asks 2 and 3.
+8. *The findings left* above: say for each whether to mend it.
+9. *Your estimate of the minutes the trial cost you.*
+
+**Terms introduced.** *The preparation family*: the costs of C1 that run
+while a grammar is prepared, 24.7% of the steps; the word is the C1
+record's. *The score's driver*: the program of `next/ext/reading-score.ts`
+that prepares a grammar and reads each text. Ratify or strike each.
 
 ## 9. Sessions
 

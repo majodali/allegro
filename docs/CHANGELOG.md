@@ -2978,6 +2978,13 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-04 — Trial C ends; its report (B-210 (the harness-decided
+  trials)).** Four of the trial's pull requests merged in 2 hours 4
+  minutes: #405 (the record's start), #407 (C1, the measure of where the
+  engine's steps go), #408 (C2a, the lines table, -288,567 steps) and #409
+  (C2b, `class.made`, -152,360 steps). The score went from 8,420,188 to
+  7,979,261 steps, every tree the one kept. The report, with nine asks to the
+  maintainer, is in `docs/plans/harness-decided-trials.md` §8.
 - **2026-12-04 — C2b (B-210 (the harness-decided trials)).** Cost 4
   of the C1 record (a class made again for every item) is mended in
   part, in `next/ext/lib/class.alg` only: `made` writes each range over
