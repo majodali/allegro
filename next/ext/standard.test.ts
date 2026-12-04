@@ -1,6 +1,6 @@
 // A text read as the standard language, which whoever begins the reading names.
 //
-// Whose: the kernel stream (lane R). Chunks N1 and N2b of
+// Whose: the kernel stream (lane R). Chunks N1, N2b and N2d of
 // docs/plans/book-pass.md section 7. The standard language is one
 // notation over Allegretto's grammar, handed by whoever begins a reading
 // (docs/records/book-pass/standard-notation-scope.md). The notation is
@@ -68,6 +68,38 @@ test("a language that names no module, or a value that is no notation, is a find
   assert.deepEqual(wrong.lines, [], told(wrong));
   assert.equal(wrong.findings.length, 1, told(wrong));
   assert.match(wrong.findings[0], /is no notation: a notation is a list of changes to a grammar/, told(wrong));
+});
+
+// ---- The forms that add a rule (chunk N2d of docs/plans/book-pass.md) ----
+
+/** A text read as the standard language, beside the programs. */
+const inStandard = (text: string): Ran => runFile(`${DIR}/n2d.alg`, (file) => (file === `${DIR}/n2d.alg` ? text : reading(file)), {}, undefined, LANGUAGE);
+
+test("`instanceof` and `subtypeof` are words: a name that begins with one is no sign", () => {
+  const r = inStandard("capability output\nimport standard\nInt = standard.Int\noutput.write(standard.type_of(1 instanceofInt).name)\n");
+  assert.deepEqual(r.lines, [], told(r));
+  assert.equal(r.findings.length, 1, told(r));
+  assert.match(r.findings[0], /no reading/, told(r));
+});
+
+test("a function that writes no type is Allegretto's function: it carries nothing, and no call is made for it", () => {
+  const r = inStandard("capability output\nplain = (a, b) => a\noutput.write(int.text(count(carried(plain, `type, []))))\ntyped = (a: standard.Int, b) => a\noutput.write(int.text(count(carried(typed, `type, []))))\nimport standard\n");
+  assert.deepEqual([r.lines, r.findings], [["0", "4"], []], told(r));
+});
+
+test("a text with a part in braces marks one of six bytes: any other is a finding, as in a text with none", () => {
+  const r = inStandard('capability output\nn = 1\noutput.write("{n} \\q")\n');
+  assert.deepEqual(r.lines, [], told(r));
+  assert.equal(r.findings.length, 1, told(r));
+  assert.match(r.findings[0], /a text marks a byte that is none of the six/, told(r));
+});
+
+test("`error e` and `F of v` take one operand, as a sign before an operand does", () => {
+  // `error "a" ++ "b"` raises "a" and then joins: Error has no such method. `type of 1 == standard.Int` compares a type.
+  const joined = inStandard('capability output\noutput.write(error of (error "a" ++ "b"))\n');
+  assert.equal(joined.refuted, "no concat on Error", told(joined));
+  const whole = inStandard('capability output\noutput.write(error of error ("a" ++ "b"))\n');
+  assert.deepEqual([whole.lines, whole.findings], [["ab"], []], told(whole));
 });
 
 // ---- What a loading reads, and how often (chunk N2e of docs/plans/book-pass.md) ----
