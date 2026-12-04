@@ -1122,6 +1122,23 @@ is worth more than the two mends: it says that the reading gets
 quicker by B-208 and by not preparing a grammar again, and that the
 score must count those apart before another trial mends by hand.
 
+### Trial D — record
+
+*Start and end.* The orchestrating session read the brief and started at
+2026-12-04T19:05:03Z. The four hours of S24 end at 2026-12-04T23:05:03Z.
+The end is written by the report.
+
+*Score.* `types score: 30 of 96 pins hold; 3874722 steps` at the start,
+run by the orchestrating session on `main` at a924ec2 (19 of 19
+`tests/logical.alg`, 3 of 12 `tests/types.alg`, 8 of 10 `tests/objects.alg`,
+0 of 23 `tests/dot-access.alg`, 0 of 32 `tests/arrays.alg`).
+
+*Setup.* The header's `boundary` names `next/ext/standard/types.claims.alg`
+(#421 merged). The checkout of `majodali/methodology-tools` is at
+`/home/user/majodali/methodology-tools` (rule 15). The orchestrating session
+works in a worktree of its own (rule 20). `npm run lint:streams` and
+`npm run lint:docs:check` (ids 781) pass on this branch.
+
 ## 9. Sessions
 
 - *The review session* (the kernel stream of the book pass) wrote
