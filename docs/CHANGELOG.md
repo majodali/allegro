@@ -3030,6 +3030,14 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-04 — Trial D planned (B-210 (the harness-decided
+  trials)).** `docs/plans/harness-decided-trials.md` §12: the members
+  of the standard module's six types, decided by the pins of five
+  programs of the present tree. The oracle is
+  `npx tsx next/ext/types-score.ts`, 30 of 96 at the start. A census
+  first, then one pull request for each program. The review session
+  first moves the types into a file of their own.
+
 - **2026-12-04 — Trial C reviewed; the maintainer's rulings (B-210 (the
   harness-decided trials)).** Every ask ruled as the review session
   recommended: no wider boundary before B-208, costs 2 and 6 are not

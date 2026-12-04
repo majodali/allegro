@@ -13,7 +13,8 @@ oracle:
   - npx tsx next/prims/mends-score.ts
   - npx tsx next/kernel/deep-walks-score.ts
   - npx tsx next/ext/reading-score.ts
-chunks: [A0, A1, A2, A3, B0, B1, B2, B3, C0, C1, C2]
+  - npx tsx next/ext/types-score.ts
+chunks: [A0, A1, A2, A3, B0, B1, B2, B3, C0, C1, C2, D0, D1, D2]
 reserves: [B-210]
 boundary:
   - next/prims/index.ts
@@ -35,6 +36,9 @@ boundary:
   - next/ext/lib/set.alg
   - next/ext/lib/names.alg
   - docs/records/book-pass/reading-cost-measure.md
+  - next/ext/standard/lib/types.alg
+  - next/ext/standard/lib/types.test.alg
+  - next/ext/standard/types.test.ts
 ---
 
 # Four pieces of work decided by a harness, each reviewed before the next — the harness-decided trials
@@ -1426,3 +1430,121 @@ wrong: it is the maintainer's to change.
 
 **The record** of trial C is written into §8 under a heading of its
 own, in the form of trial B's.
+
+## 12. Trial D
+
+An amendment of 2026-12-04, written by the review session from
+`docs/records/book-pass/m4-types-slice.md`, whose eight asks the
+maintainer ruled that day (§8 there). The merge of its pull request
+ratifies rulings S20 to S25 below.
+
+**The work.** The six types of the standard module, `Int`, `Float`,
+`String`, `Bool`, `Object` and `Array`: their members, and what each
+shows as text. It is the first trial that builds something new. The
+oracle is no longer "the same answer as before": it is the lines
+that five programs of the present tree pin.
+
+**The programs**, each run as it is written:
+
+| Program | Pins | Held at the start |
+|---|---|---|
+| `tests/logical.alg` | 19 | 19 |
+| `tests/types.alg` | 12 | 3 |
+| `tests/objects.alg` | 10 | 8 |
+| `tests/dot-access.alg` | 23 | 0 |
+| `tests/arrays.alg` | 32 | 0 |
+
+30 of 96 at the start, measured on `main` on 2026-12-04.
+`tests/arrays.alg` is refused at a form of
+chunk N2c (matching in the standard language), which is the review
+session's and is not built. The trial does not wait for it: the
+target is the 64 pins of the first four programs, and the fifth
+joins if that chunk merges while the trial runs.
+
+**What is decided**, so that no worker decides it. Each is a ruling
+of the maintainer's, in `docs/records/book-pass/m4-types-surface.md`
+§10 and `docs/records/book-pass/m4-types-slice.md` §8:
+
+- A sign is a method of its first operand's type. A missing method
+  refuses.
+- `Int` and `Float` refuse each other under a sign. `==` between two
+  types is false. No coercion is built.
+- What a value shows is its type's method `shown`, and is what the
+  present tree prints, pin by pin.
+- A type holds three kinds of member: a field, a
+  computed member (a member read with no call and worked out from
+  the value), and a method. `member` looks for them in that order.
+
+A worker that meets a question these do not answer parks it, as in
+every trial. A worker never changes a pin, and never a file under
+`tests/`.
+
+**The chunks.**
+
+| Chunk | What | How it ends |
+|---|---|---|
+| D0 (the oracle of trial D, and the types in a file of their own) | by the review session, under B-174 (the book pass). Built: the standard language shipped built; the usual configuration, which hands `output`, the module, `print` and the types; `next/ext/types-score.ts`. To build: the six types moved out of `next/ext/standard/lib/standard.alg` into `next/ext/standard/lib/types.alg`, which the module imports; `member` looking for a field, a computed member, a method; a test file for the types with one test of each kind of member | merged on green before the trial starts |
+| D1 (the census of the six types' members) | a worker lists every member of the six types that the present tree has: its name, its kind, what it takes and gives, and the pin or the test of the present suite that holds it. No source changes. The census is a record under `docs/records/book-pass/` named by the orchestrating session, which adds it to this plan's header, and is reviewed like a chunk | merged on green and a clean review |
+| D2 (the members, a program at a time) | one pull request for each program, in the order of the table, each named D2 with a letter after it. Each builds the members that program needs and no other, with a test of each, and says the pins held before and after and the steps of the program | each merged on green and a clean review |
+
+**The oracle.** `npx tsx next/ext/types-score.ts`: no program holds
+fewer pins than before the chunk, and the chunk's program holds all
+of its own. `npx tsx next/ext/reading-score.ts`: every tree is the
+one kept, since the trial changes no grammar. And
+`npm run test:shards`, green, on every chunk.
+
+**Steps are recorded and are no gate.** Every sign is a call and a
+lookup until
+B-208 (specialization and partial evaluation made one)
+opens them. Each pull request for a program says its steps from the
+score.
+
+**The boundary** is the header's, of which trial D uses three,
+`next/ext/standard/lib/types.alg` and its two test files, and the
+census once it is named. Outside it: `next/ext/standard/lib/standard.alg`, since a
+changed notation is a changed language; the configuration and the
+score; the kernel; every file under `tests/`; and every file of the
+acceptance stream. A member that cannot be written without a change
+outside the boundary is parked, with what it would need.
+
+**What changes from trial C**, from its report and the rulings on it
+(§8). Each is a rule of trial D beside the eighteen before it.
+
+19. *The test files of a file of the boundary are in the boundary.*
+20. *The orchestrating session works in a worktree of its own*, and
+    in no worker's.
+21. *A mend of comments only gets one cheap read*, and no second
+    reviewer.
+22. *A member is built only where the census names it* and a pin or
+    a test holds it. A member the present tree has and nothing holds
+    is listed in the census and left.
+23. *Each member has a test of its own* in a test file of the
+    boundary, beside the pin. A pin says the line is right; the test
+    says which member made it so.
+
+**Stop conditions.** Four hours by the clock from the start of the
+orchestrating session, or two million tokens. No chunk starts after
+either; a chunk in review then is finished. `main` red by a merge of
+the trial, and one mend has not made it green. An oracle found
+wrong: it is the maintainer's to change.
+
+**Rulings.**
+
+- **S20 — the work, the programs, the chunks, the oracle and the
+  boundary of trial D**, as above. The slice and the outline were
+  ruled by the maintainer on 2026-12-04.
+- **S21 — the trial does not wait for B-208** (specialization and
+  partial evaluation made one). Ruled by the maintainer on
+  2026-12-04.
+- **S22 — the trial does not wait for chunk N2c** (matching in the
+  standard language): `tests/arrays.alg` joins only if it merges
+  while the trial runs.
+- **S23 — rules 19 to 23.**
+- **S24 — the budget of trial D**: four hours or two million tokens,
+  as trial C's.
+- **S25 — the second part of the first chunk is the review
+  session's**, and merges before the trial starts: the types in a file of their own,
+  and the three kinds of member.
+
+**The record** of trial D is written into §8 under a heading of its
+own, in the form of trial C's.
