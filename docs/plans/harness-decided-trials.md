@@ -1361,6 +1361,11 @@ one. Those on what makes a member computed, on `Array.eq`, and on the
 type of what `Object.keys` gives go to the types extension with the
 unit of a text.
 
+Built the same day by the review session: the score is 57 of 96.
+`tests/types.alg` and `tests/objects.alg` hold every pin;
+`tests/dot-access.alg` holds 16 of 23 and stops at the optional
+argument of `replace`; `tests/arrays.alg` waits for matching.
+
 ## 9. Sessions
 
 - *The review session* (the kernel stream of the book pass) wrote
