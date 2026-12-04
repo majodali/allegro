@@ -3892,6 +3892,32 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-04 — the standard module's types in a file of their own,
+  and the three kinds of member** (the review session). It is the
+  second part of the first chunk of the fourth harness-decided
+  trial, by a ruling of `docs/plans/harness-decided-trials.md` §12
+  that the maintainer confirmed that day.
+  - *What is built.* The standard language is three modules under
+    `next/ext/standard/lib/`. `value.alg` is what a value carries:
+    the field `type`, `typed`, `type_of`. `types.alg` is the nine
+    types, each `{name, methods, computed}`. `standard.alg` is the
+    notation and what its forms call; it gives each type under its
+    own name. Only `types.alg` and its test files are the trial's.
+  - *`member`* looks for a field, then a computed member, then a
+    method. A field is read only of an object, and only where the
+    object has that entry. A method is given bound: a value of type
+    `Function` that `applied` applies to the value and then to the
+    arguments written. So `f = x.add` and `f(1)` work.
+  - *Measured.* The three modules build in 9,292,957 steps, 39 s,
+    once. The types score is 30 of 96 as before. The reading score
+    has every tree but that of `standard.alg`, whose text changed;
+    it is kept again, and the sum is 11,799,084 steps where it was
+    12,544,156.
+  - *Tests.* `next/ext/standard/types.test.ts`, seven, and
+    `next/ext/standard/lib/types.test.alg`, the claims of the types'
+    own methods. Fault with a control, in place and restored: a
+    method looked for before a computed member, and the test of the
+    order fell.
 - **2026-12-04 — chunk N3 (what a text is handed), second part as
   built** (the review session). By the rulings on asks 2 and 3 of
   `docs/records/book-pass/m4-types-slice.md` §8.
