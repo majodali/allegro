@@ -610,7 +610,7 @@ are:
 | N2a (the nodes by which a notation's form asks about names) | rebuild | the rulings of `docs/records/book-pass/m4-types-seam.md` §8: a node that asks which names are bound, answered by the meaning rules when the scope has been read; a line that binds several names to one value held once; the reader's comparison passing over an entry that holds a function | done 2026-12-03: `next/ext/lib/meaning.alg`, `next/ext/lib/names.alg` and their test modules; no form of the standard language |
 | N2b (the standard language's forms that have no pattern) | rebuild | the list of `docs/records/book-pass/m4-types-seam.md` §2 less matching, each form a call of a function of the standard module; the stand-in language replaced; the two findings of chunk N1 | each form's program writes what it states; steps beside the Allegretto equivalent |
 | N2c (matching in the standard language) | rebuild | `when` and patterns, on the nodes of N2a | the patterns of the demos bind and compare as §8 of the record rules |
-| N2d (the standard language's forms that add a rule) | rebuild | cut from N2b by ruling of 2026-12-03: a type written beside a value, a function with types, `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces, `none` | each form's program writes what it states; steps beside the Allegretto equivalent |
+| N2d (the standard language's forms that add a rule) | rebuild | cut from N2b by ruling of 2026-12-03: a type written beside a value, a function with types, `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces, `none` | each form's program writes what it states; steps beside the Allegretto equivalent. Built 2026-12-04 (section 7): all nine forms, by a sub-agent of the review session and reviewed by it |
 | N2e (the standard language's grammar prepared once) | rebuild | chunk N1's finding: a notation handed at the start has its grammar prepared at each loading. The standard language's prepared grammar is saved as the engine's is | a text read as the standard language takes the steps of one read as Allegretto, less what its forms add. First half built 2026-12-03 (section 7): the cause was text read again, not the grammar prepared again. A loading read as the standard language went from 8.4 to 3.9 million steps. Second half built 2026-12-04 (section 7): the runner keeps a language between loadings, and a two-line standard text loads in 24,625 steps |
 | N3 (what a text is handed) | rebuild | by the rulings of 2026-12-04 on `docs/records/book-pass/m4-types-slice.md` §8: whoever begins a loading hands every text lines it does not write, a capability, a module, a name; a loading may hand others, or none | a text that writes none of the lines runs as if it wrote them; a line the text writes itself is the only one. First part built 2026-12-04 (section 7): the loader and the runner. `print` and the names of the standard module follow chunk N2d (the standard language's forms that add a rule) |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
@@ -3891,6 +3891,59 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-04 — chunk N2d (the standard language's forms that add
+  a rule) as built** (a sub-agent of the review session built it
+  while the session wrote the types slice; the session read the
+  change, kept the changed tree of the reading score and ran the
+  suite).
+  - *What is built*, in `next/ext/standard/standard.alg`. `x: T = v`
+    gives `conforming(v, T)`. `(x: T, y): R => e`, and the line
+    `f(x: T): R => e`, give `function_of([T, []], R, …)` with a
+    claim before the body for each parameter that has a type and
+    `returning(R, …)` around it. `v instanceof T` gives `conforms`
+    and `A subtypeof B` gives `subtype`, both as tight as `<`. `~T`
+    gives `loose(T)`. `F of v` gives a call of `field` with the
+    name as a symbol, and `error e` gives `raised(e)`; both bind as
+    a sign before an operand does. A text with a part in braces
+    gives `joined` of its parts, each part in braces through
+    `shown`. `none` reads the module's `no_value`.
+  - *The functions behind them are stand-ins*, as chunk N2b's are:
+    a type is under itself only, a loose type asks for methods by
+    name, `shown` is a method of the four types of values written
+    out. The types extension replaces them.
+  - *Allegretto's grammar* exports eight of its terminals, with no
+    rule changed, so a notation writes its forms with them.
+  - *Steps for one evaluation*, the Allegretto equivalent first:
+    `x: T = v` 2 and 58; a call of a function with two typed
+    parameters and a typed answer 1 and 145; `instanceof` 36;
+    `subtypeof` 8; `~T` 3; `type of v` 11; `error e` 10; a text
+    with one part in braces 3 and 210; `none` 0 and 1. These are
+    the goal for B-208 (specialization and partial evaluation made
+    one), as chunk N2b's table is.
+  - *What it costs to read.* The text of `standard.alg` doubled, to
+    19.5 KB. Its first loading in a kernel went from 4.26 to 8.34
+    million steps, about 28 seconds; a later loading, with the
+    language kept, went from 380,032 to 406,391 steps for
+    `first.main.alg`. The reading score reads that text, so its sum
+    went from 7,979,261 to 12,515,968 steps, with every other tree
+    the one kept. The review session kept the changed tree of
+    `standard.alg`: the text changed, not the reading. This makes
+    the ruling of 2026-12-04 that the standard language ships
+    built, "later", worth bringing forward: asked on this chunk's
+    pull request.
+  - *Probe.* Twenty faults put into the new functions, with a
+    control, each restored: nineteen caught at first, and the
+    twentieth (a loose type that asks for one method only) after a
+    case was added.
+  - *Left out.* A function type written as a type, `(A) => B`. An
+    error handed on through a sign. A stroke before a brace in a
+    text with no part in braces is still refused.
+  - *Asked on the pull request.* What a part not written is, `[]`
+    as built or a type of everything. The name `no_value` behind
+    `none`, a word Allegretto reserves. That `then` and `claim` in
+    a typed function's body are read as the text binds them, so a
+    text that binds either name changes them. The level of
+    `instanceof` and `subtypeof`.
 - **2026-12-04 — chunk N3 (what a text is handed), first part as
   built** (the review session), by the maintainer's rulings 2 and 3
   of 2026-12-04 on `docs/records/book-pass/m4-types-slice.md`.
