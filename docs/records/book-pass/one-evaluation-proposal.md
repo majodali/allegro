@@ -354,3 +354,11 @@ B-219 (describing a value that holds itself).
    becomes a choice the types extension makes: a method is then found
    by the type written and not by the type the value came with.
    Recommended now as a stand-in, like the rest of the seam.
+
+**Ruled 2026-12-04, on PR #429.** The maintainer: "All asks
+confirmed as recommended." So: a field written on a value that is
+not known is known; a value made after a claim rests on the claim;
+the form of a function with types narrows each parameter, but not
+one of a loose type and not one of `Function`, as a stand-in until
+the types extension. The term *narrowing* is ratified. Narrowing is
+built in the pull request after this one.
