@@ -116,8 +116,9 @@ export function start(built: Platform = builtPlatform()): Started {
   const ownTree = k.evaluate(k.expression(ownRead, [k.bits(encoder.encode(`${FAILURE_FUNCTIONS}\n${STREAM_FUNCTIONS}`))]), { steps: 100_000_000 });
   if (ownTree.refuted) throw new Error(`Allegretto's own functions are not read: ${k.reasonOf(ownTree.value) ?? "refused"}`);
   const own = ownTree.value;
-  const givenIn = (language: readonly string[]): Value => k.structure([
+  const givenIn = (language: readonly string[], kept?: Value): Value => k.structure([
     ...(language.length === 0 ? [] : [[k.symbol("language"), plainValue(k, list(language.map((n) => record({ name: text(n) }))))] as const]),
+    ...(kept === undefined ? [] : [[k.symbol("kept"), kept] as const]),
     [k.symbol("platform"), k.structure(table.map((p) => [null, p] as const))],
     [k.symbol("shipped"), plainValue(k, list(SHIPPED_NAMES.filter((n) => shippedByName.has(n)).map((n) => record({ name: text(n), hash: text(shippedByName.get(n)!.hash) }))))],
     [k.symbol("own"), own],
@@ -129,13 +130,61 @@ export function start(built: Platform = builtPlatform()): Started {
   ]);
   const given = givenIn([]);
   let steps = ownTree.steps;
+  // A language is kept between loadings: what the loader's `language` gave, and every text read for it. It
+  // is used again only while each of those texts reads the same, one that was absent included.
+  const languageFn = entryOf(instance.value, "language");
+  if (languageFn === undefined) throw new Error("the loader yields no `language`");
+  const languages = new Map<string, { readonly kept: Value; readonly reads: readonly (readonly [string, string | undefined])[] }>();
+  const keptFor = (file: string, readText: ReadText, language: readonly string[]): Value | undefined => {
+    const name = `${file.slice(0, file.lastIndexOf("/") + 1)}\n${language.join(".")}`;
+    const had = languages.get(name);
+    if (had !== undefined && had.reads.every(([f, t]) => readText(f) === t)) return had.kept;
+    languages.delete(name);
+    const reads: [string, string | undefined][] = [];
+    // A read that was refused is not a text to compare: nothing is kept then.
+    let plain = true;
+    now.reads = (f) => {
+      const t = readText(f);
+      if (typeof t === "string" || t === undefined) reads.push([f, t]);
+      else plain = false;
+      return t;
+    };
+    try {
+      const forced = (v: Value): Value | undefined => {
+        const r = k.evaluate(v, { steps: 2_000_000_000 });
+        steps += r.steps;
+        return r.refuted || r.ended !== "complete" ? undefined : k.current(r.value);
+      };
+      const made = forced(k.expression(languageFn, [k.bits(encoder.encode(file)), givenIn(language)]));
+      if (made === undefined) return undefined;
+      // Every part is worked out now, while the reads are noted: the module loaded, and the grammar prepared.
+      // A language that is refused is not kept: the loading that follows finds the refusal itself.
+      const part = (of: Value, n: string): Value | undefined => {
+        const found = k.entriesOf(of).find(([key]) => key !== null && k.kind(key) === "symbol" && k.symbolName(key) === n);
+        return found === undefined ? undefined : forced(found[1]);
+      };
+      const [loaded, begun] = [part(made, "loaded"), part(made, "begun")];
+      if (loaded === undefined || begun === undefined || part(begun, "prepared") === undefined) return undefined;
+      for (const [, e] of k.entriesOf(loaded)) {
+        const entry = forced(e);
+        if (entry === undefined || part(entry, "identity") === undefined) return undefined;
+      }
+      if (!plain) return undefined;
+      languages.set(name, { kept: made, reads });
+      return made;
+    } finally {
+      now.reads = readText;
+    }
+  };
   return {
     k,
     madeBy: built.madeBy,
     steps: () => steps,
     load(file, readText, made, language = []) {
       [now.reads, now.made] = [readText, made];
-      const r = k.evaluate(k.expression(loadFn, [k.bits(encoder.encode(file)), language.length === 0 ? given : givenIn(language)]), { steps: 2_000_000_000 });
+      // Whoever asks to be told of each module made is told of the language's too: nothing is kept for them.
+      const kept = language.length === 0 || made !== undefined ? undefined : keptFor(file, readText, language);
+      const r = k.evaluate(k.expression(loadFn, [k.bits(encoder.encode(file)), language.length === 0 ? given : givenIn(language, kept)]), { steps: 2_000_000_000 });
       steps += r.steps;
       if (r.refuted) return { findings: [`${file}: ${k.reasonOf(r.value) ?? "refused"}`] };
       const findings = entryOf(r.value, "findings");

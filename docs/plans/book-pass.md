@@ -611,7 +611,7 @@ are:
 | N2b (the standard language's forms that have no pattern) | rebuild | the list of `docs/records/book-pass/m4-types-seam.md` §2 less matching, each form a call of a function of the standard module; the stand-in language replaced; the two findings of chunk N1 | each form's program writes what it states; steps beside the Allegretto equivalent |
 | N2c (matching in the standard language) | rebuild | `when` and patterns, on the nodes of N2a | the patterns of the demos bind and compare as §8 of the record rules |
 | N2d (the standard language's forms that add a rule) | rebuild | cut from N2b by ruling of 2026-12-03: a type written beside a value, a function with types, `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces, `none` | each form's program writes what it states; steps beside the Allegretto equivalent |
-| N2e (the standard language's grammar prepared once) | rebuild | chunk N1's finding: a notation handed at the start has its grammar prepared at each loading. The standard language's prepared grammar is saved as the engine's is | a text read as the standard language takes the steps of one read as Allegretto, less what its forms add. First half built 2026-12-03 (section 7): the cause was text read again, not the grammar prepared again. A loading read as the standard language went from 8.4 to 3.9 million steps. Second half, keeping the language between loadings, awaits a ruling |
+| N2e (the standard language's grammar prepared once) | rebuild | chunk N1's finding: a notation handed at the start has its grammar prepared at each loading. The standard language's prepared grammar is saved as the engine's is | a text read as the standard language takes the steps of one read as Allegretto, less what its forms add. First half built 2026-12-03 (section 7): the cause was text read again, not the grammar prepared again. A loading read as the standard language went from 8.4 to 3.9 million steps. Second half built 2026-12-04 (section 7): the runner keeps a language between loadings, and a two-line standard text loads in 24,625 steps |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
 | E2 (what the engine stands on) | rebuild | a test runner for Allegretto modules under `next/ext/`; a map and a set written in Allegretto; shipped primitives for terminals, the first of them one that measures a run of characters of a class | done 2026-11-24: the runner `next/ext/ext.test.ts`, `next/ext/lib/map.alg` and `set.alg` with their test modules, and the primitives `text.byte`, `text.span`, `text.starts`, `text.until`; a map of 10,000 entries is built and read in 4,652,564 steps, 4.75 times the steps of one of 2,500 |
 | E3 (the engine: every parse) | rebuild | a grammar as a value in the seven rule forms; terminals as functions; every parse of a text, with no meaning given to the order of alternatives; the farthest point where no parse goes on; an analysis of the grammar for the characters each alternative can start with and for the rules worth remembering; the engine specialized over a grammar | done 2026-11-25: `class.alg`, `grammar.alg`, `analysis.alg`, `engine.alg` and `flat.alg` under `next/ext/lib/`, each with a test module; **the speed target is met: a module of 207 lines is read in 2,280,434 steps and about 7 seconds**; the engine specialized over a grammar is measured and gains little (§7) |
@@ -3890,6 +3890,40 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-04 — chunk N2e, second half as built** (the review
+  session), by the maintainer's ruling of 2026-12-04 on the ask of
+  PR #401: the runner keeps a language between loadings now, and the
+  standard language ships built later, when the types extension
+  replaces the functions of `standard.alg`.
+  - *The loader* (`next/ext/lib/loader.alg`) exports `language`:
+    what a loading needs of its language, the reading begun in the
+    changed grammar and the language's module as loaded. `load` takes
+    it back as `given.kept` and then loads nothing for the language.
+  - *The runner* (`start` of `next/ext/run.ts`) asks for it once for a
+    directory and a language, notes every text read for it, one that
+    was absent included, and keeps it for the kernel. At a later
+    loading it reads those texts again and compares. If each is the
+    same it hands the kept value over. If one differs it lets the
+    value go and asks again. A language that is refused is not kept.
+    A caller that asks to be told of each module made gets nothing
+    kept, so it is told of the language's module every time.
+  - *Steps of a loading read as the standard language*, second
+    loading on one kernel, before and after: a two-line text
+    3,905,219 and 24,625; `first.main.alg` 4,261,571 and 380,032;
+    `forms.main.alg` 4,599,993 and 721,061. With the first half, a
+    two-line standard text loads in 24,625 steps where it took
+    8,433,954 on 2026-12-03.
+  - *Tests*, four in `next/ext/standard.test.ts`: a second text in a
+    kept language loads in fewer than 400,000 steps; a language kept
+    is let go when a text read for it has changed; a refused language
+    is refused at each loading; a caller told of modules is told of
+    the language's each time. With the comparison taken out, on a
+    copy of the tree, the second of them fails.
+  - *Left*: a `use` line still loads its notation's module and lets
+    go of it. Nothing measured asks for that mend yet.
+  - *Trial C does not wait for this*, by the maintainer's ruling of
+    the same day. Its orchestrating session was started on
+    2026-12-04 at 01:07 UTC.
 - **2026-12-03 — the oracle of trial C as built** (the review
   session), under B-174 (the book pass) by section 11 of
   `docs/plans/harness-decided-trials.md`, where it is chunk
