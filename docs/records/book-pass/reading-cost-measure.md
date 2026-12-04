@@ -7,10 +7,12 @@
 > `origin/main` at `4ac87603`, 2026-12-04. Main has since moved, to
 > `cc7c4fae` (documents only) and then past #406, which changed
 > `loader.alg` and `run.ts` ("a language kept between loadings"). After
-> merging #406 the score still prints 8,420,188 steps, so the score and
-> every count here are unchanged by it; the score's driver does not
-> read through the loader's kept language. No file of the boundary and no file of
-> the oracle changed.
+> merging #406 I ran the score: it printed 31 of 31 trees and
+> 8,420,188 steps, so no count here is changed by it. I did not check
+> in the code why (my reading is that the score's driver does not read
+> through the loader's kept language). No file of the boundary or of the
+> oracle was changed by this chunk; the merge brought in #406's changes
+> to `loader.alg` and `run.ts`.
 
 ## Asks
 
@@ -97,8 +99,8 @@ together.
 8,420,188. The shares are of the applications and charges sorted to the
 cost, with no step in two costs.
 
-**How the costs add up.** The six costs below list 2,237,783 steps; the
-class-1 total is 2,132,631. The difference is 105,152, and it is all
+**How the costs add up.** The six costs below list 2,238,321 steps; the
+class-1 total is 2,132,631. The difference is 105,690, and it is all
 in cost 5:
 
 - Cost 1 is 382,191 + 200,347 = 582,538 steps.
@@ -185,9 +187,7 @@ family is 2,083,746 steps (24.7%): costs 1, 3 and 4, 1,295,924; the
 rest of the preparation, 609,733 steps of application; and 178,089
 charges in those files, of which 120,176 are cost 2's `count` tests and
 57,913 are other charges. The files are `analysis.alg`, `change.alg`,
-`map.alg`, `set.alg` and `class.alg` without `has`. (An earlier figure,
-2,315,424, put the charges of `class.alg` `has` on `engine.alg`; it was
-wrong.)
+`map.alg`, `set.alg` and `class.alg` without `has`.
 
 Files two mends touch together: costs 2 and 5 both touch `engine.alg`;
 costs 4 and 6 both touch `class.alg`. Costs 2, 5 and 6 and the
@@ -213,9 +213,7 @@ comparisons (`==`) 12.0% and their charges 6.9%.
 ## Unsorted
 
 3,921,297 steps, with cost 2's `count` charges not in it (they are in
-class 1). The earlier figure of about 1,640,000 for the result records
-came from sums by function and counted those charges twice; it is
-corrected here. The parts add up to the total:
+class 1). The parts add up to the total:
 
 | Part | Steps | Why not sorted |
 |---|---|---|
@@ -228,7 +226,7 @@ corrected here. The parts add up to the total:
 | `offside.alg` | 78,632 | The offside terminals. |
 | `levels.alg` | 36,685 | Operator levels. |
 | `grammar.alg`, without the `byte` wrapper | 106,683 | Terminal matching. |
-| `class.alg`: the application steps of `has` (207,380) and other charges (32,183) | 239,563 | The byte test itself; its 256-bit charge is cost 6. |
+| `class.alg`: the application steps of `has` (207,380) and other charges (32,183) | 239,563 | The byte test itself; its 256-bit charge is cost 6. The 207,380 applications and cost 6's 207,380 charges are equal by coincidence of two counts: `has` takes 4 applications per call (`&&`, `b >= 0`, `==`, `bits.slice`) and is charged 4 steps per call, over 51,845 calls. |
 | Preparation not in costs 1 to 4 (`analysis.alg`, `change.alg`, `map.alg`) | 635,463 | The preparation's own work, 609,733 of application and 25,730 of charges. |
 | `reader.alg` and other files | 15,261 | |
 
