@@ -22,6 +22,16 @@
 // A computed member is a function of the value alone (`length: a => typed(count(a), Int)`).
 // Two arrays cannot be compared with `==` here, so a claim about an array compares its length and its elements.
 //
+// A method takes exactly the parameters it names: a function applied to another count of arguments is
+// refused, and nothing here gives a parameter a default. So `String.slice` takes a start and an end and
+// `String.replace` a text to find and its replacement, and the forms with the end or a count left out are not
+// built (the end of a slice, and the count of `replace`, wait for an optional argument).
+// A text is bytes: a length, a place and a count of a `String` are in bytes, and the case of a text moves the
+// 26 letters of ASCII and no other byte. A `slice` past the end stops at the end, and a negative place or count is refused.
+// `String` has no computed member `length` yet: next/ext/standard/member.main.alg states that `"abc".length`
+// is refused ("no member length on String"), and a change to that program is not this file's.
+// `toString` of `Int`, `Float` and `Bool` is `shown`: the one function is bound to both names.
+//
 // Written in Allegretto: here `+` is the integer operation and a text
 // written out carries no type. `typed` gives a value its type.
 import value
@@ -36,6 +46,44 @@ export truth(b) => typed(b, Bool)
 // Equal: of one type, and the same.
 equal(t) => (a, b) => truth(type_of(b).name == t.name && a == b)
 
+// What a value of `Int`, `Float` and `Bool` shows, and also what its `toString` gives: the same text.
+shown_int(a) => typed(int.text(a), String)
+shown_float(a) => typed(float.text(a), String)
+shown_bool(a) => typed(if a then "true" else "false", String)
+
+// ---- Text: a text is bytes, and a position and a count count bytes ----
+size(a) => bits.length(a) / 8
+// The bytes of a text from a position, for a count; carries no type.
+part(a, from, n) => bits.slice(a, from * 8, n * 8)
+// An Int argument that is a count or a place: it is not negative.
+place(who, n) => if other(Int, who, n) < 0 then refuse(who ++ " takes a number of at least 0") else n
+upto(n, limit) => if n < limit then n else limit
+range(a, from, to) => if to <= from then "" else part(a, from, to - from)
+// Where a text first holds another, from a position on, or -1. `text.until` counts to the end of the text where there is none.
+find(a, s, from) => if size(s) == 0 then from else seek(from, text.until(a, from, s), size(a))
+seek(from, until, n) => if from + until < n then from + until else -1
+// The pieces of a text between the places another holds, in order, from a position on. The other is not empty.
+pieces(a, s, from, out) =>
+  if size(s) == 0 then refuse("a text is cut at an empty text")
+  else cut(a, s, from, find(a, s, from), out)
+cut(a, s, from, at, out) =>
+  if at < 0 then put(out, [], typed(part(a, from, size(a) - from), String))
+  else pieces(a, s, at + size(s), put(out, [], typed(part(a, from, at - from), String)))
+joined_with(ps, between, i, out) => if i == count(ps) then out else joined_with(ps, between, i + 1, if i == 0 then ps[0] else out ++ between ++ ps[i])
+// A byte of ASCII white space: tab to carriage return, and the space.
+blank(b) => b == 32 || (b >= 9 && b <= 13)
+skip_blank(a, i) => if i < size(a) && blank(text.byte(a, i)) then skip_blank(a, i + 1) else i
+// The place after the last byte that is not blank, searching back from a place down to a floor.
+back_blank(a, i, floor) => if i > floor && blank(text.byte(a, i - 1)) then back_blank(a, i - 1, floor) else i
+trimmed(a, lead) => part(a, lead, back_blank(a, size(a), lead) - lead)
+// The case of a text, for ASCII: a byte of the 26 that begin at `lo` is moved by `shift`.
+shift_byte(b, lo, shift) => if b >= lo && b < lo + 26 then b + shift else b
+shifted(a, lo, shift, i, out) =>
+  if i == size(a) then out
+  else shifted(a, lo, shift, i + 1, out ++ bits.slice(shift_byte(text.byte(a, i), lo, shift), 56, 8))
+repeated(a, n, out) => if n == 0 then out else repeated(a, n - 1, out ++ a)
+codes(a, i, out) => if i == size(a) then out else codes(a, i + 1, put(out, [], typed(text.byte(a, i), Int)))
+
 export Int = {name: "Int", methods: {
   add: (a, b) => typed(a + other(Int, "+", b), Int),
   sub: (a, b) => typed(a - other(Int, "-", b), Int),
@@ -48,7 +96,8 @@ export Int = {name: "Int", methods: {
   ge: (a, b) => truth(a >= other(Int, ">=", b)),
   eq: equal(Int),
   neg: a => typed(-a, Int),
-  shown: a => typed(int.text(a), String)},
+  shown: shown_int,
+  toString: shown_int},
   computed: {}}
 export Float = {name: "Float", methods: {
   add: (a, b) => typed(float.add(a, other(Float, "+", b)), Float),
@@ -61,17 +110,32 @@ export Float = {name: "Float", methods: {
   ge: (a, b) => truth(float.ge(a, other(Float, ">=", b))),
   eq: (a, b) => truth(has_type(b, Float) && float.eq(a, b)),
   neg: a => typed(float.neg(a), Float),
-  shown: a => typed(float.text(a), String)},
+  shown: shown_float,
+  toString: shown_float},
   computed: {}}
 export String = {name: "String", methods: {
   concat: (a, b) => typed(a ++ other(String, "++", b), String),
   eq: equal(String),
+  slice: (a, start, end) => typed(range(a, upto(place("slice", start), size(a)), upto(place("slice", end), size(a))), String),
+  indexOf: (a, s) => typed(find(a, other(String, "indexOf", s), 0), Int),
+  includes: (a, s) => truth(find(a, other(String, "includes", s), 0) >= 0),
+  startsWith: (a, s) => truth(text.starts(a, 0, other(String, "startsWith", s))),
+  endsWith: (a, s) => truth(size(other(String, "endsWith", s)) <= size(a) && text.starts(a, size(a) - size(s), s)),
+  trim: a => typed(trimmed(a, skip_blank(a, 0)), String),
+  replace: (a, s, replacement) => typed(joined_with(pieces(a, other(String, "replace", s), 0, []), other(String, "replace", replacement), 0, ""), String),
+  toUpperCase: a => typed(shifted(a, 97, -32, 0, ""), String),
+  toLowerCase: a => typed(shifted(a, 65, 32, 0, ""), String),
+  charAt: (a, i) => typed(if place("charAt", i) < size(a) then part(a, i, 1) else "", String),
+  repeat: (a, n) => typed(repeated(a, place("repeat", n), ""), String),
+  split: (a, s) => typed(pieces(a, other(String, "split", s), 0, []), Array),
+  toCharCodes: a => typed(codes(a, 0, []), Array),
   shown: a => a},
   computed: {}}
 export Bool = {name: "Bool", methods: {
   eq: equal(Bool),
   not: a => truth(!a),
-  shown: a => typed(if a then "true" else "false", String)},
+  shown: shown_bool,
+  toString: shown_bool},
   computed: {}}
 export Array = {name: "Array", methods: {}, computed: {length: a => typed(count(a), Int)}}
 // Helper of `Object.keys`: the names of an object's entries, in the order written; each is the symbol that names it, as `key` gives it.
