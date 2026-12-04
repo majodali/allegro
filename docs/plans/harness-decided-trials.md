@@ -899,8 +899,10 @@ orchestrating session's own is not reported to it; the last figure
 of a worker that was resumed is used): workers 597,037 (C1 331,163; C2a
 116,572; C2b 149,302; each with its mends); reviewers 799,501 (#405
 85,481; #407 371,052; #408 165,476; #409 177,492); higher-level reviewer
-340,135 (126,573; 107,737; 105,825); total 1,736,673 before the review of
-this report, under the two million of S17.
+340,135 (126,573; 107,737; 105,825); total 1,736,673 for the four pull
+requests of work. The review of this report: 88,439 tokens, and the read
+of its mend (in the description of this pull request), which keeps the total
+under the two million of S17 (1,825,112 with the first).
 
 *Lessons* (rule 16; each is also in the header of its file or the record
 of C1).
@@ -930,7 +932,7 @@ from the records above; the book pass's, from trial B's report.
 | Higher-level reviewer runs | 3 | 3 | 3 |
 | Findings | 50 | 38 | about 28 |
 | Mend rounds | 5 | 4 | 5 |
-| Usage, tokens | 1,949,271 | 1,882,743 | 1,736,673 (before this report's review) |
+| Usage, tokens | 1,949,271 | 1,882,743 | 1,825,112 (with the review of this report; its mend's read is in the description) |
 | Maintainer's minutes | under 1 | under 10 | not measured, asked below |
 
 Trial C's gain: 8,420,188 to 7,979,261 steps, 5.2%, in two mends of the
