@@ -1,0 +1,178 @@
+# Trial C, chunk C1: where the steps of a reading go
+
+> **Record.** Chunk C1 (where the steps of a reading go) of trial C, in
+> `docs/plans/harness-decided-trials.md` section 11, under
+> B-210 (the harness-decided trials). Reader: the orchestrating session
+> and the maintainer, who choose the mends of chunk C2. Measured on
+> `origin/main` at `4ac87603`, 2026-12-04. No file of the boundary and
+> no file of the oracle changed.
+
+## Asks
+
+1. Rule whether `analysis.alg` and `change.alg` join the boundary of
+   trial C. They hold 1,515,000 of the 8,420,188 steps (18%), they are
+   outside the ten files, and the largest class-1 costs run in them.
+2. Rule whether a test written to cost fewer steps counts as class 1.
+   The largest class-1 cost below (an integer `==` costs two steps) is
+   one.
+
+## What is already covered
+
+The two classes and the rule for a cost that cannot be sorted are
+section 11 of the plan. This record applies them and decides nothing
+beyond them.
+
+## What changed
+
+Everything in this file is new.
+
+## Terms introduced
+
+No terms introduced. "Application" below is the kernel's own word for
+one evaluation of a call or an operation, which costs one step.
+
+## Outcome: the totals by class
+
+The 31 texts cost 8,420,188 steps. Each step is sorted by the rules of
+the method section. Class 1 is counted as the steps of the code the
+costs run in, so it is an upper bound on what a mend can save; the
+savings measured on copies are in the table.
+
+| Class | Steps | Share |
+|---|---|---|
+| Class 1, work the engine need not do | 2,132,631 | 25.3% |
+| Class 2, the cost of being interpreted (left for B-208 (specialization and partial evaluation made one)) | 2,366,260 | 28.1% |
+| Unsorted | 3,921,297 | 46.6% |
+
+Class 2 is a lower bound: only the clear patterns of the method
+section are counted. Most of the unsorted steps are the work the
+reading does with the text (matching terminals, building and joining
+result lists, places). They are not interpretation and I did not find
+them repeated, except where the table says so.
+
+Mends tried on copies of the tree, one at a time, each with every one of
+the 31 trees equal to the one kept: 288,567 steps (3.4%) for the lines
+table, 257,972 (3.1%) for the integer tests in `engine.alg`, 138,807
+(1.6%) for the class test, 83,193 (1.0%) for the second errors check
+in `reader.alg`. Together 768,539 steps (9.1%); they were not run
+together.
+
+## Class 1, largest first
+
+"Steps" is what the cost takes across the 31 texts and its share of
+8,420,188. "In" says whether every file it needs is inside the boundary.
+
+| # | Cost | Where | Steps | Share | In | Measured on a copy |
+|---|---|---|---|---|---|---|
+| 1 | **The begin-set of a rule walked again for every item.** `begins` follows every rule its form reaches, from nothing, for each `alt` item, each `star`, `opt` and `turns` item, again in `shared` for each item, and again in `growing` for each rule. A prepared grammar has about 13 rules and takes about 85 rule-body walks. The seen-set is `set`/`map`, used nowhere else in the score. | `analysis.alg` (`begins`, `begins_each`, `begins_seq`, `begins_term`, `begins_rule`, `shared`, `noted`), `map.alg`, `set.alg` | 582,000 (382,191 + 200,347) | 6.9% | no | not tried |
+| 2 | **An integer `==` costs two steps; an order test costs one.** The kernel charges a step for comparing 64 bits. Every `count(l) == 0` and `i == count(items)` pays it. 578,429 steps are such charges; 458,247 are on `count` tests. | `engine.alg` 330,364; `analysis.alg` 62,960; `class.alg` 27,688; `map.alg` 20,169; `change.alg` 9,359; `levels.alg` 4,033; others under 4,000 | 458,247 | 5.4% | engine, class, map, levels yes; analysis, change no | 13 tests of `engine.alg` written as `count(x) > 0` with the branches swapped: -257,972 |
+| 3 | **The errors check run 2.55 times for each grammar.** `errors(g)` ran 51 times for 20 prepared grammars: `change.whole`, then `reader.whole`, then `analysis.sound`. Inside it `unknown_in` scans every rule name for each `ref` with `has_rule`, which is linear. | `analysis.alg` (`errors`, `unknown`, `unknown_in`, `unknown_items`, `has_rule`, `reached`), `change.alg` `whole`, `reader.alg` `whole` | 433,744 | 5.2% | only `reader.alg` | dropping `reader.whole`, which `change.whole` makes redundant: -83,193 |
+| 4 | **A class made again for every item.** `class.made` ran 1,339 times for far fewer distinct sets; each time `ordered` and `placed` sort the ranges by insertion and `laid` slices and joins. | `class.alg` (`made`, `ordered`, `placed`, `after`, `laid`, `both`) | 279,642 | 3.3% | yes | not tried |
+| 5 | **The table of line starts is built a byte at a time.** `line_starts` calls `grammar.byte` for each of the 21,138 bytes read (about 13 steps each), where `grammar.reach(text, i, "\n")` is one step to the next newline. | `engine.alg` `line_starts`, `line_starts_next`; the bounds test of `grammar.byte` is made twice there | 171,080 + 105,690 for the `grammar.byte` calls it makes | 3.3% | yes | `line_starts` by `grammar.reach`: -288,567 |
+| 6 | **Testing one bit of a class slices all 256.** `bits.slice(c, b, 1)` is not byte aligned, so the kernel charges `256 / 64 = 4` steps on each of 51,845 tests. | `class.alg` `has`, `laid`, `zeros`, `ones` | 207,380 | 2.5% | yes | a class of 256 bytes, tested by an aligned slice: -138,807 net of the added `b * 8` and the longer class |
+
+Costs 1, 3 and 4 are one family, the preparation of a grammar, which is
+2,315,424 steps (27.5%): 11 of the standard-language readings and each
+`use` line prepare a grammar again. The score's driver
+(`next/ext/reading-score.ts`, a file of the oracle) prepares the
+standard grammar at every reading, so no mend in the boundary removes
+that repetition. Only a cheaper preparation helps.
+
+Files two mends touch together: costs 2 and 5 both touch `engine.alg`;
+costs 4 and 6 both touch `class.alg`; cost 3 touches `reader.alg`
+(in) and two files outside; cost 1 touches `analysis.alg` (out) and
+`map.alg`/`set.alg` (in). Costs 2, 5 and 6 and the `reader.alg` part of
+3 are separable and each can be one pull request. Cost 2 can be cut by
+file.
+
+## Class 2, left for specialization
+
+2,366,260 steps, 28.1%, by the clear patterns:
+
+| Pattern | Steps |
+|---|---|
+| Choosing a form's way by values fixed when the grammar is prepared, and passing on: `read`, `plain`, `rule`, `ruled`, `settled`, `body_of`, `chain`, `acted`, `in_order`, `as_seq`; the walk of the prepared item chains in `sequence`, `branches`, `branch` | 1,850,331 |
+| `grammar.byte`: a bounds test, then a hand-on to `text.byte`, 5 steps for each byte | 367,450 |
+| Lookups of fields of a prepared form (`g.stateful`, `it.set`, `q.rules`) and flag tests outside those functions | 148,479 |
+
+`plain` alone is 693,375 steps, 159,521 of them reads of `g.op` for a
+chain of up to eight comparisons. A call is one step, so calls are only
+15.7% of all steps. Reads (`get`) are 24.0%, tests (`if`) 19.2%,
+comparisons (`==`) 12.0% and their charges 6.9%.
+
+## Unsorted
+
+3,921,297 steps. The main parts, with what is not known:
+
+| Part | Steps | Why not sorted |
+|---|---|---|
+| Result records rebuilt at each stage: `link` 471,771, `fronted` 367,407, `acted_each` 260,202, `as_seq_each` 127,139, `laid` 118,169, `turned` 91,102, `joined` 85,258, `before` 50,307, `longer` 40,002, `maybe_each` 27,283 | about 1,640,000 (includes some class-1 charges of cost 2) | Each stage walks the results again and copies five fields. A seq builds its value as a chain and lays it out afterwards. Whether that is a list walked twice, or needed because `put` appends, I did not settle. Rewriting the field reads through a helper took off only 24,249 steps. |
+| Places: `line_at`, `line_half`, `location`, `located` | 381,550 | A binary search for each of 4,871 positions; 3,632 are distinct, so at most 25% is repeated. The score forces every place. |
+| `terminal`, `barred`, `among`, `gate` | about 425,000 | Matching and the reserved-word scan. The words are known when the grammar is prepared but the name is not. |
+| Allegretto's blank scan (`blank`, `blank_on`) and the offside terminals | about 264,000 | Several terminals rescan the blanks from one position; I did not count how often. |
+| Preparation not in costs 1 to 4 | 609,733 | The preparation's own work. |
+| The kernel's other charges | 152,514 | |
+
+## Method
+
+Reproducible without committing anything.
+
+1. Copy `next/`, `dist/`, `src/`, `lib/`, `grammar/`, `package.json`
+   and `tsconfig.json` to a directory outside the repository, with
+   `node_modules` linked. In `next/kernel/machine.ts` of the copy, keep
+   a global profile: in `evaluated`, before `step()` for an application
+   `v`, set `current = v.at`; in `step()` count one step under the label
+   (the text being read) and `current`; in `applied` count one under
+   (label, the place of `v` with its byte range, the head: the function's
+   place or the primitive's name); in `charge` count the steps under a
+   tag (`same`, `slice`, `join`, `putcopy`, `layout`) and the place of
+   the operation being computed (set at the top of `computed`). In the
+   copy of `next/ext/reading-score.ts` set the label at each text and
+   write the profile as JSON at exit.
+2. Run `npx tsx next/ext/reading-score.ts` in the copy. It printed
+   `31 of 31 trees ... 8420188 steps`, as on `main`, so the counting
+   changed nothing. Applications (7,602,047) plus charges (818,141) are
+   exactly the score. The 5,383,881 steps that start the kernel and
+   read Allegretto's own functions are outside the score and are
+   dropped.
+3. Each application has a place with byte offsets, so its source text
+   is its snippet. A function is the nearest line before it that begins
+   a definition. Steps are summed by function, by snippet and by head.
+4. Sorting rules, in `engine.alg`: a form's operation and flag tests
+   (`g.op`, `g.acts`, `g.stateful`, ...), reads of fields of `g`, `it`,
+   `q` and `items`, and the functions that only choose or hand on are
+   class 2. The preparation's `errors`, `begins`, `class.made` and
+   set steps, the integer-test charges, the class slice charges and the
+   byte-wise lines table are class 1. Everything else is unsorted.
+   `count(...)` tests counted once, as charges.
+5. Savings: edit the named file in a second copy of the clean tree,
+   run the score, and read the sum. The edits were: the 13 two-line
+   `if count(x) == 0 then A else B` forms of `engine.alg` rewritten
+   `if count(x) > 0 then B else A`; `line_starts` jumping by
+   `grammar.reach(text, i, "\n")`; `class.alg` with classes of 256
+   bytes (`zeros`, `ones` of 2,048 bits, `has` by `bits.slice(c, b * 8, 8)
+   == yes`, `laid` in bytes); the two `whole(...)` wrappers removed in
+   `reader.alg`'s `changed_grammar`; and `fronted`, `acted_each`,
+   `as_seq_each` through helpers that take `rs.h` once. All trees stayed
+   equal to those kept. None was committed.
+
+The kernel has an observer (`Kernel.observe`) but it names calls, not
+steps, and keeps no per-function count, so I counted in a copy.
+
+## Parked questions
+
+1. The boundary names ten files and not `analysis.alg` or `change.alg`
+   (asked above). Without them costs 1 and most of 3 cannot be mended.
+2. Is cost 2 class 1? It is a cost of how the kernel counts a
+   comparison, which specialization would not remove. I sorted it class
+   1 because the engine could do the same test for one step less.
+3. The charge of a step to a place is that of the last operation
+   begun. A few charges (about 313 `layout` steps) may sit on a
+   neighbour's line. Totals are exact.
+4. The class-2 patterns are by snippet and function. A different cut
+   moves a few hundred thousand steps between class 2 and unsorted;
+   class 1 is more exact.
+5. The seq and star values built as a chain then laid out (unsorted
+   above, about 245,000 steps in `as_seq_each` and `laid`): is a mend
+   that builds the structure in order wanted? It changes the shape of
+   `fronted` and `grow`.
