@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-04 — Specialization and partial evaluation made one,
+  proposed (the book pass).**
+  `docs/records/book-pass/one-evaluation-proposal.md`, for
+  B-208 (specialization and partial evaluation made one). One operation; an
+  unknown either arrives or does not; four rules for one that does
+  not, the fourth being that a claim that holds is knowledge. Measured:
+  a typed `a + b` takes 198 steps as written and 70 specialized.
+  Nothing is built.
+
 - **2026-12-04 — Each language reserves its own words; a function
   with types reads no name of the text's (the book pass).** By the
   rulings on `docs/records/book-pass/reserved-words-and-shadowing.md`.

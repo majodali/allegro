@@ -1,0 +1,267 @@
+# Specialization and partial evaluation made one: a proposal
+
+> **Status: ruled (§8)** — written 2026-12-04 by the review
+> session for B-208 (specialization and partial evaluation made one).
+> Nothing here is built. §7 holds the asks and §8 the ruling.
+>
+> **Reader**: the maintainer, who rules §7. Assumed known: the
+> kernel's `specialize`, and the measure of 2026-12-10 that the
+> experiments use (`next/ext/experiments.test.ts`, its first lines).
+>
+> **What it rests on**: `next/kernel/machine.ts` and
+> `next/launch/launcher.ts` as read on 2026-12-04; the records of the
+> specializer in `docs/plans/book-pass.md` §7 and §11.2;
+> `docs/records/book-pass/reading-cost-measure.md`; and one
+> measurement of that day, in §2.
+
+## 1. What there is today
+
+The kernel has one evaluator. It is used four ways, and they differ
+in what they do with a value that is not known.
+
+| | A run | Ahead of what is done | A check | `specialize` |
+|---|---|---|---|---|
+| What is unknown | a cell not yet filled | a cell, behind a `then` or a claim that waits | every input and capability the check does not name | the function's parameters |
+| Does the unknown arrive | yes | no | no | no |
+| What is left | waits, and is evaluated again | waits | thrown away | final |
+| An `if` on an unknown | neither branch | neither branch | both | both |
+| An effect | performed | not performed | not performed | not performed |
+| A branch knows its condition | no | no | no | yes |
+| A call that would not end | has no bound but the budget | not opened twice | not opened twice under a condition | goes to a specialized instance |
+| What it gives | an answer | an answer in part | findings | a function |
+
+Three things follow.
+
+- **The check and `specialize` are one thing built twice.** Both
+  evaluate with unknowns that do not arrive, both evaluate both
+  branches, both perform nothing. The check has none of what
+  `specialize` learnt in 2026-12: what is left made final, a branch
+  that knows its condition, specialized instances.
+- **The check's work is thrown away.** The launcher evaluates the
+  program with `speculative`, reports what was refuted, and then
+  evaluates the program again for the run. The decision "A phase
+  hands its residual to the next" (`next/decisions.json`, open) is
+  not what is built.
+- **A claim teaches nothing.** A branch of an `if` is evaluated
+  knowing its condition. What follows a claim is not evaluated
+  knowing the claim: `learnt` in `next/kernel/machine.ts` is called
+  for the condition of an `if` only. The decision "A contract is a
+  predicate that becomes knowledge" (`next/decisions.json`, settled)
+  is not built in the new kernel.
+
+## 2. What it costs today
+
+**The standard language, one form at a time.** The table of chunk
+N2b (the standard language's forms by name) gives `a + b` as 39
+steps where Allegretto takes 1, and a turn of a loop as 207 where
+Allegretto takes 5. Chunk N2d (the standard language's forms that
+add a rule) gives a call of a function with two typed parameters and
+a typed answer as 145 steps where Allegretto takes 1.
+
+**The same, specialized.** Measured 2026-12-04, in the usual
+configuration with one handed line more, `spec(f) => specialize(f,
+2000000)`. Each function is called in a loop of 100 turns and of 600
+turns; the figure is the steps one turn adds, less the steps of a
+turn that calls a function handing back its first argument.
+
+| Function | As written | Specialized |
+|---|---|---|
+| `add(a: Int, b: Int): Int => a + b` | 198 | 70 |
+| `plain(a, b) => a + b` | 52 | 43 |
+
+With nothing known but the function's own text, `specialize` takes
+out two thirds of the typed function's steps and a sixth of the
+plain one's. What is left is the three claims, each evaluated in
+full, and the search for `add` among the methods of a type that the
+first claim has just established.
+
+**The experiments.** Of the 13 cases of
+`next/ext/experiments.test.ts`, 2 are on par with the function
+written by hand. The other 11 are marked to-do.
+
+**Reading.** `docs/records/book-pass/reading-cost-measure.md` sorts
+2,366,260 of 8,420,188 steps of reading, 28.1%, as the cost of the
+engine being interpreted. The fourth trial's first mend took 105,690
+of those out. The record calls the figure a lower bound on what is
+of that kind. It is also an upper guess at what this proposal gives a
+reading, and no more than a guess: the engine specialized over
+Allegretto's whole grammar took 41 of every 100 steps out, measured
+2026-12, with the specializer as it is.
+
+## 3. The account proposed
+
+**One operation.** The kernel evaluates an expression with what is
+known. A value that is not known is one of two kinds.
+
+- It **arrives**: a cell in a run, which someone may fill. The
+  evaluation that needs it waits, and goes on when it is filled.
+  Nothing changes here.
+- It **does not arrive**: a parameter of a function being
+  specialized, an input or capability a phase was not given, a cell
+  met ahead of what is done.
+
+Four rules cover every evaluation with an unknown that does not
+arrive.
+
+1. **One way to evaluate.** What is left is final. Both branches of
+   an `if` on an unknown are evaluated, each knowing the condition.
+   Nothing is performed. A call that would not end goes to a
+   specialized instance. This is `specialize` as built; the check
+   and the evaluation ahead of what is done come to it.
+2. **It gives a function of its unknowns.** `specialize(f, budget)`
+   is the case where the unknowns are parameters. A phase is the
+   case where they are the program's inputs and capabilities: the
+   check gives its findings and the function made, and the run
+   applies that function to what the run is given. A phase is a
+   specialization of the program on what the phase knows, which is
+   the backlog item's sentence.
+3. **A function made is specialized where it is made.** By the
+   ruling of 2026-12-10, a function is specialized first where it is
+   defined, with the knowledge there. The kernel does this itself:
+   during a specialization, the body of each function made is
+   evaluated with its parameters unknown, as a value left
+   unevaluated is today. No form of a language asks for it, so it
+   holds for Allegretto, the standard language and any other.
+4. **A claim that holds is knowledge.** What follows a claim is
+   evaluated knowing the claim, as a branch knows its condition. An
+   assumption is knowledge in the same way. The plan's §11.2 puts
+   "refinements as what a branch learns" after the standard language
+   exists. It exists now, and §2's 70 steps are this rule not being
+   there.
+
+**What rules 3 and 4 give the typed function.** `add` is specialized
+where the module defines it. The claim on `a` is evaluated once at
+each call, as it must be. After it, the type of `a` is known, so the
+search for `add` among the type's methods is done while
+specializing. The sum is a structure known in shape: its type is
+written, its value is not known. So the claim on the answer is
+decided while specializing and leaves nothing. What is left is two
+claims and one addition.
+
+## 4. What the rulings sent here
+
+- **A return type not written.** Ruled 2026-12-04: a part not written
+  means "to be found", and the type partial evaluation finds for the
+  body is a requirement on this proposal. With rules 3 and 4 the
+  body is evaluated with its parameters unknown and their claims
+  known. Where every path gives a value whose type is known, that
+  type is the answer's type. Where none is found, nothing is claimed
+  of the answer. Two things are not the kernel's and go to the types
+  extension: where the type found is written on the function, and
+  what a tool says when none is found.
+- **The counted map of own parameters** (`withParams` in
+  `next/kernel/machine.ts`), ask 4f of
+  `docs/plans/harness-decided-trials.md`. Under rule 2 it is the one
+  way the kernel says which unknowns are whose: a function's, a
+  specialized instance's, a phase's. Proposed: kept, and ruled so.
+- **Keepings by context**, ask 4j of the same plan. The machine keeps
+  an answer with the facts it used and gives it again wherever those
+  facts hold. Proposed: that is the rule, and the decision
+  "Expressions memoize per evaluation context"
+  (`next/decisions.json`, settled, not built) is reworded to it: the
+  context is the facts the answer used.
+- **B-218 (a function handed on in a specialized instance).** Mended
+  2026-12-03 in four lines. Its test stays. Nothing more is asked.
+
+## 5. The steps, and how each is known to be right
+
+Each step is a pull request or two, on the machine kernel. The
+reference kernel keeps its `specialize`, by the ruling of 2026-12:
+the two kernels agree on what a function made answers, not on its
+shape.
+
+| Step | What is built | How it is known |
+|---|---|---|
+| 1 | Rule 4: a claim, and an assumption, as knowledge while specializing | tests in `next/ext/specialize.test.ts`; `add` of §2 scored by the experiments' measure against one written by hand, two claims and an addition; the experiment `condition` no worse |
+| 2 | Rule 1: the evaluation ahead of what is done and the check evaluate as `specialize` does; the flags `ahead` and `speculative` become one | the whole suite unchanged; the steps of a check over the corpus, before and after |
+| 3 | Rule 3: a function made during a specialization is specialized | §2's table with no handed line; the tables of chunks N2b and N2d measured again; the steps a loading of the standard module takes, before and after |
+| 4 | Rule 2: the check gives the function made and the run applies it | the steps of check and run together over the corpus; every pinned output unchanged |
+| 5 | The book: the chapter on evaluation says the account of §3 | the reading order's lints |
+
+Step 4 changes `next/launch/launcher.ts`, which is lane Q's. The
+kernel's part is that an evaluation with `speculative` gives the
+function made beside its findings. The launcher's part is asked of
+the acceptance stream on the step's pull request.
+
+**The budget.** A specialization is all or nothing today. Under
+rule 3 that would let one function that does not fit spoil a whole
+module. Proposed: each function made has a budget of its own, and
+one that does not fit stays as written.
+
+**What can go wrong.**
+
+- *Rule 1 costs more than it saves.* Both branches behind a claim
+  that waits are evaluated where neither is today. Step 2 measures
+  it, and is dropped if a check takes more steps for no finding
+  more.
+- *Rule 3 makes a loading slow.* Every function of every module is
+  specialized at each loading. The standard module ships built, so
+  its functions are specialized once, when it is built. A program's
+  own are specialized at each run until programs are kept built
+  too.
+- *The specializer's own faults.* Building it found several faults
+  that the tests then standing had not caught (the plan's §7). Step
+  3 puts every
+  function of every text through it. Each step is probed with
+  deliberate faults, and step 3 runs the whole corpus.
+
+## 6. What is not in it
+
+- The transformations of the plan's §11.2: carrying code into the
+  branches of a conditional, arithmetic identities, equal expressions
+  joined, remembering by the relation between neighbouring calls.
+  Each is a rewriting by a proved law and waits for laws.
+- A residual saved between executions. By the decision "A phase
+  hands its residual to the next", a residual leaves the kernel by
+  export only.
+- The reference kernel.
+- The types extension: where a type found is written, what a type's
+  own type is.
+
+## 7. Asks
+
+1. **The account.** One operation; an unknown either arrives or does
+   not; rules 1 and 2 for one that does not. Recommended.
+2. **A claim that holds is knowledge, now** (rule 4, step 1).
+   Recommended as the first step: it is small, and the typed
+   function's 70 steps are its measure.
+3. **A function made is specialized where it is made, by the kernel**
+   (rule 3), with a budget for each function and a function that
+   does not fit left as written. The other way is that a language's
+   form for a function asks for it. Recommended: the kernel, so that
+   no language has to.
+4. **The check hands the function made to the run** (rule 2, step 4),
+   and the launcher's part is asked of the acceptance stream.
+   Recommended.
+5. **A return type not written**: the type found where every path
+   gives one, and nothing claimed where none is found. Recommended.
+6. **The counted map of own parameters is kept; the decision on
+   keepings by context is reworded** to "an answer is kept with the
+   facts it used". Recommended.
+7. **The order of §5**, steps 1 to 5. Step 2 may be dropped on its
+   own measure.
+8. **Two terms**: an unknown that *arrives*, and one that *does not
+   arrive*. Ratify or strike.
+
+## 8. Ruled
+
+**2026-12-04, on PR #425.** The maintainer: "all eight confirmed as
+recommended." So:
+
+1. The account of §3 stands: one operation, an unknown that arrives
+   or does not, rules 1 and 2.
+2. A claim that holds is knowledge, and is built first.
+3. A function made is specialized where it is made, by the kernel.
+   Each has a budget of its own, and one that does not fit stays as
+   written.
+4. The check hands the function made to the run. The launcher's part
+   is asked of the acceptance stream on that step's pull request.
+5. A return type not written is the type found where every path
+   gives one. Where none is found, nothing is claimed.
+6. The counted map of own parameters is kept. The decision
+   "Expressions memoize per evaluation context" is reworded to "an
+   answer is kept with the facts it used", in the pull request of
+   step 1.
+7. The order of §5 stands. Step 2 may be dropped on its own measure.
+8. The terms *an unknown that arrives* and *an unknown that does not
+   arrive* are ratified.
