@@ -13,7 +13,9 @@ name_of(v) => value.type_of(v).name
 // Every type has a name, its methods and its computed members.
 claim(types.Int.name == "Int" && types.Float.name == "Float" && types.String.name == "String")
 claim(types.Bool.name == "Bool" && types.Object.name == "Object" && types.Array.name == "Array")
-claim(count(types.Array.methods) == 0 && count(types.Object.computed) == 0)
+// Each holds exactly what it holds now: Array one computed member (`length`) and no method; Object one method (`keys`) and no computed member.
+claim(count(types.Array.computed) == 1 && count(types.Array.methods) == 0)
+claim(count(types.Object.methods) == 1 && count(types.Object.computed) == 0)
 
 // Int: a sign gives an Int, a comparison a Bool, and what it shows is a String.
 claim(types.Int.methods.add(int(2), int(3)) == 5 && name_of(types.Int.methods.add(int(2), int(3))) == "Int")
@@ -30,9 +32,10 @@ claim(!types.Bool.methods.not(types.truth(1 < 2)))
 claim(types.Array.computed.length(value.typed([7, 8, 9], types.Array)) == 3)
 claim(name_of(types.Array.computed.length(value.typed([], types.Array))) == "Int" && types.Array.computed.length(value.typed([], types.Array)) == 0)
 // Object: its keys are an Array of the names of its entries, in the order written.
-claim(name_of(types.Object.methods.keys(value.typed({x: 1, y: 2}, types.Object))) == "Array")
-claim(count(types.Object.methods.keys(value.typed({x: 1, y: 2}, types.Object))) == 2)
-claim(types.Object.methods.keys(value.typed({x: 1, y: 2}, types.Object))[0] == `x && types.Object.methods.keys(value.typed({x: 1, y: 2}, types.Object))[1] == `y)
+xy_keys = types.Object.methods.keys(value.typed({x: 1, y: 2}, types.Object))
+claim(name_of(xy_keys) == "Array")
+claim(count(xy_keys) == 2)
+claim(xy_keys[0] == `x && xy_keys[1] == `y)
 claim(count(types.Object.methods.keys(value.typed({}, types.Object))) == 0)
 
 output.write("held")
