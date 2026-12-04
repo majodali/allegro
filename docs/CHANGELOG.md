@@ -574,6 +574,17 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-04 — Tests for the two mends of trial C (the book pass).**
+  Trial C of B-210 (the harness-decided trials) mended `line_starts` of
+  `next/ext/lib/engine.alg` and `made` of `next/ext/lib/class.alg`, and
+  could bring no test: the plan's boundary, written by the review
+  session, left the `.test.alg` files out. The review session adds
+  them. `engine.test.alg`: lines of no bytes, a text of one line, and a
+  line feed at the last byte, which begins a line. `class.test.alg`:
+  a range given twice, a range inside another, a range that ends at
+  byte 255. Four faults put into the two mended functions were each
+  caught by these tests.
+
 - **2026-12-04 — A language kept between loadings (the book pass).**
   Chunk N2e (the standard language's grammar prepared once), second
   half, by the maintainer's ruling of 2026-12-04. The loader's

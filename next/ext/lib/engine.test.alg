@@ -245,6 +245,20 @@ lined = engine.parse_of(adds, "1 +\n  23 +\n4", "sums.txt")
 claim(lined.add[1].number == "4" && lined.add[1].at.start.line == 3 && lined.add[1].at.start.column == 1 && lined.add[1].at.start.index == 11)
 claim(lined.add[0].add[1].at.start.line == 2 && lined.add[0].add[1].at.start.column == 3 && lined.add[0].add[1].at.end.column == 5)
 claim(lined.add[0].at.start.line == 1 && lined.add[0].at.end.line == 2 && lined.at.end.line == 3)
+// The table of line starts: lines of no bytes are lines, a line feed at
+// the last byte ends the text's last tree on its own line, and a text
+// with no line feed is one line.
+lines_empty = engine.parse_of(adds, "1 +\n\n\n4", "sums.txt")
+claim(lines_empty.add[1].at.start.line == 4 && lines_empty.add[1].at.start.column == 1 && lines_empty.add[1].at.start.index == 6 && lines_empty.at.start.line == 1)
+line_closed = engine.parse_of(adds, "1 +\n23\n", "sums.txt")
+claim(line_closed.add[1].at.start.line == 2 && line_closed.add[1].at.end.line == 2 && line_closed.add[1].at.end.column == 3)
+line_alone = engine.parse_of(adds, "1 + 23", "sums.txt")
+claim(line_alone.add[1].at.start.line == 1 && line_alone.add[1].at.start.column == 5 && line_alone.at.end.line == 1)
+// A line feed at the last byte begins a line of no bytes: a tree that ends
+// there ends at the first column of the line after.
+fed = engine.prepared(grammar.grammar(`s, {s: giving(lit("a\n"), (v, at) => {at: at})}))
+line_last = engine.parse_of(fed, "a\n", "fed.txt")
+claim(line_last.at.end.index == 2 && line_last.at.end.line == 2 && line_last.at.end.column == 1)
 // What the text is called is part of every place; with none given it is the empty text.
 claim(lined.at.source == "sums.txt" && lined.add[0].add[0].at.source == "sums.txt" && added.at.source == "")
 // A form given a function twice gives what the second makes of what the first made.
