@@ -38,4 +38,50 @@ claim(count(xy_keys) == 2)
 claim(xy_keys[0] == `x && xy_keys[1] == `y)
 claim(count(types.Object.methods.keys(value.typed({}, types.Object))) == 0)
 
+// String: a text is bytes, and a position and a count count bytes. A text written here holds no brace: Allegretto does not read one.
+// slice takes a start and an end: the end past the text is the end of the text, and an end before the start is empty.
+claim(types.String.methods.slice(text("hello world"), int(0), int(5)) == "hello" && name_of(types.String.methods.slice(text("hello"), int(0), int(2))) == "String")
+claim(types.String.methods.slice(text("hello"), int(1), int(99)) == "ello" && types.String.methods.slice(text("hello"), int(3), int(1)) == "")
+// indexOf is the place of the first match, -1 where there is none, and 0 for the empty text.
+claim(types.String.methods.indexOf(text("hello"), text("ll")) == 2 && name_of(types.String.methods.indexOf(text("hello"), text("ll"))) == "Int")
+claim(types.String.methods.indexOf(text("hello"), text("xyz")) == -1 && types.String.methods.indexOf(text("hello"), text("")) == 0)
+claim(types.String.methods.indexOf(text("hello"), text("o")) == 4 && types.String.methods.indexOf(text("hello"), text("hellos")) == -1)
+// includes, startsWith, endsWith: a Bool.
+claim(types.String.methods.includes(text("hello world"), text("world")) && !types.String.methods.includes(text("hello"), text("xyz")))
+claim(name_of(types.String.methods.includes(text("hello"), text("e"))) == "Bool")
+claim(types.String.methods.startsWith(text("hello"), text("hel")) && !types.String.methods.startsWith(text("hello"), text("xyz")))
+claim(!types.String.methods.startsWith(text("he"), text("hello")) && name_of(types.String.methods.startsWith(text("hello"), text("h"))) == "Bool")
+claim(types.String.methods.endsWith(text("hello"), text("llo")) && !types.String.methods.endsWith(text("hello"), text("hel")))
+claim(!types.String.methods.endsWith(text("lo"), text("hello")) && types.String.methods.endsWith(text("hello"), text("")))
+// trim takes the white space of both ends, and only of the ends.
+claim(types.String.methods.trim(text("  hello  ")) == "hello" && types.String.methods.trim(text("\t a b \n")) == "a b")
+claim(types.String.methods.trim(text("   ")) == "" && types.String.methods.trim(text("")) == "" && types.String.methods.trim(text("x")) == "x")
+// replace takes every match, in order.
+claim(types.String.methods.replace(text("aabbcc"), text("b"), text("x")) == "aaxxcc" && name_of(types.String.methods.replace(text("ab"), text("b"), text("x"))) == "String")
+claim(types.String.methods.replace(text("abab"), text("ab"), text("")) == "" && types.String.methods.replace(text("abc"), text("z"), text("x")) == "abc")
+claim(types.String.methods.replace(text("a.b"), text("."), text("--")) == "a--b")
+// Case: the letters of ASCII, and no other byte.
+claim(types.String.methods.toUpperCase(text("hello, w0rld")) == "HELLO, W0RLD" && types.String.methods.toLowerCase(text("HELLO, W0RLD")) == "hello, w0rld")
+claim(types.String.methods.toUpperCase(text("[@`az")) == "[@`AZ" && types.String.methods.toLowerCase(text("[@AZ")) == "[@az")
+// charAt: the byte at a place, and the empty text past the end.
+claim(types.String.methods.charAt(text("hello"), int(1)) == "e" && types.String.methods.charAt(text("hello"), int(5)) == "" && types.String.methods.charAt(text("hello"), int(0)) == "h")
+// repeat.
+claim(types.String.methods.repeat(text("ab"), int(3)) == "ababab" && types.String.methods.repeat(text("ab"), int(0)) == "")
+// split: an Array of Strings, the text between the places the other holds; an end with nothing after it gives an empty piece.
+abc = types.String.methods.split(text("a,b,c"), text(","))
+claim(name_of(abc) == "Array" && count(abc) == 3 && abc[0] == "a" && abc[1] == "b" && abc[2] == "c" && name_of(abc[0]) == "String")
+claim(count(types.String.methods.split(text("a,"), text(","))) == 2 && types.String.methods.split(text("a,"), text(","))[1] == "")
+claim(count(types.String.methods.split(text(""), text(","))) == 1 && count(types.String.methods.split(text("abc"), text(","))) == 1)
+claim(types.String.methods.split(text("a--b"), text("--"))[1] == "b")
+// toCharCodes: an Array of Int, the bytes.
+codes_abc = types.String.methods.toCharCodes(text("ABC"))
+claim(name_of(codes_abc) == "Array" && count(codes_abc) == 3 && codes_abc[0] == 65 && codes_abc[2] == 67 && name_of(codes_abc[1]) == "Int")
+claim(count(types.String.methods.toCharCodes(text(""))) == 0)
+
+// toString of Int, Float and Bool: the text each shows.
+claim(types.Int.methods.toString(int(42)) == "42" && name_of(types.Int.methods.toString(int(42))) == "String" && types.Int.methods.toString(int(-7)) == "-7")
+claim(types.Float.methods.toString(value.typed(3.14, types.Float)) == "3.14" && name_of(types.Float.methods.toString(value.typed(3.14, types.Float))) == "String")
+claim(types.Float.methods.toString(value.typed(4.0, types.Float)) == "4")
+claim(types.Bool.methods.toString(types.truth(1 < 2)) == "true" && types.Bool.methods.toString(types.truth(2 < 1)) == "false" && name_of(types.Bool.methods.toString(types.truth(1 < 2))) == "String")
+
 output.write("held")

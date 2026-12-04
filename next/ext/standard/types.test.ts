@@ -69,3 +69,30 @@ test("Array.length is read with no call, and Object.keys is called: an Int, and 
   const e = standard("print({}.keys().length)\n");
   assert.deepEqual([e.findings, e.refuted, e.lines], [[], undefined, ["0"]], told(e));
 });
+
+test("the members of String are read and called as written, in the standard language: the methods called", () => {
+  const r = standard([
+    "print(\"hello world\".slice(0, 5))", "print(\"hello\".indexOf(\"ll\"))", "print(\"hello\".indexOf(\"xyz\"))",
+    "print(\"  hello  \".trim())", "print(\"hello\".startsWith(\"hel\"))", "print(\"hello\".endsWith(\"llo\"))", "print(\"hello\".includes(\"xyz\"))",
+    "print(\"aabbcc\".replace(\"b\", \"x\"))", "print(\"hello\".toUpperCase())", "print(\"HELLO\".toLowerCase())", "print(\"hello\".charAt(1))", "print(\"ab\".repeat(3))",
+    "s = \"a,b,c\".split(\",\")", "print(s.length)", "codes = \"ABC\".toCharCodes()", "print(codes.length)", "print(codes[0] + 1)",
+  ].join("\n") + "\n");
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["hello", "2", "-1", "hello", "true", "true", "false", "aaxxcc", "HELLO", "hello", "e", "ababab", "3", "3", "66"]], told(r));
+});
+
+test("toString of Int, Float and Bool gives the text each shows", () => {
+  const r = standard("print(42.toString())\nprint(3.14.toString())\nprint(true.toString())\n");
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["42", "3.14", "true"]], told(r));
+});
+
+test("a text method refuses an argument of another type, a negative place or count, and a cut at the empty text", () => {
+  const refused = (text: string): string | undefined => standard(text).refuted;
+  assert.equal(refused("print(\"hello\".indexOf(1))\n"), "no indexOf of String and Int");
+  assert.equal(refused("print(\"hello\".startsWith(true))\n"), "no startsWith of String and Bool");
+  assert.equal(refused("print(\"hello\".slice(-1, 3))\n"), "slice takes a number of at least 0");
+  assert.equal(refused("print(\"hello\".charAt(-1))\n"), "charAt takes a number of at least 0");
+  assert.equal(refused("print(\"ab\".repeat(-1))\n"), "repeat takes a number of at least 0");
+  assert.equal(refused("print(\"ab\".split(\"\"))\n"), "a text is cut at an empty text");
+  assert.equal(refused("print(\"ab\".replace(\"\", \"x\"))\n"), "a text is cut at an empty text");
+  assert.equal(refused("print(\"ab\".repeat(1.5))\n"), "no repeat of Int and Float");
+});
