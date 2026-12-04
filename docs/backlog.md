@@ -4014,7 +4014,8 @@ table and the stream plans.
   Placed 2026-12-12 at the start of milestone 4 of
   `docs/plans/rebuild.md`; the transformations the experiments ask
   for wait for the standard language (`docs/plans/book-pass.md`
-  §11.2).
+  §11.2). Proposed 2026-12-04, not ruled:
+  `docs/records/book-pass/one-evaluation-proposal.md`.
 - [ ] **B-209** (the reference-definitions trial) · L0 · Filed
   2026-12-12 at the maintainer's instruction: "experiment with ways
   to reduce how much I limit the rate of progress, and increase the

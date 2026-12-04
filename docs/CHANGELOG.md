@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-04 — Specialization and partial evaluation made one,
+  proposed (the book pass).**
+  `docs/records/book-pass/one-evaluation-proposal.md`, for
+  B-208 (specialization and partial evaluation made one). One operation; an
+  unknown either arrives or does not; four rules for one that does
+  not, the fourth being that a claim that holds is knowledge. Measured:
+  a typed `a + b` takes 198 steps as written and 70 specialized.
+  Nothing is built.
+
 - **2026-12-04 — The standard module's types in a file of their own
   (the book pass).** By a ruling on the fourth harness-decided trial. The
   standard language is three modules: `value.alg`, `types.alg` and
