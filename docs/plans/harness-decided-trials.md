@@ -55,7 +55,7 @@ boundary:
 > its own pull request, as ruling S7 asks.
 >
 > Trial B was reviewed on 2026-12-03 (§8). Trial C is planned in §11,
-> an amendment of 2026-12-03, and has not started.
+> an amendment of 2026-12-03, and started on 2026-12-04 (§8).
 >
 > **Reader**: the session that runs a trial, starting with no
 > context, and the maintainer who watches it. Assumed known: the
@@ -810,6 +810,21 @@ a mend must meet; a worker brings branches up to date. A seventh
 follows from the account above: the plan tells the orchestrating
 session to merge on green and to hold a pull request only for a
 blocking question.
+
+### Trial C — record
+
+*Start.* The orchestrating session read the brief and started at
+2026-12-04T01:07:36Z. The four hours of ruling S17 end at 05:07Z.
+
+*Score at the start.* `reading score: 31 of 31 trees are the ones kept;
+8420188 steps`, run by the orchestrating session on `main` at 4ac8760
+(it took 66 seconds).
+
+*Checkout of methodology-tools.* Had, at
+`/home/user/majodali/methodology-tools` (shallow); workers and
+reviewers are given the path (rule 15).
+
+*Parked.* Nothing yet.
 
 ## 9. Sessions
 

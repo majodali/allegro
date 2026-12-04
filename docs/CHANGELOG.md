@@ -2968,6 +2968,11 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-04 — Trial C starts (B-210 (the harness-decided
+  trials)).** The orchestrating session started at 01:07Z. Its record
+  is under "Trial C — record" in §8 of the plan. The score at the
+  start: 31 of 31 trees are the ones kept, 8,420,188 steps. No code
+  changed.
 - **2026-12-03 — Trial C planned (B-210 (the harness-decided
   trials)).** `docs/plans/harness-decided-trials.md` §11: the engine's
   reading made quicker by mends of its own source, of costs
