@@ -1329,6 +1329,43 @@ the minutes the trial cost you.
 *Maintainer's attention.* Not measured. No message of the maintainer's
 reached the trial after the brief. The estimate is asked for in the report.
 
+*Reviewed and ruled, 2026-12-04.* The review session read the record,
+the three higher-level reviews and the two mends, and ran the score:
+31 of 96, as reported. The maintainer: "All asks confirmed as
+recommended; trial D cost me less than 5 minutes - including this
+review." So:
+
+- *The tests of absence.* `next/ext/standard/missing.main.alg` and
+  `next/ext/standard/member.main.alg` each state a sign and a member
+  that no type has (`"a" - "b"`, `"abc".nothing`). `String.add`, parked
+  as D2a, and `String.length` land with that change, by the review
+  session.
+- *Optional arguments.* Not now: a new mechanism, which waits for the
+  record of how a form is written. The pins that need one stay
+  unheld.
+- *`person["name"]`.* `at` reads an object by a name that is a
+  `String` or a symbol, so an entry is read by what `Object.keys`
+  gives.
+- *What the workers chose about text* (a text is bytes; `toString` is
+  `shown`; `split` and `replace` refuse an empty text; `indexOf("")`
+  is 0; which bytes are blank) stands as built and is marked not
+  ruled in the header of `next/ext/standard/lib/types.alg`. The
+  chapter "Types as values" decides the unit of a text.
+- *The comment "linear" on `names`* is corrected; the cost stays.
+- *The term "held by nothing"* is ratified.
+- *Maintainer's attention:* under 5 minutes for the whole trial, its
+  review included.
+
+The other findings of the higher-level reviewers are not ruled one by
+one. Those on what makes a member computed, on `Array.eq`, and on the
+type of what `Object.keys` gives go to the types extension with the
+unit of a text.
+
+Built the same day by the review session: the score is 57 of 96.
+`tests/types.alg` and `tests/objects.alg` hold every pin;
+`tests/dot-access.alg` holds 16 of 23 and stops at the optional
+argument of `replace`; `tests/arrays.alg` waits for matching.
+
 ## 9. Sessions
 
 - *The review session* (the kernel stream of the book pass) wrote
