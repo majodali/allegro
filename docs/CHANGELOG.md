@@ -2983,8 +2983,10 @@ this line.
   part, in `next/ext/lib/class.alg` only: `made` writes each range over
   a class of no bytes instead of sorting the ranges, merging those that
   touch and laying the runs out. The score keeps all 31 trees and costs
-  8,267,828 steps where it cost 8,420,188, 152,360 fewer (54% of the
-  cost's 279,642). The three texts that fell most are `uses.main.alg`
+  7,979,261 steps where it cost 8,131,621 (main with C2a), 152,360
+  fewer (54% of the cost's 279,642); alone on the earlier main it took
+  8,420,188 to 8,267,828, the same 152,360. The three texts that fell
+  most (measured before the merge) are `uses.main.alg`
   as the standard language (356,296 to 340,697), `after-block.main.alg`
   (234,349 to 222,885) and `block.main.alg` (248,834 to 237,410). Not
   mended: the class is still made again for each item that has one
@@ -2992,6 +2994,13 @@ this line.
   each and lies outside the boundary; that question is parked. Costs 2
   and 6 are untouched.
 
+- **2026-12-04 — C2a (B-210 (the harness-decided trials)).**
+  The first mend of trial C: the table of line starts in
+  `next/ext/lib/engine.alg` is built from one newline to the next with
+  `grammar.reach`, not a byte at a time (cost 5 of the C1 record). The
+  score: 31 of 31 trees are the ones kept; 8,420,188 steps before,
+  8,131,621 after (-288,567, 3.4%). No test added: the lane check
+  holds `next/ext/lib/engine.test.alg` outside the boundary.
 - **2026-12-04 — C1 measure (B-210 (the harness-decided trials)).**
   Chunk C1 of trial C measured where the 8,420,188 steps of the 31
   texts go: class 1 (work the engine need not do) 25.3%, class 2 (the
