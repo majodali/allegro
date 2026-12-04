@@ -3052,6 +3052,17 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-04 — The census of the six types' members, chunk D1 (B-210
+  (the harness-decided trials)).** `docs/records/book-pass/types-members-census.md`:
+  77 named members of `Int`, `Float`, `String`, `Bool`, `Object` and
+  `Array` in the present tree, each with its kind, what it takes and
+  gives, and the pin or test that holds it; 37 are held by the five
+  programs of the score and 25 by nothing. The first four programs
+  need 29 members, 9 of them already built; the pull requests of
+  D2 (the members, a program at a time) build 20. Ten questions are
+  parked. No source changed.
+
+
 - **2026-12-04 — Trial D started (B-210 (the harness-decided trials)).**
   The orchestrating session started at 19:05:03Z; the score is 30 of 96
   pins at the start. The record is in §8 of the plan under "Trial D —
