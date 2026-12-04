@@ -2978,6 +2978,20 @@ with a review round, under deviation D-2 (merge-on-green streams).
 Opened 2026-12-02 with the plan; entries newest first, directly below
 this line.
 
+- **2026-12-04 — C2b (B-210 (the harness-decided trials)).** Cost 4
+  of the C1 record (a class made again for every item) is mended in
+  part, in `next/ext/lib/class.alg` only: `made` writes each range over
+  a class of no bytes instead of sorting the ranges, merging those that
+  touch and laying the runs out. Measured on the tree with C2a, the
+  score keeps all 31 trees and costs 7,979,261 steps where it cost
+  8,131,621: 152,360 fewer, 54% of the cost's 279,642. The three texts
+  that fell most are `uses.main.alg` as the standard language (349,966
+  to 334,367), `after-block.main.alg` (234,349 to 222,885) and
+  `block.main.alg` (246,587 to 235,163). Not mended: the class is still
+  made again for each item that has one (1,339 times in the C1 record),
+  because `analysis.alg` calls `class.made` for each and lies outside
+  the boundary; that question is parked. Costs 2 and 6 are untouched.
+
 - **2026-12-04 — C2a (B-210 (the harness-decided trials)).**
   The first mend of trial C: the table of line starts in
   `next/ext/lib/engine.alg` is built from one newline to the next with
