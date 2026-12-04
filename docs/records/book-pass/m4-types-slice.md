@@ -1,6 +1,7 @@
 # Milestone 4's types: the slice a harness decides
 
-> **Status: proposed** — written 2026-12-04 by the review session.
+> **Status: ruled (§8)** — written 2026-12-04 by the review session;
+> all eight asks ruled that day.
 > It is the third output of the decision review for milestone 4's
 > types. The first, `docs/records/book-pass/m4-types-seam.md`, names
 > the function each form calls. The second,
@@ -172,3 +173,32 @@ request's section for the other stream.
 
 - **computed member**: a member of a type that is read with no call
   and worked out from the value each time, as `length` of a text.
+
+## 8. Rulings
+
+The maintainer, 2026-12-04, in the review session's conversation.
+
+1. **The slice: agreed.**
+2. **The names bound, and** 3. **`print` and the capability: as
+   recommended**, (a) for ask 3. The maintainer's reason and its
+   limit: the standard language should be easy to take up with no
+   lines a program must write first, and that is one configuration,
+   common but not the only one. Other configurations are to be
+   allowed: ones that hand a text other modules and capabilities by
+   default, and one that hands none, where a text declares all it
+   uses. Not pressing now. So what a text is handed is written as a
+   thing whoever begins the reading says, not as a rule of the
+   language.
+4. **What a value shows: agreed.**
+5. **A member computed when read: confirmed.**
+6. **`==` between two types is false where no coercion is present.**
+   Coercion for such cases is wanted. The review session's reading:
+   the trial builds no coercion, so `1 == 1.0` is false in it; a
+   coercion, when one is added, is the left operand's method, as
+   ruled for the signs (`docs/records/book-pass/m4-types-surface.md`
+   §10, second round), and may then make it true.
+7. **The trial does not wait for B-208 (specialization and partial
+   evaluation made one): approved.**
+8. **The outline of §4: confirmed.**
+
+The term *computed member* is ratified.
