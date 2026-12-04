@@ -1277,6 +1277,12 @@ export const createMachine: CreateKernel = () => {
       });
     });
   };
+  /**
+   * The facts in force where a value was made, while a function is specialized. A value made in a branch, or
+   * after a claim, is part of what that branch or what follows that claim comes to, and is reached only where
+   * those facts hold. So what is left of it may rest on them and still be the one thing a run works out.
+   */
+  const madeKnowing = new WeakMap<Lazy, readonly Fact[]>();
   const lazyGen = function* (v: Lazy): Gen {
     v.busy = true;
     const mine = new Map<string, Rest>();
@@ -1307,7 +1313,8 @@ export const createMachine: CreateKernel = () => {
       if (outermost && Lazy.made > from) p.ranges.push([from, Lazy.made]);
       if (p !== undefined) p.using.splice(p.using.lastIndexOf(used), 1);
     }
-    if (p !== undefined && used.size > 0) {
+    const born = madeKnowing.get(v);
+    if (p !== undefined && used.size > 0 && !(born !== undefined && [...used].every((f) => born.includes(f)))) {
       // The answer rests on what a branch knows. The value stays as it was written, for a use
       // where that is not known.
       v.value = written;
@@ -1351,10 +1358,20 @@ export const createMachine: CreateKernel = () => {
     if (fn instanceof KernelPrim) {
       if (v.args.length !== fn.arity) return new Refuted(`"${fn.name}" takes ${fn.arity} argument(s) and was given ${v.args.length}`, undefined);
       // A field's writer: the value given, carrying the field. The value is needed; what the field holds is kept as it is.
-      if (fn instanceof Writer) return after(evaluate(v.args[0], scope), (value) => (value instanceof Refuted ? value : known(value) ? written(fn, value, later(v.args[1], scope)) : new Expr(fn, [value, later(v.args[1], scope)])));
+      if (fn instanceof Writer) return after(evaluate(v.args[0], scope), (value) => (value instanceof Refuted ? value : known(value) ? written(fn, value, later(v.args[1], scope)) : programs !== undefined ? after(evaluate(v.args[1], scope), (held) => new Expr(fn, [value, held])) : new Expr(fn, [value, later(v.args[1], scope)])));
       if (fn.name === "carried") {
         // The value and the field's name are needed. What is given where the field is not carried is evaluated only then.
         return each([v.args[0], v.args[1]], scope, evaluate, ([value, name]) => {
+          // While a function is specialized, a value not known that a writer of this field was applied to
+          // carries what the writer wrote: it is known in that field, whatever the value comes to.
+          if (programs !== undefined && known(name)) {
+            const [w, field] = [leftOf(value), seen(name)];
+            const writer = w instanceof Expr ? leftOf(w.fn) : undefined;
+            if (w instanceof Expr && writer instanceof Writer && field instanceof Sym && writer.field.fqn === field.fqn) return evaluate(w.args[1], scope);
+          }
+          // What is left names what is given where the field is not carried. While a function is specialized that is
+          // evaluated now, ahead: left unevaluated, two readings of one field of one value would not be seen to be one.
+          if ((!known(value) || !known(name)) && programs !== undefined) return after(evaluate(v.args[2], scope), (otherwise) => new Expr(fn, [value, name, otherwise]));
           if (!known(value) || !known(name)) return new Expr(fn, [value, name, later(v.args[2], scope)]);
           const field = seen(name);
           if (!(field instanceof Sym)) return new Refuted("a field is named by a symbol", name);
@@ -1747,11 +1764,18 @@ export const createMachine: CreateKernel = () => {
     else {
       const before = ahead;
       ahead = true;
+      // While a function is specialized, what follows a claim is evaluated knowing the claim,
+      // as a branch knows its condition: it is reached only where the claim held.
+      const p = programs;
+      const known_before = p?.facts;
+      const claim = leftOf(first);
+      if (p !== undefined && known_before !== undefined && claim instanceof Expr && leftOf(claim.fn) === CLAIM) p.facts = [...known_before, ...learnt(p, claim.args[0], true)];
       try {
         const s = evaluate(v.args[1], scope);
         second = s instanceof Call ? yield s : s;
       } finally {
         ahead = before;
+        if (p !== undefined && known_before !== undefined) p.facts = known_before;
       }
     }
     if (second instanceof Refuted) return second;
@@ -1852,9 +1876,9 @@ export const createMachine: CreateKernel = () => {
     return n;
   };
   /** The kernel's primitives that compute and do nothing else, for this purpose: those of one step, and reading a part and choosing. */
-  const PERFORMS_NOTHING = new Set(["join", "length", "slice", "same", "count", "kind", "key", "symbol", "spelling", "get", "if"]);
+  const PERFORMS_NOTHING = new Set(["join", "length", "slice", "same", "count", "kind", "key", "symbol", "spelling", "get", "if", "carried", "refuse"]);
   /** Whether a function, as `leftOf` finds it, computes and does nothing else: a primitive declared pure, or one of the kernel's that performs nothing. */
-  const performsNothing = (f: V | undefined): f is Prim | KernelPrim => (f instanceof Prim && f.declaration.purity === "pure") || (f instanceof KernelPrim && PERFORMS_NOTHING.has(f.name));
+  const performsNothing = (f: V | undefined): f is Prim | KernelPrim => (f instanceof Prim && f.declaration.purity === "pure") || (f instanceof KernelPrim && (PERFORMS_NOTHING.has(f.name) || f instanceof Writer));
   /**
    * Notes in `empty` that an expression comes out empty for good. That is so where its function is there and
    * performs something (`part` is left out), or where the part that came out empty is itself noted so. An expression
@@ -1912,8 +1936,13 @@ export const createMachine: CreateKernel = () => {
   const contentKeyOfWalk = function* (p: NonNullable<typeof programs>, v: V): Walk<number | undefined> {
     const x = leftOf(v);
     if (x === undefined) return undefined;
-    if (x instanceof Bits) return x.bitLength <= 64 && x.whole ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
+    // A value that carries a field is not the value that carries none: now that reading a field can be learned about, the two are told apart.
+    if (x instanceof Bits) return x.bitLength <= 64 && x.whole && x.fields === undefined ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
+    // The empty structure is written wherever nothing is given, and is one content each time.
+    if (x instanceof Struct && x.entries.length === 0 && x.fields === undefined) return numberOfShape("empty");
     if (x instanceof Sym) return numberOfShape(`s${x.fqn}`);
+    // A refutation left in a branch: two with one reason and nothing refuted are one content.
+    if (x instanceof Refuted) return x.about === undefined ? numberOfShape(`r${x.reason}`) : numberOfObject(x);
     if (x instanceof Param) {
       // A specialized instance's own unknown stands, for the call it was made at, for what it was given there:
       // so what the caller's branch knows of that is known of it. What it stands for was evaluated before the
@@ -1964,6 +1993,8 @@ export const createMachine: CreateKernel = () => {
         if (k !== undefined) facts.push({ key: k, value, about: other });
       }
     }
+    // A truth that carries a field is the truth it was written on: what is learned of the one is learned of the other.
+    if (f instanceof Writer && c.args.length === 2) facts.push(...learnt(p, c.args[0], held));
     // `a != b` is written as a choice between false and true on `a == b`: what is learned of it is learned of the equality.
     if (f instanceof KernelPrim && f.name === "if" && c.args.length === 3) {
       const [yes, no] = [leftOf(c.args[1]), leftOf(c.args[2])];
@@ -2719,6 +2750,7 @@ export const createMachine: CreateKernel = () => {
       return tied;
     }
     const made = new Lazy(tied, scope);
+    if (programs !== undefined && programs.facts.length > 0) madeKnowing.set(made, programs.facts);
     if (reaching !== undefined) {
       reaching.lazies.push(made);
       if (why !== "kept") reaching.why.set(made, why);

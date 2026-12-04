@@ -836,6 +836,16 @@ export const createCore = () => {
     // binding it reads: the name it is written out under, and what it is bound to.
     const out = new Map<object, { name: Sym; value: V }>();
     const names = new Map<Lazy, Sym>();
+    // A part reached by many ways is walked twice and no more: the second walk makes every value
+    // in it one that is used more than once, and a third would change nothing. Without this a
+    // structure of functions that hold one another is walked once for every way through it.
+    const walks = new Map<object, number>();
+    const again = (v: object): boolean => {
+      const n = walks.get(v) ?? 0;
+      if (n >= 2) return false;
+      walks.set(v, n + 1);
+      return true;
+    };
     const count = function* (v: V, inside: Set<V>): Walk<void> {
       if (v instanceof NameRef) {
         const w = written?.of(v);
@@ -848,22 +858,22 @@ export const createCore = () => {
         } else yield count(w.value, inside);
       } else if (v instanceof Lazy) {
         if (v.done) {
-          yield count(v.value, inside);
+          if (again(v)) yield count(v.value, inside);
           return;
         }
         if (around(v)) return;
         uses.set(v, (uses.get(v) ?? 0) + 1);
         if (uses.get(v) === 1) yield count(v.value, inside);
       } else if (v instanceof Expr) {
-        if (inside.has(v)) return;
+        if (inside.has(v) || !again(v)) return;
         inside.add(v);
         yield count(v.fn, inside);
         for (const a of v.args) yield count(a, inside);
         inside.delete(v);
       } else if (v instanceof Struct) {
-        if (!settled.has(v)) for (const [, e] of v.entries) yield count(e, inside);
+        if (!settled.has(v) && again(v)) for (const [, e] of v.entries) yield count(e, inside);
       } else if (v instanceof Fn) {
-        if (inside.has(v)) return;
+        if (inside.has(v) || !again(v)) return;
         inside.add(v);
         yield count(v.body, inside);
         inside.delete(v);
@@ -871,6 +881,11 @@ export const createCore = () => {
     };
     walked(count(left, new Set()));
     const bound: (readonly [V, V])[] = [];
+    // A structure or a function is written once and is then that, wherever else it is reached.
+    // One that holds itself, as a type holds a method that holds the type, is itself where it
+    // is reached again from inside: it is a known value, and nothing in it is left to write.
+    const writing = new Set<V>();
+    const wrote = new Map<V, V>();
     const plain = function* (v: V): Walk<V> {
       if (v instanceof NameRef) return written?.of(v)?.name ?? v;
       if (v instanceof Lazy) {
@@ -892,14 +907,27 @@ export const createCore = () => {
         return fn === v.fn && args.every((a, i) => a === v.args[i]) ? v : keep(v, new Expr(fn, args));
       }
       if (v instanceof Struct) {
-        if (settled.has(v)) return v;
+        if (settled.has(v) || writing.has(v)) return v;
+        const before = wrote.get(v);
+        if (before !== undefined) return before;
+        writing.add(v);
         const entries: (readonly [V | null, V])[] = [];
         for (const [k, e] of v.entries) entries.push([k, (yield plain(e)) as V]);
-        return entries.every(([, e], i) => e === v.entries[i][1]) ? v : keep(v, new Struct(entries));
+        writing.delete(v);
+        const made = entries.every(([, e], i) => e === v.entries[i][1]) ? v : keep(v, new Struct(entries));
+        wrote.set(v, made);
+        return made;
       }
       if (v instanceof Fn) {
+        if (writing.has(v)) return v;
+        const before = wrote.get(v);
+        if (before !== undefined) return before;
+        writing.add(v);
         const body = (yield plain(v.body)) as V;
-        return body === v.body ? v : keep(v, new Fn(v.params, body));
+        writing.delete(v);
+        const made = body === v.body ? v : keep(v, new Fn(v.params, body));
+        wrote.set(v, made);
+        return made;
       }
       return v;
     };

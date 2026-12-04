@@ -1,8 +1,9 @@
 # Specialization and partial evaluation made one: a proposal
 
-> **Status: ruled (§8)** — written 2026-12-04 by the review
-> session for B-208 (specialization and partial evaluation made one).
-> Nothing here is built. §7 holds the asks and §8 the ruling.
+> **Status: ruled (§8); step 1 built (§9), with three asks** —
+> written 2026-12-04 by the review session for B-208 (specialization
+> and partial evaluation made one). §7 holds the asks and §8 the
+> ruling. §9 corrects a sentence of §2 and of §3.
 >
 > **Reader**: the maintainer, who rules §7. Assumed known: the
 > kernel's `specialize`, and the measure of 2026-12-10 that the
@@ -265,3 +266,91 @@ recommended." So:
 7. The order of §5 stands. Step 2 may be dropped on its own measure.
 8. The terms *an unknown that arrives* and *an unknown that does not
    arrive* are ratified.
+
+## 9. Step 1 as built, and what it found
+
+**2026-12-04.** The step is built on the machine kernel. It did less
+for the function with types than §2 and §3 say, and it found three
+things beside itself.
+
+**A correction.** §2 says the 70 steps left of `add` are "this rule
+not being there", and §3 that what is left would be two claims and
+one addition. Both are wrong as written. The claim on `a` says that
+the name of `a`'s type is "Int". The search for `add` needs `a`'s
+type, not its name, and nothing in the claim gives that. With the
+rule built, `add` specialized still takes 68 steps a call.
+
+**What is built.**
+
+- *A claim that holds is knowledge* (rule 4). While a function is
+  specialized, what follows a claim left undecided is evaluated
+  knowing the claim, as a branch knows its condition. A claim made
+  again is decided; a test of what was claimed is decided.
+- *So that two readings of one thing are seen to be one.* Reading a
+  field and writing one are things that perform nothing, so an
+  expression that holds them can be learned about. What is given
+  where a field is not carried, and what a writer writes, are
+  evaluated ahead while specializing. A refutation left in a branch
+  and the empty structure each have one content. A value that
+  carries a field is told apart from the value that carries none.
+- *A value made after a claim rests on the claim.* The specializer
+  evaluated a value again, knowing nothing, wherever its answer
+  rested on a fact and was not known: the value might be used where
+  the fact does not hold. That threw away what a claim taught every
+  value whose answer is not known, which is most of them. Now a
+  value made while a fact is in force keeps what is left resting on
+  that fact: it is part of what the branch, or what follows the
+  claim, comes to, and is reached only where the fact holds. The rule
+  of 2026-12 stands for a value made before the fact.
+- *A field written on a value that is not known is known.* While
+  specializing, reading the field `f` of what a writer of `f` was
+  applied to gives what the writer wrote, whatever the value comes
+  to. This is "structures known in shape and unknown in parts", for
+  a field.
+- *A fault mended.* `asBody`, which writes out what a specialization
+  left, followed a known value that holds itself without end. A type
+  is such a value: `Int` holds the method `eq`, which holds `Int`.
+  The kernel on `main` runs out of memory on a case of five lines of
+  Allegretto. A structure or a function is now written once, and is
+  itself where it is reached again from inside.
+
+**Measured**, steps for one call over a function that hands back its
+first argument. The first two rows are held by
+`next/ext/standard/specialized.test.ts`; the third is one run of a
+script that is not kept:
+
+| Function | As written | Specialized |
+|---|---|---|
+| `add(a: Int, b: Int): Int => a + b` | 197 | 68 |
+| the same, each parameter's type written on it after its claim | 195 | 31 |
+| `twice(a: Int): Int => inc(inc(a))`, before and after this step | 417 | 128, now 119 |
+
+The second row is written by hand in Allegretto. It is what the form
+of a function with types would give if it *narrowed* each parameter:
+after the claim that `a` conforms to `Int`, the body reads `a` with
+`Int` written on it. Then the type is known while specializing, the
+method is found, and the claim on the answer is decided. 31 steps is
+under the 36 of a version written by hand with two claims and an
+addition.
+
+**Not built, and found.** `describe` of a value that holds itself
+does not end either. No test describes one; it is filed with the
+asks.
+
+**Asks.**
+
+1. *A field written on a value that is not known is known*, as
+   built. One thing it changes: where the value comes to a
+   refutation, reading the field no longer refutes, since the field
+   is given without the value. The value still refutes wherever it
+   is itself used. Recommended.
+2. *A value made after a claim rests on the claim*, as built. It
+   narrows a rule of 2026-12. Recommended.
+3. *Narrowing*, not built: the form of a function with types hands
+   its body each parameter with its type written on it. Two limits:
+   a loose type (`~T`) is not written, since the value keeps its own
+   type; and `Function` is not written, since a function's type says
+   more than its name. With types that stand under other types this
+   becomes a choice the types extension makes: a method is then found
+   by the type written and not by the type the value came with.
+   Recommended now as a stand-in, like the rest of the seam.
