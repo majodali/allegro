@@ -1,6 +1,6 @@
 # Reserved words, shadowing, and what a form may read
 
-> **Status: ruled (§7, §10); one term open (§10)** — written
+> **Status: ruled (§7, §10, §11)** — written
 > 2026-12-04 by the review session,
 > at the maintainer's request on PR #415: "we should discuss reserved
 > words as well as shadowing in general and come up with a principled
@@ -234,3 +234,22 @@ place of *part*, from the model of a function:
 
 Ruling 2 of §7 then reads: a supplied name is resolved where the
 form is defined; an argument is resolved where it stands.
+
+## 11. Rulings, third round
+
+The maintainer, 2026-12-04, in the review session's conversation.
+
+- **A form's parameter** and **a form's argument** are ratified, as
+  §10 defines them. *Part* is struck.
+- **A form's parameter is bound to a name, and to a type as well.**
+  The maintainer: a nonterminal is in effect a type, in the model of
+  a grammar. So a form's shape reads like a function's parameters:
+  each place has a name, by which the form's meaning takes its
+  argument, and a nonterminal, which says what an argument there
+  may be.
+
+The terms this record leaves ratified: *a form's shape*, *a form's
+meaning*, *a form's parameter*, *a form's argument*, *supplied name*.
+Not built: the scoping of supplied names, the seven words moved, and
+parameters written with a name and a nonterminal. Each is a chunk of
+`docs/plans/book-pass.md`.
