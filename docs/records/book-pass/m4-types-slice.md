@@ -128,7 +128,7 @@ after §6 is ruled. Its shape:
 - **Then one pull request for each program**, the smallest first.
   Each says the pins before and after.
 - **The boundary**: a new file for the six types beside
-  `next/ext/standard/standard.alg`, and its test files. The notation
+  `next/ext/standard/lib/standard.alg`, and its test files. The notation
   itself stays outside: a changed grammar is a changed language.
 - **From trial C's report**: test files are in the boundary; the
   orchestrating session works in a worktree of its own; a mend of

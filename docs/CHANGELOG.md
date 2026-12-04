@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-04 — The standard language shipped built (the book
+  pass).** Chunk N2f (the standard language shipped built), ruled on
+  PR #415. The standard module moved to `next/ext/standard/lib/` and
+  is built once by the engine into a record under `dist/`
+  (`next/ext/shipped.ts`). A program read as the standard language is
+  given the module with no text of it read: its first loading takes
+  570,028 steps where it took 8.34 million.
+
 - **2026-12-04 — The standard language's forms that add a rule (the
   book pass).** Chunk N2d (the standard language's forms that add a
   rule): a type beside a value, a function with types, `instanceof`,
