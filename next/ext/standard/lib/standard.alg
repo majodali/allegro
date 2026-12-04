@@ -32,7 +32,7 @@
 //
 //   x: T = v               x = conforming(v, T)
 //   (x: T, y): R => e      function_of([T, []], R, (x, y) =>
-//                            returning(R, then(claim(conforms(x, T)), e)))
+//                            returning(R, then(claim(conforms(x, T)), (x => e)(narrowed(x, T)))))
 //                          and so a line `f(x: T): R => e`. A part not
 //                          written is []: a parameter with no type is
 //                          not claimed, and with no R nothing is
@@ -149,6 +149,12 @@ export conforming(v, t) => then(claim(conforms(v, t)), v)
 // What a function with types gives where the claim on it holds; and the function, carrying what was written of its types.
 export returning(t, v) => then(claim(conforms(v, t)), v)
 export function_of(params, returns, f) => typed(f, {name: "Function", params: params, returns: returns, methods: {}})
+// A value that conforms to a type, with the type written on it: narrowing (ruled 2026-12-04, record
+// docs/records/book-pass/one-evaluation-proposal.md section 9). After the claim the type's name is the value's own, so
+// writing the type changes nothing a program can ask; a function specialized then knows the type where the value is
+// not known, and finds its methods. Not for a loose type, since the value keeps its own type, and not for `Function`,
+// since a function's type says more than its name. A stand-in until the types extension.
+export narrowed(v, t) => if has_key(t, `loose, 0) || t.name == "Function" then v else typed(v, t)
 // Here a type is under itself and under no other.
 export subtype(a, b) => truth(a.name == b.name)
 export loose(t) => {name: "~" ++ t.name, methods: t.methods, loose: true}
@@ -282,7 +288,9 @@ types_of(ps, i, out, at) => if i == count(ps) then out else types_of(ps, i + 1, 
 claimed(ps, i, body, at) =>
   if i == count(ps) then body
   else if count(ps[i].type) == 0 then claimed(ps, i + 1, body, at)
-  else calling("in_turn", [calling("claim_that", [calling("conforms", [read(ps[i].name.name, ps[i].name.at), ps[i].type[0][1]], at)], at), claimed(ps, i + 1, body, at)], at)
+  else calling("in_turn", [calling("claim_that", [calling("conforms", [read(ps[i].name.name, ps[i].name.at), ps[i].type[0][1]], at)], at), narrowing(ps[i], claimed(ps, i + 1, body, at), at)], at)
+// What follows a parameter's claim reads the parameter narrowed: the name is bound again, to the value with its declared type written on it.
+narrowing(p, rest, at) => {k: `apply, fn: {k: `lambda, params: [p.name], body: rest, at: at}, args: [calling("narrowed", [read(p.name.name, p.name.at), p.type[0][1]], at)], at: at}
 returned(r, body, at) => if count(r) == 0 then body else calling("returning", [r[0][1], body], at)
 function_with_types(ps, r, body, at) => calling("function_of", [
   {k: `list, items: types_of(ps, 0, [], at), at: at},
