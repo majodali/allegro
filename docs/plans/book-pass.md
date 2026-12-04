@@ -10,7 +10,7 @@ oracle:
   - npx tsx scripts/doc-ref-lint.ts
   - npm run lint:streams
   - npm test
-chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, K20, K21, K22, N1, N2a, N2b, N2c, N2d, N2e, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
+chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, K20, K21, K22, N1, N2a, N2b, N2c, N2d, N2e, N3, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
 reserves: [B-184, B-186]
 boundary:
   - docs/book/**
@@ -612,6 +612,7 @@ are:
 | N2c (matching in the standard language) | rebuild | `when` and patterns, on the nodes of N2a | the patterns of the demos bind and compare as §8 of the record rules |
 | N2d (the standard language's forms that add a rule) | rebuild | cut from N2b by ruling of 2026-12-03: a type written beside a value, a function with types, `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces, `none` | each form's program writes what it states; steps beside the Allegretto equivalent |
 | N2e (the standard language's grammar prepared once) | rebuild | chunk N1's finding: a notation handed at the start has its grammar prepared at each loading. The standard language's prepared grammar is saved as the engine's is | a text read as the standard language takes the steps of one read as Allegretto, less what its forms add. First half built 2026-12-03 (section 7): the cause was text read again, not the grammar prepared again. A loading read as the standard language went from 8.4 to 3.9 million steps. Second half built 2026-12-04 (section 7): the runner keeps a language between loadings, and a two-line standard text loads in 24,625 steps |
+| N3 (what a text is handed) | rebuild | by the rulings of 2026-12-04 on `docs/records/book-pass/m4-types-slice.md` §8: whoever begins a loading hands every text lines it does not write, a capability, a module, a name; a loading may hand others, or none | a text that writes none of the lines runs as if it wrote them; a line the text writes itself is the only one. First part built 2026-12-04 (section 7): the loader and the runner. `print` and the names of the standard module follow chunk N2d (the standard language's forms that add a rule) |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
 | E2 (what the engine stands on) | rebuild | a test runner for Allegretto modules under `next/ext/`; a map and a set written in Allegretto; shipped primitives for terminals, the first of them one that measures a run of characters of a class | done 2026-11-24: the runner `next/ext/ext.test.ts`, `next/ext/lib/map.alg` and `set.alg` with their test modules, and the primitives `text.byte`, `text.span`, `text.starts`, `text.until`; a map of 10,000 entries is built and read in 4,652,564 steps, 4.75 times the steps of one of 2,500 |
 | E3 (the engine: every parse) | rebuild | a grammar as a value in the seven rule forms; terminals as functions; every parse of a text, with no meaning given to the order of alternatives; the farthest point where no parse goes on; an analysis of the grammar for the characters each alternative can start with and for the rules worth remembering; the engine specialized over a grammar | done 2026-11-25: `class.alg`, `grammar.alg`, `analysis.alg`, `engine.alg` and `flat.alg` under `next/ext/lib/`, each with a test module; **the speed target is met: a module of 207 lines is read in 2,280,434 steps and about 7 seconds**; the engine specialized over a grammar is measured and gains little (§7) |
@@ -3890,6 +3891,42 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-04 — chunk N3 (what a text is handed), first part as
+  built** (the review session), by the maintainer's rulings 2 and 3
+  of 2026-12-04 on `docs/records/book-pass/m4-types-slice.md`.
+  - *What was ruled.* A program of the standard language writes
+    `print(1 + 2)` with no import and no capability, and that is one
+    configuration: another may hand other modules and capabilities,
+    or none. So what a text is handed is said by whoever begins the
+    loading, and is no rule of a language.
+  - *What is built.* `load` of `next/ext/lib/loader.alg` takes
+    `given.handed`: the tree of a text of header lines and bindings,
+    in Allegretto. A line of it stands in every text of the loading
+    as if the text wrote it first, unless the text declares or binds
+    that name itself. A statement among the lines is left out. A
+    module the lines import is read as Allegretto and is handed
+    nothing, as a notation's module is written in the language below
+    it. `load` and `runFile` of `next/ext/run.ts` take the lines as a
+    text and read them once for a kernel.
+  - *Not built here.* `print`, the names of the standard module a
+    text is handed, and the lines themselves for the standard
+    language: they need `shown`, which chunk N2d (the standard
+    language's forms that add a rule) brings. No command hands lines
+    yet.
+  - *Measured.* A one-line Allegretto text handed three lines loads
+    and runs in 69,233 steps, 15,448 with none handed and a finding:
+    the difference is the module the lines import, read. The reading
+    score is unchanged: 31 of 31, 7,979,261 steps.
+  - *Probe.* Four faults put into the new functions of the loader,
+    with a control: a text's own line not preferred, no file read as
+    the language below, statements kept, headers not handed. Each
+    was caught by the four tests added to
+    `next/ext/loader.test.ts`. The probe ran in the worktree and the
+    file was restored after each.
+  - *Left open.* A finding in a line handed shows the place in the
+    lines, not in a text. A name the lines bind and the text never
+    reads costs nothing at a run; whether it should be listed for a
+    reader of the text is not decided.
 - **2026-12-04 — chunk N2e, second half as built** (the review
   session), by the maintainer's ruling of 2026-12-04 on the ask of
   PR #401: the runner keeps a language between loadings now, and the

@@ -64,7 +64,11 @@ export interface Started {
    * `language` is the path of a notation, as a `use` line writes one: the texts are read in Allegretto's
    * grammar changed by it, where with none they are read as Allegretto.
    */
-  load(file: string, readText: ReadText, made?: (m: Made) => void, language?: readonly string[]): Loaded;
+  /**
+   * `handed` is a text of header lines and bindings, in Allegretto: what every text of the loading is handed
+   * that it does not write (loader.alg, "What a text is handed"). With none a text is handed nothing.
+   */
+  load(file: string, readText: ReadText, made?: (m: Made) => void, language?: readonly string[], handed?: string): Loaded;
   /** The steps every loading so far took. */
   steps(): number;
   /** Who made the records the loader was started from. */
@@ -116,7 +120,8 @@ export function start(built: Platform = builtPlatform()): Started {
   const ownTree = k.evaluate(k.expression(ownRead, [k.bits(encoder.encode(`${FAILURE_FUNCTIONS}\n${STREAM_FUNCTIONS}`))]), { steps: 100_000_000 });
   if (ownTree.refuted) throw new Error(`Allegretto's own functions are not read: ${k.reasonOf(ownTree.value) ?? "refused"}`);
   const own = ownTree.value;
-  const givenIn = (language: readonly string[], kept?: Value): Value => k.structure([
+  const givenIn = (language: readonly string[], kept?: Value, handed?: Value): Value => k.structure([
+    ...(handed === undefined ? [] : [[k.symbol("handed"), handed] as const]),
     ...(language.length === 0 ? [] : [[k.symbol("language"), plainValue(k, list(language.map((n) => record({ name: text(n) }))))] as const]),
     ...(kept === undefined ? [] : [[k.symbol("kept"), kept] as const]),
     [k.symbol("platform"), k.structure(table.map((p) => [null, p] as const))],
@@ -176,15 +181,26 @@ export function start(built: Platform = builtPlatform()): Started {
       now.reads = readText;
     }
   };
+  // The lines a text is handed are read once for a kernel, as Allegretto's own functions are.
+  const handedTrees = new Map<string, Value>();
+  const handedTree = (lines: string): Value => {
+    const had = handedTrees.get(lines);
+    if (had !== undefined) return had;
+    const read = k.evaluate(k.expression(ownRead, [k.bits(encoder.encode(lines))]), { steps: 100_000_000 });
+    steps += read.steps;
+    if (read.refuted) throw new Error(`the lines a text is handed are not read: ${k.reasonOf(read.value) ?? "refused"}`);
+    handedTrees.set(lines, read.value);
+    return read.value;
+  };
   return {
     k,
     madeBy: built.madeBy,
     steps: () => steps,
-    load(file, readText, made, language = []) {
+    load(file, readText, made, language = [], handed) {
       [now.reads, now.made] = [readText, made];
       // Whoever asks to be told of each module made is told of the language's too: nothing is kept for them.
       const kept = language.length === 0 || made !== undefined ? undefined : keptFor(file, readText, language);
-      const r = k.evaluate(k.expression(loadFn, [k.bits(encoder.encode(file)), language.length === 0 ? given : givenIn(language, kept)]), { steps: 2_000_000_000 });
+      const r = k.evaluate(k.expression(loadFn, [k.bits(encoder.encode(file)), language.length === 0 && handed === undefined ? given : givenIn(language, kept, handed === undefined ? undefined : handedTree(handed))]), { steps: 2_000_000_000 });
       steps += r.steps;
       if (r.refuted) return { findings: [`${file}: ${k.reasonOf(r.value) ?? "refused"}`] };
       const findings = entryOf(r.value, "findings");
@@ -207,14 +223,14 @@ export function start(built: Platform = builtPlatform()): Started {
 let shared: Started | undefined;
 
 /** Loads the text of a file through `readText` and runs it. `inputs` are handed at the start. */
-export function runFile(file: string, readText: ReadText, inputs: Readonly<Record<string, Plain>> = {}, made?: (m: Made) => void, language: readonly string[] = []): Ran {
+export function runFile(file: string, readText: ReadText, inputs: Readonly<Record<string, Plain>> = {}, made?: (m: Made) => void, language: readonly string[] = [], handed?: string): Ran {
   // One kernel loads for every run: starting it is most of the time of a short one.
   const l = (shared ??= start());
   const { k } = l;
   const before = l.steps();
   const steps = (): number => l.steps() - before;
   const lines: string[] = [];
-  const loaded = l.load(file, readText, made, language);
+  const loaded = l.load(file, readText, made, language, handed);
   if ("findings" in loaded) return { lines, findings: loaded.findings, steps: steps() };
   const output = k.structure([[k.symbol("write"), k.primitiveFunction(outputWrite((line) => lines.push(line)))]]);
   const args: Value[] = [];
