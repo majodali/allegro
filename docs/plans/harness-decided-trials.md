@@ -833,11 +833,11 @@ of taste left (name PR #404 beside the hash 4ac8760; the changelog and
 the record write the step count in two styles; the description does
 not show the 66-second timing or the checkout path). #407: round 1 by
 a reviewer who ran the score (`31 of 31 ... 8420188 steps`), 89,152
-tokens; its mends were read by two more reviewers without the score
-(rule 11; 95,422 and 90,136 tokens; they found the record had been
+tokens; its mends were read by three more reviewers without the score
+(rule 11; 95,422, 90,136 and 96,342 tokens; they found the record had been
 overwritten by an error of the orchestrating session's working tree,
 restored in a new commit, and four slips of arithmetic and wording,
-all mended), about eleven findings (the orchestrating session's tally): seven mended in the record (the integer test
+all mended). Round 1 gave about eleven findings (the orchestrating session's tally): seven mended in the record (the integer test
 sorted class 1 yet parked; the six costs summing above the class-1
 total; a saving larger than its cost; unclear "in the boundary"
 marks; the measured base; the weight of 31 readings; a third ask),
@@ -850,7 +850,7 @@ itself, which the reviewer says "is a decision the plan does not give
 the worker" (kept; it is a third ask).
 
 *Usage so far*, in tokens: C1 worker 326,042 (the measure and its
-mend, as last reported); reviewers 360,191.
+mend, as last reported); reviewers 456,533.
 
 *Parked.* Five questions are in the record of C1; three need the
 maintainer, and the trial goes on without them, leaving the costs they
