@@ -37,7 +37,7 @@ boundary:
   - next/ext/lib/names.alg
   - docs/records/book-pass/reading-cost-measure.md
   - next/ext/standard/lib/types.alg
-  - next/ext/standard/lib/types.test.alg
+  - next/ext/standard/types.claims.alg
   - next/ext/standard/types.test.ts
 ---
 
@@ -1548,6 +1548,13 @@ wrong: it is the maintainer's to change.
 
 Rulings S22 to S25 were confirmed as written by the maintainer on
 2026-12-04, in the review session's conversation.
+
+**A mend of the header, 2026-12-04**, by the review session. The
+claims about the types are `next/ext/standard/types.claims.alg`, and
+not a `.test.alg` in the library: `next/ext/ext.test.ts` runs every
+`.test.alg` with the acceptance stream's runner, which has no
+platform module to import. `next/ext/standard/types.test.ts` runs
+the claims on the modules as shipped built.
 
 **The record** of trial D is written into §8 under a heading of its
 own, in the form of trial C's.
