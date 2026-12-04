@@ -31,6 +31,8 @@ of the 6 rules. The first four programs need 29 members, 9 of which
 | a pin the suite does not run (`tests/stdlib.alg`) | 4 |
 | nothing | 25 |
 
+Key to the three counts: 48, 4 and 25 sum to the 77 members of the present tree, by what holds them anywhere in the suite. 37 of the 77 are those the five programs call in the present tree. 29 are those the first four programs need in the new tree's names (`Bool.not` replaces the primitive `!`, and `Array.get` and `Object.get` fall away); 9 of the 29 are built and 20 are not. Members held through a library (`lib/units.alg`, `lib/grammar-analyzer.alg`) count as held and are marked.
+
 Five things the review session should know before it reads on.
 
 - The present tree names members the new one does not, and the new
@@ -40,7 +42,7 @@ Five things the review session should know before it reads on.
 - `tests/objects.alg:46` (`person["name"]`) cannot be held inside the
   boundary: `at` of `next/ext/standard/lib/standard.alg` refuses what
   is not an array (§8, question 1).
-- The suite pins `1 == 1.0` as true (`src/test/equality-laws.ts:179`).
+- The suite pins `1 == 1.0` as true (`src/test/equality-laws.ts:180`, the title is line 179).
   The ruling of the slice record makes it false. None of the five
   programs pins it.
 - `neq`, `and` and `or` are never called by the sign they would stand
@@ -148,20 +150,20 @@ said in the fourth column.
 
 | Member | Kind | Takes, gives | Held by | Five |
 |---|---|---|---|---|
-| `add` | method; sign `+` | `Float`, `Float` to `Float` | `TC:203`; `T:28`; `tests/units-core.alg:14` (inside `lib/units.alg`, `q_add`) | T |
-| `sub` | method; sign `-` | `Float`, `Float` to `Float` | `tests/units-core.alg:16` (inside `q_sub`) | none |
-| `mul` | method; sign `*` | `Float`, `Float` to `Float` | `TC:210`; `tests/units-core.alg:18` | none |
-| `div` | method; sign `/` | `Float`, `Float` to `Float`; a zero divisor refuses with `Float.div: division by zero` | `TC:216`; `T:31`; `tests/units-core.alg:10` | T |
+| `add` | method; sign `+` | `Float`, `Float` to `Float` | `TC:203`; `T:28`; `tests/units-core.alg:14`, also inside `lib/units.alg` (`q_add`) | T |
+| `sub` | method; sign `-` | `Float`, `Float` to `Float` | `tests/units-core.alg:16`, only inside `lib/units.alg` (`q_sub`, `self.mag - ...`); no direct hold | none |
+| `mul` | method; sign `*` | `Float`, `Float` to `Float` | `TC:210`; `tests/units-core.alg:18`, also inside `lib/units.alg` (`q_mul`, `self.mag * o.mag`) | none |
+| `div` | method; sign `/` | `Float`, `Float` to `Float`; a zero divisor refuses with `Float.div: division by zero` | `TC:216`; `T:31`; `tests/units-core.alg:10`, also inside `lib/units.alg` (`q_div`) | T |
 | `mod` | method; sign `%` | `Float`, `Float` to `Float`; a zero divisor refuses | held by nothing | none |
-| `eq` | method; called by `==` for two floats | `Float`, `Float` to `Bool` | `EL:179,181` (after the coercion of `1 == 1.0`); `EL:153` (the sweep over `1.5`); `tests/units-core.alg:33` | none |
+| `eq` | method; called by `==` for two floats | `Float`, `Float` to `Bool` | `EL:180,181,182` (assertions on `1 == 1.0`, `1.0 == 1`, `2 == 1.0`: after the coercion the two floats meet in `Float.eq`; the title is line 179); `tests/units-core.alg:33`, also inside `lib/units.alg` (`q_eq`) | none |
 | `neq` | method; no sign calls it | `Float`, `Float` to `Bool` | held by nothing | none |
 | `lt` | method; sign `<` | `Float`, `Float` to `Bool` | held by nothing | none |
-| `gt` | method; sign `>` | `Float`, `Float` to `Bool` | `TC:222`; `tests/units-core.alg:32` | none |
+| `gt` | method; sign `>` | `Float`, `Float` to `Bool` | `TC:222`; `tests/units-core.alg:32`, also inside `lib/units.alg` (`q_gt`) | none |
 | `lte` | method; sign `<=` | `Float`, `Float` to `Bool` | held by nothing | none |
 | `gte` | method; sign `>=` | `Float`, `Float` to `Bool` | held by nothing | none |
 | `toString` | method | `Float` to `String` | `D:26`; `TC:228`; `G2L:721` | D |
 | `sqrt` | method | `Float` to `Float` | `tests/stdlib.alg:6` through `math.sqrt`; not run | none |
-| `pow` | method | `Float`, `Float` to `Float` | `tests/units-core.alg:38` (`s.pow(2)`, inside `u_pow`); `tests/stdlib.alg:7` not run | none |
+| `pow` | method | `Float`, `Float` to `Float` | `tests/units-core.alg:38` (`s.pow(2)`), only inside `lib/units.alg` (`u_pow`); `tests/stdlib.alg:7` not run | none |
 | `abs` | method | `Float` to `Float` | held by nothing | none |
 | `floor` | method | `Float` to `Int` | `tests/stdlib.alg:9` through `math.floor`; not run | none |
 | `ceil` | method | `Float` to `Int` | `tests/stdlib.alg:10`; not run | none |
@@ -205,7 +207,7 @@ position and length below counts them. All pins are ASCII.
 |---|---|---|---|---|
 | `and` | method | `Bool`, `Bool` to `Bool` | held by nothing. `and` is a reserved word, so `x.and(y)` does not parse; `&&` is the primitive `typed_and` (`src/primitives.ts:2308`) | none |
 | `or` | method | `Bool`, `Bool` to `Bool` | held by nothing. As `and`; `||` is `typed_or` (line 2417) | none |
-| `not` | method | `Bool` to `Bool` | no pin calls it. `true.not()` runs and gives `false`. `!` is the primitive `typed_not` (line 2450); `L:20,23,44` and `T:48` are held by that. In the new tree `!` is this method, so those lines need it | none in the present tree |
+| `not` | method | `Bool` to `Bool` | no pin calls it. `true.not()` runs and gives `false`. `!` is the primitive `typed_not` (line 2450); `L:20,23,44` and `T:48` are held by that. In the new tree `!` is this method, so those lines need it | L and T need it in the new tree (`L:20,23,44`, `T:48`); no pin of the five calls it in the present tree |
 | `eq` | method; sign `==` | `Bool`, `Bool` to `Bool` | `EL:90` (`true == true`, `true == 1`) | none |
 | `neq` | method; no sign calls it | `Bool`, `Bool` to `Bool` | held by nothing | none |
 | `toString` | method | `Bool` to `String` | `D:30`; `TC:248`; `G2L:726`; `EL:122` | D |
@@ -349,7 +351,7 @@ Each is a question the rulings do not answer. None is decided here.
    `charAt` and `toCharCodes` count UTF-16 code units; `toUpperCase`
    and `toLowerCase` follow Unicode. A text of the new tree is bytes.
    Every pin is ASCII, so the pins do not say.
-5. **`1 == 1.0`.** `EL:179-182` pins it as true, through the kernel
+5. **`1 == 1.0`.** `EL:180-184` pins it as true (the test is titled at line 179), through the kernel
    `Int` to `Float` coercion. The ruling (§8, ask 6 of the slice
    record) makes it false in this trial. The score does not pin it,
    and the census lists the pin so no D2 worker takes it from the

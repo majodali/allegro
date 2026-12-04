@@ -3054,6 +3054,11 @@ this line.
   D2 (the members, a program at a time) build 20. Ten questions are
   parked. No source changed.
 
+
+- **2026-12-04 — Trial D started (B-210 (the harness-decided trials)).**
+  The orchestrating session started at 19:05:03Z; the score is 30 of 96
+  pins at the start. The record is in §8 of the plan under "Trial D —
+  record".
 - **2026-12-04 — Trial D planned (B-210 (the harness-decided
   trials)).** `docs/plans/harness-decided-trials.md` §12: the members
   of the standard module's six types, decided by the pins of five
