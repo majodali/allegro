@@ -1,6 +1,6 @@
 // A text read as the standard language, which whoever begins the reading names.
 //
-// Whose: the kernel stream (lane R). Chunks N1 and N2b of
+// Whose: the kernel stream (lane R). Chunks N1, N2b and N2d of
 // docs/plans/book-pass.md section 7. The standard language is one
 // notation over Allegretto's grammar, handed by whoever begins a reading
 // (docs/records/book-pass/standard-notation-scope.md). The notation is
@@ -70,6 +70,38 @@ test("a language that names no module, or a value that is no notation, is a find
   assert.match(wrong.findings[0], /is no notation: a notation is a list of changes to a grammar/, told(wrong));
 });
 
+// ---- The forms that add a rule (chunk N2d of docs/plans/book-pass.md) ----
+
+/** A text read as the standard language, beside the programs. */
+const inStandard = (text: string): Ran => runFile(`${DIR}/n2d.alg`, (file) => (file === `${DIR}/n2d.alg` ? text : reading(file)), {}, undefined, LANGUAGE);
+
+test("`instanceof` and `subtypeof` are words: a name that begins with one is no sign", () => {
+  const r = inStandard("capability output\nimport standard\nInt = standard.Int\noutput.write(standard.type_of(1 instanceofInt).name)\n");
+  assert.deepEqual(r.lines, [], told(r));
+  assert.equal(r.findings.length, 1, told(r));
+  assert.match(r.findings[0], /no reading/, told(r));
+});
+
+test("a function that writes no type is Allegretto's function: it carries nothing, and no call is made for it", () => {
+  const r = inStandard("capability output\nplain = (a, b) => a\noutput.write(int.text(count(carried(plain, `type, []))))\ntyped = (a: standard.Int, b) => a\noutput.write(int.text(count(carried(typed, `type, []))))\nimport standard\n");
+  assert.deepEqual([r.lines, r.findings], [["0", "4"], []], told(r));
+});
+
+test("a text with a part in braces marks one of six bytes: any other is a finding, as in a text with none", () => {
+  const r = inStandard('capability output\nn = 1\noutput.write("{n} \\q")\n');
+  assert.deepEqual(r.lines, [], told(r));
+  assert.equal(r.findings.length, 1, told(r));
+  assert.match(r.findings[0], /a text marks a byte that is none of the six/, told(r));
+});
+
+test("`error e` and `F of v` take one operand, as a sign before an operand does", () => {
+  // `error "a" ++ "b"` raises "a" and then joins: Error has no such method. `type of 1 == standard.Int` compares a type.
+  const joined = inStandard('capability output\noutput.write(error of (error "a" ++ "b"))\n');
+  assert.equal(joined.refuted, "no concat on Error", told(joined));
+  const whole = inStandard('capability output\noutput.write(error of error ("a" ++ "b"))\n');
+  assert.deepEqual([whole.lines, whole.findings], [["ab"], []], told(whole));
+});
+
 // ---- What a loading reads, and how often (chunk N2e of docs/plans/book-pass.md) ----
 
 test("a loading reads the language's own text once, though the notation and the program's forms both need its module", () => {
@@ -128,4 +160,21 @@ test("whoever asks to be told of each module made is told of the language's modu
     assert.deepEqual(r.findings, [], told(r));
     assert.equal(made.length, 2, made.join(", "));
   }
+});
+
+// By the maintainer's ruling of 2026-12-04 on PR #415: `none` is the standard language's word and not
+// Allegretto's. The standard module is written in Allegretto and binds the name.
+test("`none` is a name in Allegretto, and in the standard language the one value of the type None", () => {
+  const texts: Record<string, string> = {
+    [`${DIR}/named.alg`]: "capability output\nnone = 3\noutput.write(int.text(none + 1))\n",
+    [`${DIR}/valued.alg`]: "capability output\nimport standard\noutput.write(standard.type_of(none).name)\n",
+  };
+  const read = (file: string): string | undefined => texts[file] ?? reading(file);
+  const named = runFile(`${DIR}/named.alg`, read);
+  assert.deepEqual([named.findings, named.lines], [[], ["4"]], told(named));
+  // Read as the standard language the word is reserved: a text may not bind it.
+  const bound = runFile(`${DIR}/named.alg`, read, {}, undefined, LANGUAGE);
+  assert.match(bound.findings.join("\n"), /no reading at/, told(bound));
+  const valued = runFile(`${DIR}/valued.alg`, read, {}, undefined, LANGUAGE);
+  assert.deepEqual([valued.findings, valued.lines], [[], ["None"]], told(valued));
 });

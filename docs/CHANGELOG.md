@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-04 — The standard language's forms that add a rule (the
+  book pass).** Chunk N2d (the standard language's forms that add a
+  rule): a type beside a value, a function with types, `instanceof`,
+  `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces,
+  `none`. Each calls one function of `next/ext/standard/standard.alg`;
+  the functions are stand-ins until the types extension. The text of
+  the module doubled, and its first loading takes 8.34 million steps
+  where it took 4.26.
+
 - **2026-12-04 — What a text is handed, first part (the book pass).**
   Chunk N3 (what a text is handed), by the maintainer's rulings of
   2026-12-04. Whoever begins a loading may hand every text lines it
