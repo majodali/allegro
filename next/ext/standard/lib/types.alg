@@ -21,8 +21,6 @@
 //
 // A computed member is a function of the value alone (`length: a => typed(count(a), Int)`).
 // Two arrays cannot be compared with `==` here, so a claim about an array compares its length and its elements.
-// `Object.keys` is linear in the entries: objects of 300, 1000 and 3000 entries gave their keys, and the steps
-// beyond writing the object were within the noise of its own steps (13.6M against 13.6M at 3000).
 //
 // Written in Allegretto: here `+` is the integer operation and a text
 // written out carries no type. `typed` gives a value its type.
@@ -77,6 +75,7 @@ export Bool = {name: "Bool", methods: {
   computed: {}}
 export Array = {name: "Array", methods: {}, computed: {length: a => typed(count(a), Int)}}
 // Helper of `Object.keys`: the names of an object's entries, in the order written; each is the symbol that names it, as `key` gives it.
+// One `put` per entry: linear in the entries.
 names(o, i, out) => if i == count(o) then out else names(o, i + 1, put(out, [], key(o, i)))
 export Object = {name: "Object", methods: {keys: o => typed(names(o, 0, []), Array)}, computed: {}}
 export Function = value.Function
