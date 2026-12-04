@@ -3944,6 +3944,16 @@ its approval.
     a typed function's body are read as the text binds them, so a
     text that binds either name changes them. The level of
     `instanceof` and `subtypeof`.
+  - *Ruled on PR #415, 2026-12-04.* The level of `instanceof` and
+    `subtypeof`: agreed. The standard language shipped built is
+    brought forward: agreed, "fully justified"; it is the next
+    chunk. Three asks were answered with questions and stay open:
+    how a part not written differs from a type of everything, and
+    whether a return type not written is the type partial
+    evaluation finds for the body; what `none` and `no_value` are
+    to each other; and whether a form makes `then` and `claim`
+    reserved, which the maintainer asked to be settled as a
+    position on reserved words and shadowing in general.
 - **2026-12-04 — chunk N3 (what a text is handed), first part as
   built** (the review session), by the maintainer's rulings 2 and 3
   of 2026-12-04 on `docs/records/book-pass/m4-types-slice.md`.
