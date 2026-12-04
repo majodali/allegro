@@ -1126,19 +1126,187 @@ score must count those apart before another trial mends by hand.
 ### Trial D — record
 
 *Start and end.* The orchestrating session read the brief and started at
-2026-12-04T19:05:03Z. The four hours of S24 end at 2026-12-04T23:05:03Z.
-The end is written by the report.
+2026-12-04T19:05:03Z. The last chunk it started, D2c (the members of `tests/dot-access.alg`), was merged at
+21:55:15Z (#427), which is 2 hours 50 minutes by the clock, of four hours
+(S24 (the budget of trial D)). No chunk was started after that. The report is this section; its
+merge time is on its merge commit.
 
-*Score.* `types score: 30 of 96 pins hold; 3874722 steps` at the start,
-run by the orchestrating session on `main` at a924ec2 (19 of 19
-`tests/logical.alg`, 3 of 12 `tests/types.alg`, 8 of 10 `tests/objects.alg`,
-0 of 23 `tests/dot-access.alg`, 0 of 32 `tests/arrays.alg`).
+*Score.* `types score: 30 of 96 pins hold; 3874722 steps` at the start, run
+on `main` at a924ec2. `types score: 31 of 96 pins hold; 3872811 steps` at
+the end, run on `main` at d18b910, after #427. By program, start then end:
+`tests/logical.alg` 19 of 19 and 19 of 19; `tests/types.alg` 3 of 12 and 3
+of 12 (refused at `no add on String`); `tests/objects.alg` 8 of 10 and 9 of
+10 (refused at `no entry by place on Object`); `tests/dot-access.alg` 0 of
+23 and 0 of 23 (refused at `no member length on String`); `tests/arrays.alg`
+0 of 32 and 0 of 32 (refused at a form of matching, the review session's
+chunk, not built). The target of S22 (the trial does not wait for matching) was the 64 pins of the first four
+programs; 31 hold. `reading score: 31 of 31 trees are the ones kept` at the
+end. The 33 pins of the first four programs that do not hold are blocked by
+members the trial built and removed or parked, not by members left unbuilt
+(§ parked questions below); on a scratch copy of `tests/dot-access.alg`
+without its four blocked lines, 19 of its 23 pins hold (command in #427).
 
-*Setup.* The header's `boundary` names `next/ext/standard/types.claims.alg`
-(#421 merged). The checkout of `majodali/methodology-tools` is at
-`/home/user/majodali/methodology-tools` (rule 15). The orchestrating session
-works in a worktree of its own (rule 20). `npm run lint:streams` and
-`npm run lint:docs:check` (ids 781) pass on this branch.
+*The census, in short* (`docs/records/book-pass/types-members-census.md`,
+#424). The present tree has 77 named members: `Int` 14, `Float` 25,
+`String` 18, `Bool` 6, `Array` 8, `Object` 6; by kind 75 methods, 2 computed
+(`String.length`, `Array.length`), no field. 48 are held by a pin or test the
+suite runs, 4 by a pin the suite does not run (`tests/stdlib.alg`), 25 by
+nothing. The five programs call 37 of them. The first four need 29 members in
+the new tree's names; 9 were built at the start, 20 were for D2. Built by
+the trial and merged: 17 (`Array.length`, `Object.keys`, 13 `String` methods,
+`toString` of `Int`, `Float` and `Bool`). Built and not merged: `String.add`
+(on the branch `claude/d2a-types-alg`, #424's census named it; its test of
+absence refuses it). Built and removed: `String.length`. Not built, parked:
+the optional `end` of `slice` and the count of `replace`.
+
+*Pull requests.* Four merged, none reverted, none held, and one branch with
+no pull request. #422 (the start of this record; merged 19:18:30Z). #424
+(D1, the census; merged 19:30:49Z). #426 (D2b (the members of `tests/objects.alg`), `Array.length` and
+`Object.keys`; merged 20:54:11Z). #427 (D2c, the `String` methods and three
+`toString`; merged 21:55:15Z). The branch `claude/d2a-types-alg` (D2a (the member of `tests/types.alg`),
+`String.add`, head 1681a7d) was pushed to keep the work and was not opened:
+building `String.add` turns red `next/ext/standard/missing.main.alg`, which
+`next/ext/standard.test.ts` runs to show that a type with no method for a
+sign refuses, and the program is outside the boundary. This report is the
+fifth pull request. The CI job `test` was green on the head of each merged
+pull request when it was merged. In each worker's container the gate passed
+(`GATE: PASSED`) with `MTOOL_HOME` set to the checkout.
+
+*Review rounds and findings.* Nine reviewer runs on the four merged pull
+requests and three of the higher-level reviewer (D1, D2b, D2c). #422: one
+reviewer, no mend. #424: a reviewer, then two mends, each read by a
+different reviewer. #426: a reviewer, then two mends (the second comments
+only, read once, rule 21). #427: a reviewer, then one mend read by a second.
+Findings counted by the item, approximately (the orchestrating session's
+tally): none for question 1 beyond one claim of `types.claims.alg` rewritten
+weaker (#426, mended by keeping its strength); none for question 2; about 5
+for a wrong or not held input (question 3): a citation that named library
+lines as direct holds (#424), the line range of a pin written wrong by a
+mend (#424), a comment claiming linear work where `put` copies (not found by
+a reviewer of #426; found by the higher-level reviewer, left, ask below);
+about 8 hard to read (question 4); about 8 untrue or not shown in a
+description (question 5). The mends of a wrong statement were each answered
+by the mend; one mend (#424, first) introduced a fresh wrong statement that
+the second reader found.
+
+*Findings left, with the reviewer's words* (rule 17: taste).
+- #422: the record lists the programs in the plan's table order and the score
+  prints another; "ids 781" is not said to be the lint's baseline.
+- #424: "§3 is wide. It has 9 columns"; "some cells list a dozen citations";
+  the key paragraph "could be a three-row list"; the long sentence of §8
+  question 5 "could be a three-item list".
+- #426: "a fuller wording would be 'One `put` per entry, so the cost is linear
+  in the entries'" (the claim itself is an ask below).
+- #427: "`text_seek(from, until, n)` has no comment of its own".
+
+*Higher-level reviewer.* The answers are in full in #424, #426 and #427 under
+"Higher-level review". Its findings are asks below.
+
+*Rework.* Five mend rounds on merged pull requests, each by a worker and read
+by another reviewer: #424 two, #426 two, #427 one. One chunk lost: D2a, whose
+worker built the member and stopped for the conflict (about 26 minutes of its
+container). Two members built and removed or left unmerged for the same cause
+(`String.add`, `String.length`). No merge of `main` by the orchestrating
+session; one by a worker (#424; rule 18).
+
+*Usage*, in tokens as each sub-agent reported at its end (the orchestrating
+session's own is not reported to it, and is not in the figures; the last
+figure of a worker that was resumed is used): workers 684,387 (D1 291,852;
+D2a 102,370; D2b 121,883; D2c 168,282, each with its mends); reviewers
+863,402 (#422 84,922; #424 112,535, 127,465 and 76,240; #426 85,577, 93,790
+and 76,177; #427 100,237 and 106,459); higher-level reviewer 325,763
+(#424 110,009; #426 109,691; #427 106,063). Total 1,873,552 before the
+review of this report, which stops the trial at the limit of two million
+(S24) once the review of this report and the orchestrating session's own
+unreported tokens are added; the first stop condition to bind was this one,
+not the four hours.
+
+*Measures beside the earlier trials'* (rule 12; the maintainer's minutes on
+the book pass were not measured and are not estimated here). Trial C, as its
+report holds it: 2 hours 4 minutes by the clock, 1,736,673 tokens for four
+pull requests of work. Trial D: 2 hours 50 minutes, 1,873,552 tokens before
+this report's review, for four merged pull requests, one of them a census
+and one the opening of this record, so two pull requests of code. Per merged
+line of code the trial costs more than trial C: it is the first trial that
+builds something new and its first chunk of every kind (the census, a
+member) paid for the reading of the whole file first.
+
+*Parked questions* (each blocks a pin or a member).
+1. **The tests of absence.** `next/ext/standard/missing.main.alg` expects
+   `"a" + "b"` refused (`no add on String`), and `next/ext/standard/member.main.alg`
+   expects `"abc".length` refused (`no member length on String`); both are run
+   by `next/ext/standard.test.ts` and are outside the boundary. Building
+   `String.add` and `String.length` turns each red. They block 9 pins of
+   `tests/types.alg` and, with `String.length`, 8 of `tests/dot-access.alg`
+   (39 of 96 with both built, measured by the workers). The way out: change
+   each program to a sign or member that `String` still lacks (for example
+   `"a" - "b"` and `no sub on String`); the worker of D2a said the program was
+   not run. Not the trial's: the review session's or the maintainer's.
+2. **Optional arguments.** The kernel's `apply` refuses a call with the wrong
+   count of arguments. `replace("b", "x", 1)` (pin line 65 of
+   `tests/dot-access.alg`) and the optional end of `slice` need a rule.
+3. **`at` on an object.** `person["name"]` (`tests/objects.alg:46`) needs `at`
+   of `next/ext/standard/lib/standard.alg` to read an object by name.
+4. **`toString` and `shown`; the unit of a text; the empty search text.**
+   Chosen by the workers to make the pins hold and parked by name: `toString`
+   is `shown`, a text is bytes, `split` and `replace` refuse an empty text,
+   `indexOf("")` is 0, `trim` strips bytes 9 to 13 and 32.
+5. **`1 == 1.0`** is pinned true by `src/test/equality-laws.ts:180`; the
+   slice ruling makes it false. No program of the five pins it.
+6. Ten more in §8 of the census, listed there.
+
+*Rules.* Kept: 1, 2, 3, 4, 5 (D2b was cut from `main` while D2a, an unmerged
+branch with no pull request, was parked; no chunk was cut from an unmerged
+pull request), 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23. Kept
+with a note: 6 (the orchestrating session's own usage is not reported to it);
+7 (the commit trailer of the system prompt names a model, as in trial A; the
+reviewer of #427 noted it; no repository file or pull request description
+names one); 8 (three higher-level reviews, one for each merged chunk of
+code; none for D2a, which has no merge, and none for this report); 12 (the
+minutes of the maintainer are not measured). A fault of the orchestrating
+session: the brief to the D2c worker said "do not build `String.add`" before
+the census had been searched for tests of absence; a search of
+`next/ext/**/*.main.alg` for `refuted` at the start of D2 would have shown
+both conflicts at once.
+
+*Lessons* (rule 16; each is in the header of `next/ext/standard/lib/types.alg`
+or of `types.claims.alg`, or its record).
+- `types.alg`: a computed member is a function of the value alone; an
+  object's names are symbols as `key` gives them; two arrays cannot be
+  compared with `==` here; a method takes exactly its named parameters; a
+  text is bytes and the case change is ASCII only; `String` has no `length`
+  because of `member.main.alg`; `toString` is `shown`; `+` and `++` are two
+  signs and so two methods.
+- `types.claims.alg`: Allegretto does not read a brace in a written text.
+- This record: a pin that a program holds only after an existing test of
+  absence is changed is not a pin the trial can hold; the census should list
+  the tests of absence (`*.main.alg` with `refuted`) beside the pins.
+
+*What I would change for the next trial.*
+- Search for tests of absence before the first member (see the fault above),
+  and put the programs that state them in the boundary or have the owner
+  change them first. Two of three programs of this trial stopped on them.
+- Cut D2 by what can hold, not by the program's order: D2a did a chunk of
+  26 minutes that merges nothing.
+- Count the orchestrating session's own tokens. They are not reported to it,
+  so the stop condition of two million is under-counted by an unknown figure.
+- Ask the review session to rule the doubled mechanisms (`String.add` and
+  `String.concat`, `toString` and `shown`, optional arguments) before the
+  chunk that builds them, as the higher-level reviewer of D1 asked.
+- A claim of cost in a comment (the "linear" of `Object.keys`) needs a
+  measurement that could show it false; the worker compared with a baseline
+  of the same cost.
+
+*Asks.* Each is in the report to the maintainer. (1) Rule the tests of
+absence (parked question 1). (2) Rule optional arguments (2) and `at` on an
+object (3). (3) The findings of the higher-level reviewer of D1 (7), D2b (7)
+and D2c (7), in their pull requests. (4) Correct or accept the comment
+"linear" on `names` (the kernel's `put` copies the structure on each call).
+(5) Ratify or strike the term "held by nothing" (census). (6) Your estimate of
+the minutes the trial cost you.
+
+*Maintainer's attention.* Not measured. No message of the maintainer's
+reached the trial after the brief. The estimate is asked for in the report.
 
 ## 9. Sessions
 
