@@ -582,6 +582,13 @@ name.
   asks every text to declare all it uses. `next/ext/lib/loader.alg`
   and `next/ext/run.ts`; four tests in `next/ext/loader.test.ts`.
   `print` follows.
+- **2026-12-04 — The types slice for the fourth trial, proposed (the
+  book pass).** `docs/records/book-pass/m4-types-slice.md`, the third
+  output of the decision review for milestone 4's types. The slice:
+  the standard module's six types, their members and `print`, cut as
+  five programs of `tests/` holding 96 pins. Five questions to rule
+  before the trial, among them how a program that writes no import
+  and declares no capability comes to print. Nothing is built.
 
 - **2026-12-04 — Tests for the two mends of trial C (the book pass).**
   Trial C of B-210 (the harness-decided trials) mended `line_starts` of
