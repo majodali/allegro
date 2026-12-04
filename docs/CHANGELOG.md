@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-04 — The types slice for the fourth trial, proposed (the
+  book pass).** `docs/records/book-pass/m4-types-slice.md`, the third
+  output of the decision review for milestone 4's types. The slice:
+  the standard module's six types, their members and `print`, cut as
+  five programs of `tests/` holding 96 pins. Five questions to rule
+  before the trial, among them how a program that writes no import
+  and declares no capability comes to print. Nothing is built.
+
 - **2026-12-04 — Tests for the two mends of trial C (the book pass).**
   Trial C of B-210 (the harness-decided trials) mended `line_starts` of
   `next/ext/lib/engine.alg` and `made` of `next/ext/lib/class.alg`, and
