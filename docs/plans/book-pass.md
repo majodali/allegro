@@ -3916,6 +3916,14 @@ its approval.
     way to write a form's meaning so that its names are scoped with
     no such node, are a design of their own: asked in the pull
     request.
+  - *Ruled on PR #423, 2026-12-04*, by the maintainer: what is built
+    is enough for now. Both of the others will be needed later: a
+    part of the tree that carries a value, so that a form's meaning
+    reaches a name its module keeps to itself; and a way to write a
+    form's definition, its shape with a parameter by name and
+    nonterminal and its meaning as a body scoped where it is written.
+    The review session writes them as one design record, with the
+    first as a way to build the second. Not started.
   - *Measured.* Reading score 31 of 31 after the tree of
     `standard.alg` is kept again, 11,776,240 steps. Types score 30 of
     96, unchanged.
