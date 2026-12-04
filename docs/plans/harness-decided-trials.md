@@ -39,6 +39,7 @@ boundary:
   - next/ext/standard/lib/types.alg
   - next/ext/standard/types.claims.alg
   - next/ext/standard/types.test.ts
+  - docs/records/book-pass/types-members-census.md
 ---
 
 # Four pieces of work decided by a harness, each reviewed before the next — the harness-decided trials
