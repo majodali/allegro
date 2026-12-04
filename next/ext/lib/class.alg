@@ -11,6 +11,19 @@
 // A class is made from ranges. A range is {lo, hi}: the bytes from lo to
 // hi, both among them. `ranges` is a list of them in any order, which
 // may overlap: [] or {lo, hi, t} with t the ranges that follow.
+//
+// Lesson (C2b of docs/plans/harness-decided-trials.md section 11; the
+// record is docs/records/book-pass/reading-cost-measure.md, cost 4). The
+// engine makes a class for every item of a prepared grammar that has one,
+// about 1,300 times for the score's texts, so `made` is called often on
+// short lists (about 3.5 ranges). It once sorted the ranges, merged the
+// ones that touch, and laid the runs out: about 22,500 calls of
+// `ordered` and `placed` for those texts (counted by place). Writing each range over the class as it comes
+// does the same with no sorting and no merging; a later change must keep
+// `made` free of an order of the list: the class is the union of the
+// ranges, so no order is needed. The engine still makes the class
+// again for a set it has made before: that is for analysis.alg, which
+// calls `made` for each item and lies outside this lane's files.
 
 zeros = 0 ++ 0 ++ 0 ++ 0
 ones = -1 ++ -1 ++ -1 ++ -1
@@ -37,25 +50,12 @@ byte_at(t, i) => bits.int(bits.slice(t, i, 8))
 // The ranges of both lists.
 export both(a, b) => if count(a) == 0 then b else both(a.t, with_range(b, a.lo, a.hi))
 
-// The class of a list of ranges.
-export made(l) => laid(ordered(l, []), 0)
-
-// The ranges in order of their lowest byte, with ranges that touch or
-// overlap made one.
-ordered(l, sorted) => if count(l) == 0 then sorted else ordered(l.t, placed(sorted, l.lo, l.hi))
-placed(s, lo, hi) =>
-  if count(s) == 0 then {lo: lo, hi: hi, t: []}
-  else if hi + 1 < s.lo then {lo: lo, hi: hi, t: s}
-  else if s.hi + 1 < lo then after(s, placed(s.t, lo, hi))
-  else placed(s.t, least(lo, s.lo), most(hi, s.hi))
-after(s, t) => then(t, {lo: s.lo, hi: s.hi, t: t})
-least(a, b) => if a < b then a else b
-most(a, b) => if a > b then a else b
-
-// The bits of ordered ranges, from the byte `at` on.
-laid(s, at) =>
-  if count(s) == 0 then bits.slice(zeros, 0, 256 - at)
-  else bits.slice(zeros, 0, s.lo - at) ++ bits.slice(ones, 0, s.hi - s.lo + 1) ++ laid(s.t, s.hi + 1)
+// The class of a list of ranges: each range is written over a class of
+// no bytes, in the list's order. A byte outside a range keeps its bit, so
+// ranges in any order, overlapping or touching, give the one class.
+export made(l) => stamped(l, zeros)
+stamped(l, c) => if count(l) == 0 then c else stamped(l.t, stamp(c, l.lo, l.hi))
+stamp(c, lo, hi) => bits.slice(c, 0, lo) ++ bits.slice(ones, 0, hi - lo + 1) ++ bits.slice(c, hi + 1, 255 - hi)
 
 // How many bytes belong to the class c.
 export size(c) => size_from(c, 0, 0)
