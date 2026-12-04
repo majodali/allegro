@@ -845,14 +845,14 @@ none of the savings can be rechecked"), and the boundary-header edit
 itself, which the reviewer says "is a decision the plan does not give
 the worker" (kept; it is a third ask).
 
-*Usage so far*, in tokens: C1 worker 306,056 (the measure and its
-mend, as last reported); reviewers 174,633.
+*Usage so far*, in tokens: C1 worker 326,042 (the measure and its
+mend, as last reported); reviewers 270,055.
 
 *Parked.* Three questions, for the maintainer; the trial goes on
 without them, and leaves the costs they touch.
 1. Does `next/ext/lib/analysis.alg` (and `change.alg`) join the
-   boundary? They are outside it by the brief. They hold about 1,515,000
-   steps (18%), and the largest first-class cost of C1, the begin-sets
+   boundary? They are outside it by the brief. They hold 1,503,505
+   steps (17.9%), and the largest first-class cost of C1, the begin-sets
    of rules walked again for every alternative (about 582,000 steps,
    6.9%), runs in `analysis.alg`.
 2. Is a test rewritten to cost fewer steps (`count(x) > 0` for
