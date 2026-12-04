@@ -119,3 +119,54 @@ test("the kernel's names a text may write are handed to the loader: `specialize`
   const none = run("main.alg", { "main.alg": "capability output\nx = madeup(1)\n" });
   assert.deepEqual(none.findings, ["main.alg: 2:5: the name madeup is bound nowhere in the text"]);
 });
+
+// ---- What a text is handed ----
+//
+// By the maintainer's ruling of 2026-12-04 (docs/records/book-pass/m4-types-slice.md §8, rulings 2 and 3):
+// whoever begins a loading says what every text is handed that it does not write. With nothing handed a text
+// declares all it uses.
+
+const HANDED = "capability output\nimport talk\nsay = talk.say\n";
+const TALK = "capability output\nexport say(t) => output.write(t ++ \"!\")\n";
+const handed = (file: string, texts: Readonly<Record<string, string>>, lines: string | null = HANDED): Ran =>
+  runFile(file, reading({ "talk.alg": TALK, ...texts }), {}, undefined, [], lines ?? undefined);
+
+test("a text is handed lines it does not write: a capability, a module and a name, as if it wrote them first", () => {
+  const r = handed("main.alg", { "main.alg": "say(\"hi\")\n" });
+  assert.deepEqual(r.findings, [], told(r));
+  assert.deepEqual(r.lines, ["hi!"]);
+  // With nothing handed the same text names something no line binds.
+  const bare = handed("main.alg", { "main.alg": "say(\"hi\")\n" }, null);
+  assert.deepEqual(bare.findings, ["main.alg: 1:1: the name say is bound nowhere in the text"]);
+});
+
+test("a line the text writes itself is the only one: its own binding, its own capability and its own import stand", () => {
+  const own = handed("main.alg", { "main.alg": "say(t) => output.write(\"mine \" ++ t)\nsay(\"hi\")\n" });
+  assert.deepEqual(own.findings, [], told(own));
+  assert.deepEqual(own.lines, ["mine hi"]);
+  const declared = handed("main.alg", { "main.alg": "capability output\nimport talk\nsay(\"hi\")\noutput.write(\"own\")\n" });
+  assert.deepEqual(declared.findings, [], told(declared));
+  assert.deepEqual(declared.lines, ["hi!", "own"]);
+  // A name the text binds may be one the lines import a module under: the text's is read.
+  const hidden = handed("main.alg", { "main.alg": "talk = {say: t => output.write(\"hidden \" ++ t)}\ntalk.say(\"hi\")\n" });
+  assert.deepEqual(hidden.findings, [], told(hidden));
+  assert.deepEqual(hidden.lines, ["hidden hi"]);
+});
+
+test("every text of the loading is handed the lines, and a module the lines import is handed nothing", () => {
+  // `other` writes no import of `talk` and no capability, and uses both.
+  const r = handed("main.alg", { "main.alg": "import other\nother.twice(\"w\")\n", "other.alg": "export twice(t) => say(t ++ t)\n" });
+  assert.deepEqual(r.findings, [], told(r));
+  assert.deepEqual(r.lines, ["ww!"]);
+  // `talk` is handed nothing: were it handed the lines it would import itself. A name of the lines is not bound in it.
+  const inside = handed("main.alg", { "main.alg": "say(\"hi\")\n", "talk.alg": "capability output\nexport say(t) => say(t)\nloud = talk\n" });
+  assert.deepEqual(inside.findings, ["talk.alg: 3:8: the name talk is bound nowhere in the text"], told(inside));
+});
+
+test("a statement among the lines handed is left out, and a module they import that is nowhere is a finding", () => {
+  const stated = handed("main.alg", { "main.alg": "say(\"hi\")\n" }, `${HANDED}say("not said")\n`);
+  assert.deepEqual(stated.findings, [], told(stated));
+  assert.deepEqual(stated.lines, ["hi!"]);
+  const nowhere = handed("main.alg", { "main.alg": "x = 1\n" }, "import absent\n");
+  assert.match(nowhere.findings.join("\n"), /the module absent is found neither as absent\.alg nor among the platform's modules/, told(nowhere));
+});

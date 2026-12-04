@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-04 — What a text is handed, first part (the book pass).**
+  Chunk N3 (what a text is handed), by the maintainer's rulings of
+  2026-12-04. Whoever begins a loading may hand every text lines it
+  does not write: a capability, a module, a name. A line the text
+  writes itself is the only one, and a loading that hands nothing
+  asks every text to declare all it uses. `next/ext/lib/loader.alg`
+  and `next/ext/run.ts`; four tests in `next/ext/loader.test.ts`.
+  `print` follows.
 - **2026-12-04 — The types slice for the fourth trial, proposed (the
   book pass).** `docs/records/book-pass/m4-types-slice.md`, the third
   output of the decision review for milestone 4's types. The slice:
