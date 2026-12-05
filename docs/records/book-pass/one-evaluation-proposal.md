@@ -818,3 +818,8 @@ and is not changed: nothing of this is built there.
 With this the five steps are done or placed: 1 built, 2 dropped on
 its measure, 3 built in the kernel, 4 moved to a build (B-220), 5
 written here.
+
+**Ruled 2026-12-05, on PR #439.** The maintainer: "Ask confirmed as
+recommended." Step 5 is met by the decisions of
+`docs/plans/book-pass-inventory.md`. The book's chapter on
+evaluation is written from the rebuilt tree, when its chapters are.
