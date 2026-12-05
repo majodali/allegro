@@ -1322,6 +1322,10 @@ one the target was set on:
 Specializing takes 76,624 steps and 1.1 seconds for the flat
 grammar, 183,765 and 4.6 for the whole.
 
+Corrected in §24.1: the seconds of this table are too high for both
+readers, which were timed one after the other in one process. The
+steps, and the two findings below, stand.
+
 Two things follow.
 
 - In steps the specializer already does what the target asks. The
@@ -1378,3 +1382,123 @@ The maintainer confirmed each as proposed.
    its table of the two factors, and the diagnosis of the tests that
    fail under the counter kept known (§22.6, items 1, 2 and 4) wait
    until after the standard language. §23.4 stands as the order.
+
+## 24. Why a step of the function made takes longer
+
+Written 2026-12-05, for §23.5 item 2. It ends in two proposals. They
+are not ruled.
+
+### 24.1 The times of §23.2, corrected
+
+§23.2 timed the engine and the function made one after the other in
+one process. Each reader timed alone, in a process of its own, three
+times for the whole grammar and twice for the flat:
+
+| Grammar | Reader | Steps | Seconds |
+|---|---|---|---|
+| flat | the engine | 2,022,485 | 5.8 to 6.2 |
+| flat | the function made | 1,128,714 | 4.8 to 5.8 |
+| whole | the engine | 3,413,673 | 10.9 to 11.9 |
+| whole | the function made | 1,948,302 | 9.6 to 10.2 |
+
+The seconds of §23.2 were too high for both, by what the process
+had done before. What §23.2 found stands: with the whole grammar
+steps fall by 43% and seconds by about 14%, and a step of the
+function made takes about one and a half times as long.
+
+Against the bar of §23.5: on this machine the function made reads
+the text in about 10 seconds and the engine in about 11.5.
+
+### 24.2 Where the time goes
+
+A profile of the reading alone, the whole grammar:
+
+| Where | The engine, ms | The function made, ms |
+|---|---|---|
+| all | 11,107 | 9,933 |
+| the host's collector of garbage | 1,965 | 1,874 |
+| `substitute` | 1,760 | 1,853 |
+| `tie` and its `at` | 1,085 | 1,092 |
+| `evaluated` | 1,054 | 818 |
+
+A call puts its arguments in place of the function's parameters
+through the whole body (`substitute` in `next/kernel/core.ts`), and
+the names of the body are tied to a scope (`tie`). Both make new
+expressions, which the host then collects. These three rows are
+about 45% of the time for either reader, and they do not fall with
+the steps.
+
+Counted during the reading:
+
+| | The engine | The function made |
+|---|---|---|
+| calls of `substitute` | 587,094 | 196,985 |
+| parts looked at | 26,052,503 | 13,517,125 |
+| parts looked at for each call | 44 | 69 |
+| parts made anew | 7,402,146 | 3,779,866 |
+| of those, inside a branch of a choice | 5,579,797 | 2,333,756 |
+
+So the function made calls a third as often, and each call puts
+arguments into a body half again as large: writing instances in,
+and unfolding, make bodies larger. A step counts the call. It does
+not count the size of the body.
+
+Three quarters of what the engine's calls make anew lies inside a
+branch of a choice, and at most one branch of a choice is
+evaluated.
+
+What is not explained: the parts looked at halve, and the time in
+`substitute` does not fall. Timed directly it is 4.2 seconds for
+the engine and 3.1 for the function made, the collector's pauses
+inside it counted. The profile and the direct timing do not agree
+on how much, and neither says why a part costs more in the function
+made.
+
+### 24.3 Proposed: arguments put into a branch when it is chosen
+
+A choice's two branches are left as written when the arguments are
+put into the body. The branch chosen has them put in then. The
+other never has.
+
+It is a change to how the kernel applies a function, and so to
+every run: the engine as it is gains by it as much as a function
+made. No count of steps changes. What it could save is bounded by
+the table: up to three quarters of what `substitute` makes anew.
+What it saves in seconds is not known until it is tried.
+
+It needs a proposal of its own before it is built: a branch left
+as written is a new thing for every part of the kernel that reads
+an expression before it is evaluated.
+
+### 24.4 Proposed: how the specialized engine would be shipped
+
+Tried: the function made for the whole grammar, handed to the saver
+of `next/ext/save.ts`. It is refused: "what is saved is a function,
+with nothing around it." A function made is a function inside a
+block that binds its specialized instances and the values it holds.
+
+So shipping it needs two things that are not there:
+
+1. the saver takes a function made: the block around it, its
+   instances and the values held;
+2. the platform's reader is the function made where the built
+   record has one, and the engine as written elsewhere. The modules
+   read must be the same by identity whichever reads them.
+
+It gains about 14% of the time of reading a module. §24.3 would
+gain for every run, and comes first.
+
+### 24.5 Ruled, 2026-12-05
+
+1. §24.3: yes, the proposal is written and the change tried. The
+   maintainer states it as a principle, of which this is one
+   instance and perhaps the one that gains most: "we want to be
+   really lazy during evaluation and delay all operations until they
+   are necessary." Specialization does the opposite, "as eager as
+   possible where it pays dividends." And the principle reaches
+   abstract optimization (§22.6): "when a function is invoked, how do
+   we only evaluate the parts of its result we need? Specialization
+   should merge expressions across invocations and then evaluation
+   uses a pull model."
+2. §24.4: agreed. Shipping the specialized engine waits until the
+   change of §24.3 is measured.

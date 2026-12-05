@@ -574,6 +574,20 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — Why a step of the function made takes longer (the
+  experiments, B-174 (the book pass)).** Found, for the ruling of the
+  same day: about 45% of the time of reading a module goes to putting
+  a call's arguments into the function's body, tying its names, and
+  the host collecting what that makes. A step counts the call and not
+  the size of the body, and a function made has larger bodies. Three
+  quarters of what the engine's calls make anew lies in branches of
+  choices. The times of the day's earlier record are corrected: each
+  reader alone, the engine specialized over the whole grammar reads
+  the speed test's text in about 10 seconds and the engine in about
+  11.5. Proposed, not ruled: arguments put into a branch when it is
+  chosen; and what shipping the specialized engine needs, which the
+  saver refuses today. No code is changed. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §24.
 - **2026-12-05 — The cases read a byte in one step; how fast is fast
   enough, proposed (the experiments, B-174 (the book pass)).** The
   cases of `next/ext/experiments.cases.ts` read a byte by the shipped
