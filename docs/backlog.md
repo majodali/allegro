@@ -4027,7 +4027,9 @@ table and the stream plans.
   (2026-12-05). The experiments were read a second time (§20,
   2026-12-05): three rules built, five of thirteen cases on par with
   code written by hand. A structure known in part and a symbol known
-  followed (§21, 2026-12-05). Open
+  followed (§21, 2026-12-05). Two further rules were tried and are
+  asks, not built: a counter that stays known, and a structure carried
+  into the branches of a choice (§22, 2026-12-05). Open
   until B-220 is built and the book's chapter on evaluation is
   written from the rebuilt tree.
 - [ ] **B-209** (the reference-definitions trial) · L0 · Filed

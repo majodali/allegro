@@ -1085,3 +1085,138 @@ the engine cases moved by 1% and 17%. The guess was wrong for
 them. What is left is that the engine builds a list of results for
 every position, and a structure chosen between two known ones is
 still not carried (§20.1).
+
+## 22. The cases still to do: one rule built, two trials not built
+
+Written 2026-12-05, while the maintainer reads the record of the
+cases (`experiments-case-by-case.md`). One small rule is built. Two
+larger ones were tried and are not built: each breaks a condition
+that a test holds today, so each is an ask. The trials are kept as a
+patch, `experiments-made/trial-rules.diff`, against main as it stood
+after §21.
+
+### 22.1 Built: a choice of true or false on a comparison
+
+`if a == b then true else false` is `a == b`. The kernel's `same`
+gives a truth and nothing else, so the choice adds a step and a
+level and no information. The rule is applied where an undecided
+choice is put together (`truthOfComparison` in
+`next/kernel/machine.ts`). It holds for `same` only: of a shipped
+primitive the kernel does not know that it gives a truth.
+
+No case of the table moves by this rule alone. It is the last level
+of `shape` once the counter of §22.2 is known: see there.
+
+### 22.2 Tried, not built: a counter that stays known
+
+Today a number worked out anew becomes unknown at a call under a
+condition not decided (the limit stated at `specializedFor` in
+`next/kernel/machine.ts`). `shape` walks
+a known structure by an index, and the index is unknown from the
+second entry on.
+
+The trial keeps such a number known while fewer than four calls
+given one are open in the specialization. Measured, with §22.1:
+
+| Case | Before | With the trial | By hand |
+|---|---|---|---|
+| shape, steps (depth) | 57 (7) | 26 (6) | 27 (6) |
+| arithmetic, steps (depth) | 23,303 (337) | 23,227 (341) | 900 (42) |
+| arithmetic, steps to specialize | 59,030 | 23,400 | |
+| arithmetic, characters made | 1,459,760 | 387,932 | |
+| float, steps (depth) | 1,279 (141) | 1,279 (141) | 677 (27) |
+
+`shape` becomes the three tests and nothing else, and is on par.
+The function made for arithmetic is a quarter of the size and is
+made in two fifths of the steps. Why it shrinks is not looked into.
+
+What it breaks. Five tests of `next/ext/specialize.test.ts` fail,
+and one does not end in 40 seconds:
+
+- "the terminal that begins a module in the flat grammar:
+  specializing ends";
+- "a value made anew and handed down unchanged stays known in the
+  specialized instance";
+- "after a value of the program is worked out, the conditions around
+  count again";
+- "a function that walks a text is not made for every position";
+- "a structure that grows from call to call";
+- "a structure that reads itself by its name": does not end.
+
+The fifth test of `next/ext/deep-walks.test.ts` counts other steps
+than it holds. Some of these hold the present rule itself: a text
+walked by a position is opened four positions deep under the trial,
+which that test forbids. The one that does not end is not
+understood.
+
+The bound is a guess. A counter with no bound costs four instances
+and gains nothing. The sound rule would keep the number known where
+the function's own test bounds it by a known count. That is a
+proof about the function, and is not tried.
+
+### 22.3 Tried, not built: a structure carried into the branches
+
+§20.1 carries a use into the branches of an undecided choice where
+each branch comes to bits or a symbol. The trial carries a
+structure too. Arguments are evaluated ahead to learn whether they
+are known; with structures carried, one such evaluation opens
+another without end, and the host's stack runs out (the fault of
+§20.1). So the trial bounds how many are open one inside another.
+
+| Bound | float: steps (depth) | Steps to specialize | Characters made |
+|---|---|---|---|
+| not carried | 1,279 (141) | 1,582 | 31,165 |
+| 1 | 1,021 (133) | 4,140 | 47,866 |
+| 2 | 1,009 (134) | 6,384 | 61,662 |
+| 3 | 1,005 (134) | 10,154 | 84,012 |
+| 4 | 1,003 (134) | 15,927 | 118,531 |
+| 8 | 1,003 (134) | 69,999 | 464,024 |
+| 16 | 1,003 (134) | 471,095 | 3,390,704 |
+
+At a bound of one `interpreter` falls back from 55 steps to 255: one
+level of looking ahead is what it rests on. At two no case of the
+table is worse. Arithmetic moves from 23,303 to 22,797.
+
+What it breaks. "The engine specialized over Allegretto's whole
+grammar ends" holds that specializing takes fewer than 250,000
+steps. It takes about 190,000 today and 742,759 under the trial at a
+bound of two.
+
+So: a fifth off `float`, a fiftieth off arithmetic, for four times
+the work of specializing an engine and twice the size made. The
+hand's 677 is not reached at any bound.
+
+### 22.4 One level of depth: where it comes from
+
+`known_in_part` is one level deeper than the hand's: 9 against 8.
+The hand's calls `byte`. The same three tests written by hand with
+`byte` written out in place take 77 steps at a depth of 9. A
+choice written in place is one level deeper than a call of a
+function that makes the choice. The level is the evaluator's count,
+and not something the specializer leaves undone.
+
+`shape` under the trial of §22.2 was one level deeper for another
+reason: the last test stood as a choice of true or false. That is
+§22.1.
+
+### 22.5 What the cases still ask, read from what is made
+
+- float, arithmetic. The engine builds a result for every way a
+  rule can end: where it ends, how far it read, a value. The case
+  asks only whether there is a result. The function made still
+  builds every value (`fronted`, `whole`, `laid`, `as_seq_each`,
+  `maybe_each` in `experiments-made/float.txt`) and discards it.
+  The hand's builds nothing. And the engine calls itself once for
+  each item, not as its last act: its depth grows with the text,
+  134 against 27. Neither is a matter of what is known. The first
+  asks that an entry nobody reads is not made. The second asks
+  another engine, or a proved law.
+- shape: §22.2.
+- handed. Inside a specialized instance, a function written in
+  place and applied there is left as a function applied:
+  `(x => x + 1)(l.h)`. At the top of the function made the same call
+  is opened. Opening it in the instance is a step an item. Making
+  the two passes one is a law of `map`, and is not specialization.
+- running_total, fib, identity: as §20.5 says. Each asks a law or a
+  type, and none is a matter of what is known.
+- known_in_part: §22.4. Its steps are below the hand's.

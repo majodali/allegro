@@ -378,6 +378,7 @@ Not on par. It asks: a number worked out anew that is bounded by a known count.
 
 - The first entry is decided: `same(1, get(p0_0, \`x))`. The index is then `0 + 1`, a number worked out during the specialization. Such a number is not taken as known when a specialized instance is made (a limit stated in `next/ext/specialize.test.ts`, "the same pattern walked by a number"), so `specialized.1` takes the index as an unknown and looks the key up in the known structure at every turn.
 - The hand knows there are three entries. The specializer would have to see that the index is bounded by `count(model)`, which is known.
+- Tried on 2026-12-05 and not built: the index kept known for four calls. The function made is then the three tests and nothing else, 26 steps at a depth of 6, and on par. The trial breaks five tests that hold the present rule; it is an ask (§22.2 of `one-evaluation-proposal.md`).
 
 ## handed
 
@@ -710,5 +711,5 @@ Not on par. It asks: a ruling on the measure. Since 2026-12-05 a structure is kn
 
 - The function made is the three tests and nothing else: no rule is looked up, no context is built, no function is called. It takes 72 steps where the hand's takes 102; the hand's calls `byte`.
 - Before the rules of §21 it took 147 steps. The context `{text: t, rules: rules}` is a structure made anew with an unknown in it. Handed to `named` it was an unknown argument whole, and the instance read `rules` from it at every turn. The rule's name, a symbol, was not known to an instance either.
-- It is one level deeper than the hand's: 9 against 8. Why is not looked into. By the measure it is not on par in depth: 0.47 of the way from the program's 10 to the hand's 8.
+- It is one level deeper than the hand's: 9 against 8. By the measure it is not on par in depth: 0.47 of the way from the program's 10 to the hand's 8. The level is not the specializer's: the same three tests written by hand with `byte` written out in place take 77 steps at a depth of 9. A choice written in place is one level deeper than a call of a function that makes it (§22.4 of `one-evaluation-proposal.md`).
 - This is the engine's own shape in small. The engine cases moved little by the same rules: what holds them is not the context.

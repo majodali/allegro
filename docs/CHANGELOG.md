@@ -574,6 +574,22 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — The cases still to do: one rule built, two trials
+  recorded (the experiments, B-174 (the book pass)).** Built: a choice
+  of true where a comparison by `same` holds and false where it does
+  not is the comparison (`truthOfComparison` in
+  `next/kernel/machine.ts`; one test with its control in
+  `next/ext/specialize.test.ts`). Tried and not built, each because it
+  breaks a condition a test holds: a counter that stays known for four
+  open calls (`shape` on par, the function made for arithmetic a
+  quarter of the size; five tests fail and one does not end), and a
+  structure carried into the branches of a choice (a fifth off `float`
+  for four times the work of specializing an engine). The trials are
+  kept as `docs/records/book-pass/experiments-made/trial-rules.diff`.
+  Found: the one level of depth of `known_in_part` is the evaluator's
+  count of a choice written in place, and the engine cases build
+  results that the case discards. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §22.
 - **2026-12-05 — A structure known in part, and a symbol known (the
   book pass).** Two more rules of the specializer. A structure made
   during a specialization with an unknown in it is, as an argument,
