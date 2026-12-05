@@ -574,6 +574,16 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — A function specialized keeps what its answer rests on
+  (the book pass).** Where a specialization decides a claim, what is
+  left of it is the outcome, written in the body of the function made.
+  Evaluating an outcome written in a body noted nothing of what it
+  rests on, so a claim over a call of the function made did not name
+  the builder of a restored outcome that a call of the original names.
+  Both kernels (`next/kernel/machine.ts`, `next/kernel/kernel.ts`) now
+  note it. Found by the trial of step 3 of
+  `docs/records/book-pass/one-evaluation-proposal.md`.
+
 - **2026-12-04 — Trial D's rulings built (the book pass).** The fourth
   harness-decided trial is reviewed and ruled
   (`docs/plans/harness-decided-trials.md` §8). The two tests of absence
