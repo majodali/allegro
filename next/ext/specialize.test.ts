@@ -151,7 +151,7 @@ const HELPERS = [
   // A function made knows the facts in force where it is written (2026-12-05).
   "export knows_branch(t) => if byte(t, 0) == 32 then (x => if byte(t, 0) == 32 then x + 1 else x + count_to(1000)) else (x => x + 2)",
   "export knows_claim(t) => then(claim(byte(t, 0) == 32), x => if byte(t, 0) == 32 then x + 1 else x + count_to(1000))",
-  "export knows_block(t) =>\n  g(x) => if byte(t, 0) == 32 then x + 1 else x + 2\n  if byte(t, 0) == 32 then g else g",
+  "export knows_block(t) =>\n  g(x) => if byte(t, 0) == 32 then x + 1 else if x == 0 then 2 else g(x - 1)\n  if byte(t, 0) == 32 then g else g",
   "in_branch(t) =>\n  g(x) => if byte(t, 0) == 32 then x + 1 else x + count_to(1000)\n  g",
   "export knows_block_in_branch(t) => if byte(t, 0) == 32 then in_branch(t) else (x => x + 2)",
   "export unread(t) =>\n  first = t\n  kept = {a: first}\n  loop(n) => if n == 0 then 0 else loop(n - 1)\n  pick(s, x) => if s.a == t then x else 0\n  use(x) => pick(kept, x)\n  x => if loop(2000) == 0 then use(x) else 0",

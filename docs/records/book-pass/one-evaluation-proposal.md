@@ -848,6 +848,16 @@ of a branch is reached only where the branch's condition came out
 so, and a value after a claim only where the claim held. This is
 the reasoning §9 uses for a value made after a claim.
 
+*A function written in a value put off.* An entry of a structure
+or an argument is evaluated when something needs it, which may be
+inside a branch far from where it was written. The function in it
+is then made knowing that branch. So the facts a function made used
+count as used by the evaluation around it: the value is kept with
+them, serves only where they hold, and is worked out again
+elsewhere. Without this a text of the suite answered wrongly ("a
+structure written with a function in it that holds the body's
+unknown").
+
 *One function, two sets of facts.* A function as written may be
 evaluated where different facts hold, in two specialized instances
 of the function it is written in. What is made of it knowing one
@@ -862,6 +872,8 @@ Measured, in steps (`next/ext/specialize.test.ts`):
 | bound in a block that is in a branch | 28 | 21 | 12 |
 
 A fourth test holds the rule of where a function is written: a
-function bound where nothing is known, its name first read in a
-branch, answers rightly from the other branch. With the reader's
-facts in place of the block's it fails.
+function bound where nothing is known, which calls itself by its
+name, its name first read in a branch, answers rightly from the
+other branch. With the reader's facts in place of the block's it
+answers wrongly: the name is bound to one function made, and that
+one would know the first reader's branch.
