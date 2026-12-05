@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — The one evaluation written into the book's
+  decisions (the book pass).** Step 5 of the one evaluation, and its
+  last. In `docs/plans/book-pass-inventory.md`, the decision "A
+  function can be specialized with its parameters unknown" says that
+  a claim is knowledge for what follows it and that a function made
+  is specialized where it is made, with notes on the account, on
+  where a function is specialized and why, and on the measure
+  against code written by hand. "A phase hands its residual to the
+  next" says that a build is a specialization. The book's own
+  chapter on evaluation is written from the rebuilt tree afterwards,
+  as every chapter is.
+
 - **2026-12-05 — Where a function made comes from, measured and
   ruled (the book pass).** A module is shipped as written. The
   function made of a program comes from a build that keeps it, not
