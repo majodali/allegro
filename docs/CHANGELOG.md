@@ -584,7 +584,7 @@ name.
   change. `known_in_part` is on par: six cases of thirteen. `joined`
   keeps the read written out. Measured on the text of the speed test:
   the engine specialized over Allegretto's whole grammar takes 43%
-  fewer steps and 14% fewer seconds. Proposed, not ruled: what speed
+  fewer steps and 14% fewer seconds. Proposed and ruled: what speed
   is needed before the standard language and which approaches wait
   for it. Record: `docs/records/book-pass/one-evaluation-proposal.md`
   §23; `docs/records/book-pass/experiments-case-by-case.md`.

@@ -1362,3 +1362,19 @@ specializer being right and ending, not on its being fast. And four
 of the approaches need what only the standard language gives: types,
 refinements and proved laws. Built before it they would rest on
 guesses, as the limit of four did.
+
+### 23.5 Ruled, 2026-12-05
+
+The maintainer confirmed each as proposed.
+
+1. The bar before the standard language: the engine reads a module
+   of about 250 lines with Allegretto's whole grammar in the 10
+   seconds of the plan's target. Nothing is required of the thirteen
+   cases.
+2. Now: why a step of the function made takes longer is found; then
+   the engine specialized over Allegretto's grammar is shipped in
+   the build.
+3. The design for judging a transformation by gain against cost,
+   its table of the two factors, and the diagnosis of the tests that
+   fail under the counter kept known (§22.6, items 1, 2 and 4) wait
+   until after the standard language. §23.4 stands as the order.
