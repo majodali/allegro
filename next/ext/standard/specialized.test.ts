@@ -40,6 +40,12 @@ test("a function with types, specialized, answers as it did and refuses what it 
   assert.equal(made.refuted, written.refuted);
 });
 
+test("narrowing leaves a loose type and a function's type as the value has them", () => {
+  // A loose parameter keeps its own type: an Int taken as ~Float shows as an Int does, by its own method. A function handed in is still applied.
+  const r = ran("shows(a: ~Float) => a.shown()\nprint(shows(2))\ncalls(f: Function, a: Int): Int => f(a, 1)\nprint(calls(add, 2))\nprint(calls(add, 2) instanceof Int)\n");
+  assert.equal(said(r), '[["2","3","true"],[],null]');
+});
+
 test("specializing ends where what is left holds a type, whose method holds the type", () => {
   // `==` on numbers was applied before the function is specialized, so the type Int holds a method that holds
   // Int; `narrowed` leaves Int written in what is left. Before the mend in the kernel's `asBody` this did not end.
@@ -54,7 +60,10 @@ test("a field written on a value that is not known is known: the method is found
   t.diagnostic(`steps for one call, over a function that hands back its first argument: with types as written ${written.steps - none.steps}, specialized ${typed.steps - none.steps}; narrowed by hand as written ${hand.steps - none.steps}, specialized ${made.steps - none.steps}`);
   assert.equal(made.printed, '[["100"],[],null]');
   assert.equal(typed.printed, made.printed);
-  // Measured 2026-12-04: 197 and 68; 195 and 31.
+  // Measured 2026-12-04, before the form narrowed: 197 and 68; 195 and 31. The last condition then compared the two
+  // specialized: the one narrowed by hand under 0.6 of the form's. Since the form narrows (ruled the same day) the
+  // form's own is held instead, against the figure it had without narrowing. Measured with it: 271 and 40; 195 and 31.
   assert.ok(made.steps - none.steps < 45, `the narrowed function specialized takes ${made.steps - none.steps} steps a call`);
-  assert.ok(made.steps - none.steps < 0.6 * (typed.steps - none.steps), "narrowing is to save two of every five steps that are left without it");
+  assert.ok(typed.steps - none.steps < 0.7 * 68, `a function with types specialized takes ${typed.steps - none.steps} steps a call; 68 before its form narrowed`);
+  assert.ok(written.steps - none.steps < 300, `a function with types as written takes ${written.steps - none.steps} steps a call`);
 });

@@ -586,6 +586,16 @@ name.
   where it took 101. Its part in the build of a module is next.
   Record: `docs/records/book-pass/one-evaluation-proposal.md` §13.
 
+- **2026-12-04 — A function with types narrows its parameters (the
+  book pass).** Ruled that day on PR #429. After a parameter's claim
+  the form of `next/ext/standard/lib/standard.alg` binds it again with
+  its declared type written on it, but not for a loose type and not for
+  `Function`. A function with types that is specialized finds its
+  methods: `add(a: Int, b: Int): Int => a + b` takes 40 steps a call
+  where it took 68. As written it takes 271 where it took 197, until a
+  function made is specialized where it is made. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §9.
+
 - **2026-12-05 — Step 2 of the one evaluation measured, and dropped in
   part (the book pass).** A run's evaluation ahead of what is done was
   made to take both branches of a condition not decided, behind a
