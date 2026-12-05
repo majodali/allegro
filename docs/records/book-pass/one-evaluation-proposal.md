@@ -1609,3 +1609,20 @@ spends making entries that are never read is not measured.
 3. A parameter looked up and never put in (§25.3): now, or after
    the standard language? Proposed: after. The bar of §23.5 is
    reached without it, and it rebuilds the middle of the kernel.
+
+### 25.6 Ruled, 2026-12-05
+
+1. The change of §25.2 is kept.
+2. Shipping the specialized engine is next: the saver takes a
+   function made, and the built platform is read by it.
+3. Not ruled. The maintainer asks how much work lies before the
+   standard language is done: "this change could be worth
+   implementing first." The answer given, from
+   `next/corpus/cases.json`: the three milestones signed hold 165
+   cases; milestone 4, the typed part, holds 653 and milestone 5,
+   refinements, contracts and proofs, 542. So about two thirds of
+   the corpus lies in the standard language and before its end, and
+   every case of it is run by the kernel's way of applying a
+   function. On that the proposal of §25.5 item 3 is changed: a
+   design and a trial that measures the gain come now, in a record
+   of their own, and the ruling on building follows the measure.
