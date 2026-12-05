@@ -3,7 +3,7 @@
 > **Status: ruled (§8, §9, §12); step 1 built (§9); step 2 measured
 > (§10); step 3 built in the kernel (§13), measured where a module is built
 > and not kept there (§14); step 4 measured (§16) and moved to a build
-> (§17); step 5 next** —
+> (§17); step 5 written into the decisions (§18)** —
 > written 2026-12-04 by the review session for B-208 (specialization
 > and partial evaluation made one). §7 holds the asks and §8 the
 > ruling. §9 corrects a sentence of §2 and of §3.
@@ -790,3 +790,36 @@ written. The experiments already do this
 the one written by hand, with a score). B-220 carries it: a built
 program is measured against one written by hand before it is called
 done.
+
+## 18. Step 5 as done
+
+**2026-12-05.** §5 says "the chapter on evaluation says the account
+of §3". The book has no chapter on the rebuilt kernel yet: by the
+plan (`docs/plans/book-pass.md`, "Superseded in part, 2026-11-13")
+the code is rebuilt first and the chapters are written from it
+afterwards. Until then a chapter is its decisions in
+`docs/plans/book-pass-inventory.md`. So the account is written
+there, in the chapter "Evaluation" and the chapter "Phases":
+
+- "A function can be specialized with its parameters unknown" gains
+  two sentences, by the rulings of §8: a claim is knowledge for what
+  follows, and a function made is specialized where it is made. Six
+  notes say the account, what was built, where a function is
+  specialized and on what measures, and the standing measure
+  against code written by hand.
+- "A phase hands its residual to the next" gains a note: a build is
+  a specialization, and a program built to be kept takes up the
+  option not taken on 2026-11-18.
+
+The present book's chapter on the evaluator
+(`docs/book/allegretto/evaluator.md`) describes `src/evaluator.ts`
+and is not changed: nothing of this is built there.
+
+With this the five steps are done or placed: 1 built, 2 dropped on
+its measure, 3 built in the kernel, 4 moved to a build (B-220), 5
+written here.
+
+**Ruled 2026-12-05, on PR #439.** The maintainer: "Ask confirmed as
+recommended." Step 5 is met by the decisions of
+`docs/plans/book-pass-inventory.md`. The book's chapter on
+evaluation is written from the rebuilt tree, when its chapters are.
