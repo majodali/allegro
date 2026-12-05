@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — In a run, arguments are put into a branch when it is
+  chosen (the kernel, B-174 (the book pass)).** By the maintainer's
+  ruling of the same day: lazy at a run, eager at a specialization.
+  `substitute` of `next/kernel/core.ts` leaves the branches of a
+  choice as written (`Deferred` in `next/kernel/values.ts`) and the
+  machine puts the arguments in when a branch is evaluated (`putIn`).
+  No count of steps or depth changes. Reading the speed test's text,
+  the engine looks at half the parts it did; the time falls by about
+  5%, less than hoped, and the record says why. One test with its
+  controls in `next/kernel/core.test.ts`. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §25, with three
+  asks.
 - **2026-12-05 — Why a step of the function made takes longer (the
   experiments, B-174 (the book pass)).** Found, for the ruling of the
   same day: about 45% of the time of reading a module goes to putting

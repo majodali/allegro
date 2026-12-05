@@ -215,6 +215,16 @@ export class Refuted {
   constructor(readonly reason: string, readonly about: V | undefined) {}
 }
 
+/**
+ * A branch of a choice with a call's arguments not yet put in: they are put in when the branch
+ * is chosen (`substitute` of core.ts, `putIn` of machine.ts). It is no value: it stands only
+ * where a branch of an `if` stands in a body about to be evaluated, and the evaluator replaces
+ * it before it looks at it. So it is not one of `V`.
+ */
+export class Deferred {
+  put: V | undefined = undefined;
+  constructor(readonly body: V, readonly env: Map<Param, V>) {}
+}
 export type V = Bits | Sym | Param | Struct | Expr | Fn | Prim | KernelPrim | CellV | NameRef | Quoted | Decided | Refuted | Key | Lazy;
 
 export interface Binding {

@@ -63,7 +63,7 @@ import type { Advance, Cell, CreateKernel, Kernel, Limits, Place, PrimitiveConte
 import { INTERFACE_VERSION, InterfaceError, KernelFault, LimitFailure, Refusal } from "./interface.js";
 import { createCore } from "./core.js";
 import { walked, type Walk } from "./walk.js";
-import { Bits, CellV, Decided, Expr, Fn, INSPECT, KernelPrim, Key, Lazy, LimitReached, NameRef, Param, Prim, Quoted, Refuted, ScopeV, Struct, Sym, Writer } from "./values.js";
+import { Deferred, Bits, CellV, Decided, Expr, Fn, INSPECT, KernelPrim, Key, Lazy, LimitReached, NameRef, Param, Prim, Quoted, Refuted, ScopeV, Struct, Sym, Writer } from "./values.js";
 import type { Account, Mark, V } from "./values.js";
 
 /** Inside a walk: walks a part and gives back its answer, typed. */
@@ -1175,7 +1175,10 @@ export const createMachine: CreateKernel = () => {
   // differs is how a nested evaluation is asked for.
 
   /** What an evaluation leaves in place of a part is that part's writer's: a residual keeps its mark. */
+  /** A branch left for later, with the arguments put in: once, when the branch is first needed. */
+  const putIn = (d: Deferred): V => (d.put ??= substitute(d.body, d.env, new Map(), true));
   const evaluate = (v: V, scope: ScopeV): Step => {
+    if ((v as unknown) instanceof Deferred) v = putIn(v as unknown as Deferred);
     if (nesting >= NESTED && v instanceof Expr) return bounce(() => evaluate(v, scope));
     if (++nesting + standing > deepest) deepest = standing + nesting;
     try {
@@ -1705,7 +1708,10 @@ export const createMachine: CreateKernel = () => {
       if (!leftAsCall) reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
       // as the value of its body goes round with no frame kept for each turn.
-      if (!ahead) return bounce(() => evaluate(substitute(fn.body, env, new Map()), scope));
+      // In a run the arguments are not put into the branches of a choice: a branch has them put in when
+      // it is chosen (`putIn`), and the other never has. Ahead of a run, and specializing, both branches
+      // are evaluated, and the arguments are put in at once.
+      if (!ahead) return bounce(() => evaluate(substitute(fn.body, env, new Map(), true), scope));
       if (leftAsCall) return programs !== undefined && programs.within === 0 ? specializedFor(programs, fn, given, scope, v.fn) : new Expr(fn, given);
       return new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined);
     }
@@ -3387,6 +3393,7 @@ export const createMachine: CreateKernel = () => {
   // "kept" is a part of what is left of `then`, `also` or `first`: it was looked at ahead
   // already, and is not listed.
   const later = (a: V, scope: ScopeV, why: "argument" | "entry" | "kept" = "argument"): V => {
+    if ((a as unknown) instanceof Deferred) a = putIn(a as unknown as Deferred);
     const tied = tie(a, scope, new Map());
     if (!(tied instanceof Expr || tied instanceof NameRef || (tied instanceof Struct && !settled.has(tied) && !built.has(tied)))) {
       // A function written as an argument or an entry is a function met, though nothing may call it or read it.

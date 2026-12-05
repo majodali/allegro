@@ -12,7 +12,7 @@ import type { Cell, ClaimRecord, Declaration, Entry, Kernel, KeyDescription, Kin
 import { InterfaceError } from "./interface.js";
 import { sha256Text } from "./hash.js";
 import { walked, type Walk } from "./walk.js";
-import { Bits, CellV, Decided, Expr, Fn, INSPECT, KERNEL_PRIMITIVES, KernelPrim, Key, Lazy, NameRef, Param, Prim, Quoted, Refuted, Struct, Sym, Writer } from "./values.js";
+import { Bits, CellV, Decided, Deferred, Expr, Fn, INSPECT, KERNEL_PRIMITIVES, KernelPrim, Key, Lazy, NameRef, Param, Prim, Quoted, Refuted, Struct, Sym, Writer } from "./values.js";
 import type { Binding, Group, ScopeV, V } from "./values.js";
 
 /** The state and the functions of one kernel that are no evaluation. */
@@ -1166,8 +1166,17 @@ export const createCore = () => {
    * specialized instances that name none of its own parameters, and walking them at every
    * call took more than the steps saved. A part whose span crosses those numbers is walked,
    * whether or not it holds one of them. The walk keeps a stack of its own.
+   *
+   * With `lazily`, a branch of a choice that would be walked is not: it is given back as a
+   * `Deferred`, the branch as written with the arguments beside it, and whoever evaluates the
+   * branch puts them in then. At most one branch of a choice is evaluated in a run, and three
+   * quarters of what a call made anew lay in branches (record §24.2 of
+   * docs/records/book-pass/one-evaluation-proposal.md). Only a branch reached through
+   * expressions is left so: inside a structure or a function written in the body the arguments
+   * are put in at once, since those are read by more than the evaluator.
    */
-  const substitute = (root: V, env: Map<Param, V>, memo: Map<V, V>): V => {
+  const IF_PRIM = kernelPrims.get("if");
+  const substitute = (root: V, env: Map<Param, V>, memo: Map<V, V>, lazily = false): V => {
     let [least, greatest] = [Infinity, 0];
     for (const p of env.keys()) {
       if (p.serial < least) least = p.serial;
@@ -1187,6 +1196,8 @@ export const createCore = () => {
     const nodes: (Expr | Struct | Fn)[] = [root as Expr | Struct | Fn];
     const next: number[] = [0];
     const made: V[][] = [[]];
+    // How many structures and functions enclose the part walked: a branch is left for later only where none does.
+    let enclosed = root instanceof Expr ? 0 : 1;
     for (;;) {
       const top = nodes.length - 1;
       const v = nodes[top];
@@ -1194,11 +1205,13 @@ export const createCore = () => {
       const n = v instanceof Expr ? v.args.length + 1 : v instanceof Fn ? 1 : v.entries.length;
       if (i < n) {
         const c = v instanceof Expr ? (i === 0 ? v.fn : v.args[i - 1]) : v instanceof Fn ? v.body : v.entries[i][1];
-        const r = at(c);
+        let r = at(c);
+        if (r === undefined && lazily && enclosed === 0 && i >= 2 && v instanceof Expr && v.args.length === 3 && v.fn === IF_PRIM) r = new Deferred(c, env) as unknown as V;
         if (r === undefined) {
           nodes.push(c as Expr | Struct | Fn);
           next.push(0);
           made.push([]);
+          if (!(c instanceof Expr)) enclosed++;
         } else {
           made[top].push(r);
           next[top] = i + 1;
@@ -1219,6 +1232,7 @@ export const createCore = () => {
       }
       keep(v, r);
       memo.set(v, r);
+      if (top > 0 && !(v instanceof Expr)) enclosed--;
       nodes.pop();
       next.pop();
       made.pop();
