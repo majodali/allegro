@@ -1263,6 +1263,8 @@ export const createMachine: CreateKernel = () => {
       }
       // A value that needs itself has no value: `n = n + 1`, read, would never end.
       // Unless a task that waits is working it out: then it is that task's to give, and still waits.
+      // A value of a body around the function being specialized where it is made, met while that body works it out, is not known here.
+      if (v.busy && programs !== undefined && programs.outer !== undefined && programs.within === 0 && ownerOf(programs, v) !== programs) return v;
       if (v.busy) return taskOf.has(v) ? v : new Refuted("a value that needs itself to be known", undefined);
       if (finals?.has(v)) {
         // What is left of it may be something a branch around this use knows the value of.
@@ -1328,6 +1330,15 @@ export const createMachine: CreateKernel = () => {
    * those facts hold. So what is left of it may rest on them and still be the one thing a run works out.
    */
   const madeKnowing = new WeakMap<Lazy, readonly Fact[]>();
+  /**
+   * While a function is specialized: for a refutation that a branch or a value of the body came to, the
+   * expression that came to it, as written. What is left is written with that expression (`asBody`): a
+   * function's body holds no refutation, and a run of it comes to the refutation where the original does.
+   */
+  const refutedFrom = new WeakMap<Refuted, V>();
+  const refutedAs = (r: V, written: V, scope: ScopeV): void => {
+    if (r instanceof Refuted && !refutedFrom.has(r)) refutedFrom.set(r, tie(written, scope, new Map()));
+  };
   const lazyGen = function* (v: Lazy): Gen {
     v.busy = true;
     const mine = new Map<string, Rest>();
@@ -1389,6 +1400,7 @@ export const createMachine: CreateKernel = () => {
     rests.forEach(rest);
     v.rests = [...v.rests, ...rests];
     v.value = r;
+    if (r instanceof Refuted && p !== undefined && !counted && !refutedFrom.has(r)) refutedFrom.set(r, written);
     if (r instanceof Refuted || known(r)) v.done = true;
     else finals?.add(v);
     // What waited for this value in other tasks goes on.
@@ -1459,6 +1471,10 @@ export const createMachine: CreateKernel = () => {
               return after(evaluate(v.args[2], scope), (no) => {
                 if (p !== undefined && before !== undefined) p.facts = before;
                 unsure--;
+                if (p !== undefined) {
+                  refutedAs(yes, v.args[1], scope);
+                  refutedAs(no, v.args[2], scope);
+                }
                 found(yes, v.args[1]);
                 found(no, v.args[2]);
                 return new Expr(fn, [condition, yes, no]);
@@ -2458,6 +2474,7 @@ export const createMachine: CreateKernel = () => {
     // was bound to. (From 2026-11-21 to 2026-12-07 the name was left as it stood and the
     // function made gave no value; from then to 2026-12-08 the function as written was given back.)
     const writtenIn = (body: Specialized | undefined) => ({
+      refuted: (r: Refuted) => refutedFrom.get(r),
       of: (ref: NameRef) => {
         const found = bindingOf(ref);
         const made = found === undefined ? undefined : mine.scopes.get(found.scope);
@@ -2470,14 +2487,16 @@ export const createMachine: CreateKernel = () => {
         return { id: found.binding, name: intern(`kernel.scope.${made.n}.${ref.sym.fqn}`), value: closed === undefined ? value : (whereMade.get(closed) ?? closed) };
       },
     });
-    let whole = asBody(left, around, writtenIn(undefined));
+    // Where the function is one made in a body being specialized, a value of that body is that body's to write.
+    const apart = where === "made" ? around : undefined;
+    let whole = asBody(left, around, writtenIn(undefined), apart);
     if (mine.made.length > 0) {
       // The specialized instances are bound in a block around the body, each to a name, and each call to a
       // specialized instance, which held a stand-in until now, reads that name.
       const names = new Map(mine.made.map((c) => [c.ref, intern(c.ref.name)] as const));
       const memo = new Map<V, V>();
       const bound = mine.made.map((c) => {
-        const instance = new Fn(c.params, substitute(asBody(c.left as V, around, writtenIn(c)), names, memo));
+        const instance = new Fn(c.params, substitute(asBody(c.left as V, around, writtenIn(c), apart), names, memo));
         instance.owner = c.fn.owner;
         return [names.get(c.ref) as V, instance as V] as const;
       });
