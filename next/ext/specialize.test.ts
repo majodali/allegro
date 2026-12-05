@@ -161,6 +161,14 @@ const HELPERS = [
   "after_found(r) => if r.ok then r.at + 10 else 0 - 1",
   "at_twice(r) => r.at + r.at",
   "squared(x) => x * x",
+  // A structure known in part, and a symbol that is known (2026-12-05).
+  "rule_named(c, name, at) => rule_step(c, get(c.rules, name), at)",
+  "rule_step(c, p, at) => if p.k == `end then at else if byte(c.text, at) == p.b then rule_named(c, p.then, at + 1) else 0 - 1",
+  "rules = {first: {k: `b, b: 47, then: `second}, second: {k: `b, b: 47, then: `third}, third: {k: `b, b: 32, then: `last}, last: {k: `end}}",
+  "gathered(c, at) => if byte(c.text, at) < 0 then count(c.seen) + c.base else gathered({text: c.text, base: c.base, seen: {h: byte(c.text, at), t: c.seen}}, at + 1)",
+  "grown(t, at, out) => if byte(t, at) < 0 then count(out) else grown(t, at + 1, put(out, [], byte(t, at)))",
+  "sym_named(name, t, at) => sym_step(get(rules, name), t, at)",
+  "sym_step(p, t, at) => if p.k == `end then at else if byte(t, at) == p.b then sym_named(p.then, t, at + 1) else 0 - 1",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -169,6 +177,10 @@ const HELPERS = [
 /** A case: a function of one parameter, and arguments on which the function made must answer as the original does. */
 const CASES = {
   byte_known: ["t => byte(t, 0)", ['"x"', '""']],
+  part_known: ["t => rule_named({text: t, rules: rules}, `first, 0)", ['"// x"', '"//x"', '"/"', '""']],
+  part_same_shape: ["t => gathered({text: t, base: 10, seen: []}, 0)", ['"abc"', '""']],
+  part_grows: ["t => grown(t, 0, [7])", ['"abcdefgh"', '""']],
+  symbol_known: ["t => sym_named(`first, t, 0)", ['"// x"', '"//x"', '"/"', '""']],
   carried: ["t => after_found(found_two(t))", ['"/"', '"x"', '""']],
   carried_missing: ["t => after_found(found_one(t))", ['"/"', '"x"', '""']],
   carried_twice: ["t => at_twice(found_two(t))", ['"/"', '"x"']],
@@ -970,3 +982,42 @@ test("an argument that is an expression, used twice by a specialized instance, i
   assert.ok(m.ends && m.same, shown(m));
   assert.ok(m.made <= 30, shown(m));
 });
+
+const [PART_KNOWN, PART_SAME_SHAPE, PART_GROWS, SYMBOL_KNOWN] = [72, 47, 100, 72];
+
+// ---- A structure known in part, and a symbol that is known (2026-12-05).
+
+test("a structure made anew with an unknown in it is known in its other entries where it is handed on", (t) => {
+  // The context holds the text beside the rules. Before, handed to a function it was unknown whole, and the rules
+  // were looked up by name at every turn: 143 steps over the four arguments. One written by hand takes 102.
+  const m = measure("part_known", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made <= PART_KNOWN, shown(m));
+});
+
+test("a structure known in part that keeps its shape from call to call closes the loop", (t) => {
+  // The structure handed on has the entries it had, the same ones known. Unknown whole, a run took 59 steps over the two arguments.
+  const m = measure("part_same_shape", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made <= PART_SAME_SHAPE, shown(m));
+});
+
+test("a structure that grows from call to call is not known in part for every size", (t) => {
+  // Without the bound an instance is made for each size the structure reaches: this specialization did not end in two
+  // minutes, and it ends in 42 steps. The count held is the steps `specialize` takes.
+  const m = measure("part_grows", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.steps <= PART_GROWS, shown(m));
+});
+
+test("a symbol that is data is a known argument", (t) => {
+  // Before, a symbol was never known to a specialized instance, and each rule was looked up by its name at a run: 132 steps over the four arguments.
+  const m = measure("symbol_known", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made <= SYMBOL_KNOWN, shown(m));
+});
+

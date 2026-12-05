@@ -167,7 +167,7 @@ export const CASES: Record<string, Case> = {
   },
   known_in_part: {
     what: "rules found by name in a structure that also holds the text, as the engine's context does",
-    asks: "structures known in shape and unknown in parts",
+    asks: "one level of depth. Since 2026-12-05 a structure is known in part and a symbol is known: its steps are below the hand's, and it is one level deeper",
     lines: [
       BYTE,
       "named(c, name, at) => step(c, get(c.rules, name), at)",
