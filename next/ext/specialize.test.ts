@@ -18,6 +18,7 @@
 //   - the parts left: the forms in the description of the function made;
 //   - the steps a run of the function made takes, beside the original's.
 
+import * as fs from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { emitted } from "../corpus/allegretto.js";
@@ -673,9 +674,7 @@ test("a known structure that holds a function that holds the structure is writte
   assert.ok(m.ends && m.same, shown(m));
 });
 
-test("a structure that holds itself and rests on the parameter is written under a name: the function made answers as the original", () => {
-  // The mend above wrote such a structure with the one it was made from inside it, which holds the
-  // parameter of the specializing: the function made answered with an expression.
+test("a structure that holds itself and rests on the parameter: the function made gives one whose entries are read as the original's", () => {
   // The entry that holds the structure is read by nothing while specializing: it is read from what the function made gives.
   const { k, member } = kernelWith();
   const b = new Uint8Array(4);
@@ -689,6 +688,33 @@ test("a structure that holds itself and rests on the parameter is written under 
     };
     assert.equal(read(made), read(member("case_knotted")));
   }
+});
+
+test("what is left is written whole where a function is reached again from inside itself: the grammar's analysis, specialized, answers as written", () => {
+  // `facts` of next/ext/lib/analysis.alg makes a structure that reads itself by a name and hands itself to
+  // functions that call themselves. From 2026-12-04 to 2026-12-05 a function reached again from inside itself was
+  // given back as it stood, with what was in it not written: the function made held a stand-in of the
+  // specializing, and answered with an expression where the original answers with a number.
+  const text = fs.readFileSync("next/ext/lib/analysis.alg", "utf8").replace(/^import /m, "import allegretto\nimport ") +
+    "\nexport facts_test = facts\nexport g_test = allegretto.language\nexport facts_read(f, g) => count(f(g).grows) + count(f(g).kept)\n";
+  const e = emitted(text, "next/ext/lib/analysis_copy.alg");
+  if ("findings" in e) throw new Error(e.findings.join("; "));
+  const k = createKernel();
+  const byHash = new Map([...shippedByName.values()].map((p) => [p.hash, p] as const));
+  const prims = new Map([...e.imports, e.program].flatMap((d) => d.needs).map((n) => [n.hash, k.primitiveFunction(byHash.get(n.hash)!)] as const));
+  for (const d of e.imports) load(k, d, prims);
+  const m = k.current(k.evaluate(k.expression(load(k, e.program, prims), []), { steps: 1e8 }).value);
+  const member = (name: string): Value => k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === name)![1];
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 2000);
+  const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("facts_test"), k.bits(b)]), { steps: 1e8 }).value;
+  assert.equal(k.kind(k.current(made)), "composed-function");
+  const read = (f: Value): string => {
+    const v = k.current(k.evaluate(k.expression(member("facts_read"), [f, member("g_test")]), { steps: 1e8 }).value);
+    return k.kind(v) === "bits" ? Buffer.from(k.bitsOf(v).bytes).toString("hex") : k.kind(v);
+  };
+  assert.equal(read(member("facts_test")), "0000000000000010");
+  assert.equal(read(made), read(member("facts_test")));
 });
 
 test("a value made after a claim, and not known, still rests on the claim: it is not worked out again knowing nothing", (t) => {

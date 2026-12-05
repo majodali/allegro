@@ -882,10 +882,65 @@ export const createCore = () => {
     walked(count(left, new Set()));
     const bound: (readonly [V, V])[] = [];
     // A structure or a function is written once and is then that, wherever else it is reached.
-    // One that holds itself, as a type holds a method that holds the type, is itself where it
-    // is reached again from inside: it is a known value, and nothing in it is left to write.
+    // One with nothing in it to write is itself: no value left unevaluated, no name written out,
+    // no parameter but those of the functions in it. A type is such a value, and it holds a
+    // method that holds the type, so that is asked before it is walked. One that holds itself and
+    // does have something to write is written under a name, bound in the block: where it is
+    // reached again from inside, the name is read. (To give back the value itself there would
+    // leave what is in it unwritten: until 2026-12-05 that was done, and a function made then
+    // held a parameter of the specializing, and answered with an expression.)
     const writing = new Set<V>();
     const wrote = new Map<V, V>();
+    const selfNames = new Map<V, Sym>();
+    const whole = new Set<V>();
+    const notWhole = new Set<V>();
+    const nothingToWrite = (root: V): boolean => {
+      if (whole.has(root)) return true;
+      if (notWhole.has(root)) return false;
+      const seen = new Set<V>();
+      const own = new Set<Param>();
+      const stack: V[] = [root];
+      let ok = true;
+      while (ok && stack.length > 0) {
+        const v = stack.pop() as V;
+        if (v instanceof Param) ok = own.has(v);
+        else if (v instanceof NameRef) ok = written?.of(v) === undefined;
+        else if (v instanceof Lazy) {
+          if (seen.has(v)) continue;
+          seen.add(v);
+          if (v.done) stack.push(v.value);
+          else if (!around(v)) ok = false;
+        } else if (v instanceof Expr || v instanceof Struct || v instanceof Fn || v instanceof Decided) {
+          if (seen.has(v) || whole.has(v)) continue;
+          if (notWhole.has(v)) ok = false;
+          seen.add(v);
+          if (v instanceof Expr) stack.push(v.fn, ...v.args);
+          else if (v instanceof Struct) for (const [, e] of v.entries) stack.push(e);
+          else if (v instanceof Fn) {
+            // A parameter is its function's own wherever it is met: parameters are not shared between functions.
+            for (const q of v.params) own.add(q);
+            stack.push(v.body);
+          } else stack.push(v.inner);
+        }
+      }
+      if (ok) for (const v of seen) whole.add(v);
+      else notWhole.add(root);
+      return ok;
+    };
+    /** The name a value that holds itself is read by, from inside it. */
+    const selfName = (v: V): Sym => {
+      let name = selfNames.get(v);
+      if (name === undefined) selfNames.set(v, (name = intern(`kernel.shared.${++sharedNames}`)));
+      return name;
+    };
+    /** What a structure or a function was written as: under its name, where it was read from inside itself. */
+    const writtenAs = (v: V, made: V): V => {
+      const name = selfNames.get(v);
+      if (name !== undefined) bound.push([name, made]);
+      const as = name ?? made;
+      wrote.set(v, as);
+      return as;
+    };
     const plain = function* (v: V): Walk<V> {
       if (v instanceof NameRef) return written?.of(v)?.name ?? v;
       if (v instanceof Lazy) {
@@ -907,27 +962,28 @@ export const createCore = () => {
         return fn === v.fn && args.every((a, i) => a === v.args[i]) ? v : keep(v, new Expr(fn, args));
       }
       if (v instanceof Struct) {
-        if (settled.has(v) || writing.has(v)) return v;
+        if (settled.has(v)) return v;
         const before = wrote.get(v);
         if (before !== undefined) return before;
+        if (writing.has(v)) return selfName(v);
+        if (nothingToWrite(v)) return v;
         writing.add(v);
         const entries: (readonly [V | null, V])[] = [];
         for (const [k, e] of v.entries) entries.push([k, (yield plain(e)) as V]);
         writing.delete(v);
         const made = entries.every(([, e], i) => e === v.entries[i][1]) ? v : keep(v, new Struct(entries));
-        wrote.set(v, made);
-        return made;
+        return writtenAs(v, made);
       }
       if (v instanceof Fn) {
-        if (writing.has(v)) return v;
         const before = wrote.get(v);
         if (before !== undefined) return before;
+        if (writing.has(v)) return selfName(v);
+        if (nothingToWrite(v)) return v;
         writing.add(v);
         const body = (yield plain(v.body)) as V;
         writing.delete(v);
         const made = body === v.body ? v : keep(v, new Fn(v.params, body));
-        wrote.set(v, made);
-        return made;
+        return writtenAs(v, made);
       }
       return v;
     };
