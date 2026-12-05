@@ -286,7 +286,8 @@ export const createMachine: CreateKernel = () => {
    * specialization began; `ranges` are the counts between which a value of the program was
    * worked out, in order and apart; `within` is how many such stand one inside another now.
    */
-  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Specialized | undefined; readonly n: number }>; current: Specialized | undefined; facts: Fact[]; readonly standsFor: Map<Param, V>; readonly asking: Specialized[]; readonly using: Set<Fact>[]; readonly answers: WeakMap<Lazy, { facts: readonly Fact[]; value: Lazy }[]>; readonly keys: WeakMap<Expr, number>; readonly unkeyed: WeakSet<Expr>; readonly said: WeakMap<object, WeakMap<object, Said>>; readonly instancesMade: Map<Fn, Specialized[]>; readonly made: Specialized[] } | undefined;
+  type Programs = NonNullable<typeof programs>;
+  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Specialized | undefined; readonly n: number }>; current: Specialized | undefined; facts: Fact[]; readonly standsFor: Map<Param, V>; readonly asking: Specialized[]; readonly using: Set<Fact>[]; readonly answers: WeakMap<Lazy, { facts: readonly Fact[]; value: Lazy }[]>; readonly keys: WeakMap<Expr, number>; readonly unkeyed: WeakSet<Expr>; readonly said: WeakMap<object, WeakMap<object, Said>>; readonly instancesMade: Map<Fn, Specialized[]>; readonly made: Specialized[]; readonly finals: Set<Lazy>; readonly lent: [number, number, Programs][]; outer?: Programs; outerUnsure: number; outerForcing: boolean; outerBudget: number } | undefined;
   /**
    * A specialized instance: the function the specializer makes for one function as written and the arguments
    * of it that are known. `args` holds a value where the argument is known and nothing where
@@ -327,6 +328,22 @@ export const createMachine: CreateKernel = () => {
       else return true;
     }
     return false;
+  };
+  /**
+   * Whose a value is, while a function made is specialized inside the specialization of another: the
+   * specialization in whose body it was made, or `undefined` for a value of the program. A value made
+   * while a value of an enclosing body was worked out (`lentTo`) is that body's.
+   */
+  const ownerOf = (p: Programs, v: Lazy): Programs | undefined => {
+    let q = p;
+    for (;;) {
+      if (v.serial >= q.before) {
+        const lent = q.lent.find(([from, to]) => v.serial >= from && v.serial < to);
+        if (lent === undefined) return ofProgram(q, v) ? undefined : q;
+        q = lent[2];
+      } else if (q.outer === undefined) return undefined;
+      else q = q.outer;
+    }
   };
   /** In a speculative evaluation: how many conditions it could not decide enclose what is being evaluated. */
   let unsure = 0;
@@ -1189,7 +1206,15 @@ export const createMachine: CreateKernel = () => {
         collectingGen(
           () => {
             p?.using.push(used);
-            return evaluate(found.binding.value, found.scope);
+            // A function bound by a name of the program is the program's: it was not made here.
+            if (p === undefined || !(found.binding.value instanceof Fn)) return evaluate(found.binding.value, found.scope);
+            if (madeHere(p, found.scope)) return evaluate(found.binding.value, found.scope);
+            p.within++;
+            try {
+              return evaluate(found.binding.value, found.scope);
+            } finally {
+              p.within--;
+            }
           },
           (r, rests) => {
             if (p !== undefined) p.using.splice(p.using.lastIndexOf(used), 1);
@@ -1218,8 +1243,18 @@ export const createMachine: CreateKernel = () => {
       // A function written in a body that is being specialized holds an argument or an unknown
       // of that body. A function of the program holds neither. (One that reads the body only
       // through the names of a block evaluated there is met when the function is put together.)
-      if (programs !== undefined && programs.within === 0 && captures(v, [])) programs.anew.add(made);
-      return made;
+      // A function met before is a value that was made then: one of the program's read from a structure, or
+      // one in what is left, evaluated again. Only a function written here is made here.
+      const before = met.has(made);
+      met.add(made);
+      if (programs === undefined || programs.within !== 0) return made;
+      if (captures(v, [])) programs.anew.add(made);
+      // A function made is specialized where it is made: its body is evaluated now, with its
+      // parameters unknown, under a budget of its own. One that does not fit stays as written.
+      const fitted = before ? (whereMade.get(made) ?? made) : specializedWhereMade(made, scope);
+      met.add(fitted);
+      if (fitted !== made && programs.anew.has(made)) programs.anew.add(fitted);
+      return fitted;
     }
     if (v instanceof Lazy) {
       if (v.done) {
@@ -1233,6 +1268,11 @@ export const createMachine: CreateKernel = () => {
         // What is left of it may be something a branch around this use knows the value of.
         const told = consulted(v);
         return told;
+      }
+      // A value of a body around the function being specialized where it is made is that body's to work out.
+      if (programs !== undefined && programs.outer !== undefined && programs.within === 0) {
+        const owner = ownerOf(programs, v);
+        if (owner !== undefined && owner !== programs) return owner.finals.has(v) ? v : lentTo(programs, owner, v);
       }
       // An answer kept with the facts it used serves where those facts hold.
       const answers = programs?.answers.get(v);
@@ -1634,7 +1674,7 @@ export const createMachine: CreateKernel = () => {
       // The body is evaluated from `run`, in place of this call: a function that calls itself
       // as the value of its body goes round with no frame kept for each turn.
       if (!ahead) return bounce(() => evaluate(substitute(fn.body, env, new Map()), scope));
-      if (leftAsCall) return programs !== undefined && programs.within === 0 ? specializedFor(programs, fn, given, scope) : new Expr(fn, given);
+      if (leftAsCall) return programs !== undefined && programs.within === 0 ? specializedFor(programs, fn, given, scope, v.fn) : new Expr(fn, given);
       return new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined);
     }
     if (!(fn instanceof Prim)) {
@@ -2138,10 +2178,17 @@ export const createMachine: CreateKernel = () => {
    * With no argument left known, the specialized instance is the function as written, and the call stays a
    * call to it.
    */
-  const specializedFor = (p: NonNullable<typeof programs>, fn: Fn, given: readonly V[], scope: ScopeV): Step => {
+  const specializedFor = (p: NonNullable<typeof programs>, fn: Fn, given: readonly V[], scope: ScopeV, callee?: V): Step => {
+    // A call that stays a call of the function as written goes by the function's name, where the name
+    // is of a block made during the specialization: the name is written out bound to the function
+    // made of it (`specializedWhereMade`), whether that was made before this call was met or after.
+    const named = callee instanceof NameRef ? callee : callee instanceof Sym ? new NameRef(scope, callee) : undefined;
+    const bound = named === undefined ? undefined : bindingOf(named);
+    const closed = bound !== undefined && bound.binding.value instanceof Fn && madeHere(p, bound.scope) ? close(bound.binding.value, bound.scope) : undefined;
+    const asWritten: V = closed !== undefined && (closed === fn || whereMade.get(closed) === fn) ? (named as V) : fn;
     // A function written during the specialization may read the unknowns of the body it was
     // written in. A specialized instance of it, bound outside that body, could not: it gets none.
-    if (p.anew.has(fn)) return new Expr(fn, given);
+    if (p.anew.has(fn)) return new Expr(asWritten, given);
     // Each argument is evaluated ahead, to learn whether it is known. It has no effect, and a
     // refutation it comes to is held until something needs the argument.
     for (const l of given) {
@@ -2169,7 +2216,7 @@ export const createMachine: CreateKernel = () => {
     });
     const rest = given.filter((_, i) => args[i] === undefined);
     // With nothing known of the arguments and nothing known around the call, the call stays a call of the function as written.
-    if (p.facts.length === 0 && args.every((a) => a === undefined)) return new Expr(fn, given);
+    if (p.facts.length === 0 && args.every((a) => a === undefined)) return new Expr(asWritten, given);
     const places = rest.map((a) => keyOf(p, a));
     const sameArguments = (c: Specialized): boolean => c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameInformation(a, args[i] as V)));
     // Evaluates the body of a new instance, knowing the facts given and no others.
@@ -2298,17 +2345,19 @@ export const createMachine: CreateKernel = () => {
    * block around it, of the module that made the original. A budget that does not cover the
    * whole gives no function.
    */
-  const specialized = (f: Fn, allowed: number, scope: ScopeV): Step => {
-    const [outer, wasAhead, wasSpeculative, wasFinals, wasUnsure] = [budget, ahead, speculative, finals, unsure];
+  const specialized = (f: Fn, allowed: number, scope: ScopeV, where: "asked" | "made" = "asked"): Step => {
+    const [outer, wasAhead, wasSpeculative, wasFinals, wasUnsure, wasForcing] = [budget, ahead, speculative, finals, unsure, forcing];
     unsure = 0;
+    forcing = false;
     budget = Math.min(outer, spent + allowed);
     ahead = true;
     speculative = true;
-    finals = new Set();
+    const mineFinals = (finals = new Set());
     const wasPrograms = programs;
-    const mine: NonNullable<typeof programs> = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, facts: [], standsFor: new Map(), asking: [], using: [], answers: new WeakMap(), keys: new WeakMap(), unkeyed: new WeakSet(), said: new WeakMap(), instancesMade: new Map(), made: [] });
+    const mine: Programs = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, facts: [], standsFor: new Map(), asking: [], using: [], answers: new WeakMap(), keys: new WeakMap(), unkeyed: new WeakSet(), said: new WeakMap(), instancesMade: new Map(), made: [], finals: mineFinals, lent: [], outerUnsure: wasUnsure, outerForcing: wasForcing, outerBudget: outer });
     // The body is evaluated with parameters of its own. What is left may hold the original
     // function, as a call to itself that was not opened, and the two must not share theirs.
+    if (where === "made") mine.outer = wasPrograms;
     const params = f.params.map((p) => new Param(p.name));
     const body = substitute(f.body, new Map(f.params.map((p, i) => [p, params[i]] as const)), new Map());
     opening.push(f);
@@ -2334,7 +2383,7 @@ export const createMachine: CreateKernel = () => {
         }
         if (!(v instanceof Lazy || v instanceof Expr || v instanceof Struct || v instanceof Fn)) return;
         if (v instanceof Lazy) {
-          if (ofProgram(mine, v)) return;
+          if (ownerOf(mine, v) !== mine) return;
           if (!v.done && !v.busy && !finals?.has(v)) {
             if (!taken.has(v)) found.push(v);
             return;
@@ -2381,6 +2430,8 @@ export const createMachine: CreateKernel = () => {
     } catch (e) {
       // The budget of the specialization ran out: the answer is "limit", as an attempt's is.
       if ((e instanceof LimitReached && spent < outer) || e instanceof RangeError) {
+        // A function made that does not fit its budget stays as written, and that is no limit of the whole.
+        if (where === "made") return f;
         rest({ kind: "limit" });
         return failure("limit");
       }
@@ -2392,13 +2443,13 @@ export const createMachine: CreateKernel = () => {
       finals = wasFinals;
       unsure = wasUnsure;
       programs = wasPrograms;
-      forcing = false;
+      forcing = wasForcing;
       opening.pop();
       openingWith.pop();
     }
     // A body refuted whatever its parameters is a refutation of the whole.
-    if (left instanceof Refuted) return left;
-    const around = (v: Lazy): boolean => ofProgram(mine, v);
+    if (left instanceof Refuted) return where === "made" ? f : left;
+    const around = (v: Lazy): boolean => ownerOf(mine, v) !== mine;
     // What is left may read a name of a block that was evaluated here: a function written in
     // the block, or a value that reads itself by its name. The scope the name is read in was
     // made while specializing; its unknowns are this specialization's own, and no call puts
@@ -2415,7 +2466,8 @@ export const createMachine: CreateKernel = () => {
         // known. It is a fault of the specializer, and is said, not passed over.
         if (made.owner !== body) throw new KernelFault(`specializing, the name ${ref.sym.fqn} of a block evaluated in one body is read from another`);
         const value = found.binding.value;
-        return { id: found.binding, name: intern(`kernel.scope.${made.n}.${ref.sym.fqn}`), value: value instanceof Fn ? close(value, found.scope) : value };
+        const closed = value instanceof Fn ? close(value, found.scope) : undefined;
+        return { id: found.binding, name: intern(`kernel.scope.${made.n}.${ref.sym.fqn}`), value: closed === undefined ? value : (whereMade.get(closed) ?? closed) };
       },
     });
     let whole = asBody(left, around, writtenIn(undefined));
@@ -2434,6 +2486,87 @@ export const createMachine: CreateKernel = () => {
     const made = new Fn(params, whole);
     made.owner = f.owner;
     return close(made, scope);
+  };
+  /**
+   * A value of an enclosing body, first needed while a function made in that body is specialized:
+   * it is worked out as that body's own, as where the body itself needed it, and on the body's
+   * budget: the function's own is for its own body. What it makes is that body's. Where a budget
+   * runs out inside it, the body is left whole: an instance of its own that was not finished calls
+   * the function as written.
+   */
+  const lentTo = (reader: Programs, owner: Programs, v: Lazy): V => {
+    let inside = reader;
+    while (inside.outer !== owner) inside = inside.outer as Programs;
+    const [wasFinals, wasUnsure, wasForcing, wasBudget, wasSpent] = [finals, unsure, forcing, budget, spent];
+    const [current, facts, asking, using, made, from] = [owner.current, owner.facts, owner.asking.length, owner.using.length, owner.made.length, Lazy.made];
+    programs = owner;
+    finals = owner.finals;
+    unsure = inside.outerUnsure;
+    forcing = inside.outerForcing;
+    budget = inside.outerBudget;
+    let ended = false;
+    try {
+      const r = run(evaluate(v, v.scope));
+      ended = true;
+      return r;
+    } finally {
+      programs = reader;
+      finals = wasFinals;
+      unsure = wasUnsure;
+      forcing = wasForcing;
+      budget = Math.min(inside.outerBudget, wasBudget + (spent - wasSpent));
+      if (Lazy.made > from) for (let q = reader; q !== owner; q = q.outer as Programs) q.lent.push([from, Lazy.made, owner]);
+      if (!ended) {
+        owner.current = current;
+        owner.facts = facts;
+        owner.asking.length = asking;
+        owner.using.length = using;
+        for (const c of owner.made.slice(made)) {
+          if (c.whole) continue;
+          let next = 0;
+          c.left = new Expr(c.fn, c.fn.params.map((_, i) => c.args[i] ?? c.params[next++]));
+          c.whole = true;
+        }
+      }
+    }
+  };
+  /** The steps a function made during a specialization is given for its own: see `specializedWhereMade`. */
+  const EACH = 2000;
+  /** How deep a function made in a function made is still specialized. */
+  const DEEPEST = 8;
+  let madeWithin = 0;
+  const whereMade = new WeakMap<Fn, Fn>();
+  /** The functions being specialized where they were made, as written. */
+  const making = new Set<Fn>();
+  /** The functions that have been values: see `evaluated` of a function. */
+  const met = new WeakSet<Fn>();
+  /** True of a scope a block made during the specialization, or during one around it. */
+  const madeHere = (p: Programs, scope: ScopeV): boolean => p.scopes.has(scope) || (p.outer !== undefined && madeHere(p.outer, scope));
+  /**
+   * A function made during a specialization, specialized where it is made (rule 3 of
+   * docs/records/book-pass/one-evaluation-proposal.md): its body is evaluated with its
+   * parameters unknown, as the body of the function asked for is. It has a budget of its
+   * own, taken from the budget of the whole. One that does not fit, or whose body is refuted
+   * whatever it is given, stays as written.
+   */
+  const specializedWhereMade = (f: Fn, scope: ScopeV): Fn => {
+    if (madeWithin >= DEEPEST) return f;
+    const before = whereMade.get(f);
+    if (before !== undefined) return before;
+    if (making.has(f)) return f;
+    madeWithin++;
+    making.add(f);
+    let fitted: Step;
+    try {
+      fitted = specialized(f, EACH, scope, "made");
+    } finally {
+      madeWithin--;
+      making.delete(f);
+    }
+    const made = fitted instanceof Fn ? fitted : f;
+    whereMade.set(f, made);
+    whereMade.set(made, made);
+    return made;
   };
   /**
    * A claim evaluated on the cases it is given. True of each, it is sampled: the kernel
@@ -2752,6 +2885,9 @@ export const createMachine: CreateKernel = () => {
         reaching.lazies.push(met);
         reaching.why.set(met, "function");
       }
+      // Written while a function is specialized, it is a function made there: see `evaluated` of a function.
+      if (tied instanceof Fn && a instanceof Fn && programs !== undefined && programs.within === 0) return evaluated(a, scope) as V;
+      if (tied instanceof Fn) met.add(tied);
       return tied;
     }
     const made = new Lazy(tied, scope);

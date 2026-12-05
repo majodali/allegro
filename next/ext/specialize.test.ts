@@ -126,6 +126,22 @@ const HELPERS = [
   "  x = {rules: g, more: 1, grows: knot_grows(x, 0, [])}",
   "  x",
   "export knot_read(f, g) => count(f(g).grows) + f(g).more",
+  // Functions made in a body that is specialized (step 3 of docs/records/book-pass/one-evaluation-proposal.md, 2026-12-05).
+  "count_to(n) => if n == 0 then 0 else 1 + count_to(n - 1)",
+  "slow(p, t, at) => if p.k == `end then count_to(1500) + at else if byte(t, at) == p.b then slow(p.next, t, at + 1) else 0 - 1",
+  "pat_slow = {k: `b, b: 32, next: {k: `b, b: 97, next: {k: `end}}}",
+  "export made_handed(t) => x => run(prog, x) + byte(t, 0) + power(2, 5)",
+  "export made_in_structure(u) => {a: x => run(prog, x), b: (x, y) => power(x, 3) + y}",
+  "export made_calls_itself(t) =>\n  walk = at => if byte(t, at) == 32 then walk(at + 1) else at + power(2, 3)\n  walk",
+  "export made_too_long(t) => x => x + count_to(1000) + byte(t, 0)",
+  "export made_around(t) =>\n  k = power(2, 5)\n  b = byte(t, 0)\n  x => x + k + b + run(prog, x)",
+  "export made_around_long(t) =>\n  big = slow(pat_slow, t, 0)\n  x => x + big + byte(t, 0) + run(prog, x)",
+  "export made_use(f, t, x) => f(t)(x)",
+  "export made_use_structure(f, t, x) => f(0).a(x) + f(0).b(x, 1)",
+  "export made_text = \" a\"",
+  "export made_blanks = \"    a\"",
+  "export made_number = 4",
+  "export made_zero = 0",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -724,4 +740,63 @@ test("a value made after a claim, and not known, still rests on the claim: it is
   // The argument of `one_more` is made after the claim and comes to `byte(t, 1)`, which no one knows. The branch
   // that calls `costly` is gone from it all the same: what is left is the claim, one byte read and an addition.
   assert.ok(far.parts < known.parts + 30, `${shown(far)}; the claim and a number leave ${known.parts}`);
+});
+
+// ---- A function made is specialized where it is made (step 3 of the one evaluation, 2026-12-05).
+//
+// Rule 3 of docs/records/book-pass/one-evaluation-proposal.md: during a specialization, the body of each
+// function made is evaluated with its parameters unknown, under a budget of its own, and one that does not
+// fit stays as written. Before, a function made in the body was left as it was written: specializing
+// `t => x => ...` took one step and gave the function back.
+
+/** A function that makes a function, specialized: the steps that took, and a call of what each version makes. */
+const madeWhereMade = (name: string, user: string, text: string, x: string): { ends: boolean; steps: number; original: { answer: string; steps: number }; made: { answer: string; steps: number } } => {
+  const { k, member } = kernelWith();
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 100_000);
+  const done = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member(name), k.bits(b)]), { steps: 1e6 });
+  const called = (f: Value): { answer: string; steps: number } => {
+    const r = k.evaluate(k.expression(member(user), [f, member(text), member(x)]), { steps: 1e6 });
+    const v = k.current(r.value);
+    return { answer: k.kind(v) === "bits" ? Buffer.from(k.bitsOf(v).bytes).toString("hex") : k.kind(v), steps: r.steps };
+  };
+  const ends = k.kind(k.current(done.value)) === "composed-function";
+  return { ends, steps: done.steps, original: called(member(name)), made: ends ? called(done.value) : { answer: "none", steps: 0 } };
+};
+const shownMade = (m: ReturnType<typeof madeWhereMade>): string => `specializing took ${m.steps} steps; a call of what it makes takes ${m.made.steps} steps where the original's takes ${m.original.steps}`;
+
+for (const [what, name, user, most] of [
+  ["handed back, holding the body's unknown", "made_handed", "made_use", 30],
+  ["written in a structure, holding nothing unknown", "made_in_structure", "made_use_structure", 30],
+  ["that reads values of the body around it, first needed inside it", "made_around", "made_use", 30],
+  ["that reads a value of the body around it which takes more steps than the function's own budget", "made_around_long", "made_use", 60],
+] as const) {
+  test(`a function made in the body, ${what}, is specialized where it is made`, (t) => {
+    const m = madeWhereMade(name, user, "made_text", "made_number");
+    t.diagnostic(shownMade(m));
+    assert.ok(m.ends, "specializing does not end");
+    assert.equal(m.made.answer, m.original.answer);
+    // As written, each of these calls takes more than 80 steps.
+    assert.ok(m.original.steps > 80 && m.made.steps < most, shownMade(m));
+  });
+}
+
+test("a function made in the body that calls itself by its name: what is made answers as the original, and no slower", (t) => {
+  for (const text of ["made_text", "made_blanks"]) {
+    const m = madeWhereMade("made_calls_itself", "made_use", text, "made_zero");
+    t.diagnostic(shownMade(m));
+    assert.ok(m.ends, "specializing does not end");
+    assert.equal(m.made.answer, m.original.answer);
+    assert.ok(m.made.steps <= m.original.steps, shownMade(m));
+  }
+});
+
+test("a function made whose body does not fit its own budget stays as written, and the whole is still specialized", (t) => {
+  const m = madeWhereMade("made_too_long", "made_use", "made_text", "made_number");
+  t.diagnostic(shownMade(m));
+  assert.ok(m.ends, "specializing does not end");
+  assert.equal(m.made.answer, m.original.answer);
+  // The function's own budget is 2,000 steps: no more is spent on it, and a call still does the work.
+  assert.ok(m.steps < 2_100, shownMade(m));
+  assert.ok(m.made.steps > 2_000, shownMade(m));
 });
