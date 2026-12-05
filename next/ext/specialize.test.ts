@@ -180,6 +180,7 @@ const CASES = {
   part_known: ["t => rule_named({text: t, rules: rules}, `first, 0)", ['"// x"', '"//x"', '"/"', '""']],
   part_same_shape: ["t => gathered({text: t, base: 10, seen: []}, 0)", ['"abc"', '""']],
   part_grows: ["t => grown(t, 0, [7])", ['"abcdefgh"', '""']],
+  truth_of_comparison: ["r => if r.x == 1 then (if r.y == 2 then 1 == 1 else 1 == 0) else 1 == 0", ["{x: 1, y: 2}", "{x: 1, y: 5}", "{x: 0, y: 2}"]],
   symbol_known: ["t => sym_named(`first, t, 0)", ['"// x"', '"//x"', '"/"', '""']],
   carried: ["t => after_found(found_two(t))", ['"/"', '"x"', '""']],
   carried_missing: ["t => after_found(found_one(t))", ['"/"', '"x"', '""']],
@@ -1021,3 +1022,11 @@ test("a symbol that is data is a known argument", (t) => {
   assert.ok(m.made <= SYMBOL_KNOWN, shown(m));
 });
 
+
+test("a choice of true where a comparison holds and false where it does not is the comparison", (t) => {
+  // Before, the inner choice was left as a choice: 23 steps over the three arguments, and 22 parts.
+  const m = measure("truth_of_comparison", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made <= 21 && m.parts <= 18, shown(m));
+});

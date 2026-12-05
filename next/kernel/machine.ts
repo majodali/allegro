@@ -1482,6 +1482,9 @@ export const createMachine: CreateKernel = () => {
                 found(yes, v.args[1]);
                 found(no, v.args[2]);
                 const [on, flipped] = choiceOf(condition);
+                // A choice of true where a comparison holds and false where it does not is the comparison:
+                // `same` gives a truth and nothing else.
+                if (p !== undefined && truthOfComparison(on, flipped ? no : yes, flipped ? yes : no)) return on;
                 // A choice between two known values may have its uses carried into its branches, each use then
                 // a choice on this condition: the condition is held as one value, worked out once for them all.
                 let held = on;
@@ -2195,6 +2198,15 @@ export const createMachine: CreateKernel = () => {
     const [yes, no] = [leftOf(c.args[1]), leftOf(c.args[2])];
     const [y, n] = [yes === undefined || !known(yes) ? undefined : truthOf(yes), no === undefined || !known(no) ? undefined : truthOf(no)];
     return y !== undefined && n !== undefined && y !== n ? [c.args[0], n] : [condition, false];
+  };
+  /** True where a choice on this condition between these two is the condition itself: the condition is a comparison by `same`, which gives a truth and nothing else, and the choice is of true where it holds and false where it does not. */
+  const truthOfComparison = (condition: V, then: V, otherwise: V): boolean => {
+    const c = leftOf(condition);
+    if (!(c instanceof Expr)) return false;
+    const f = leftOf(c.fn);
+    if (!(f instanceof KernelPrim && f.name === "same")) return false;
+    const [y, n] = [seen(then), seen(otherwise)];
+    return y instanceof Bits && n instanceof Bits && sameInformation(y, TRUE) && sameInformation(n, FALSE);
   };
   /** What is known of an expression left, where a fact in force says: its value, and the fact is noted as used. Otherwise the expression. */
   const consulted = (r: V): V => {
