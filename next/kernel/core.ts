@@ -855,6 +855,8 @@ export const createCore = () => {
       walks.set(v, n + 1);
       return true;
     };
+    // How many functions written in what is left enclose the part being counted.
+    let within = 0;
     const count = function* (v: V, inside: Set<V>): Walk<void> {
       if (v instanceof NameRef) {
         const w = written?.of(v);
@@ -872,8 +874,16 @@ export const createCore = () => {
           return;
         }
         if (around(v)) return;
-        uses.set(v, (uses.get(v) ?? 0) + 1);
-        if (uses.get(v) === 1) yield count(v.value, inside);
+        // Used in the body of a function written in what is left, it is used at every call of that
+        // function: it counts as used more than once, and is bound outside the function.
+        const before = uses.get(v) ?? 0;
+        uses.set(v, before + (within > 0 ? 2 : 1));
+        if (before === 0) {
+          const was = within;
+          within = 0;
+          yield count(v.value, inside);
+          within = was;
+        }
       } else if (v instanceof Expr) {
         if (inside.has(v) || !again(v)) return;
         inside.add(v);
@@ -885,7 +895,9 @@ export const createCore = () => {
       } else if (v instanceof Fn) {
         if (inside.has(v) || !again(v)) return;
         inside.add(v);
+        within++;
         yield count(v.body, inside);
+        within--;
         inside.delete(v);
       } else if (v instanceof Decided) yield count(v.inner, inside);
       else if (v instanceof Refuted) {

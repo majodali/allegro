@@ -76,12 +76,26 @@ export interface Started {
   readonly madeBy: Platform["madeBy"];
 }
 
+/** How a loader builds modules that are to be shipped: see `start`. */
+export interface Building {
+  /** The steps the specializing of one module may take. */
+  readonly specializing: number;
+}
+
 /**
  * Starts a kernel from built records: each of the platform's modules is
  * loaded from its record, the loader among them, and the loader is
  * handed its two capabilities. No text is read to do it.
+ *
+ * With `building`, each module the loader makes is specialized first
+ * (step 3 of docs/records/book-pass/one-evaluation-proposal.md): each
+ * function the module makes is specialized where it is made. The
+ * loader's text is the same: what it is handed as `modules.make`
+ * specializes the function and makes the module of what that gave, or of
+ * the function as written where specializing gave none. A loader started
+ * with no `building` starts no specialization.
  */
-export function start(built: Platform = builtPlatform()): Started {
+export function start(built: Platform = builtPlatform(), building?: Building): Started {
   const k = createKernel();
   const prims = new Map([...shippedByName.values()].map((p) => [p.hash, k.primitiveFunction(p)] as const));
   const table: Value[] = [];
@@ -105,7 +119,23 @@ export function start(built: Platform = builtPlatform()): Started {
   const now: { reads: ReadText; made?: (m: Made) => void } = { reads: () => undefined };
   const capability = (declarations: readonly Parameters<Kernel["primitiveFunction"]>[0][]): Value =>
     k.structure(declarations.map((d) => [k.symbol((d as { part: string }).part), k.primitiveFunction(d)] as const));
-  const capabilities: Record<string, Value> = { files: capability([filesRead((file) => now.reads(file))]), modules: capability(modulesParts(k, (m) => now.made?.(m))) };
+  const modules = (): Value => {
+    const parts = modulesParts(k, (m) => now.made?.(m));
+    if (building === undefined) return capability(parts);
+    const whole = (n: number): Value => {
+      const b = new Uint8Array(8);
+      new DataView(b.buffer).setBigUint64(0, BigInt(n));
+      return k.bits(b);
+    };
+    const make = k.primitiveFunction(parts[0]);
+    const [fn, keys, declares, given] = [k.param("function"), k.param("keys"), k.param("declares"), k.param("specialized")];
+    const prim = (name: string, args: readonly Value[]): Value => k.expression(k.kernelPrimitive(name), args);
+    // What specializing gave where it gave a function, and the function as written where it gave a failure.
+    const fitted = k.composedFunction([given], prim("if", [prim("same", [prim("kind", [given]), k.symbolData("function")]), given, fn]));
+    const specialized = prim("attempt", [prim("specialize", [fn, whole(building.specializing)]), whole(2 * building.specializing)]);
+    return k.structure([[k.symbol("make"), k.composedFunction([fn, keys, declares], k.expression(make, [k.expression(fitted, [specialized]), keys, declares]))]]);
+  };
+  const capabilities: Record<string, Value> = { files: capability([filesRead((file) => now.reads(file))]), modules: modules() };
   // The loader is a module: it is instantiated with what it declares, the two capabilities.
   const instance = k.evaluate(k.expression(loaderModule, loaderDeclares.map((d) => capabilities[d.name])), { steps: 10_000_000 });
   const entryOf = (v: Value, name: string): Value | undefined => {

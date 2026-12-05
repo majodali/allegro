@@ -47,10 +47,13 @@ export function standardNames(): string[] {
     .sort();
 }
 
-/** A hash of the platform's texts and the standard language's as they are now. */
+/** The steps the specializing of one module of the standard language may take. The largest takes 25,000. */
+export const SPECIALIZING = 2_000_000;
+
+/** A hash of the platform's texts and the standard language's as they are now, and of how they are built. */
 export function standardHash(): string {
   const hash = createHash("sha256");
-  hash.update(`${textsHash()}\n`);
+  hash.update(`${textsHash()}\nspecialized ${SPECIALIZING}\n`);
   for (const name of standardNames()) hash.update(`${name}\n${fs.readFileSync(path.join(STANDARD, `${name}.alg`), "utf8")}\n`);
   return hash.digest("hex").slice(0, 32);
 }
@@ -71,7 +74,7 @@ export interface StandardBuilt {
  */
 export function standardByEngine(from: Platform = platform()): StandardBuilt {
   const names = standardNames();
-  const started = start(from);
+  const started = start(from, { specializing: SPECIALIZING });
   const under = readUnder(process.cwd());
   const gathering = `${STANDARD}/built-by-engine.alg`;
   const made: Made[] = [];
