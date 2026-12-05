@@ -923,10 +923,13 @@ the one answer. A choice whose condition is itself a choice between
 a truth and its opposite is written on the inner condition
 (`carriedIn`, `choiceOf`). Three limits hold it:
 
-- Only bits and symbols are carried. Carrying a structure made the
-  specialization of the float reader spend ten times its budget
-  and not end: each structure chosen became known to the code
-  after it, which was then evaluated for both.
+- Only bits and symbols are carried. With a structure carried, the
+  specialization of the float reader stopped after 10,473 steps
+  with the answer `limit`: the engine's calls then had known
+  arguments and nested without end, each evaluating its argument
+  ahead, until the host's stack was exhausted. (Corrected
+  2026-12-05: this first said the budget was spent tenfold. The
+  budget is 3,000,000 steps and was not spent.)
 - What comes of a branch is a value made anew, as what any
   primitive works out is. A number chosen this way does not make a
   specialized instance of its own.

@@ -574,6 +574,17 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — The experiments, case by case (the book pass).** A
+  record for review: for each of the thirteen experiments, the
+  program, what `specialize` makes of it and the one written by hand,
+  with steps and depth on every argument and notes on each:
+  `docs/records/book-pass/experiments-case-by-case.md`. It is printed
+  by `npx tsx next/ext/show-experiment.ts`; the cases moved to
+  `next/ext/experiments.cases.ts`. One account is corrected: the
+  trial that carried structures did not spend its budget, it
+  exhausted the host's stack (§20.1 of
+  `docs/records/book-pass/one-evaluation-proposal.md`).
+
 - **2026-12-05 — The experiments, a second look: three rules of the
   specializer (the book pass).** A specialized instance that does not
   come to call itself is written in where it is called. A use of a
