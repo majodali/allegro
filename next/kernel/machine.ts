@@ -255,6 +255,7 @@ export const createMachine: CreateKernel = () => {
   let cut = false;
   /** True while a function is specialized: both branches of a conditional whose condition is unknown are evaluated. */
   let speculative = false;
+  const ONE = process.env.ALLEGRO_ONE === "1";
   /**
    * How many evaluations stand one inside another on the host's stack. An expression nested
    * in its own arguments is evaluated so. Past NESTED, the evaluation is handed to `run`,
@@ -1057,13 +1058,16 @@ export const createMachine: CreateKernel = () => {
    */
   const aheadOf = (e: V, scope: ScopeV, ctl: Ctl): V => {
     const [before, seenBefore] = [ahead, seenAhead];
+    const wasSpecX = speculative;
     ahead = true;
+    if (ONE) speculative = true;
     const met = (seenAhead = new Set<CellV>());
     const waitingBefore = new Map(waitingAt);
     try {
       return run(evaluate(e, scope));
     } finally {
       ahead = before;
+      speculative = wasSpecX;
       seenAhead = seenBefore;
       ctl.cells = [...met];
       // A claim in what is held waits, and is counted so. The count is taken back when
@@ -1763,7 +1767,9 @@ export const createMachine: CreateKernel = () => {
     if (looked !== undefined) second = looked;
     else {
       const before = ahead;
+      const wasSpecX = speculative;
       ahead = true;
+      if (ONE) speculative = true;
       // While a function is specialized, what follows a claim is evaluated knowing the claim,
       // as a branch knows its condition: it is reached only where the claim held.
       const p = programs;
@@ -1775,6 +1781,7 @@ export const createMachine: CreateKernel = () => {
         second = s instanceof Call ? yield s : s;
       } finally {
         ahead = before;
+        speculative = wasSpecX;
         if (p !== undefined && known_before !== undefined) p.facts = known_before;
       }
     }
@@ -1832,13 +1839,15 @@ export const createMachine: CreateKernel = () => {
     // is written after it.
     const held = heldByClaim(first);
     const before = ahead;
-    if (held) ahead = true;
+    const wasSpecX = speculative;
+    if (held) { ahead = true; if (ONE) speculative = true; }
     let second: V;
     try {
       const s = evaluate(v.args[1], scope);
       second = s instanceof Call ? yield s : s;
     } finally {
       ahead = before;
+      speculative = wasSpecX;
     }
     if (second instanceof Refuted) return second;
     if (!held && !ahead && known(second)) return second;
@@ -2722,7 +2731,9 @@ export const createMachine: CreateKernel = () => {
    */
   const lookAheadGen = function* (rest: V, scope: ScopeV, refutation: V): Gen {
     const before = ahead;
+    const wasSpecX = speculative;
     ahead = true;
+    if (ONE) speculative = true;
     try {
       const s = evaluate(rest, scope);
       if (s instanceof Call) yield s;
@@ -2731,6 +2742,7 @@ export const createMachine: CreateKernel = () => {
       cut = true;
     } finally {
       ahead = before;
+      speculative = wasSpecX;
     }
     return refutation;
   };
