@@ -189,7 +189,7 @@ const CASES: Record<string, Case> = {
   },
   joined: {
     what: "one byte read by four tests",
-    asks: "a ruling on the measure. Equal expressions are joined since 2026-12-05 and its steps are below the hand's; its depth is the hand's, and above the program's",
+    asks: "equal expressions joined",
     lines: [
       BYTE,
       "export spec = t => if byte(t, 0) == 10 then 1 else if byte(t, 0) == 11 then 2 else if byte(t, 0) == 12 then 4 else if byte(t, 0) == 13 then 5 else 3",
@@ -197,6 +197,7 @@ const CASES: Record<string, Case> = {
       "export hand = t => pick(byte(t, 0))",
     ],
     given: ['"x"', '""'],
+    onPar: "since 2026-12-05 equal expressions left in one body are one value: the byte is read once. The function made takes fewer steps than the one written by hand, and is as deep",
   },
   known_in_part: {
     what: "rules found by name in a structure that also holds the text, as the engine's context does",
@@ -278,10 +279,14 @@ const measure = (name: Name): Measured => {
 const toward = (program: number, made: number, hand: number): number | undefined => (hand >= program ? undefined : (Math.log(made) - Math.log(program)) / (Math.log(hand) - Math.log(program)));
 const scores = (m: Measured): { steps: number | undefined; depth: number | undefined } => ({ steps: toward(m.program, m.made, m.hand), depth: toward(m.depths[0], m.depths[1], m.depths[2]) });
 const written = (x: number | undefined): string => (x === undefined ? "  --" : x.toFixed(2));
-/** On par: above 0.9 where there is something to come toward, and otherwise no worse than the program. */
+/**
+ * On par: above 0.9 where there is something to come toward, and otherwise no worse than the program in steps. In
+ * depth, where the hand's is no better than the program's, no deeper than the hand's (ruled 2026-12-05; before, no
+ * deeper than the program's).
+ */
 const onPar = (m: Measured): boolean => {
   const s = scores(m);
-  return (s.steps === undefined ? m.made <= m.program : s.steps > 0.9) && (s.depth === undefined ? m.depths[1] <= m.depths[0] : s.depth > 0.9);
+  return (s.steps === undefined ? m.made <= m.program : s.steps > 0.9) && (s.depth === undefined ? m.depths[1] <= m.depths[2] : s.depth > 0.9);
 };
 const shown = (m: Measured): string =>
   m.ends ? `steps: the program ${m.program}, made ${m.made}, by hand ${m.hand}, score ${written(scores(m).steps)}; depth: ${m.depths.join(", ")}, score ${written(scores(m).depth)}; ${m.specializing} steps to specialize` : `does not end in ${m.specializing} steps`;

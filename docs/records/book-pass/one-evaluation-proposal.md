@@ -5,7 +5,7 @@
 > and not kept there (§14); step 4 measured (§16) and moved to a build
 > (§17); step 5 written into the decisions (§18); a function made knows the
 > facts where it is written (§19); the experiments looked at a second
-> time, three rules built and one ask open (§20)** —
+> time, three rules built, its ask ruled (§20)** —
 > written 2026-12-04 by the review session for B-208 (specialization
 > and partial evaluation made one). §7 holds the asks and §8 the
 > ruling. §9 corrects a sentence of §2 and of §3.
@@ -885,16 +885,21 @@ Asked 2026-12-05, after the standing measure of §17: specialized
 code is measured against code written by hand for speed. The
 thirteen experiments of `next/ext/experiments.test.ts` were read
 again for the smallest things the specializer could learn. Three
-were built. Two more cases are on par, four in all; one waits on
-the ask below.
+were built. Three more cases are on par, five in all, the third by
+the ruling below.
 
 **Ask.** The case `joined` now takes 36 steps where the hand's takes
 42. Its depth is 10, the hand's is 10 and the program's is 8. The
 measure calls a case on par in depth, where the hand's is no better
 than the program's, only if the function made is no deeper than the
 program. Recommended: count such a case on par where the function
-made is no deeper than the hand's. The case then counts. Until
-ruled it stays a to-do, and the measure is unchanged.
+made is no deeper than the hand's. The case then counts.
+
+**Ruled, 2026-12-05**: "Both asks confirmed as recommended." The
+measure of depth is changed so (`onPar`,
+`next/ext/experiments.test.ts`), and `joined` is on par. No other
+case changes by it. The term "written in", said of a specialized
+instance whose body stands at the call, is ratified.
 
 ### 20.1 What was built
 
@@ -965,7 +970,7 @@ where it changed.
 | condition | 65 | 25 | 25 | 34 | yes, as before |
 | into_branches | 50 | 36 (depth 12) | 25 (depth 7) | 36 (depth 8) | yes, new |
 | identity | 15 | 12 | 12 | 3 | no |
-| joined | 82 | 58 | 36 | 42 | the ask above |
+| joined | 82 | 58 | 36 | 42 | yes, new, by the ruling |
 | known_in_part | 202 | 147 | 147 | 102 | no |
 
 The two large cases moved little: float from 0.53 of the way to the

@@ -580,10 +580,11 @@ name.
   choice between two known values is carried into its branches. Equal
   expressions left in one body are one value, worked out once. Of the
   thirteen experiments that measure the function made against one
-  written by hand, four are on par where two were: `interpreter` (66
-  steps to 55, the hand's 55) and `into_branches` (36 to 25, the
-  hand's 36) are new. `joined` takes 36 steps where it took 58, the
-  hand's 42, and waits on a ruling of the measure of depth. The two
+  written by hand, five are on par where two were: `interpreter` (66
+  steps to 55, the hand's 55), `into_branches` (36 to 25, the hand's
+  36) and `joined` (58 to 36, the hand's 42). The measure of depth
+  was ruled 2026-12-05: where the hand's is no better than the
+  program's, a case is on par that is no deeper than the hand's. The two
   large cases moved little: float 1,455 steps to 1,294, arithmetic
   28,909 to 27,926. One test condition changed
   (`next/ext/deep-walks.test.ts`: one step a level where it was two).
