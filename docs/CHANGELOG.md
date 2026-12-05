@@ -574,6 +574,20 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — The cases read a byte in one step; how fast is fast
+  enough, proposed (the experiments, B-174 (the book pass)).** The
+  cases of `next/ext/experiments.cases.ts` read a byte by the shipped
+  `text.byte`, as the engine does, and no longer by the arithmetic of
+  bit positions: the code written by hand had paid four steps a byte
+  where the engine paid one. By hand `float` takes 398 steps (677
+  before) and `arithmetic` 513 (900); the functions made did not
+  change. `known_in_part` is on par: six cases of thirteen. `joined`
+  keeps the read written out. Measured on the text of the speed test:
+  the engine specialized over Allegretto's whole grammar takes 43%
+  fewer steps and 14% fewer seconds. Proposed and ruled: what speed
+  is needed before the standard language and which approaches wait
+  for it. Record: `docs/records/book-pass/one-evaluation-proposal.md`
+  §23; `docs/records/book-pass/experiments-case-by-case.md`.
 - **2026-12-05 — The cases still to do: one rule built, two trials
   recorded (the experiments, B-174 (the book pass)).** Built: a choice
   of true where a comparison by `same` holds and false where it does

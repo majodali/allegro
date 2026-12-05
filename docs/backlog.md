@@ -4029,7 +4029,9 @@ table and the stream plans.
   code written by hand. A structure known in part and a symbol known
   followed (§21, 2026-12-05). Two further rules were tried and are
   asks, not built: a counter that stays known, and a structure carried
-  into the branches of a choice (§22, 2026-12-05). Open
+  into the branches of a choice (§22, 2026-12-05). What speed is
+  needed before the standard language, and what waits for it, is
+  proposed and ruled (§23, 2026-12-05). Open
   until B-220 is built and the book's chapter on evaluation is
   written from the rebuilt tree.
 - [ ] **B-209** (the reference-definitions trial) · L0 · Filed

@@ -1260,3 +1260,121 @@ conditions are decided that no amount of evaluation decides. The
 structure carried into the branches is, in their reading, a case of
 the second kind. It stays not built, and is carried into that study
 as an example.
+
+## 23. How fast is fast enough, and what waits for the standard language
+
+Written 2026-12-05. The maintainer, the same day: "In the spirit of
+only doing what is needed, but also respecting the chickens and the
+eggs, we should determine (a) how far we need to improve performance
+to keep the Allegro train moving and (b) determine what of these
+approaches is best implemented after Allegro Standard is done." This
+section is a proposal for both. It is not ruled.
+
+### 23.1 Done first: the cases read a byte in one step
+
+Ruled 2026-12-05 (§22.6, item 3). No primitive was needed:
+`text.byte` is shipped, and the engine's terminals read by it since
+chunk E10 of `docs/plans/book-pass.md`. The cases wrote the read out
+in the arithmetic of bit positions, four steps. So in `float` and
+`arithmetic` the code written by hand paid four steps a byte and the
+engine one. The table flattered the function made.
+
+The cases now read by `text.byte` (`next/ext/experiments.cases.ts`).
+
+| Case | Made | By hand, before | By hand, now |
+|---|---|---|---|
+| float | 1,279 (141) | 677 (27) | 398 (25) |
+| arithmetic | 23,303 (337) | 900 (42) | 513 (38) |
+| condition | 15 (5) | 34 (8) | 15 (6) |
+| into_branches | 15 (5) | 36 (8) | 17 (6) |
+| known_in_part | 40 (7) | 102 (8) | 43 (7) |
+
+The function made for `float` takes 3.2 times the hand's steps, and
+not 1.9. `known_in_part` is on par: its one level of depth (§22.4)
+went with the written-out read. Six cases of thirteen are on par.
+
+`joined` keeps the read written out. Its subject is an expression of
+several steps read four times. With `text.byte` the function made
+takes the program's 34 steps and the hand's 30: an expression of one
+step is not joined. That is a finding, and the case's condition is
+not changed.
+
+### 23.2 What speed the plan asks for, measured
+
+The plan holds one requirement of speed: a module of about 250
+lines is read by the engine in 10 seconds (chunk E3). It is met
+with the flat grammar. With Allegretto's whole grammar it is
+missed, and the plan says whether the target stands is the
+maintainer's to rule (chunk E7). No requirement rests on any of the
+thirteen cases: each is marked hoped for.
+
+The engine shipped built (chunk E10) is not specialized. Measured
+here on the text of the speed test, on a machine slower than the
+one the target was set on:
+
+| Grammar | Reader | Steps | Seconds |
+|---|---|---|---|
+| flat | the engine | 2,022,485 | 8.1 |
+| flat | the function made | 1,126,854 | 6.2 |
+| whole | the engine | 3,413,673 | 15.3 |
+| whole | the function made | 1,942,821 | 13.1 |
+
+Specializing takes 76,624 steps and 1.1 seconds for the flat
+grammar, 183,765 and 4.6 for the whole.
+
+Two things follow.
+
+- In steps the specializer already does what the target asks. The
+  function made for the whole grammar takes fewer steps than the
+  engine takes for the flat one, which is the level the target was
+  met at.
+- In time it does not. Steps fall by 43% and seconds by 14%. A step
+  of the function made takes one and a half times as long as a step
+  of the engine. Why is not known. Until it is, steps overstate what
+  specialization gains, in the cases as well.
+
+### 23.3 Proposed: what is needed now
+
+1. Find why a step of the function made takes longer. It bears on
+   every number in this record.
+2. Ship the engine specialized over Allegretto's grammar in the
+   build, once item 1 is understood. Every module read gains by it.
+3. Nothing else for speed before the standard language. A rule of
+   the specializer is built before then only where it mends a wrong
+   answer or a specialization that does not end.
+
+### 23.4 Proposed: what waits
+
+| Approach | What it needs | When |
+|---|---|---|
+| Judging a transformation by gain against cost (§22.6) | a count of cost that stands for exported code | after |
+| A counter bounded by a known count | the bound stated and proved: a refinement of the standard language | after |
+| Arithmetic identities (`identity`, `format`) | the type of the operand | after |
+| Laws: two passes made one, adding in another order (`handed`, `running_total`) | laws stated and proved | after |
+| Another algorithm (`fib`) | not specialization | not planned |
+| A structure carried into the branches, the consumer shared | nothing of the standard language | after, unless §23.3 falls short |
+| An entry nobody reads not built (`float`, `arithmetic`) | nothing of the standard language | after, unless §23.3 falls short |
+| The engine's text written for specialization | nothing of the standard language | after, unless §23.3 falls short |
+| A stopping rule in place of a budget; laws applied without order; a solver | the above first | after |
+
+The reason for the order. The standard language is built on the
+specializer being right and ending, not on its being fast. And four
+of the approaches need what only the standard language gives: types,
+refinements and proved laws. Built before it they would rest on
+guesses, as the limit of four did.
+
+### 23.5 Ruled, 2026-12-05
+
+The maintainer confirmed each as proposed.
+
+1. The bar before the standard language: the engine reads a module
+   of about 250 lines with Allegretto's whole grammar in the 10
+   seconds of the plan's target. Nothing is required of the thirteen
+   cases.
+2. Now: why a step of the function made takes longer is found; then
+   the engine specialized over Allegretto's grammar is shipped in
+   the build.
+3. The design for judging a transformation by gain against cost,
+   its table of the two factors, and the diagnosis of the tests that
+   fail under the counter kept known (§22.6, items 1, 2 and 4) wait
+   until after the standard language. §23.4 stands as the order.

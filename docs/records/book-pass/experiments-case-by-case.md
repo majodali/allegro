@@ -53,19 +53,19 @@ took in brackets.
 
 | Case | Program | Made | By hand | On par |
 |---|---|---|---|---|
-| float | 3,440 (122) | 1,279 (141) | 677 (27) | no |
-| arithmetic | 48,790 (283) | 23,303 (337) | 900 (42) | no |
+| float | 3,440 (122) | 1,279 (141) | 398 (25) | no |
+| arithmetic | 48,790 (283) | 23,303 (337) | 513 (38) | no |
 | format | 129 (11) | 15 (6) | 12 (6) | yes |
 | interpreter | 415 (14) | 55 (8) | 55 (8) | yes |
 | shape | 84 (7) | 57 (7) | 27 (6) | no |
 | handed | 334 (37) | 299 (37) | 128 (23) | no |
 | running_total | 670 (205) | 670 (205) | 670 (6) | no |
 | fib | 9,674 (33) | 9,674 (33) | 160 (6) | no |
-| condition | 65 (8) | 25 (7) | 34 (8) | yes |
-| into_branches | 50 (12) | 25 (7) | 36 (8) | yes |
+| condition | 27 (6) | 15 (5) | 15 (6) | yes |
+| into_branches | 31 (9) | 15 (5) | 17 (6) | yes |
 | identity | 15 (5) | 12 (5) | 3 (6) | no |
 | joined | 82 (8) | 36 (10) | 42 (10) | yes |
-| known_in_part | 202 (10) | 72 (9) | 102 (8) | no: depth |
+| known_in_part | 143 (10) | 40 (7) | 43 (7) | yes |
 
 ## float
 
@@ -76,7 +76,7 @@ The module as written. `spec` is the program, which is specialized; `hand` is th
 ```
 import engine
 import grammar
-byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))
+byte = text.byte
 digit(b) => b >= 48 && b < 58
 ds(t, at) => if digit(byte(t, at)) then ds(t, at + 1) else at
 some(t, at) => if at < 0 then at else if digit(byte(t, at)) then ds(t, at + 1) else 0 - 1
@@ -142,20 +142,83 @@ What `specialize` makes of `spec`, in 1582 steps (31165 characters, 525 lines, 2
       shared.26 = int.add(0, if int.gt(0, length(p0_0))
         then 0
         else text.until(p0_0, 0, 8:0a))
-      shared.27 = put(p0_2, [], int.add(shared.26,
-… (28665 more characters; the whole: `LONG=100000000 npx tsx next/ext/show-experiment.ts <case>`)
+      shared.27 = put(p0_2, [], int.add(shared.26, 1))
+      in if int.ge(0, p0_1)
+        then p0_2
+        else if int.ge(shared.26, p0_1)
+          then p0_2
+          else then(shared.27, specialized.4(p0_0, p0_1, int.add(shared.26, 1), shared.27))
+    }
+    specialized.4 = (function 4) => if int.ge(p0_2, p0_1)
+      then p0_3
+      else specialized.5(p0_0, p0_1, int.add(p0_2, if int.gt(int.mul(p0_2, 8), length(p0_0))
+        then 0
+        else text.until(p0_0, p0_2, 8:0a)), p0_3)
+    specialized.5 = (function 4) => if int.ge(p0_2, p0_1)
+      then p0_3
+      else specialized.6(p0_0, p0_1, int.add(p0_2, 1), put(p0_3, [], int.add(p0_2, 1)))
+    specialized.6 = (function 4) => then(p0_3, if int.ge(p0_2, p0_1)
+      then p0_3
+      else specialized.5(p0_0, p0_1, int.add(p0_2, if int.gt(int.mul(p0_2, 8), length(p0_0))
+        then 0
+        else text.until(p0_0, p0_2, 8:0a)), p0_3))
+    specialized.8 = (function 9) => {
+      shared.28 = specialized.10(p0_0, p0_1, p0_2, p0_3, p0_4, p0_5, p0_6, p0_7, p0_8)
+      shared.30 = {
+        shared.36 = if int.ge(int.mul(p0_7, 8), length(p0_0))
+          then -1
+          else text.byte(p0_0, p0_7)
+        shared.37 = {
+          shared.54 = if int.le(int.mul(p0_7, 8), length(p0_0))
+            then text.starts(p0_0, p0_7, ".")
+            else 1:00
+          shared.55 = int.add(p0_7, if shared.54
+            then 1
+            else -1)
+          shared.53 = if shared.54
+            then [rs: [h: [end: shared.55, stop: shared.55, state: p0_8, via: 1:00, value: slice(p0_0, int.mul(p0_7, 8), if shared.54
+              then 8
+              else 18446744073709551608)], t: []], far: -1]
+            else [rs: [], far: p0_7]
+          shared.52 = get(shared.53, `rs)
+          shared.56 = get(shared.53, `far)
+          shared.57 = specialized.21(p0_0, p0_1, p0_2, p0_3, p0_4, p0_5, p0_6, get(get(shared.52, `h), `end), get(get(shared.52, `h), `state))
+          shared.58 = specialized.22(p0_0, p0_1, p0_2, p0_3, p0_4, p0_5, p0_6, get(shared.52, `t), shared.56)
+          in if same(count(shared.52), 0)
+            then [rs: [], far: shared.56]
+            else [rs: (function 3) => if same(count(p0_1), 0)
+              then p0_2
+              else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+                then get(get(p0_1, `h), `stop)
+                else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+                then 1:01
+                else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(shared.52, `h), get(shared.57, `rs), get(shared.58, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+              then p0_0
+              else p0_1(get(shared.57, `far), get(shared.58, `far))]
+        }
+        in if if int.ge(shared.36, 0)
+            then same(slice(256:0000000000020000000000000000000000000000000000000000000000000000, shared.36, 1), 1:01)
+            else 1:00
+          then [rs: (function 1) => if same(count(p0_0), 0)
+            then []
+            else [h: [end: get(get(p0_0, `h), `end), stop: get(get(p0_0, `h), `stop), state: get(get(p0_0, `h), `state), via: get(get(p0_0, `h), `via), value: `laid(get(get(p0_0, `h), `value), [])], t: `as_seq_each(get(p0_0, `t))](get(shared.37, `rs)), far: get(shared.37, `far)]
+          else [rs: [], far: p0_7]
+      }
+      shared.29 = specialized.12(p0_0, p0_1, p0_2, p0_3, p0_4, p0_5, p0_6, (function 1) => if same(count(p0_0), 0)
+        then
+… (25165 more characters; print the whole with LONG=100000000 before the command)
 ```
 
 | Argument | Answer | Program: steps (depth) | Made: steps (depth) | By hand: steps (depth) |
 |---|---|---|---|---|
-| `"3.14"` | 1 | 651 (98) | 249 (117) | 118 (27) |
-| `"12345"` | 1 | 323 (77) | 99 (85) | 130 (27) |
-| `"1e10"` | 1 | 626 (114) | 231 (131) | 136 (27) |
-| `"6.02e+23"` | 1 | 1092 (122) | 446 (141) | 173 (27) |
-| `"1."` | -1 | 494 (98) | 190 (117) | 67 (27) |
-| `"abc"` | -1 | 127 (60) | 32 (64) | 28 (27) |
-| `""` | -1 | 127 (60) | 32 (64) | 25 (26) |
-| **all** | | **3440 (122)** | **1279 (141)** | **677 (27)** |
+| `"3.14"` | 1 | 651 (98) | 249 (117) | 68 (25) |
+| `"12345"` | 1 | 323 (77) | 99 (85) | 75 (23) |
+| `"1e10"` | 1 | 626 (114) | 231 (131) | 75 (23) |
+| `"6.02e+23"` | 1 | 1092 (122) | 446 (141) | 98 (23) |
+| `"1."` | -1 | 494 (98) | 190 (117) | 41 (23) |
+| `"abc"` | -1 | 127 (60) | 32 (64) | 21 (23) |
+| `""` | -1 | 127 (60) | 32 (64) | 20 (23) |
+| **all** | | **3440 (122)** | **1279 (141)** | **398 (25)** |
 
 Not on par. It asks: carrying a use into the branches; learning from a condition; the engine's own text.
 
@@ -176,7 +239,7 @@ The module as written. `spec` is the program, which is specialized; `hand` is th
 ```
 import engine
 import grammar
-byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))
+byte = text.byte
 digit(b) => b >= 48 && b < 58
 ds(t, at) => if digit(byte(t, at)) then ds(t, at + 1) else at
 some(t, at) => if at < 0 then at else if digit(byte(t, at)) then ds(t, at + 1) else 0 - 1
@@ -239,18 +302,70 @@ What `specialize` makes of `spec`, in 59030 steps (1459760 characters, 15126 lin
   byte_at = (function 2) => bits.int(slice(p0_0, p0_1, 8))
   no_ranges = []
   both = (function 2) => if same(count(p0_0), 0)
-    then 
-… (1457260 more characters; the whole: `LONG=100000000 npx tsx next/ext/show-experiment.ts <case>`)
+    then p0_1
+    else `both(get(p0_0, `t), `with_range(p0_1, get(p0_0, `lo), get(p0_0, `hi)))
+  stamped = (function 2) => if same(count(p0_0), 0)
+    then p0_1
+    else `stamped(get(p0_0, `t), `stamp(p0_1, get(p0_0, `lo), get(p0_0, `hi)))
+  stamp = (function 3) => join(join(slice(p0_0, 0, p0_1), slice(256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff, 0, int.add(int.sub(p0_2, p0_1), 1))), slice(p0_0, int.add(p0_2, 1), int.sub(255, p0_2)))
+  size = (function 1) => `size_from(p0_0, 0, 0)
+  size_from = (function 3) => if same(p0_1, 256)
+    then p0_2
+    else `size_from(p0_0, int.add(p0_1, 1), if `has(p0_0, p0_1)
+      then int.add(p0_2, 1)
+      else p0_2)
+  has = (function 2) => if int.ge(p0_1, 0)
+    then same(slice(p0_0, p0_1, 1), 1:01)
+    else 1:00
+  shared = []
+  shared_2 = []
+  shared_3 = get(`class, `no_ranges)
+  shared_4 = get([op: `ref, gives: [], name: `sum], `gives)
+  shared_5 = get([op: `term, gives: [], name: "the end of the text", match: (function 2) => if same(int.mul(p0_1, 8), length(p0_0))
+    then 0
+    else int.neg(1), step: `shared, part: `shared_2, stateful: 1:00, spaced: 1:00, unless: [], known: 1:00, ranges: `shared_3, empty: 1:01], `gives)
+  shared_6 = get([op: `term, gives: [], name: "the end of the text", match: (function 2) => if same(int.mul(p0_1, 8), length(p0_0))
+    then 0
+    else int.neg(1), step: `shared, part: `shared_2, stateful: 1:00, spaced: 1:00, unless: [], known: 1:00, ranges: `shared_3, empty: 1:01], `name)
+  shared_7 = get([op: `term, gives: [], name: "the end of the text", match: (function 2) => if same(int.mul(p0_1, 8), length(p0_0))
+    then 0
+    else int.neg(1), step: `shared, part: `shared_2, stateful: 1:00, spaced: 1:00, unless: [], known: 1:00, ranges: `shared_3, empty: 1:01], `step)
+  shared_8 = get([op: `term, gives: [], name: "the end of the text", match: (function 2) => if same(int.mul(p0_1, 8), length(p0_0))
+    then 0
+    else int.neg(1), step: `shared, part: `shared_2, stateful: 1:00, spaced: 1:00, unless: [], known: 1:00, ranges: `shared_3, empty: 1:01], `part)
+  shared_9 = get([op: `term, gives: [], name: "the end of the text", match: (function 2) => if same(int.mul(p0_1, 8), length(p0_0))
+    then 0
+    else int.neg(1), step: `shared, part: `shared_2, stateful: 1:00, spaced: 1:00, unless: [], known: 1:00, ranges: `shared_3, empty: 1:01], `known)
+  shared_10 = get([op: `term, gives: [], name: "the end of the text", match: (function 2) => if same(int.mul(p0_1, 8), length(p0_0))
+    then 0
+    else int.neg(1), step: `shared, part: `shared_2, stateful: 1:00, spaced: 1:00, unless: [], known: 1:00, ranges: `shared_3, empty: 1:01], `ranges)
+  shared_11 = get([op: `term, gives: [], name: "the end of the text", match: (function 2) => if same(int.mul(p0_1, 8), length(p0_0))
+    then 0
+    else int.neg(1), step: `shared, part: `shared_2, stateful: 1:00, spaced: 1:00, unless: [], known: 1:00, ranges: `shared_3, empty: 1:01], `empty)
+  first_byte = (function 1) => if same(length(p0_0), 0)
+    then 0
+    else bits.int(slice(p0_0, 0, 8))
+  shared_12 = []
+  shared_13 = []
+  shared_14 = get(`class, `with_range)(get(`class, `no_ranges), `first_byte("+"), `first_byte("+"))
+  shared_15 = same(length("+"), 0)
+  shared_16 = get([op: `ref, gives: [], name: `sum], `gives)
+  shared_17 = get([op: `term, gives: [], name: "+", match: (function 2) => if if int.le(int.mul(p0_1, 8), length(p0_0))
+      then text.starts(p0_0, p0_1, "+")
+      else 1:00
+    then int.div(8, 8)
+    else int.neg(1), st
+… (1453760 more characters; print the whole with LONG=100000000 before the command)
 ```
 
 | Argument | Answer | Program: steps (depth) | Made: steps (depth) | By hand: steps (depth) |
 |---|---|---|---|---|
-| `"1+2*3"` | 1 | 5520 (175) | 2557 (209) | 168 (27) |
-| `"(1+2)*3"` | 1 | 27618 (234) | 13364 (286) | 240 (42) |
-| `"12*(3+4*5)+6"` | 1 | 12845 (283) | 6259 (337) | 360 (42) |
-| `"1+"` | -1 | 2589 (123) | 1075 (149) | 96 (27) |
-| `""` | -1 | 218 (65) | 48 (83) | 36 (26) |
-| **all** | | **48790 (283)** | **23303 (337)** | **900 (42)** |
+| `"1+2*3"` | 1 | 5520 (175) | 2557 (209) | 97 (25) |
+| `"(1+2)*3"` | 1 | 27618 (234) | 13364 (286) | 134 (38) |
+| `"12*(3+4*5)+6"` | 1 | 12845 (283) | 6259 (337) | 198 (38) |
+| `"1+"` | -1 | 2589 (123) | 1075 (149) | 58 (23) |
+| `""` | -1 | 218 (65) | 48 (83) | 26 (23) |
+| **all** | | **48790 (283)** | **23303 (337)** | **513 (38)** |
 
 Not on par. It asks: the same, and a rule that begins with itself read as a loop.
 
@@ -522,29 +637,27 @@ A test made again inside the branch where it is already decided.
 The module as written. `spec` is the program, which is specialized; `hand` is the one written by hand.
 
 ```
-byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))
+byte = text.byte
 export spec = t => if byte(t, 0) == 47 then (if byte(t, 0) == 47 then 1 else 2) else (if byte(t, 0) == 47 then 3 else 4)
 export hand = t => if byte(t, 0) == 47 then 1 else 4
 ```
 
-What `specialize` makes of `spec`, in 35 steps (122 characters, 5 lines, 0 specialized instance(s) bound by name, 0 value(s) held):
+What `specialize` makes of `spec`, in 11 steps (65 characters, 3 lines, 0 specialized instance(s) bound by name, 0 value(s) held):
 
 ```
-(function 1) => if same(if int.ge(0, length(p0_0))
-    then -1
-    else bits.int(slice(p0_0, 0, 8)), 47)
+(function 1) => if same(text.byte(p0_0, 0), 47)
   then 1
   else 4
 ```
 
 | Argument | Answer | Program: steps (depth) | Made: steps (depth) | By hand: steps (depth) |
 |---|---|---|---|---|
-| `"/"` | 1 | 23 (8) | 9 (7) | 12 (8) |
-| `"x"` | 4 | 23 (8) | 9 (7) | 12 (8) |
-| `""` | 4 | 19 (7) | 7 (7) | 10 (7) |
-| **all** | | **65 (8)** | **25 (7)** | **34 (8)** |
+| `"/"` | 1 | 9 (6) | 5 (5) | 5 (6) |
+| `"x"` | 4 | 9 (6) | 5 (5) | 5 (5) |
+| `""` | 4 | 9 (6) | 5 (5) | 5 (5) |
+| **all** | | **27 (6)** | **15 (5)** | **15 (6)** |
 
-On par: since 2026-12-09 a branch knows how its condition came out. The function made does better than the one written by hand: where the test held, the byte is known and is not read again.
+On par: since 2026-12-09 a branch knows how its condition came out. The function made takes the steps of the one written by hand and is one level less deep.
 
 **Of interest.**
 
@@ -557,31 +670,29 @@ A result of one of two known shapes, tested by the caller.
 The module as written. `spec` is the program, which is specialized; `hand` is the one written by hand.
 
 ```
-byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))
+byte = text.byte
 found(t) => if byte(t, 0) == 47 then {ok: true, at: 1} else {ok: false, at: 0}
 after(r) => if r.ok then r.at + 10 else 0 - 1
 export spec = t => after(found(t))
 export hand = t => if byte(t, 0) == 47 then 11 else 0 - 1
 ```
 
-What `specialize` makes of `spec`, in 19 steps (124 characters, 5 lines, 0 specialized instance(s) bound by name, 0 value(s) held):
+What `specialize` makes of `spec`, in 11 steps (67 characters, 3 lines, 0 specialized instance(s) bound by name, 0 value(s) held):
 
 ```
-(function 1) => if same(if int.ge(0, length(p0_0))
-    then -1
-    else bits.int(slice(p0_0, 0, 8)), 47)
+(function 1) => if same(text.byte(p0_0, 0), 47)
   then 11
   else -1
 ```
 
 | Argument | Answer | Program: steps (depth) | Made: steps (depth) | By hand: steps (depth) |
 |---|---|---|---|---|
-| `"/"` | 11 | 18 (12) | 9 (7) | 12 (8) |
-| `"x"` | -1 | 17 (12) | 9 (7) | 13 (8) |
-| `""` | -1 | 15 (11) | 7 (7) | 11 (7) |
-| **all** | | **50 (12)** | **25 (7)** | **36 (8)** |
+| `"/"` | 11 | 11 (9) | 5 (5) | 5 (6) |
+| `"x"` | -1 | 10 (9) | 5 (5) | 6 (5) |
+| `""` | -1 | 10 (9) | 5 (5) | 6 (5) |
+| **all** | | **31 (9)** | **15 (5)** | **17 (6)** |
 
-On par: since 2026-12-05 a use of a choice between two known values is carried into its branches. The function made takes fewer steps than the one written by hand: the call that reads the byte is written in, and `0 - 1` is worked out.
+On par: since 2026-12-05 a use of a choice between two known values is carried into its branches. The function made takes fewer steps than the one written by hand: `0 - 1` is worked out.
 
 **Of interest.**
 
@@ -671,7 +782,7 @@ Rules found by name in a structure that also holds the text, as the engine's con
 The module as written. `spec` is the program, which is specialized; `hand` is the one written by hand.
 
 ```
-byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))
+byte = text.byte
 named(c, name, at) => step(c, get(c.rules, name), at)
 step(c, p, at) => if p.k == `end then at else if byte(c.text, at) == p.b then named(c, p.then, at + 1) else 0 - 1
 rules = {first: {k: `b, b: 47, then: `second}, second: {k: `b, b: 47, then: `third}, third: {k: `b, b: 32, then: `last}, last: {k: `end}}
@@ -679,18 +790,12 @@ export spec = t => named({text: t, rules: rules}, `first, 0)
 export hand = t => if byte(t, 0) == 47 then (if byte(t, 1) == 47 then (if byte(t, 2) == 32 then 3 else 0 - 1) else 0 - 1) else 0 - 1
 ```
 
-What `specialize` makes of `spec`, in 83 steps (361 characters, 13 lines, 0 specialized instance(s) bound by name, 0 value(s) held):
+What `specialize` makes of `spec`, in 55 steps (176 characters, 7 lines, 0 specialized instance(s) bound by name, 0 value(s) held):
 
 ```
-(function 1) => if same(if int.ge(0, length(p0_0))
-    then -1
-    else bits.int(slice(p0_0, 0, 8)), 47)
-  then if same(if int.ge(8, length(p0_0))
-      then -1
-      else bits.int(slice(p0_0, 8, 8)), 47)
-    then if same(if int.ge(16, length(p0_0))
-        then -1
-        else bits.int(slice(p0_0, 16, 8)), 32)
+(function 1) => if same(text.byte(p0_0, 0), 47)
+  then if same(text.byte(p0_0, 1), 47)
+    then if same(text.byte(p0_0, 2), 32)
       then 3
       else -1
     else -1
@@ -699,13 +804,13 @@ What `specialize` makes of `spec`, in 83 steps (361 characters, 13 lines, 0 spec
 
 | Argument | Answer | Program: steps (depth) | Made: steps (depth) | By hand: steps (depth) |
 |---|---|---|---|---|
-| `"// x"` | 3 | 74 (10) | 25 (9) | 34 (8) |
-| `"//x"` | -1 | 66 (10) | 25 (9) | 35 (8) |
-| `"/"` | -1 | 42 (10) | 15 (8) | 22 (8) |
-| `""` | -1 | 20 (10) | 7 (7) | 11 (7) |
-| **all** | | **202 (10)** | **72 (9)** | **102 (8)** |
+| `"// x"` | 3 | 53 (10) | 13 (7) | 13 (7) |
+| `"//x"` | -1 | 45 (10) | 13 (7) | 14 (7) |
+| `"/"` | -1 | 30 (10) | 9 (6) | 10 (6) |
+| `""` | -1 | 15 (10) | 5 (5) | 6 (5) |
+| **all** | | **143 (10)** | **40 (7)** | **43 (7)** |
 
-Not on par. It asks: a ruling on the measure. Since 2026-12-05 a structure is known in part and a symbol is known: its steps are below the hand's, and it is one level deeper than the hand's.
+On par: since 2026-12-05 a structure is known in part and a symbol is known: the function made is the three tests and nothing else. Until the cases read a byte in one step it was one level deeper than the one written by hand, which called a function to read a byte where the function made had the read written in.
 
 **Of interest.**
 
