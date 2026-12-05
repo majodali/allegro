@@ -333,6 +333,13 @@ method is found, and the claim on the answer is decided. 31 steps is
 under the 36 of a version written by hand with two claims and an
 addition.
 
+**Corrected 2026-12-05.** The mend to `asBody` above was wrong for a
+function reached again through a value already written under a name:
+what was in it stayed unwritten, and a function made answered with an
+expression. It was on `main` for a day. The walk now asks first
+whether a value has anything in it to write, and writes one that
+holds itself under a name.
+
 **Not built, and found.** `describe` of a value that holds itself
 does not end either. No test describes one; it is filed as
 B-219 (describing a value that holds itself).
@@ -379,3 +386,8 @@ type's kind. A function that is not specialized is slower by that
 much until step 3 (a function made is specialized where it is made),
 which is what makes the saving the usual case. The 9 steps between
 the form and the version by hand are not looked into.
+
+**Ruled 2026-12-05, on PR #432.** The maintainer confirmed the ask
+as recommended: the cost as written is accepted until step 3. §12
+places step 3 in a built module, a check and `specialize`, so a
+program that is only run keeps this cost after step 3 as well.

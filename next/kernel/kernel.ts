@@ -388,7 +388,12 @@ export const createKernel: CreateKernel = () => {
       built.add(r);
       return r;
     }
-    if (!(v instanceof Expr)) return v; // bits, a parameter, a primitive, a quotation, an outcome, a refutation
+    if (!(v instanceof Expr)) {
+      // An outcome written in a body is what a specialization left of a claim it decided. What it
+      // rests on is what the answer rests on, as where the claim itself was evaluated.
+      if (v instanceof Decided) v.rests.forEach(rest);
+      return v; // bits, a parameter, a primitive, a quotation, an outcome, a refutation
+    }
 
     const stored = restored.get(v);
     if (stored !== undefined) {

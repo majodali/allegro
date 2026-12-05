@@ -584,6 +584,29 @@ name.
   function made is specialized where it is made. Record:
   `docs/records/book-pass/one-evaluation-proposal.md` §9.
 
+- **2026-12-05 — A function specialized keeps what its answer rests on
+  (the book pass).** Where a specialization decides a claim, what is
+  left of it is the outcome, written in the body of the function made.
+  Evaluating an outcome written in a body noted nothing of what it
+  rests on, so a claim over a call of the function made did not name
+  the builder of a restored outcome that a call of the original names.
+  Both kernels (`next/kernel/machine.ts`, `next/kernel/kernel.ts`) now
+  note it. Found by the trial of step 3 of
+  `docs/records/book-pass/one-evaluation-proposal.md`.
+
+- **2026-12-05 — A fault of 2026-12-04 mended: what a specialization
+  left is written whole (the book pass).** The mend of the day before
+  to `asBody` of `next/kernel/core.ts` gave back a structure or a
+  function as it stood where it was reached again from inside itself.
+  A function reached again through a value already written under a
+  name was cut short, and the function made held a stand-in of the
+  specializing: `specialize` of `facts` of `next/ext/lib/analysis.alg`
+  answered with an expression where the original answers with a number.
+  On `main` from PR #429 until this. Now a value with nothing in it to
+  write is itself, and one that holds itself and has something to write
+  is written under a name. Found by the trial of step 3, which put
+  every function of a text through the specializer.
+
 - **2026-12-04 — Trial D's rulings built (the book pass).** The fourth
   harness-decided trial is reviewed and ruled
   (`docs/plans/harness-decided-trials.md` §8). The two tests of absence
