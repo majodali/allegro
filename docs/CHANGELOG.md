@@ -574,6 +574,17 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — Step 2 of the one evaluation measured, and dropped in
+  part (the book pass).** A run's evaluation ahead of what is done was
+  made to take both branches of a condition not decided, behind a
+  switch that is not merged: the suite holds, nothing more is found,
+  and one program measured takes 3.8% more steps. That half is dropped,
+  as the ruling on the step allows. The check's half is proposed for
+  step 4. Step 3 was tried the same way, at a function's second call in
+  a run: it finds a fault of the specializer and changes what a run is
+  seen to do, so a run is proposed to start no specialization. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §10 and §11.
+
 - **2026-12-05 — A function specialized keeps what its answer rests on
   (the book pass).** Where a specialization decides a claim, what is
   left of it is the outcome, written in the body of the function made.

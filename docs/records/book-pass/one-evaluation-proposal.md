@@ -1,6 +1,7 @@
 # Specialization and partial evaluation made one: a proposal
 
-> **Status: ruled (§8); step 1 built (§9), with three asks** —
+> **Status: ruled (§8, §9, §12); step 1 built (§9); step 2 measured
+> (§10); step 3 next, as §11 and §12 place it** —
 > written 2026-12-04 by the review session for B-208 (specialization
 > and partial evaluation made one). §7 holds the asks and §8 the
 > ruling. §9 corrects a sentence of §2 and of §3.
@@ -369,3 +370,117 @@ the form of a function with types narrows each parameter, but not
 one of a loose type and not one of `Function`, as a stand-in until
 the types extension. The term *narrowing* is ratified. Narrowing is
 built in the pull request after this one.
+
+## 10. Step 2 measured, and dropped in part
+
+**2026-12-05.** Step 2 has two halves, and §5 gave them one measure.
+
+*The evaluation ahead of what is done, in a run.* Tried behind a
+switch on the branch `claude/one-way-ahead`, which is not merged:
+wherever a run evaluates ahead (behind a `then` or a claim that
+waits, and after a refutation), both branches of a condition not
+decided are evaluated, as `specialize` does.
+
+| | As on `main` | Both branches ahead |
+|---|---|---|
+| The suite of `next/`, 1,521 tests | 0 fail | 0 fail, no finding differs |
+| Steps of `next/ext/types-score.ts` | 3,872,811 | 4,020,289 |
+| Steps of the checks of the corpus, 26 programs | 1,010 | 1,010 |
+
+It costs 3.8% more steps on the one program measured and finds
+nothing more. In a run the unknown is a cell, and it arrives: what
+both branches would find early, the run finds when the cell is
+filled. Ruling 7 of §8 says step 2 may be dropped on its own
+measure. This half is dropped. A run's evaluation ahead stays as it
+is, and §3's "a cell met ahead of what is done" is struck from the
+unknowns that do not arrive.
+
+*The check evaluates as `specialize` does.* Not measured, because it
+cannot be yet: the checks of the whole corpus take 1,010 steps
+together, and a check already evaluates both branches. What it lacks
+(a branch that knows its condition, what is left made final,
+specialized instances) is what step 4 needs in order to hand the
+function made to the run. Proposed: this half is built in step 4 and
+measured there, by the steps of check and run together.
+
+So the order becomes: step 3, step 4 with the check's half of
+step 2, step 5.
+
+## 11. Step 3 tried, and where a function is specialized
+
+**2026-12-05.** Rule 3 says a function made is specialized where it
+is made, "during a specialization". It does not say what starts one
+when a program is only run. A trial answered that before anything
+was built. On the branch `claude/one-way-ahead`, behind a switch and
+not merged, the kernel specialized every function at its second call
+in a run, each under a budget of 2,000 steps.
+
+- *It works for most functions.* Over the five programs of
+  `next/ext/types-score.ts`: 218 functions tried, 195 made, 23 over
+  the budget, 68,304 steps spent specializing.
+- *It finds a fault of the specializer.* The grammar engine then
+  stops: a function made answers with an expression where the
+  original answers with a structure. Traced to PR #429, and mended in PR #434.
+- *It changes what a run is seen to do.* Of 448 tests of the kernel,
+  the corpus and `specialize`, 8 fail. A host that listens is told of
+  branches and claims met ahead, inside the specializing. A claim is
+  counted once more. Pinned counts of steps move (500,004 to
+  500,015). What rests on a restored outcome no longer names its
+  builder, through a function made. Two tests of the evaluation ahead
+  of what is done see a call opened that they hold is not.
+
+The first two are what the step is for. The third is not wanted: a
+run would be told of work it did not ask for, and every pinned count
+of steps in the corpus, which is the acceptance stream's, would
+move.
+
+**Proposed.** A function is specialized only inside a
+specialization, as rule 3 is worded, and a run starts none:
+
+- when a module is built to be shipped, each function it makes is
+  specialized, once (`next/ext/build.ts`);
+- in a check, when step 4 makes the check a specialization of the
+  program;
+- inside `specialize`, each function made in the body.
+
+A program that is run with no check is evaluated as written, and is
+seen to do exactly what it does today. §2's table with no handed
+line then holds for a function of a built module and for a checked
+program, not for a program that is only run.
+
+**Before it.** The fault found, and the rests lost through a
+function made, are faults of `specialize` as it stands on `main`.
+Each gets a test with `specialize` written out and is mended first.
+The trial at the second call is kept as the way to find more: it
+puts every function of a text through the specializer.
+
+**The trial again, with both faults mended** (PR #434, PR #435). The
+five programs of `next/ext/types-score.ts` hold the pins they hold
+on `main`, 57 of 96: every function made answers as the one written.
+945 functions were tried, 447 made, 498 were over the budget of
+2,000 steps. The whole takes 4,760,697 steps where `main` takes
+3,879,503: 1,035,975 go to specializing, and these programs call
+their functions too few times to earn them back. Of the 448 tests, 7
+fail, and each is the run being seen to do something else: events
+told, a claim counted, a pinned count of steps, a call opened ahead.
+None is a wrong answer. So the cost and the changed observations are
+what is left against specializing in a run, and both say what is
+proposed above.
+
+## 12. Ruled, 2026-12-05
+
+**On PR #433.** The maintainer: "All four asks confirmed as
+recommended." Three of the four are that pull request's. So:
+
+1. The check's half of step 2 is built in step 4, and measured there
+   by the steps of check and run together.
+2. "A cell met ahead of what is done" is struck from §3's unknowns
+   that do not arrive. A run's evaluation ahead stays as it is.
+3. A run starts no specialization. A function is specialized when a
+   module is built to be shipped, in a check, and inside
+   `specialize`.
+
+The fourth is PR #432's, recorded in §9 there: narrowing's cost for
+a function evaluated as written is accepted until step 3.
+
+The order is step 3, step 4 with the check's half of step 2, step 5.
