@@ -2,7 +2,7 @@
 
 > **Status: ruled (§8, §9, §12); step 1 built (§9); step 2 measured
 > (§10); step 3 built in the kernel (§13), measured where a module is built
-> and not kept there (§14)** —
+> and not kept there (§14); one ask open (§15)** —
 > written 2026-12-04 by the review session for B-208 (specialization
 > and partial evaluation made one). §7 holds the asks and §8 the
 > ruling. §9 corrects a sentence of §2 and of §3.
@@ -665,3 +665,31 @@ the loader a `modules.make` that specializes first;
 third ruling names the build of a module as a place a function is
 specialized. Whether it stays one is asked on the pull request after
 this one.
+
+## 15. Asked: the build of a module
+
+**2026-12-05.** One ask, from §14.
+
+§12's third ruling reads: "A run starts no specialization. A
+function is specialized when a module is built to be shipped, in a
+check, and inside `specialize`."
+
+**Ask.** Strike "when a module is built to be shipped". A module is
+shipped as written. A function is specialized in a check and inside
+`specialize`.
+
+*Recommended: strike it.* §14 measured the build of a module both
+ways. Specialized, the records are 1.3 times the size, the build
+takes as long, and a text loads in the same steps. Nothing is
+gained, because a module built alone does not know its imports.
+
+*The other answer: keep it, and ship the modules specialized.* The
+wiring is small and was working. It costs the size and gains
+nothing now. It would gain only if a module were built with its
+imports known, which is a different build from the one the platform
+has: each module is built once, alone, and used by many programs.
+
+*What does not change either way.* Step 4 is next. In a check the
+program's modules are known, so a function of the program is
+specialized with the methods of its types found. That is where §11
+measured the gain.
