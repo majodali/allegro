@@ -2380,9 +2380,17 @@ export const createMachine: CreateKernel = () => {
     if (where === "made") mine.outer = wasPrograms;
     // A function made knows what was known where it was written: each fact is said again in this
     // specialization's own terms. One that cannot be said here is not known here.
+    // What it then uses of them, the evaluation around it has used: an answer there that holds
+    // this function is kept with those facts, and serves only where they hold.
+    const handed = new Map<Fact, Fact>();
+    const usedOfHanded = new Set<Fact>();
+    if (known.length > 0) mine.using.push(usedOfHanded);
     for (const fact of known) {
       const key = keyOf(mine, fact.about);
-      if (key !== undefined) mine.facts.push({ key, value: fact.value, about: fact.about });
+      if (key === undefined) continue;
+      const mineOf: Fact = { key, value: fact.value, about: fact.about };
+      handed.set(mineOf, fact);
+      mine.facts.push(mineOf);
     }
     const params = f.params.map((p) => new Param(p.name));
     const body = substitute(f.body, new Map(f.params.map((p, i) => [p, params[i]] as const)), new Map());
@@ -2469,6 +2477,11 @@ export const createMachine: CreateKernel = () => {
       finals = wasFinals;
       unsure = wasUnsure;
       programs = wasPrograms;
+      if (wasPrograms !== undefined)
+        for (const mineOf of usedOfHanded) {
+          const fact = handed.get(mineOf);
+          if (fact !== undefined) for (const used of wasPrograms.using) used.add(fact);
+        }
       forcing = wasForcing;
       opening.pop();
       openingWith.pop();
