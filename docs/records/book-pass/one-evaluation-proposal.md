@@ -2,7 +2,8 @@
 
 > **Status: ruled (§8, §9, §12); step 1 built (§9); step 2 measured
 > (§10); step 3 built in the kernel (§13), measured where a module is built
-> and not kept there (§14); one ask open (§15)** —
+> and not kept there (§14); step 4 measured (§16); two asks open
+> (§15, §16)** —
 > written 2026-12-04 by the review session for B-208 (specialization
 > and partial evaluation made one). §7 holds the asks and §8 the
 > ruling. §9 corrects a sentence of §2 and of §3.
@@ -693,3 +694,70 @@ has: each module is built once, alone, and used by many programs.
 program's modules are known, so a function of the program is
 specialized with the methods of its types found. That is where §11
 measured the gain.
+
+## 16. Step 4 measured from outside the launcher, and asked
+
+**2026-12-05.** Step 4 is "the check gives the function made and the
+run applies it". Before building it, it was tried without changing
+the launcher: a kernel wrapped so that, where the launcher applies
+the program's module function for a run, `specialize` makes a
+function of it first and that function is applied. The check is
+left as it is. The probe is not in the tree.
+
+*Measured, over the corpus of `next/corpus/allegretto/`.* 145
+programs, of which 121 have a run. Steps, summed.
+
+| | As on `main` | Budget 1,000 | Budget 5,000 | Budget 100,000 |
+|---|---|---|---|---|
+| The checks | 1,010 | 1,010 | 1,010 | 1,010 |
+| Specializing | 0 | 21,747 | 42,718 | 256,228 |
+| The runs | 9,124 | 7,271 | 5,542 | 5,002 |
+| Programs specialized, and kept as written | | 109, 12 | 113, 8 | 115, 6 |
+| All together | 10,134 | 30,028 | 49,270 | 262,240 |
+
+The median program specializes in 73 steps. Two do not fit 100,000.
+
+*What it shows.* A program that is specialized and then run once
+costs more than it saves, at every budget: three times the steps at
+the smallest, twenty-six times at the largest. The runs do get
+shorter, by 20% to 45%. So the function made pays only where it is
+applied more than once: a program kept built and run again, or a
+function called in a loop, which §13 and `specialize` already
+cover. §5 foresaw this under "Rule 3 makes a loading slow": "A
+program's own are specialized at each run until programs are kept
+built too." Nothing keeps a program built today.
+
+*What already works.* 119 of the 145 programs print and end as
+pinned. The kernel's part of step 4 as §5 wrote it, "an evaluation
+gives the function made beside its findings", is there: the
+evaluation of `specialize` reports the claims it decides. In
+`next/corpus/allegretto/m3/claim-holds.alg` it decides the claims
+of lines 4 and 7, the run of the function made decides those of
+lines 5 and 8, and the run as written decides all four.
+
+*What differs, 26 programs.* Sixteen import a module: the probe
+hands the function made the wrong arguments, since a module's
+imports are parameters of its function. That is the probe's fault,
+and is the launcher's part to do rightly. Ten report a claim in one
+place where the pinned result has it in another: decided while
+specializing, so not seen in the run. Whoever applies the function
+made must add the two lists.
+
+**Ask.** Where does the function made of a program come from?
+
+*Recommended: from a build, not from each launch.* A program is
+specialized when it is built to be kept: a build gives the record
+of the function made, with the claims it decided. A run of a built
+program applies it and adds the claims. A launch of a text checks
+and runs as it does today. Rule 2 of §3 stands as an account: a
+build is a specialization of the program on what the build knows.
+Nothing keeps a program built yet, so this is filed in the backlog
+and built when a built program exists. The check's half of step 2
+(§10) is dropped with it: a check that hands nothing on needs
+nothing made final. Step 5, the book's chapter, is next.
+
+*The other answer: as §5 wrote it.* Every launch with a check
+specializes the program and the run applies what is made. It costs
+what the table shows on a program run once. The launcher's part is
+then asked of the acceptance stream, and the two things above that
+differ are mended there.
