@@ -26,11 +26,17 @@
 // refused, and nothing here gives a parameter a default. So `String.slice` takes a start and an end and
 // `String.replace` a text to find and its replacement, and the forms with the end or a count left out are not
 // built (the end of a slice, and the count of `replace`, wait for an optional argument).
+// NOT RULED, and standing until the chapter "Types as values" decides the unit of a text (ruled 2026-12-04 on
+// the fourth harness-decided trial): that a text is bytes; that `toString` is `shown`; that `split` and
+// `replace` refuse an empty text to find; that `indexOf("")` is 0; which bytes are blank. The tests hold them
+// as what is built, not as what is decided.
 // A text is bytes: a length, a place and a count of a `String` are in bytes, and the case of a text moves the
 // 26 letters of ASCII and no other byte. A `slice` past the end stops at the end, and a negative place or count is refused.
-// `String` has no computed member `length` yet: next/ext/standard/member.main.alg states that `"abc".length`
-// is refused ("no member length on String"), and a change to that program is not this file's.
 // `toString` of `Int`, `Float` and `Bool` is `shown`: the one function is bound to both names.
+//
+// `+` and `++` are two signs and so two methods: `String.add` is the text joined by `+`
+// (tests/types.alg), `String.concat` is the text joined by `++`. Both refuse a second operand
+// that is not a String, and name the sign written in the refusal.
 //
 // Written in Allegretto: here `+` is the integer operation and a text
 // written out carries no type. `typed` gives a value its type.
@@ -115,6 +121,7 @@ export Float = {name: "Float", methods: {
   toString: shown_float},
   computed: {}}
 export String = {name: "String", methods: {
+  add: (a, b) => typed(a ++ other(String, "+", b), String),
   concat: (a, b) => typed(a ++ other(String, "++", b), String),
   eq: equal(String),
   slice: (a, start, end) => typed(text_range(a, text_upto(text_place("slice", start), text_size(a)), text_upto(text_place("slice", end), text_size(a))), String),
@@ -131,7 +138,7 @@ export String = {name: "String", methods: {
   split: (a, s) => typed(text_pieces(a, other(String, "split", s), 0, []), Array),
   toCharCodes: a => typed(text_codes(a, 0, []), Array),
   shown: a => a},
-  computed: {}}
+  computed: {length: a => typed(text_size(a), Int)}}
 export Bool = {name: "Bool", methods: {
   eq: equal(Bool),
   not: a => truth(!a),
@@ -140,7 +147,7 @@ export Bool = {name: "Bool", methods: {
   computed: {}}
 export Array = {name: "Array", methods: {}, computed: {length: a => typed(count(a), Int)}}
 // Helper of `Object.keys`: the names of an object's entries, in the order written; each is the symbol that names it, as `key` gives it.
-// One `put` per entry: linear in the entries.
+// One `put` per entry, and the kernel's `put` copies the structure each time: the work grows with the square of the entries.
 names(o, i, out) => if i == count(o) then out else names(o, i + 1, put(out, [], key(o, i)))
 export Object = {name: "Object", methods: {keys: o => typed(names(o, 0, []), Array)}, computed: {}}
 export Function = value.Function

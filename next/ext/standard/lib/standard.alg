@@ -131,7 +131,13 @@ member_of(p, t, name) =>
   else if has_key(t.methods, name, 0) then typed({bound: get(t.methods, name), self: p}, Function)
   else refuse("no member " ++ spelling(name) ++ " on " ++ t.name)
 is_plain(p) => kind(p) == `structure && count(carried(p, `type, [])) == 0
-export at(p, i) => if has_type(p, Array) then get(p, i) else refuse("no entry by place on " ++ type_of(p).name)
+// An entry of an array by its place, or of an object by its name: the name is a text, or the symbol `keys` gives.
+export at(p, i) =>
+  if has_type(p, Array) then get(p, i)
+  else if has_type(p, Object) && kind(i) == `symbol then named(p, i)
+  else if has_type(p, Object) && has_type(i, String) then named(p, symbol(i))
+  else refuse("no entry by place on " ++ type_of(p).name)
+named(p, name) => if has_key(p, name, 0) then get(p, name) else refuse("no entry " ++ spelling(name) ++ " on Object")
 
 // ---- What the forms that add a rule call ----
 
