@@ -203,6 +203,29 @@ export function start(built: Platform = builtPlatform()): Started {
       const kept = language.length === 0 || made !== undefined ? undefined : keptFor(file, readText, language);
       const r = k.evaluate(k.expression(loadFn, [k.bits(encoder.encode(file)), language.length === 0 && handed === undefined ? given : givenIn(language, kept, handed === undefined ? undefined : handedTree(handed))]), { steps: 2_000_000_000 });
       steps += r.steps;
+      if (process.env.DBG === "1") {
+        const dump = (v: Value, d: number): string => {
+          const c = k.current(v);
+          const kind = k.kind(c);
+          if (d === 0) return kind;
+          if (kind === "expression") { const e = k.expressionOf(c); return `(${dump(e.fn, d - 1)} ${e.args.map((a) => dump(a, d - 1)).join(" ")})`; }
+          if (kind === "primitiveFunction") return `prim:${(k.primitiveFunctionOf(c) as { name?: string; part?: string }).name ?? (k.primitiveFunctionOf(c) as { part?: string }).part}`;
+          if (kind === "symbol") return "`" + k.symbolName(c);
+          if (kind === "structure") return `[${k.entriesOf(c).length} entries]`;
+          if (kind === "composedFunction") return `fn/${k.composedFunctionOf(c).params.length}@${JSON.stringify(k.placeOf(c) ?? "?").slice(0, 120)}`;
+          return kind;
+        };
+        let c0 = k.current(r.value);
+        for (let i = 0; i < 40 && k.kind(c0) === "expression"; i++) {
+          const e = k.expressionOf(c0);
+          const fk = k.kind(k.current(e.fn));
+          const name = fk === "primitive-function" ? JSON.stringify(k.primitiveFunctionOf(k.current(e.fn))).slice(0, 80) : fk === "composed-function" ? `fn@${JSON.stringify(k.placeOf(k.current(e.fn)) ?? "?").slice(0, 160)}` : fk;
+          process.stderr.write(`DBG ${i} ${name} args ${e.args.map((a) => k.kind(k.current(a))).join(",")} at ${JSON.stringify(k.placeOf(c0) ?? "?").slice(0, 140)}\n`);
+          const next = e.args.find((a) => k.kind(k.current(a)) === "expression") ?? (fk === "expression" ? e.fn : undefined);
+          if (next === undefined) break;
+          c0 = k.current(next);
+        }
+      }
       if (r.refuted) return { findings: [`${file}: ${k.reasonOf(r.value) ?? "refused"}`] };
       const findings = entryOf(r.value, "findings");
       if (findings !== undefined)

@@ -258,6 +258,11 @@ export const createMachine: CreateKernel = () => {
   const ONE = process.env.ALLEGRO_ONE === "1";
   // EXPERIMENT (step 3): a function applied a second time in a run is specialized, under a budget of its own.
   const THREE = Number(process.env.ALLEGRO_THREE ?? "0");
+  const THREE_MAX = Number(process.env.ALLEGRO_THREE_MAX ?? "1000000");
+  const SKIP_LO = Number(process.env.SKIP_LO ?? "-1");
+  const SKIP_HI = Number(process.env.SKIP_HI ?? "-1");
+  const SHOW = Number(process.env.SHOW ?? "-1");
+  const THREE_ONLY = Number(process.env.ALLEGRO_THREE_ONLY ?? "-1");
   const hot = new WeakMap<Fn, { calls: number; made?: Fn | null }>();
   const products = new WeakSet<Fn>();
   const threeStats = { tried: 0, made: 0, limit: 0, refuted: 0, stepsSpent: 0 };
@@ -1642,16 +1647,38 @@ export const createMachine: CreateKernel = () => {
         let h = hot.get(fn);
         if (h === undefined) hot.set(fn, (h = { calls: 0 }));
         h.calls++;
+        if (h.made === undefined && h.calls === 2 && threeStats.tried >= THREE_MAX) h.made = null;
         if (h.made === undefined && h.calls === 2) {
           threeStats.tried++;
           const at = spent;
           let r: unknown;
           try {
-            r = specialized(fn, THREE, scope);
+            const nth = threeStats.tried - 1;
+            r = (THREE_ONLY >= 0 && nth !== THREE_ONLY) || (nth >= SKIP_LO && nth < SKIP_HI) ? undefined : specialized(fn, THREE, scope);
+            if (SHOW === nth) process.stderr.write(`three shown: ${fn.at === undefined ? "?" : JSON.stringify(out(fn.at)).slice(0, 300)} params ${fn.params.map((q) => q.name).join(",")}\n`);
+            if (THREE_ONLY >= 0 && r instanceof Fn) process.stderr.write(`three only: ${fn.at === undefined ? "?" : JSON.stringify(out(fn.at)).slice(0, 300)} params ${fn.params.map((q) => q.name).join(",")}\n`);
           } catch (e) {
             r = undefined;
           }
           threeStats.stepsSpent += spent - at;
+          if (r instanceof Fn && process.env.DBG === "1") {
+            const seenX = new Set<unknown>();
+            const bad: string[] = [];
+            const walkX = (x: unknown, d: number): void => {
+              if (d > 400 || seenX.has(x) || bad.length > 3) return;
+              if (x instanceof Expr) {
+                seenX.add(x);
+                const f0 = x.fn instanceof Lazy ? x.fn.value : x.fn;
+                if (f0 instanceof Sym && !f0.fqn.startsWith("kernel.")) bad.push(f0.fqn);
+                walkX(x.fn, d + 1);
+                for (const a0 of x.args) walkX(a0, d + 1);
+              } else if (x instanceof Fn) { seenX.add(x); walkX(x.body, d + 1); }
+              else if (x instanceof Lazy) { seenX.add(x); walkX(x.value, d + 1); }
+              else if (x instanceof Struct) { seenX.add(x); for (const [, e0] of x.entries) walkX(e0, d + 1); }
+            };
+            walkX(r.body, 0);
+            if (bad.length > 0) process.stderr.write(`DBG made #${threeStats.tried - 1} applies a symbol ${bad.join(",")}: ${fn.at === undefined ? "?" : JSON.stringify(out(fn.at)).slice(0, 200)} params ${fn.params.map((q) => q.name).join(",")}\n`);
+          }
           if (r instanceof Fn) {
             h.made = r;
             threeStats.made++;
