@@ -107,7 +107,9 @@ test(`a function that hands a structure nested ${DEEP} levels to a primitive is 
 test(`two expressions nested ${DEEP} levels are known to be the same, as two nested ${SHALLOW} are`, () => {
   const [shallow, deep] = [specialized("keyed", SHALLOW), specialized("keyed", DEEP)];
   assert.equal(shallow.made && deep.made && shallow.same && deep.same, true);
-  assert.equal(deep.steps - 2 * DEEP, shallow.steps - 2 * SHALLOW, "the steps beyond two for each level");
+  // Until 2026-12-05 the function made took two steps for each level: it evaluated both expressions. Equal
+  // expressions are joined since, and it evaluates the one.
+  assert.equal(deep.steps - DEEP, shallow.steps - SHALLOW, "the steps beyond one for each level");
 });
 
 test(`what a branch learnt of an expression nested ${DEEP_SAID} levels is said to the function called, as of one nested ${SHALLOW}`, () => {

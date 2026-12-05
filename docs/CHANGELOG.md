@@ -574,6 +574,21 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — The experiments, a second look: three rules of the
+  specializer (the book pass).** A specialized instance that does not
+  come to call itself is written in where it is called. A use of a
+  choice between two known values is carried into its branches. Equal
+  expressions left in one body are one value, worked out once. Of the
+  thirteen experiments that measure the function made against one
+  written by hand, four are on par where two were: `interpreter` (66
+  steps to 55, the hand's 55) and `into_branches` (36 to 25, the
+  hand's 36) are new. `joined` takes 36 steps where it took 58, the
+  hand's 42, and waits on a ruling of the measure of depth. The two
+  large cases moved little: float 1,455 steps to 1,294, arithmetic
+  28,909 to 27,926. One test condition changed
+  (`next/ext/deep-walks.test.ts`: one step a level where it was two).
+  Record: `docs/records/book-pass/one-evaluation-proposal.md` §20.
+
 - **2026-12-05 — A function made knows what was known where it is
   written (the book pass).** The part of rule 3 of the one
   evaluation that was left undone. A function made during a

@@ -125,6 +125,7 @@ const CASES: Record<string, Case> = {
       "export hand = x => loop(x)",
     ],
     given: ["1", "5", "200"],
+    onPar: "since 2026-12-05 a specialized instance that does not come to call itself is written in where it is called: the two straight parts of the program are in the loop, as the hand wrote them",
   },
   shape: {
     what: "a structure compared, entry by entry, with one that is known",
@@ -178,7 +179,7 @@ const CASES: Record<string, Case> = {
       "export spec = t => after(found(t))",
       "export hand = t => if byte(t, 0) == 47 then 11 else 0 - 1",
     ],
-    given: ['"/"', '"x"', '""'],
+    given: ['"/"', '"x"', '""'],    onPar: "since 2026-12-05 a use of a choice between two known values is carried into its branches. The function made takes fewer steps than the one written by hand: the call that reads the byte is written in, and `0 - 1` is worked out",
   },
   identity: {
     what: "arithmetic that comes to nothing once a number is known",
@@ -188,7 +189,7 @@ const CASES: Record<string, Case> = {
   },
   joined: {
     what: "one byte read by four tests",
-    asks: "equal expressions joined",
+    asks: "a ruling on the measure. Equal expressions are joined since 2026-12-05 and its steps are below the hand's; its depth is the hand's, and above the program's",
     lines: [
       BYTE,
       "export spec = t => if byte(t, 0) == 10 then 1 else if byte(t, 0) == 11 then 2 else if byte(t, 0) == 12 then 4 else if byte(t, 0) == 13 then 5 else 3",

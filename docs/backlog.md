@@ -4024,8 +4024,11 @@ table and the stream plans.
   from outside the launcher (§16) and ruled 2026-12-05 to come from
   a build: B-220 (a program built to be kept). Step 5 is written
   into the decisions of `docs/plans/book-pass-inventory.md`
-  (2026-12-05). Open until B-220 is built and the book's chapter on
-  evaluation is written from the rebuilt tree.
+  (2026-12-05). The experiments were read a second time (§20,
+  2026-12-05): three rules built, four of thirteen cases on par with
+  code written by hand, one waiting on a ruling of the measure. Open
+  until B-220 is built and the book's chapter on evaluation is
+  written from the rebuilt tree.
 - [ ] **B-209** (the reference-definitions trial) · L0 · Filed
   2026-12-12 at the maintainer's instruction: "experiment with ways
   to reduce how much I limit the rate of progress, and increase the
