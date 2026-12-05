@@ -30,7 +30,7 @@
 // parentheses and spaces, * and / binding tighter, each level grouping to
 // the left.
 //
-// The bench (next/corpus/speed/bench.ts) replaces the line `input = ...`
+// The bench (next/corpus/speed/bench.ts) replaces the line `given = ...`
 // with a longer text and leaves out the checks after the line that says
 // so. The lines below pin the size the suite runs
 // (next/corpus/speed/speed.test.ts).
@@ -145,8 +145,8 @@ run(text) =>
     then "value " ++ int.text(value(r.tree)) ++ ", nodes " ++ int.text(nodes(r.tree))
     else "failed at character " ++ int.text(max(r.at, r.far) / 8)
 
-input = "12 * (3 + 4) - 10 / 2"
-output.write(run(input))
+given = "12 * (3 + 4) - 10 / 2"
+output.write(run(given))
 // expect: value 79, nodes 124
 // ---- Checks at the suite's size only: the bench leaves out what follows ----
 output.write(run("2 + 3 * 4 - (8 - 2) / 3"))

@@ -1021,3 +1021,10 @@ test("recursion, one value with one identity, through the launcher", async () =>
   assert.deepEqual(await launched(text), { lines: ["done", "even", "120"], end: "completed" });
 });
 
+
+test("key still binds the kernel primitive: a text that calls it reads the key of an entry (chunk Q14 (the commands), part 1)", async () => {
+  const doc = emitted('capability output\noutput.write(if key({draw: 1}, 0) == `draw then "the key" else "another")\n');
+  assert.ok(doc.nodes.some((n) => n.k === "kernel" && n.name === "key"), "the record applies the kernel primitive key");
+  const o = await launch({ createKernel, program: doc, configuration: { ceiling: ["output"] }, target: { capabilities: [output], primitives: [...shippedByName.values()] } });
+  assert.deepEqual([o.end.kind, o.lines], ["completed", ["the key"]]);
+});

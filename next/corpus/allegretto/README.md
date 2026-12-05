@@ -315,8 +315,8 @@ a time, and lets the host's event loop take one turn between two
 answers. So a program's printed order under requests is the same on
 every run. What the transport was handed is part of what a run gives
 (`requests` of `runProgram`), so a test can see the headers and the body
-a program sent. `npm run allegretto` grants `http` on the host's
-`fetch`.
+a program sent. `npm run allegro` (and `npm run allegretto`, another
+name for it) grants `http` on the host's `fetch`.
 
 ## Messages and status
 
@@ -361,7 +361,7 @@ each fail the program, and it is not launched. What the program handed
 over is part of what a run gives (`messages` and `status` of
 `runProgram`).
 
-`npm run allegretto` and `npm run launch` write each message to stderr as
+`npm run allegro`, `npm run allegretto` and `npm run launch` write each message to stderr as
 that line, as it is handed over. They exit with the higher of two
 numbers: 0 for a completed run and 1 otherwise, and the highest status.
 
@@ -409,7 +409,7 @@ the form `test: <name>: <end>` each fail the program, and it is not
 launched.
 
 `npm run allegretto` and `npm run launch` take `--phases test` and
-`--phases check,test`. They print one line for each test, `test <name>:
+`--phases check,test`, and `npm run allegro test` names the test phase. They print one line for each test, `test <name>:
 passed` or `test <name>: <the end>`, the lines a test that did not
 complete printed under it, each indented by two spaces, and a last line
 `tests: <n> passed, <m> failed`. For each test that ended refuted they
