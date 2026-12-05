@@ -4,7 +4,8 @@
 > (§10); step 3 built in the kernel (§13), measured where a module is built
 > and not kept there (§14); step 4 measured (§16) and moved to a build
 > (§17); step 5 written into the decisions (§18); a function made knows the
-> facts where it is written (§19)** —
+> facts where it is written (§19); the experiments looked at a second
+> time, three rules built, its ask ruled (§20)** —
 > written 2026-12-04 by the review session for B-208 (specialization
 > and partial evaluation made one). §7 holds the asks and §8 the
 > ruling. §9 corrects a sentence of §2 and of §3.
@@ -877,3 +878,135 @@ name, its name first read in a branch, answers rightly from the
 other branch. With the reader's facts in place of the block's it
 answers wrongly: the name is bound to one function made, and that
 one would know the first reader's branch.
+
+## 20. The experiments, a second look
+
+Asked 2026-12-05, after the standing measure of §17: specialized
+code is measured against code written by hand for speed. The
+thirteen experiments of `next/ext/experiments.test.ts` were read
+again for the smallest things the specializer could learn. Three
+were built. Three more cases are on par, five in all, the third by
+the ruling below.
+
+**Ask.** The case `joined` now takes 36 steps where the hand's takes
+42. Its depth is 10, the hand's is 10 and the program's is 8. The
+measure calls a case on par in depth, where the hand's is no better
+than the program's, only if the function made is no deeper than the
+program. Recommended: count such a case on par where the function
+made is no deeper than the hand's. The case then counts.
+
+**Ruled, 2026-12-05**: "Both asks confirmed as recommended." The
+measure of depth is changed so (`onPar`,
+`next/ext/experiments.test.ts`), and `joined` is on par. No other
+case changes by it. The term "written in", said of a specialized
+instance whose body stands at the call, is ratified.
+
+### 20.1 What was built
+
+*A specialized instance written in where it is called.* An
+instance that does not come to call itself, and is only ever
+called, is no longer bound to a name and called: its body stands at
+the call, each parameter replaced by the argument. It is written in
+where it is called from one place, or has at most eight parts. An
+argument is evaluated when needed and once. So a call whose
+argument is an expression is written in only where the body uses
+that parameter at most once and not inside a function. This is
+done where the function made is put together
+(`inlinedInstances`, `next/kernel/machine.ts`).
+
+*A use carried into the branches of a choice.* Where a primitive
+that needs its arguments is applied to a choice not yet decided,
+both of whose branches are known, the primitive is worked out for
+each branch. What is left is the choice between the two answers. A
+branch around the use that knows how the condition came out gets
+the one answer. A choice whose condition is itself a choice between
+a truth and its opposite is written on the inner condition
+(`carriedIn`, `choiceOf`). Three limits hold it:
+
+- Only bits and symbols are carried. Carrying a structure made the
+  specialization of the float reader spend ten times its budget
+  and not end: each structure chosen became known to the code
+  after it, which was then evaluated for both.
+- What comes of a branch is a value made anew, as what any
+  primitive works out is. A number chosen this way does not make a
+  specialized instance of its own.
+- A branch that does not come to a value leaves the use as it was.
+
+*Equal expressions joined.* An expression left that has the content
+of one left before is that one: one value, worked out once where
+the function made runs (`joinedAs`). Three limits hold it:
+
+- The two are in one body. A specialized instance's unknown and
+  the expression it stands for in the caller have one content, and
+  are not one text: the body an expression can be written in is the
+  instance whose unknowns it holds.
+- The expression has an expression among its parts. One over plain
+  parts costs no more worked out twice than held and read twice.
+- The one left before was left knowing no more than is known at
+  the second. Two in the two branches of a test stay two: each is
+  worked out at most once as it stands.
+
+A value made to hold an expression left is seen through in a
+function made inside the body as well. Without that, a function
+made in a branch no longer knew the branch's condition (three tests
+of §19 failed).
+
+### 20.2 Measured
+
+Steps over each case's arguments: the program, the function made
+before and after, and the one written by hand. Depth in brackets
+where it changed.
+
+| Case | Program | Made, before | Made, after | By hand | On par |
+|---|---|---|---|---|---|
+| float | 3,440 | 1,455 | 1,294 | 677 | no |
+| arithmetic | 48,790 | 28,909 | 27,926 | 900 | no |
+| format | 129 | 15 | 15 | 12 | yes, as before |
+| interpreter | 415 | 66 (depth 9) | 55 (depth 8) | 55 (depth 8) | yes, new |
+| shape | 84 | 57 | 57 | 27 | no |
+| handed | 334 | 331 | 299 | 128 | no |
+| running_total | 670 | 670 | 670 | 670 | no: depth |
+| fib | 9,674 | 9,674 | 9,674 | 160 | no |
+| condition | 65 | 25 | 25 | 34 | yes, as before |
+| into_branches | 50 | 36 (depth 12) | 25 (depth 7) | 36 (depth 8) | yes, new |
+| identity | 15 | 12 | 12 | 3 | no |
+| joined | 82 | 58 | 36 | 42 | yes, new, by the ruling |
+| known_in_part | 202 | 147 | 147 | 102 | no |
+
+The two large cases moved little: float from 0.53 of the way to the
+hand's to 0.60, arithmetic from 0.13 to 0.14. What is left of them
+is the engine's own structure, which none of the three rules
+removes.
+
+### 20.3 A measure that was wrong, and why it is told
+
+Midway, the arithmetic case showed 2,008 steps for the function
+made, against the hand's 900. It was not a result. The function
+made stopped early with an expression for an answer: an expression
+of one specialized instance had been joined with an equal one of
+another body, and read an unknown that body does not have. The
+experiment's first test, that the three answer alike, failed and
+said so. The rule that the two are in one body came of it. A count
+of steps means nothing until the answers are alike.
+
+### 20.4 A test condition changed
+
+`next/ext/deep-walks.test.ts`, "two expressions nested 100000
+levels are known to be the same": the function made took two steps
+for each level, and the test held that the steps beyond two a level
+are the same at both depths. Equal expressions are joined now, the
+function made evaluates the one, and the test holds the same of the
+steps beyond one a level.
+
+### 20.5 What the cases still ask
+
+- float, arithmetic: the engine's own text. A structure chosen
+  between two known ones is not carried (20.1), and a rule that
+  begins with itself is not read as a loop.
+- shape: a number worked out anew that is bounded by a known count.
+- handed: a function written in place and handed on; two passes
+  over a list made one.
+- running_total, fib: a proved law, and remembering results.
+- identity: arithmetic identities. `x + 0` is `x` only where `x`
+  is known to be a number.
+- known_in_part: structures known in shape and unknown in parts.

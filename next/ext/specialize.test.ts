@@ -155,6 +155,12 @@ const HELPERS = [
   "in_branch(t) =>\n  g(x) => if byte(t, 0) == 32 then x + 1 else x + count_to(1000)\n  g",
   "export knows_block_in_branch(t) => if byte(t, 0) == 32 then in_branch(t) else (x => x + 2)",
   "export unread(t) =>\n  first = t\n  kept = {a: first}\n  loop(n) => if n == 0 then 0 else loop(n - 1)\n  pick(s, x) => if s.a == t then x else 0\n  use(x) => pick(kept, x)\n  x => if loop(2000) == 0 then use(x) else 0",
+  // A use carried into the branches of what it uses, equal expressions joined, an instance written in where it is called (2026-12-05).
+  "found_two(t) => if byte(t, 0) == 47 then {ok: true, at: 1} else {ok: false, at: 0}",
+  "found_one(t) => if byte(t, 0) == 47 then {ok: true, at: 1} else {ok: false}",
+  "after_found(r) => if r.ok then r.at + 10 else 0 - 1",
+  "at_twice(r) => r.at + r.at",
+  "squared(x) => x * x",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -163,6 +169,13 @@ const HELPERS = [
 /** A case: a function of one parameter, and arguments on which the function made must answer as the original does. */
 const CASES = {
   byte_known: ["t => byte(t, 0)", ['"x"', '""']],
+  carried: ["t => after_found(found_two(t))", ['"/"', '"x"', '""']],
+  carried_missing: ["t => after_found(found_one(t))", ['"/"', '"x"', '""']],
+  carried_twice: ["t => at_twice(found_two(t))", ['"/"', '"x"']],
+  carried_unguarded: ["t => found_one(t).at", ['"/"']],
+  joined_twice: ["t => (byte(t, 0) + 1) * (byte(t, 0) + 1)", ['"/"', '""']],
+  joined_in_branches: ["t => if byte(t, 1) == 47 then byte(t, 0) * 2 + 1 else byte(t, 0) * 2 + 2", ['"//"', '"x"', '""']],
+  written_in_twice: ["t => squared(byte(t, 0) + 1) + squared(byte(t, 1) + 2)", ['"/x"', '""']],
   skip: ["t => skip(t, 0)", ['"  x"', '"x"', '""']],
   skip_tested_1: ["t => t1(t, skip(t, 0))", ['"  x"', '"x"']],
   skip_tested_4: ["t => t4(t, skip(t, 0))", ['"  x"', '"x"']],
@@ -918,4 +931,42 @@ test("a function bound in a block knows what was known where the block is, not w
     assert.ok(m.ends, "specializing does not end");
     assert.equal(m.made.answer, m.original.answer);
   }
+});
+
+const [JOINED_TWICE, JOINED_IN_BRANCHES] = [16, 42];
+
+// ---- A use carried into branches, equal expressions joined, an instance written in (2026-12-05).
+
+test("a use of a choice between two known values is carried into its branches", (t) => {
+  // Before, the function made built the structure of the branch taken and read `ok` and `at` from it: 36 steps over the three arguments.
+  const m = measure("carried", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made <= 25, shown(m));
+});
+
+test("a use is carried only where each branch comes to a value", (t) => {
+  // One branch has no `at`. Read under the test of `ok` it is never missed; read with no test, the branch without it is refuted as the original is.
+  for (const name of ["carried_missing", "carried_twice", "carried_unguarded"] as const) {
+    const m = measure(name, 100_000);
+    t.diagnostic(`${name}: ${shown(m)}`);
+    assert.ok(m.ends && m.same, `${name}: ${shown(m)}`);
+  }
+});
+
+test("equal expressions left in one body are worked out once", (t) => {
+  // Before, the product read the byte twice: 24 steps over the two arguments. Two in the two branches of a test stay two: each is worked out at most once, 42 steps over the three arguments.
+  const [twice, branches] = [measure("joined_twice", 100_000), measure("joined_in_branches", 100_000)];
+  t.diagnostic(`${shown(twice)}; ${shown(branches)}`);
+  assert.ok(twice.ends && twice.same && branches.ends && branches.same, `${shown(twice)}; ${shown(branches)}`);
+  assert.ok(twice.made <= JOINED_TWICE && branches.made <= JOINED_IN_BRANCHES, `${shown(twice)}; ${shown(branches)}`);
+});
+
+test("an argument that is an expression, used twice by a specialized instance, is not written in twice", (t) => {
+  // An instance that does not call itself is written in where it is called (the experiment `interpreter` measures it).
+  // Written in here, the byte would be read twice for each square.
+  const m = measure("written_in_twice", 100_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+  assert.ok(m.made <= 30, shown(m));
 });
