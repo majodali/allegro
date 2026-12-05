@@ -419,7 +419,7 @@ in a run, each under a budget of 2,000 steps.
   the budget, 68,304 steps spent specializing.
 - *It finds a fault of the specializer.* The grammar engine then
   stops: a function made answers with an expression where the
-  original answers with a structure. Not yet traced.
+  original answers with a structure. Traced to PR #429, and mended in PR #434.
 - *It changes what a run is seen to do.* Of 448 tests of the kernel,
   the corpus and `specialize`, 8 fail. A host that listens is told of
   branches and claims met ahead, inside the specializing. A claim is
