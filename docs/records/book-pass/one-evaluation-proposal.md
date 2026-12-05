@@ -2,8 +2,8 @@
 
 > **Status: ruled (§8, §9, §12); step 1 built (§9); step 2 measured
 > (§10); step 3 built in the kernel (§13), measured where a module is built
-> and not kept there (§14); step 4 measured (§16); two asks open
-> (§15, §16)** —
+> and not kept there (§14); step 4 measured (§16) and moved to a build
+> (§17); step 5 next** —
 > written 2026-12-04 by the review session for B-208 (specialization
 > and partial evaluation made one). §7 holds the asks and §8 the
 > ruling. §9 corrects a sentence of §2 and of §3.
@@ -761,3 +761,32 @@ specializes the program and the run applies what is made. It costs
 what the table shows on a program run once. The launcher's part is
 then asked of the acceptance stream, and the two things above that
 differ are mended there.
+
+## 17. Ruled, 2026-12-05
+
+**On PR #438.** The maintainer: "Both asks confirmed as
+recommended. These are good learnings, our assumptions have been
+busted. It's clear though that specialization is still very
+valuable for a program that will be run many times. In all these
+cases we need to keep our eyes on how specialized code performs
+against code hand-written for performance." So:
+
+1. "When a module is built to be shipped" is struck from the third
+   ruling of §12. A module is shipped as written. With the
+   second ruling here, a function is specialized inside `specialize`
+   and where a program is built to be kept.
+2. The function made of a program comes from a build, not from each
+   launch. A launch of a text checks and runs as it does today. It
+   is B-220 (a program built to be kept) of `docs/backlog.md`, built
+   when a built program exists.
+3. The check's half of step 2 is dropped with it.
+4. Step 5, the book's chapter, is next. It says the account of §3
+   with rule 2 as an account of a build.
+
+*The standing measure.* Whatever specializes is measured against a
+function written by hand for speed, not only against the program as
+written. The experiments already do this
+(`next/ext/experiments.test.ts`: the program, the function made and
+the one written by hand, with a score). B-220 carries it: a built
+program is measured against one written by hand before it is called
+done.

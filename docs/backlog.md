@@ -4020,7 +4020,10 @@ table and the stream plans.
   built. Step 2 was measured and dropped for a run; its other half
   goes into step 4. Step 3 is built in the kernel (2026-12-05). Where a
   module is built it was measured and gains nothing (§14 of the
-  record); whether that place stays is asked. Step 4 is next.
+  record), so a module is shipped as written. Step 4 was measured
+  from outside the launcher (§16) and ruled 2026-12-05 to come from
+  a build: B-220 (a program built to be kept). Step 5, the book's
+  chapter, is next.
 - [ ] **B-209** (the reference-definitions trial) · L0 · Filed
   2026-12-12 at the maintainer's instruction: "experiment with ways
   to reduce how much I limit the rate of progress, and increase the
@@ -4137,6 +4140,23 @@ table and the stream plans.
   itself, as `Int` of the standard language does through `eq`. No test
   describes one. The walk that makes a function's body met the same
   value and is mended there (`asBody` of `next/kernel/core.ts`).
+- [ ] **B-220** (a program built to be kept) · L0 · Filed 2026-12-05
+  by the maintainer's ruling on step 4 of
+  B-208 (specialization and partial evaluation made one): the
+  function made of a program comes from a build, not from each
+  launch. A build specializes the program with its modules known and
+  gives a record of the function made, with the claims it decided. A
+  run of a built program applies it and adds those claims to its
+  own. Measured first (§16 of
+  `docs/records/book-pass/one-evaluation-proposal.md`): specialized
+  and run once, a corpus program takes 3 to 26 times the steps;
+  the runs alone are 20% to 45% shorter. Three things are the
+  launcher's: where the build is asked for, a module's imports
+  handed rightly to the function made, and the two lists of claims
+  added. Done when a built program is measured against the program
+  as written and against one written by hand for speed, by the
+  maintainer's words: "we need to keep our eyes on how specialized
+  code performs against code hand-written for performance."
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations
