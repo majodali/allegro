@@ -119,6 +119,11 @@ const HELPERS = [
   "warm = if ring.eq(7) then 1 else 0",
   "pair(x, r) => {v: x, t: r}",
   "ringed(x) => (if x == 0 then pair(x + warm, ring) else pair(1, ring)).t.name + x",
+  // A structure that holds itself and rests on the parameter: one entry is worked out from the structure.
+  "knot_grows(x, i, out) => if i == count(x.rules) then out else knot_grows(x, i + 1, put(out, [], i + x.more))",
+  "knot(g) =>",
+  "  x = {rules: g, more: 1, grows: knot_grows(x, 0, [])}",
+  "  x",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -137,6 +142,7 @@ const CASES = {
   first_column: ["t => first_column(t, 0, 0, blank(t, 0))", ['"x"', '" x"', '""']],
   power_known: ["x => power(x, 5)", ["3", "2"]],
   ringed: ["x => ringed(x)", ["0", "3"]],
+  knotted: ["g => count(knot(g).grows) + knot(g).more", ["[1, 2, 3]", "[]"]],
   claimed: ["t => claimed(t)", ['"/"', '"/ x"']],
   claimed_twice: ["t => claimed_twice(t)", ['"/"', '"/ x"']],
   claimed_other: ["t => claimed_other(t)", ['"//"', '"/ x"']],
@@ -662,6 +668,14 @@ test("a claim teaches what follows it and nothing beside it", (t) => {
 test("a known structure that holds a function that holds the structure is written out once: the specialization ends", (t) => {
   // Before the mend the walk that writes out what is left followed the circle and ran out of memory.
   const m = measure("ringed", 100_000, false);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
+
+test("a structure that holds itself and rests on the parameter is written under a name: the function made answers as the original", (t) => {
+  // The mend above wrote such a structure with the one it was made from inside it, which holds the
+  // parameter of the specializing: the function made answered with an expression.
+  const m = measure("knotted", 100_000, false);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
 });
