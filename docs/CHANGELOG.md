@@ -574,6 +574,16 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — Where a function made comes from, measured and
+  ruled (the book pass).** A module is shipped as written. The
+  function made of a program comes from a build that keeps it, not
+  from each launch: over the corpus, specializing before one run
+  takes 21,747 to 256,228 steps and shortens the runs from 9,124 to
+  between 7,271 and 5,002. Filed as B-220 (a program built to be
+  kept), measured against code written by hand when built. The
+  check's half of step 2 is dropped. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §15 to §17.
+
 - **2026-12-05 — What a specialization leaves is fit to be a
   module's function (the book pass).** Step 3 of the one evaluation
   was tried where a module is built, on the standard language's

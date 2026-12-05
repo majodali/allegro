@@ -2,7 +2,8 @@
 
 > **Status: ruled (§8, §9, §12); step 1 built (§9); step 2 measured
 > (§10); step 3 built in the kernel (§13), measured where a module is built
-> and not kept there (§14)** —
+> and not kept there (§14); step 4 measured (§16) and moved to a build
+> (§17); step 5 next** —
 > written 2026-12-04 by the review session for B-208 (specialization
 > and partial evaluation made one). §7 holds the asks and §8 the
 > ruling. §9 corrects a sentence of §2 and of §3.
@@ -665,3 +666,127 @@ the loader a `modules.make` that specializes first;
 third ruling names the build of a module as a place a function is
 specialized. Whether it stays one is asked on the pull request after
 this one.
+
+## 15. Asked: the build of a module
+
+**2026-12-05.** One ask, from §14.
+
+§12's third ruling reads: "A run starts no specialization. A
+function is specialized when a module is built to be shipped, in a
+check, and inside `specialize`."
+
+**Ask.** Strike "when a module is built to be shipped". A module is
+shipped as written. A function is specialized in a check and inside
+`specialize`.
+
+*Recommended: strike it.* §14 measured the build of a module both
+ways. Specialized, the records are 1.3 times the size, the build
+takes as long, and a text loads in the same steps. Nothing is
+gained, because a module built alone does not know its imports.
+
+*The other answer: keep it, and ship the modules specialized.* The
+wiring is small and was working. It costs the size and gains
+nothing now. It would gain only if a module were built with its
+imports known, which is a different build from the one the platform
+has: each module is built once, alone, and used by many programs.
+
+*What does not change either way.* Step 4 is next. In a check the
+program's modules are known, so a function of the program is
+specialized with the methods of its types found. That is where §11
+measured the gain.
+
+## 16. Step 4 measured from outside the launcher, and asked
+
+**2026-12-05.** Step 4 is "the check gives the function made and the
+run applies it". Before building it, it was tried without changing
+the launcher: a kernel wrapped so that, where the launcher applies
+the program's module function for a run, `specialize` makes a
+function of it first and that function is applied. The check is
+left as it is. The probe is not in the tree.
+
+*Measured, over the corpus of `next/corpus/allegretto/`.* 145
+programs, of which 121 have a run. Steps, summed.
+
+| | As on `main` | Budget 1,000 | Budget 5,000 | Budget 100,000 |
+|---|---|---|---|---|
+| The checks | 1,010 | 1,010 | 1,010 | 1,010 |
+| Specializing | 0 | 21,747 | 42,718 | 256,228 |
+| The runs | 9,124 | 7,271 | 5,542 | 5,002 |
+| Programs specialized, and kept as written | | 109, 12 | 113, 8 | 115, 6 |
+| All together | 10,134 | 30,028 | 49,270 | 262,240 |
+
+The median program specializes in 73 steps. Two do not fit 100,000.
+
+*What it shows.* A program that is specialized and then run once
+costs more than it saves, at every budget: three times the steps at
+the smallest, twenty-six times at the largest. The runs do get
+shorter, by 20% to 45%. So the function made pays only where it is
+applied more than once: a program kept built and run again, or a
+function called in a loop, which §13 and `specialize` already
+cover. §5 foresaw this under "Rule 3 makes a loading slow": "A
+program's own are specialized at each run until programs are kept
+built too." Nothing keeps a program built today.
+
+*What already works.* 119 of the 145 programs print and end as
+pinned. The kernel's part of step 4 as §5 wrote it, "an evaluation
+gives the function made beside its findings", is there: the
+evaluation of `specialize` reports the claims it decides. In
+`next/corpus/allegretto/m3/claim-holds.alg` it decides the claims
+of lines 4 and 7, the run of the function made decides those of
+lines 5 and 8, and the run as written decides all four.
+
+*What differs, 26 programs.* Sixteen import a module: the probe
+hands the function made the wrong arguments, since a module's
+imports are parameters of its function. That is the probe's fault,
+and is the launcher's part to do rightly. Ten report a claim in one
+place where the pinned result has it in another: decided while
+specializing, so not seen in the run. Whoever applies the function
+made must add the two lists.
+
+**Ask.** Where does the function made of a program come from?
+
+*Recommended: from a build, not from each launch.* A program is
+specialized when it is built to be kept: a build gives the record
+of the function made, with the claims it decided. A run of a built
+program applies it and adds the claims. A launch of a text checks
+and runs as it does today. Rule 2 of §3 stands as an account: a
+build is a specialization of the program on what the build knows.
+Nothing keeps a program built yet, so this is filed in the backlog
+and built when a built program exists. The check's half of step 2
+(§10) is dropped with it: a check that hands nothing on needs
+nothing made final. Step 5, the book's chapter, is next.
+
+*The other answer: as §5 wrote it.* Every launch with a check
+specializes the program and the run applies what is made. It costs
+what the table shows on a program run once. The launcher's part is
+then asked of the acceptance stream, and the two things above that
+differ are mended there.
+
+## 17. Ruled, 2026-12-05
+
+**On PR #438.** The maintainer: "Both asks confirmed as
+recommended. These are good learnings, our assumptions have been
+busted. It's clear though that specialization is still very
+valuable for a program that will be run many times. In all these
+cases we need to keep our eyes on how specialized code performs
+against code hand-written for performance." So:
+
+1. "When a module is built to be shipped" is struck from the third
+   ruling of §12. A module is shipped as written. With the
+   second ruling here, a function is specialized inside `specialize`
+   and where a program is built to be kept.
+2. The function made of a program comes from a build, not from each
+   launch. A launch of a text checks and runs as it does today. It
+   is B-220 (a program built to be kept) of `docs/backlog.md`, built
+   when a built program exists.
+3. The check's half of step 2 is dropped with it.
+4. Step 5, the book's chapter, is next. It says the account of §3
+   with rule 2 as an account of a build.
+
+*The standing measure.* Whatever specializes is measured against a
+function written by hand for speed, not only against the program as
+written. The experiments already do this
+(`next/ext/experiments.test.ts`: the program, the function made and
+the one written by hand, with a score). B-220 carries it: a built
+program is measured against one written by hand before it is called
+done.
