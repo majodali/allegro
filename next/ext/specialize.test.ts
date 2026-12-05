@@ -148,6 +148,7 @@ const HELPERS = [
   "export refuses(t) => if byte(t, 0) == 32 then 1 else refuse(\"not a blank\")",
   "export self_named(t) =>\n  kept = {name: 7, pick: a => if a == 0 then byte(t, 0) else kept.name}\n  kept",
   "export self_use(f, t, x) => f(t).pick(x)",
+  "export unread(t) =>\n  first = t\n  kept = {a: first}\n  loop(n) => if n == 0 then 0 else loop(n - 1)\n  pick(s, x) => if s.a == t then x else 0\n  use(x) => pick(kept, x)\n  x => if loop(2000) == 0 then use(x) else 0",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -865,4 +866,21 @@ test("a specialized instance may read a value of the body that calls a function 
   new DataView(b.buffer).setUint32(0, 5_000_000);
   const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [load(k, e.program, prims), k.bits(b)]), { steps: 1e8 });
   assert.equal(k.kind(k.current(made.value)), "composed-function");
+});
+
+test("a value of a block that nothing needed is written out with its names tied: a module is made of what is left", (t) => {
+  // The function made does not fit its budget and stays as written. It calls `use`, which nothing has
+  // opened, and `use` reads `kept`, which nothing has needed. So `kept` is still as the block wrote it:
+  // a structure that names `first`. Until this test it was written out so, with `first` a free name,
+  // and the kernel made no module of the function.
+  // Found by specializing the module of `next/ext/lib/analysis.alg`.
+  const { k, member } = kernelWith();
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 100_000);
+  const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("unread"), k.bits(b)]), { steps: 1e6 }).value;
+  assert.equal(k.kind(k.current(made)), "composed-function");
+  assert.match(k.moduleOf(k.module(made, 0, [{ role: "input", name: "t" }])) ?? "", /^sha256:/);
+  const m = madeWhereMade("unread", "made_use", "made_text", "made_number");
+  t.diagnostic(shownMade(m));
+  assert.equal(m.made.answer, m.original.answer);
 });

@@ -1400,7 +1400,7 @@ export const createMachine: CreateKernel = () => {
     rests.forEach(rest);
     v.rests = [...v.rests, ...rests];
     v.value = r;
-    if (r instanceof Refuted && p !== undefined && !counted && !refutedFrom.has(r)) refutedFrom.set(r, written);
+    if (r instanceof Refuted && p !== undefined && !counted) refutedAs(r, written, v.scope);
     if (r instanceof Refuted || known(r)) v.done = true;
     else finals?.add(v);
     // What waited for this value in other tasks goes on.
@@ -2488,6 +2488,8 @@ export const createMachine: CreateKernel = () => {
         if (made.owner !== body && made.owner !== undefined) throw new KernelFault(`specializing, the name ${ref.sym.fqn} of a block evaluated in one body is read from another`);
         const value = found.binding.value;
         const closed = value instanceof Fn ? close(value, found.scope) : undefined;
+        // A value nothing has needed is still as the block wrote it. Tied here, it means the same, and what is written out names no free name.
+        if (value instanceof Lazy && !value.done && !value.busy) value.value = tie(value.value, value.scope, new Map());
         return { id: found.binding, name: intern(`kernel.scope.${made.n}.${ref.sym.fqn}`), value: closed === undefined ? value : (whereMade.get(closed) ?? closed) };
       },
     });
