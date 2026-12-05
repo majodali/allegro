@@ -882,11 +882,12 @@ export const createCore = () => {
     walked(count(left, new Set()));
     const bound: (readonly [V, V])[] = [];
     // A structure or a function is written once and is then that, wherever else it is reached.
-    // One with nothing in it to write is itself: no value left unevaluated, no name written out,
-    // no parameter but those of the functions in it. A type is such a value, and it holds a
-    // method that holds the type, so that is asked before it is walked. One that holds itself and
-    // does have something to write is written under a name, bound in the block: where it is
-    // reached again from inside, the name is read. (To give back the value itself there would
+    // One reached again from inside itself is asked whether anything in it is to be written: a
+    // value left unevaluated, a name written out, a parameter that is not of a function in it.
+    // With nothing to write it is itself there: a type is such a value, which holds a method that
+    // holds the type. With something to write it is written under a name, bound in the block, and
+    // the name is read there. It is asked only there: asked of every part, a value nested deep
+    // is walked once for each level. (To give back the value itself there would
     // leave what is in it unwritten: until 2026-12-05 that was done, and a function made then
     // held a parameter of the specializing, and answered with an expression.)
     const writing = new Set<V>();
@@ -965,8 +966,7 @@ export const createCore = () => {
         if (settled.has(v)) return v;
         const before = wrote.get(v);
         if (before !== undefined) return before;
-        if (writing.has(v)) return selfName(v);
-        if (nothingToWrite(v)) return v;
+        if (writing.has(v)) return nothingToWrite(v) ? v : selfName(v);
         writing.add(v);
         const entries: (readonly [V | null, V])[] = [];
         for (const [k, e] of v.entries) entries.push([k, (yield plain(e)) as V]);
@@ -977,8 +977,7 @@ export const createCore = () => {
       if (v instanceof Fn) {
         const before = wrote.get(v);
         if (before !== undefined) return before;
-        if (writing.has(v)) return selfName(v);
-        if (nothingToWrite(v)) return v;
+        if (writing.has(v)) return nothingToWrite(v) ? v : selfName(v);
         writing.add(v);
         const body = (yield plain(v.body)) as V;
         writing.delete(v);
