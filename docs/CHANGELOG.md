@@ -584,6 +584,17 @@ name.
   function made is specialized where it is made. Record:
   `docs/records/book-pass/one-evaluation-proposal.md` §9.
 
+- **2026-12-04 — Trial D's rulings built (the book pass).** The fourth
+  harness-decided trial is reviewed and ruled
+  (`docs/plans/harness-decided-trials.md` §8). The two tests of absence
+  (`next/ext/standard/missing.main.alg`, `member.main.alg`) state a sign
+  and a member no type has, so `String.add` (parked by the trial) and
+  `String.length` land. `at` of `next/ext/standard/lib/standard.alg`
+  reads an object by a name that is a `String` or a symbol. The header
+  of `next/ext/standard/lib/types.alg` marks what the trial chose about
+  text as not ruled, and the comment on `names` gives its real cost.
+  The types score goes from 31 to 57 of 96 pins.
+
 - **2026-12-04 — A claim that holds is knowledge (the book pass).**
   The first step of
   `docs/records/book-pass/one-evaluation-proposal.md`, whose eight

@@ -2,5 +2,5 @@
 // nothing reads an entry of the bits.
 capability output
 row = [1, 2]
-output.write("abc".length)
-// refuted: no member length on String
+output.write("abc".nothing)
+// refuted: no member nothing on String
