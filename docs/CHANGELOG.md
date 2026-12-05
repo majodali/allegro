@@ -585,6 +585,16 @@ name.
   seen to do, so a run is proposed to start no specialization. Record:
   `docs/records/book-pass/one-evaluation-proposal.md` §10 and §11.
 
+- **2026-12-05 — A function specialized keeps what its answer rests on
+  (the book pass).** Where a specialization decides a claim, what is
+  left of it is the outcome, written in the body of the function made.
+  Evaluating an outcome written in a body noted nothing of what it
+  rests on, so a claim over a call of the function made did not name
+  the builder of a restored outcome that a call of the original names.
+  Both kernels (`next/kernel/machine.ts`, `next/kernel/kernel.ts`) now
+  note it. Found by the trial of step 3 of
+  `docs/records/book-pass/one-evaluation-proposal.md`.
+
 - **2026-12-05 — A fault of 2026-12-04 mended: what a specialization
   left is written whole (the book pass).** The mend of the day before
   to `asBody` of `next/kernel/core.ts` gave back a structure or a

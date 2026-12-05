@@ -1,6 +1,7 @@
 # Specialization and partial evaluation made one: a proposal
 
-> **Status: ruled (§8); step 1 built (§9), with three asks** —
+> **Status: ruled (§8, §9, §12); step 1 built (§9); step 2 measured
+> (§10); step 3 next, as §11 and §12 place it** —
 > written 2026-12-04 by the review session for B-208 (specialization
 > and partial evaluation made one). §7 holds the asks and §8 the
 > ruling. §9 corrects a sentence of §2 and of §3.
@@ -465,3 +466,21 @@ told, a claim counted, a pinned count of steps, a call opened ahead.
 None is a wrong answer. So the cost and the changed observations are
 what is left against specializing in a run, and both say what is
 proposed above.
+
+## 12. Ruled, 2026-12-05
+
+**On PR #433.** The maintainer: "All four asks confirmed as
+recommended." Three of the four are that pull request's. So:
+
+1. The check's half of step 2 is built in step 4, and measured there
+   by the steps of check and run together.
+2. "A cell met ahead of what is done" is struck from §3's unknowns
+   that do not arrive. A run's evaluation ahead stays as it is.
+3. A run starts no specialization. A function is specialized when a
+   module is built to be shipped, in a check, and inside
+   `specialize`.
+
+The fourth is PR #432's, recorded in §9 there: narrowing's cost for
+a function evaluated as written is accepted until step 3.
+
+The order is step 3, step 4 with the check's half of step 2, step 5.
