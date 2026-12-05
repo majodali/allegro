@@ -3,7 +3,8 @@
 > **Status: ruled (§8, §9, §12); step 1 built (§9); step 2 measured
 > (§10); step 3 built in the kernel (§13), measured where a module is built
 > and not kept there (§14); step 4 measured (§16) and moved to a build
-> (§17); step 5 written into the decisions (§18)** —
+> (§17); step 5 written into the decisions (§18); a function made knows the
+> facts where it is written (§19)** —
 > written 2026-12-04 by the review session for B-208 (specialization
 > and partial evaluation made one). §7 holds the asks and §8 the
 > ruling. §9 corrects a sentence of §2 and of §3.
@@ -823,3 +824,56 @@ written here.
 recommended." Step 5 is met by the decisions of
 `docs/plans/book-pass-inventory.md`. The book's chapter on
 evaluation is written from the rebuilt tree, when its chapters are.
+
+## 19. A function made knows what was known where it is written
+
+**2026-12-05.** §13 left one part of rule 3 undone: "A function
+made knows nothing of what the branch around it knows." It is built
+(`next/kernel/machine.ts`, `writtenKnowing`).
+
+*The rule.* A function made starts its specialization knowing the
+facts in force where it is written: the conditions of the branches
+around that place, and the claims before it. Each fact is said
+again in the new specialization's own terms; one that cannot be
+said there is not known there.
+
+*Where a function is written.* A function bound in a block is
+written where the block is, whoever reads its name first. The
+block's facts are kept with the block when it is evaluated. Any
+other function made is written where it is evaluated: handed back,
+or written as an argument or an entry.
+
+*Why it is sound.* The function is a value of that place. A value
+of a branch is reached only where the branch's condition came out
+so, and a value after a claim only where the claim held. This is
+the reasoning §9 uses for a value made after a claim.
+
+*A function written in a value put off.* An entry of a structure
+or an argument is evaluated when something needs it, which may be
+inside a branch far from where it was written. The function in it
+is then made knowing that branch. So the facts a function made used
+count as used by the evaluation around it: the value is kept with
+them, serves only where they hold, and is worked out again
+elsewhere. Without this a text of the suite answered wrongly ("a
+structure written with a function in it that holds the body's
+unknown").
+
+*One function, two sets of facts.* A function as written may be
+evaluated where different facts hold, in two specialized instances
+of the function it is written in. What is made of it knowing one
+list of facts is kept by that list and serves only there.
+
+Measured, in steps (`next/ext/specialize.test.ts`):
+
+| A function made | A call, as written | Made, knowing nothing | Made, knowing |
+|---|---|---|---|
+| in a branch, testing the branch's condition again | 26 | 21 | 12 |
+| after a claim, testing what was claimed | 27 | 22 | 13 |
+| bound in a block that is in a branch | 28 | 21 | 12 |
+
+A fourth test holds the rule of where a function is written: a
+function bound where nothing is known, which calls itself by its
+name, its name first read in a branch, answers rightly from the
+other branch. With the reader's facts in place of the block's it
+answers wrongly: the name is bound to one function made, and that
+one would know the first reader's branch.

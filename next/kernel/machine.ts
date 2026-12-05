@@ -287,7 +287,7 @@ export const createMachine: CreateKernel = () => {
    * worked out, in order and apart; `within` is how many such stand one inside another now.
    */
   type Programs = NonNullable<typeof programs>;
-  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Specialized | undefined; readonly n: number }>; current: Specialized | undefined; facts: Fact[]; readonly standsFor: Map<Param, V>; readonly asking: Specialized[]; readonly using: Set<Fact>[]; readonly answers: WeakMap<Lazy, { facts: readonly Fact[]; value: Lazy }[]>; readonly keys: WeakMap<Expr, number>; readonly unkeyed: WeakSet<Expr>; readonly said: WeakMap<object, WeakMap<object, Said>>; readonly instancesMade: Map<Fn, Specialized[]>; readonly made: Specialized[]; readonly finals: Set<Lazy>; readonly lent: [number, number, Programs][]; outer?: Programs; outerUnsure: number; outerForcing: boolean; outerBudget: number } | undefined;
+  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Specialized | undefined; readonly n: number; readonly facts: readonly Fact[] }>; current: Specialized | undefined; facts: Fact[]; readonly standsFor: Map<Param, V>; readonly asking: Specialized[]; readonly using: Set<Fact>[]; readonly answers: WeakMap<Lazy, { facts: readonly Fact[]; value: Lazy }[]>; readonly keys: WeakMap<Expr, number>; readonly unkeyed: WeakSet<Expr>; readonly said: WeakMap<object, WeakMap<object, Said>>; readonly instancesMade: Map<Fn, Specialized[]>; readonly made: Specialized[]; readonly finals: Set<Lazy>; readonly lent: [number, number, Programs][]; outer?: Programs; outerUnsure: number; outerForcing: boolean; outerBudget: number } | undefined;
   /**
    * A specialized instance: the function the specializer makes for one function as written and the arguments
    * of it that are known. `args` holds a value where the argument is known and nothing where
@@ -1251,7 +1251,11 @@ export const createMachine: CreateKernel = () => {
       if (captures(v, [])) programs.anew.add(made);
       // A function made is specialized where it is made: its body is evaluated now, with its
       // parameters unknown, under a budget of its own. One that does not fit stays as written.
-      const fitted = before ? (whereMade.get(made) ?? made) : specializedWhereMade(made, scope);
+      // It knows the facts in force where it was written. A function bound in a block is written
+      // where the block is, whoever reads its name first; any other is written where it is evaluated.
+      const known = writtenKnowing(programs, v, scope);
+      // One met before that nothing was made of is a value of the program. One that was itself made is not made again.
+      const fitted = before && (!whereMade.has(made) || whereMade.get(made) === made) ? made : specializedWhereMade(made, scope, known);
       met.add(fitted);
       if (fitted !== made && programs.anew.has(made)) programs.anew.add(fitted);
       return fitted;
@@ -1491,7 +1495,7 @@ export const createMachine: CreateKernel = () => {
         if (!(bindings instanceof Struct)) return new Refuted("a block's bindings are written as a structure", undefined);
         const inner = new ScopeV(scope);
         // The body being specialized when the block is evaluated is where its names are written out.
-        if (programs !== undefined && programs.within === 0) programs.scopes.set(inner, { owner: programs.current, n: ++scopesNumbered });
+        if (programs !== undefined && programs.within === 0) programs.scopes.set(inner, { owner: programs.current, n: ++scopesNumbered, facts: programs.facts });
         for (const [k, e] of bindings.entries) {
           const name = k === null ? undefined : seen(k);
           if (!(name instanceof Sym)) return new Refuted("each binding of a block is keyed by a symbol", undefined);
@@ -2361,7 +2365,7 @@ export const createMachine: CreateKernel = () => {
    * block around it, of the module that made the original. A budget that does not cover the
    * whole gives no function.
    */
-  const specialized = (f: Fn, allowed: number, scope: ScopeV, where: "asked" | "made" = "asked"): Step => {
+  const specialized = (f: Fn, allowed: number, scope: ScopeV, where: "asked" | "made" = "asked", known: readonly Fact[] = []): Step => {
     const [outer, wasAhead, wasSpeculative, wasFinals, wasUnsure, wasForcing] = [budget, ahead, speculative, finals, unsure, forcing];
     unsure = 0;
     forcing = false;
@@ -2374,6 +2378,20 @@ export const createMachine: CreateKernel = () => {
     // The body is evaluated with parameters of its own. What is left may hold the original
     // function, as a call to itself that was not opened, and the two must not share theirs.
     if (where === "made") mine.outer = wasPrograms;
+    // A function made knows what was known where it was written: each fact is said again in this
+    // specialization's own terms. One that cannot be said here is not known here.
+    // What it then uses of them, the evaluation around it has used: an answer there that holds
+    // this function is kept with those facts, and serves only where they hold.
+    const handed = new Map<Fact, Fact>();
+    const usedOfHanded = new Set<Fact>();
+    if (known.length > 0) mine.using.push(usedOfHanded);
+    for (const fact of known) {
+      const key = keyOf(mine, fact.about);
+      if (key === undefined) continue;
+      const mineOf: Fact = { key, value: fact.value, about: fact.about };
+      handed.set(mineOf, fact);
+      mine.facts.push(mineOf);
+    }
     const params = f.params.map((p) => new Param(p.name));
     const body = substitute(f.body, new Map(f.params.map((p, i) => [p, params[i]] as const)), new Map());
     opening.push(f);
@@ -2459,6 +2477,11 @@ export const createMachine: CreateKernel = () => {
       finals = wasFinals;
       unsure = wasUnsure;
       programs = wasPrograms;
+      if (wasPrograms !== undefined)
+        for (const mineOf of usedOfHanded) {
+          const fact = handed.get(mineOf);
+          if (fact !== undefined) for (const used of wasPrograms.using) used.add(fact);
+        }
       forcing = wasForcing;
       opening.pop();
       openingWith.pop();
@@ -2561,6 +2584,18 @@ export const createMachine: CreateKernel = () => {
   const DEEPEST = 8;
   let madeWithin = 0;
   const whereMade = new WeakMap<Fn, Fn>();
+  /** What was made of a function knowing facts, by the list of facts it was made knowing. */
+  const madeKnowingFacts = new WeakMap<Fn, Map<readonly Fact[], Fn>>();
+  /** The facts in force where a function was written, while a function is specialized. */
+  const writtenKnowing = (p: Programs, v: Fn, scope: ScopeV): readonly Fact[] => {
+    for (let q: Programs | undefined = p; q !== undefined; q = q.outer) {
+      const block = q.scopes.get(scope);
+      if (block === undefined) continue;
+      for (const b of scope.bindings.values()) if (b.value === v) return block.facts;
+      break;
+    }
+    return p.facts;
+  };
   /** The functions being specialized where they were made, as written. */
   const making = new Set<Fn>();
   /**
@@ -2583,22 +2618,30 @@ export const createMachine: CreateKernel = () => {
    * own, taken from the budget of the whole. One that does not fit, or whose body is refuted
    * whatever it is given, stays as written.
    */
-  const specializedWhereMade = (f: Fn, scope: ScopeV): Fn => {
+  const specializedWhereMade = (f: Fn, scope: ScopeV, known: readonly Fact[]): Fn => {
     if (madeWithin >= DEEPEST) return f;
-    const before = whereMade.get(f);
+    // One function as written may be evaluated where different facts hold: in two specialized
+    // instances of the function it is written in, say. What is made of it knowing one set of
+    // facts serves only where that set holds, so it is kept by the facts, by the list itself.
+    const before = known.length === 0 ? whereMade.get(f) : madeKnowingFacts.get(f)?.get(known);
     if (before !== undefined) return before;
     if (making.has(f)) return f;
     madeWithin++;
     making.add(f);
     let fitted: Step;
     try {
-      fitted = specialized(f, EACH, scope, "made");
+      fitted = specialized(f, EACH, scope, "made", known);
     } finally {
       madeWithin--;
       making.delete(f);
     }
     const made = fitted instanceof Fn ? fitted : f;
-    whereMade.set(f, made);
+    if (known.length === 0 || !whereMade.has(f)) whereMade.set(f, made);
+    if (known.length > 0) {
+      const byFacts = madeKnowingFacts.get(f) ?? new Map<readonly Fact[], Fn>();
+      byFacts.set(known, made);
+      madeKnowingFacts.set(f, byFacts);
+    }
     whereMade.set(made, made);
     return made;
   };

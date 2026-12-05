@@ -148,6 +148,12 @@ const HELPERS = [
   "export refuses(t) => if byte(t, 0) == 32 then 1 else refuse(\"not a blank\")",
   "export self_named(t) =>\n  kept = {name: 7, pick: a => if a == 0 then byte(t, 0) else kept.name}\n  kept",
   "export self_use(f, t, x) => f(t).pick(x)",
+  // A function made knows the facts in force where it is written (2026-12-05).
+  "export knows_branch(t) => if byte(t, 0) == 32 then (x => if byte(t, 0) == 32 then x + 1 else x + count_to(1000)) else (x => x + 2)",
+  "export knows_claim(t) => then(claim(byte(t, 0) == 32), x => if byte(t, 0) == 32 then x + 1 else x + count_to(1000))",
+  "export knows_block(t) =>\n  g(x) => if byte(t, 0) == 32 then x + 1 else if x == 0 then 2 else g(x - 1)\n  if byte(t, 0) == 32 then g else g",
+  "in_branch(t) =>\n  g(x) => if byte(t, 0) == 32 then x + 1 else x + count_to(1000)\n  g",
+  "export knows_block_in_branch(t) => if byte(t, 0) == 32 then in_branch(t) else (x => x + 2)",
   "export unread(t) =>\n  first = t\n  kept = {a: first}\n  loop(n) => if n == 0 then 0 else loop(n - 1)\n  pick(s, x) => if s.a == t then x else 0\n  use(x) => pick(kept, x)\n  x => if loop(2000) == 0 then use(x) else 0",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
@@ -883,4 +889,33 @@ test("a value of a block that nothing needed is written out with its names tied:
   const m = madeWhereMade("unread", "made_use", "made_text", "made_number");
   t.diagnostic(shownMade(m));
   assert.equal(m.made.answer, m.original.answer);
+});
+
+// ---- A function made knows the facts in force where it is written (2026-12-05).
+
+for (const [what, name] of [
+  ["in a branch knows the branch's condition", "knows_branch"],
+  ["after a claim knows the claim", "knows_claim"],
+  ["bound in a block in a branch knows the branch's condition", "knows_block_in_branch"],
+] as const) {
+  test(`a function made ${what}`, (t) => {
+    // Without the knowledge the function made tests the condition again at every call and keeps
+    // both branches: a call of it took 21 or 22 steps. Knowing it, the test and the other branch are gone.
+    const m = madeWhereMade(name, "made_use", "made_text", "made_number");
+    t.diagnostic(shownMade(m));
+    assert.ok(m.ends, "specializing does not end");
+    assert.equal(m.made.answer, m.original.answer);
+    assert.ok(m.made.steps < 16, shownMade(m));
+  });
+}
+
+test("a function bound in a block knows what was known where the block is, not where its name is first read", (t) => {
+  // `g` is written where nothing is known of the text, and its name is first read in a branch that
+  // knows the text begins with a blank. Made knowing that, it would answer wrongly from the other branch.
+  for (const text of ["made_text", "case_blank_given_1"]) {
+    const m = madeWhereMade("knows_block", "made_use", text, "made_number");
+    t.diagnostic(shownMade(m));
+    assert.ok(m.ends, "specializing does not end");
+    assert.equal(m.made.answer, m.original.answer);
+  }
 });

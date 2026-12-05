@@ -574,6 +574,16 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — A function made knows what was known where it is
+  written (the book pass).** The part of rule 3 of the one
+  evaluation that was left undone. A function made during a
+  specialization starts knowing the conditions of the branches
+  around the place it is written and the claims before it. One bound
+  in a block is written where the block is, whoever reads its name
+  first. A call of a function made in a branch takes 12 steps where
+  it took 21. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §19.
+
 - **2026-12-05 — The one evaluation written into the book's
   decisions (the book pass).** Step 5 of the one evaluation, and its
   last. In `docs/plans/book-pass-inventory.md`, the decision "A
