@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — Step 2 of the one evaluation measured, and dropped in
+  part (the book pass).** A run's evaluation ahead of what is done was
+  made to take both branches of a condition not decided, behind a
+  switch that is not merged: the suite holds, nothing more is found,
+  and one program measured takes 3.8% more steps. That half is dropped,
+  as the ruling on the step allows. The check's half is proposed for
+  step 4. Record: `docs/records/book-pass/one-evaluation-proposal.md`
+  §10.
+
 - **2026-12-04 — Trial D's rulings built (the book pass).** The fourth
   harness-decided trial is reviewed and ruled
   (`docs/plans/harness-decided-trials.md` §8). The two tests of absence

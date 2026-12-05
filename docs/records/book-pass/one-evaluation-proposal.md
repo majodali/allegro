@@ -362,3 +362,38 @@ the form of a function with types narrows each parameter, but not
 one of a loose type and not one of `Function`, as a stand-in until
 the types extension. The term *narrowing* is ratified. Narrowing is
 built in the pull request after this one.
+
+## 10. Step 2 measured, and dropped in part
+
+**2026-12-05.** Step 2 has two halves, and §5 gave them one measure.
+
+*The evaluation ahead of what is done, in a run.* Tried behind a
+switch on the branch `claude/one-way-ahead`, which is not merged:
+wherever a run evaluates ahead (behind a `then` or a claim that
+waits, and after a refutation), both branches of a condition not
+decided are evaluated, as `specialize` does.
+
+| | As on `main` | Both branches ahead |
+|---|---|---|
+| The suite of `next/`, 1,521 tests | 0 fail | 0 fail, no finding differs |
+| Steps of `next/ext/types-score.ts` | 3,872,811 | 4,020,289 |
+| Steps of the checks of the corpus, 26 programs | 1,010 | 1,010 |
+
+It costs 3.8% more steps on the one program measured and finds
+nothing more. In a run the unknown is a cell, and it arrives: what
+both branches would find early, the run finds when the cell is
+filled. Ruling 7 of §8 says step 2 may be dropped on its own
+measure. This half is dropped. A run's evaluation ahead stays as it
+is, and §3's "a cell met ahead of what is done" is struck from the
+unknowns that do not arrive.
+
+*The check evaluates as `specialize` does.* Not measured, because it
+cannot be yet: the checks of the whole corpus take 1,010 steps
+together, and a check already evaluates both branches. What it lacks
+(a branch that knows its condition, what is left made final,
+specialized instances) is what step 4 needs in order to hand the
+function made to the run. Proposed: this half is built in step 4 and
+measured there, by the steps of check and run together.
+
+So the order becomes: step 3, step 4 with the check's half of
+step 2, step 5.
