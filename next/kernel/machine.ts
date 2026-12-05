@@ -1677,6 +1677,20 @@ export const createMachine: CreateKernel = () => {
               else if (x instanceof Struct) { seenX.add(x); for (const [, e0] of x.entries) walkX(e0, d + 1); }
             };
             walkX(r.body, 0);
+            const free: string[] = [];
+            const seenP = new Set<unknown>();
+            const ownP = new Set<unknown>(r.params);
+            const walkP = (x: unknown, d: number, own: Set<unknown>): void => {
+              if (d > 2000 || free.length > 3) return;
+              if (x instanceof Param) { if (!own.has(x)) free.push(x.name); return; }
+              if (seenP.has(x)) return;
+              if (x instanceof Expr) { seenP.add(x); walkP(x.fn, d + 1, own); for (const a0 of x.args) walkP(a0, d + 1, own); }
+              else if (x instanceof Fn) { seenP.add(x); walkP(x.body, d + 1, new Set([...own, ...x.params])); }
+              else if (x instanceof Lazy) { seenP.add(x); walkP(x.value, d + 1, own); }
+              else if (x instanceof Struct) { seenP.add(x); for (const [, e0] of x.entries) walkP(e0, d + 1, own); }
+            };
+            walkP(r.body, 0, ownP);
+            if (free.length > 0) process.stderr.write(`DBG made #${threeStats.tried - 1} holds a parameter not its own (${free.join(",")}): ${fn.at === undefined ? "?" : JSON.stringify(out(fn.at)).slice(0, 200)} params ${fn.params.map((q) => q.name).join(",")}\n`);
             if (bad.length > 0) process.stderr.write(`DBG made #${threeStats.tried - 1} applies a symbol ${bad.join(",")}: ${fn.at === undefined ? "?" : JSON.stringify(out(fn.at)).slice(0, 200)} params ${fn.params.map((q) => q.name).join(",")}\n`);
           }
           if (r instanceof Fn) {
