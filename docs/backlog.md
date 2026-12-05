@@ -4031,7 +4031,7 @@ table and the stream plans.
   asks, not built: a counter that stays known, and a structure carried
   into the branches of a choice (§22, 2026-12-05). What speed is
   needed before the standard language, and what waits for it, is
-  proposed and not ruled (§23, 2026-12-05). Open
+  proposed and ruled (§23, 2026-12-05). Open
   until B-220 is built and the book's chapter on evaluation is
   written from the rebuilt tree.
 - [ ] **B-209** (the reference-definitions trial) · L0 · Filed
