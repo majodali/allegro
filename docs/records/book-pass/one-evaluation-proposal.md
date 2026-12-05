@@ -637,7 +637,8 @@ taken out.
    tied to where it was written. This is the obstacle §13 named.
 2. A value of the body used once, inside a function written in what
    is left, was written inside that function and worked out at every
-   call. It is bound outside the function.
+   call. It is bound outside the function. A number or a parameter
+   is no work and stays where it is used.
 3. The kernel makes a module of the function as written. A function
    that `specialize` made comes tied to the scope it was made in,
    and was refused as not closed.
