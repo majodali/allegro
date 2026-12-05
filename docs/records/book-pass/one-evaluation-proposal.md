@@ -1,7 +1,8 @@
 # Specialization and partial evaluation made one: a proposal
 
 > **Status: ruled (§8, §9, §12); step 1 built (§9); step 2 measured
-> (§10); step 3 next, as §11 and §12 place it** —
+> (§10); step 3 built in the kernel (§13), its part in the build of
+> a module next** —
 > written 2026-12-04 by the review session for B-208 (specialization
 > and partial evaluation made one). §7 holds the asks and §8 the
 > ruling. §9 corrects a sentence of §2 and of §3.
@@ -99,8 +100,9 @@ known. A value that is not known is one of two kinds.
   evaluation that needs it waits, and goes on when it is filled.
   Nothing changes here.
 - It **does not arrive**: a parameter of a function being
-  specialized, an input or capability a phase was not given, a cell
-  met ahead of what is done.
+  specialized, an input or capability a phase was not given.
+  (Until 2026-12-05 this list held a third, "a cell met ahead of
+  what is done". §12 strikes it: in a run the cell arrives.)
 
 Four rules cover every evaluation with an unknown that does not
 arrive.
@@ -484,3 +486,78 @@ The fourth is PR #432's, recorded in §9 there: narrowing's cost for
 a function evaluated as written is accepted until step 3.
 
 The order is step 3, step 4 with the check's half of step 2, step 5.
+
+## 13. Step 3 as built: the kernel's part
+
+**2026-12-05.** During a specialization, each function made is
+specialized where it is made (`next/kernel/machine.ts`,
+`specializedWhereMade`). Its body is evaluated with its parameters
+unknown, as the body of the function asked for is. It is done once
+for a function and the place it was made in.
+
+*What counts as made.* A function written in the body being
+specialized: handed back, bound in a block, written as an argument
+or as an entry of a structure. A function of the program is not
+made there, wherever it is read from. Before this step a function
+made was left as written: specializing `t => x => ...` took one
+step and gave the function back.
+
+*Its budget.* Each function made has 2,000 steps of its own, the
+trial's figure, taken from the budget of the whole. One that does
+not fit stays as written, and so does one whose body is refuted
+whatever it is given. The figure is fixed in the kernel. Functions
+made inside functions made are specialized to a depth of 8.
+
+*A value of the body around it.* A function made may read a value
+of the body it is written in that nothing has needed yet. That
+value is worked out then, as the body's own and on the body's
+budget, and is known inside the function from then on.
+
+*A function that calls itself.* A call that stays a call of a
+function made goes by the function's name, where it has one. The
+name is bound, in what is written out, to the function made of it.
+So a function that calls itself, or two that call each other, call
+what was made and not what was written.
+
+Measured, in steps (`next/ext/specialize.test.ts`):
+
+| A function made in the body | A call, as written | A call of what is made | Specializing |
+|---|---|---|---|
+| handed back, holding the body's unknown | 101 | 14 | 100 |
+| written in a structure, holding nothing unknown | 85 | 16 | 78 |
+| reading two values of the body around it | 103 | 15 | 102 |
+| reading a value around it that takes 9,000 steps | 9,114 | 38 | 9,115 |
+| calling itself by its name | 51 | 46 | 28 |
+| not fitting its budget | 6,017 | 6,017 | 2,001 |
+
+The engine specialized over Allegretto's whole grammar is unchanged
+at 176,533 steps: no function is made in it. Its functions are the
+program's.
+
+*Not done, and known.*
+
+- A function made knows nothing of what the branch around it knows.
+  Rule 3 says "with the knowledge there". The facts in force where
+  it is made are not handed in yet.
+- A function that holds nothing of the body, and was a value before
+  the specialization began, is the one already made. It is not
+  specialized again.
+- The reference kernel (`next/kernel/kernel.ts`) leaves a function
+  made as written. Its `specialize` was the weaker one already, and
+  the two agree on every answer.
+- A value of the body around, cut short by the host's own limit
+  while a function made needs it, leaves the body whole: an instance
+  not finished calls the function as written. This path was probed
+  with a fault put in by hand and has no test, since no text reaches
+  that limit.
+
+*Next: the build of a module.* §12 places step 3 also where a
+module is built to be shipped. A first try on the standard
+language's modules found what stands in the way. What a
+specialization leaves can hold a refutation as a value, where a
+branch always refuses: `else refuse("a value with no type")` of
+`next/ext/standard/lib/value.alg`. A module's function holds no
+refutation: it has no content and no record. So what is left must
+be written with the expression that refused, and not with the
+refutation it came to. That is the next pull request, with the
+measures §12 names.

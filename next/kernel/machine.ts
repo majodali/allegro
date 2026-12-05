@@ -287,7 +287,7 @@ export const createMachine: CreateKernel = () => {
    * worked out, in order and apart; `within` is how many such stand one inside another now.
    */
   type Programs = NonNullable<typeof programs>;
-  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Specialized | undefined; readonly n: number }>; current: Specialized | undefined; facts: Fact[]; readonly standsFor: Map<Param, V>; readonly asking: Specialized[]; readonly using: Set<Fact>[]; readonly answers: WeakMap<Lazy, { facts: readonly Fact[]; value: Lazy }[]>; readonly keys: WeakMap<Expr, number>; readonly unkeyed: WeakSet<Expr>; readonly said: WeakMap<object, WeakMap<object, Said>>; readonly instancesMade: Map<Fn, Specialized[]>; readonly made: Specialized[]; readonly finals: Set<Lazy>; readonly lent: [number, number, Programs][]; outer?: Programs; outerUnsure: number; outerForcing: boolean } | undefined;
+  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Specialized | undefined; readonly n: number }>; current: Specialized | undefined; facts: Fact[]; readonly standsFor: Map<Param, V>; readonly asking: Specialized[]; readonly using: Set<Fact>[]; readonly answers: WeakMap<Lazy, { facts: readonly Fact[]; value: Lazy }[]>; readonly keys: WeakMap<Expr, number>; readonly unkeyed: WeakSet<Expr>; readonly said: WeakMap<object, WeakMap<object, Said>>; readonly instancesMade: Map<Fn, Specialized[]>; readonly made: Specialized[]; readonly finals: Set<Lazy>; readonly lent: [number, number, Programs][]; outer?: Programs; outerUnsure: number; outerForcing: boolean; outerBudget: number } | undefined;
   /**
    * A specialized instance: the function the specializer makes for one function as written and the arguments
    * of it that are known. `args` holds a value where the argument is known and nothing where
@@ -1251,7 +1251,7 @@ export const createMachine: CreateKernel = () => {
       if (captures(v, [])) programs.anew.add(made);
       // A function made is specialized where it is made: its body is evaluated now, with its
       // parameters unknown, under a budget of its own. One that does not fit stays as written.
-      const fitted = before ? (whereMade.get(made) ?? made) : specializedWhereMade(programs, made, scope);
+      const fitted = before ? (whereMade.get(made) ?? made) : specializedWhereMade(made, scope);
       met.add(fitted);
       if (fitted !== made && programs.anew.has(made)) programs.anew.add(fitted);
       return fitted;
@@ -2354,7 +2354,7 @@ export const createMachine: CreateKernel = () => {
     speculative = true;
     const mineFinals = (finals = new Set());
     const wasPrograms = programs;
-    const mine: Programs = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, facts: [], standsFor: new Map(), asking: [], using: [], answers: new WeakMap(), keys: new WeakMap(), unkeyed: new WeakSet(), said: new WeakMap(), instancesMade: new Map(), made: [], finals: mineFinals, lent: [], outerUnsure: wasUnsure, outerForcing: wasForcing });
+    const mine: Programs = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, facts: [], standsFor: new Map(), asking: [], using: [], answers: new WeakMap(), keys: new WeakMap(), unkeyed: new WeakSet(), said: new WeakMap(), instancesMade: new Map(), made: [], finals: mineFinals, lent: [], outerUnsure: wasUnsure, outerForcing: wasForcing, outerBudget: outer });
     // The body is evaluated with parameters of its own. What is left may hold the original
     // function, as a call to itself that was not opened, and the two must not share theirs.
     if (where === "made") mine.outer = wasPrograms;
@@ -2489,19 +2489,21 @@ export const createMachine: CreateKernel = () => {
   };
   /**
    * A value of an enclosing body, first needed while a function made in that body is specialized:
-   * it is worked out as that body's own, ahead, since the function may never be called. What it
-   * makes is that body's. Where the function's budget runs out inside it, the body is left whole:
-   * an instance of its own that was not finished calls the function as written.
+   * it is worked out as that body's own, as where the body itself needed it, and on the body's
+   * budget: the function's own is for its own body. What it makes is that body's. Where a budget
+   * runs out inside it, the body is left whole: an instance of its own that was not finished calls
+   * the function as written.
    */
   const lentTo = (reader: Programs, owner: Programs, v: Lazy): V => {
     let inside = reader;
     while (inside.outer !== owner) inside = inside.outer as Programs;
-    const [wasFinals, wasUnsure, wasForcing] = [finals, unsure, forcing];
+    const [wasFinals, wasUnsure, wasForcing, wasBudget, wasSpent] = [finals, unsure, forcing, budget, spent];
     const [current, facts, asking, using, made, from] = [owner.current, owner.facts, owner.asking.length, owner.using.length, owner.made.length, Lazy.made];
     programs = owner;
     finals = owner.finals;
-    unsure = inside.outerUnsure + 1;
+    unsure = inside.outerUnsure;
     forcing = inside.outerForcing;
+    budget = inside.outerBudget;
     let ended = false;
     try {
       const r = run(evaluate(v, v.scope));
@@ -2512,6 +2514,7 @@ export const createMachine: CreateKernel = () => {
       finals = wasFinals;
       unsure = wasUnsure;
       forcing = wasForcing;
+      budget = Math.min(inside.outerBudget, wasBudget + (spent - wasSpent));
       if (Lazy.made > from) for (let q = reader; q !== owner; q = q.outer as Programs) q.lent.push([from, Lazy.made, owner]);
       if (!ended) {
         owner.current = current;
@@ -2528,7 +2531,7 @@ export const createMachine: CreateKernel = () => {
     }
   };
   /** The steps a function made during a specialization is given for its own: see `specializedWhereMade`. */
-  const EACH = Number(process.env.ALLEGRO_EACH ?? "2000");
+  const EACH = 2000;
   /** How deep a function made in a function made is still specialized. */
   const DEEPEST = 8;
   let madeWithin = 0;
@@ -2546,8 +2549,8 @@ export const createMachine: CreateKernel = () => {
    * own, taken from the budget of the whole. One that does not fit, or whose body is refuted
    * whatever it is given, stays as written.
    */
-  const specializedWhereMade = (p: NonNullable<typeof programs>, f: Fn, scope: ScopeV): Fn => {
-    if (EACH === 0 || madeWithin >= DEEPEST) return f;
+  const specializedWhereMade = (f: Fn, scope: ScopeV): Fn => {
+    if (madeWithin >= DEEPEST) return f;
     const before = whereMade.get(f);
     if (before !== undefined) return before;
     if (making.has(f)) return f;

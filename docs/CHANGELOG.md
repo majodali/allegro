@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — A function made during a specialization is
+  specialized where it is made (the book pass).** Step 3 of the one
+  evaluation, the kernel's part. The body of each function written
+  in a body that is being specialized is evaluated with its
+  parameters unknown, under 2,000 steps of its own; one that does not
+  fit stays as written. A value of the body around it that it reads
+  is worked out then, as that body's own. A call of it that stays a
+  call goes by its name, which is bound to the function made. A call
+  of a function handed back from a specialized body takes 14 steps
+  where it took 101. Its part in the build of a module is next.
+  Record: `docs/records/book-pass/one-evaluation-proposal.md` §13.
+
 - **2026-12-05 — Step 2 of the one evaluation measured, and dropped in
   part (the book pass).** A run's evaluation ahead of what is done was
   made to take both branches of a condition not decided, behind a
