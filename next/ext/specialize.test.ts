@@ -848,3 +848,21 @@ test("a function written in a structure that reads the structure by its name is 
     assert.equal(m.made.answer, m.original.answer);
   }
 });
+
+test("a specialized instance may read a value of the body that calls a function of the body's block by its name", () => {
+  // In `next/ext/lib/allegretto.alg`, `wide` is a value of the module's body: a call of an import, handed
+  // a function made that calls `widely` by its name. `between("(", inside, ")")` is a specialized
+  // instance, and reads `wide`. From 2026-12-05 (a call left goes by the function's name) until this
+  // test, specializing the module's function was a fault of the kernel: "the name widely of a block
+  // evaluated in one body is read from another". No smaller text was found that makes the instance.
+  const file = "next/ext/lib/allegretto.alg";
+  const e = emitted(fs.readFileSync(file, "utf8"), file);
+  if ("findings" in e) throw new Error(e.findings.join("; "));
+  const k = createKernel();
+  const byHash = new Map([...shippedByName.values()].map((p) => [p.hash, p] as const));
+  const prims = new Map([...e.imports, e.program].flatMap((d) => d.needs).map((n) => [n.hash, k.primitiveFunction(byHash.get(n.hash)!)] as const));
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 5_000_000);
+  const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [load(k, e.program, prims), k.bits(b)]), { steps: 1e8 });
+  assert.equal(k.kind(k.current(made.value)), "composed-function");
+});

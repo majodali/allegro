@@ -2200,7 +2200,7 @@ export const createMachine: CreateKernel = () => {
     // made of it (`specializedWhereMade`), whether that was made before this call was met or after.
     const named = callee instanceof NameRef ? callee : callee instanceof Sym ? new NameRef(scope, callee) : undefined;
     const bound = named === undefined ? undefined : bindingOf(named);
-    const closed = bound !== undefined && bound.binding.value instanceof Fn && madeHere(p, bound.scope) ? close(bound.binding.value, bound.scope) : undefined;
+    const closed = bound !== undefined && bound.binding.value instanceof Fn && nameable(p, bound.scope) ? close(bound.binding.value, bound.scope) : undefined;
     const asWritten: V = closed !== undefined && (closed === fn || whereMade.get(closed) === fn) ? (named as V) : fn;
     // A function written during the specialization may read the unknowns of the body it was
     // written in. A specialized instance of it, bound outside that body, could not: it gets none.
@@ -2479,9 +2479,13 @@ export const createMachine: CreateKernel = () => {
         const found = bindingOf(ref);
         const made = found === undefined ? undefined : mine.scopes.get(found.scope);
         if (found === undefined || made === undefined) return undefined; // a name of the program
-        // A name of one body read from another cannot be written out in either. No case is
-        // known. It is a fault of the specializer, and is said, not passed over.
-        if (made.owner !== body) throw new KernelFault(`specializing, the name ${ref.sym.fqn} of a block evaluated in one body is read from another`);
+        // A name of the body asked for may be read from a specialized instance: the instance read a
+        // value of the body that holds a function made there, which calls a function of the body's
+        // block by its name. The instance is bound inside the function made of the whole, in reach
+        // of all the body's block can read, so the name is written out in the instance as well.
+        // A name of one instance read from another body cannot be written out in either. No case
+        // is known. It is a fault of the specializer, and is said, not passed over.
+        if (made.owner !== body && made.owner !== undefined) throw new KernelFault(`specializing, the name ${ref.sym.fqn} of a block evaluated in one body is read from another`);
         const value = found.binding.value;
         const closed = value instanceof Fn ? close(value, found.scope) : undefined;
         return { id: found.binding, name: intern(`kernel.scope.${made.n}.${ref.sym.fqn}`), value: closed === undefined ? value : (whereMade.get(closed) ?? closed) };
@@ -2557,6 +2561,15 @@ export const createMachine: CreateKernel = () => {
   const whereMade = new WeakMap<Fn, Fn>();
   /** The functions being specialized where they were made, as written. */
   const making = new Set<Fn>();
+  /**
+   * True of a scope whose names can be written out where the body now being evaluated is written:
+   * a block made during the specialization, or during one around it, in that same body or in the
+   * body asked for. A block of one specialized instance is not in reach of another body.
+   */
+  const nameable = (p: Programs, scope: ScopeV): boolean => {
+    const made = p.scopes.get(scope);
+    return made !== undefined ? made.owner === p.current || made.owner === undefined : p.outer !== undefined && nameable(p.outer, scope);
+  };
   /** The functions that have been values: see `evaluated` of a function. */
   const met = new WeakSet<Fn>();
   /** True of a scope a block made during the specialization, or during one around it. */
