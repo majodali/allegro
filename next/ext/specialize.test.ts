@@ -124,6 +124,7 @@ const HELPERS = [
   "knot(g) =>",
   "  x = {rules: g, more: 1, grows: knot_grows(x, 0, [])}",
   "  x",
+  "export knot_read(f, g) => count(f(g).grows) + f(g).more",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -142,7 +143,7 @@ const CASES = {
   first_column: ["t => first_column(t, 0, 0, blank(t, 0))", ['"x"', '" x"', '""']],
   power_known: ["x => power(x, 5)", ["3", "2"]],
   ringed: ["x => ringed(x)", ["0", "3"]],
-  knotted: ["g => count(knot(g).grows) + knot(g).more", ["[1, 2, 3]", "[]"]],
+  knotted: ["g => knot(g)", ["[1, 2, 3]", "[]"]],
   claimed: ["t => claimed(t)", ['"/"', '"/ x"']],
   claimed_twice: ["t => claimed_twice(t)", ['"/"', '"/ x"']],
   claimed_other: ["t => claimed_other(t)", ['"//"', '"/ x"']],
@@ -672,12 +673,22 @@ test("a known structure that holds a function that holds the structure is writte
   assert.ok(m.ends && m.same, shown(m));
 });
 
-test("a structure that holds itself and rests on the parameter is written under a name: the function made answers as the original", (t) => {
+test("a structure that holds itself and rests on the parameter is written under a name: the function made answers as the original", () => {
   // The mend above wrote such a structure with the one it was made from inside it, which holds the
   // parameter of the specializing: the function made answered with an expression.
-  const m = measure("knotted", 100_000, false);
-  t.diagnostic(shown(m));
-  assert.ok(m.ends && m.same, shown(m));
+  // The entry that holds the structure is read by nothing while specializing: it is read from what the function made gives.
+  const { k, member } = kernelWith();
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 100_000);
+  const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("case_knotted"), k.bits(b)]), { steps: 1e6 }).value;
+  assert.equal(k.kind(k.current(made)), "composed-function");
+  for (const i of [0, 1]) {
+    const read = (f: Value): string => {
+      const v = k.current(k.evaluate(k.expression(member("knot_read"), [f, member(`case_knotted_given_${i}`)]), { steps: 1e6 }).value);
+      return k.kind(v) === "bits" ? Buffer.from(k.bitsOf(v).bytes).toString("hex") : k.kind(v);
+    };
+    assert.equal(read(made), read(member("case_knotted")));
+  }
 });
 
 test("a value made after a claim, and not known, still rests on the claim: it is not worked out again knowing nothing", (t) => {
