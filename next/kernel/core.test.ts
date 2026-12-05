@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createCore } from "./core.js";
-import { Bits, Expr, Fn, Param, ScopeV, Struct, type V } from "./values.js";
+import { Bits, Deferred, Expr, Fn, Param, ScopeV, Struct, type V } from "./values.js";
 
 /** A structure that counts the readings of its entries. */
 class Counted extends Struct {
@@ -140,4 +140,33 @@ test("a function that was finished is finished after arguments are put in; one t
   const scope = new ScopeV(undefined);
   assert.ok(core.settled.has(core.tie(new Fn([new Param("q")], x), scope, new Map()) as Fn));
   assert.ok(!core.settled.has(core.tie(new Fn([new Param("q")], x), scope, new Map(), new Set([y])) as Fn));
+});
+
+test("asked to, the arguments are not put into the branches of a choice, and are put in when a branch is taken", () => {
+  const { substitute, kernelPrims } = createCore();
+  const IF = kernelPrims.get("if") as V;
+  const p = new Param("p");
+  const [yes, no] = [new Expr(number(7), [p]), new Expr(number(8), [p])];
+  const body = new Expr(IF, [new Expr(number(6), [p]), yes, no]);
+  const env = new Map([[p, number(1)]]);
+  const made = substitute(body, env, new Map(), true) as Expr;
+  // The condition is needed at once, and has its argument.
+  assert.equal((made.args[0] as Expr).args[0], env.get(p));
+  // Each branch is left as written, with the arguments beside it.
+  for (const [i, written] of [[1, yes], [2, no]] as const) {
+    const left = made.args[i] as unknown;
+    assert.ok(left instanceof Deferred, "the branch is left for later");
+    assert.equal(left.body, written);
+    assert.equal((substitute(left.body, left.env, new Map(), true) as Expr).args[0], env.get(p));
+  }
+  // Not asked to, they are put in at once, as before.
+  const eager = substitute(body, env, new Map()) as Expr;
+  assert.equal((eager.args[1] as Expr).args[0], env.get(p));
+  // A choice inside a structure is not left: a structure's entries are read by more than the evaluator.
+  const held = substitute(new Expr(number(5), [new Struct([[null, body]])]), env, new Map(), true) as Expr;
+  const inner = (held.args[0] as Struct).entries[0][1] as Expr;
+  assert.ok(inner.args[1] instanceof Expr);
+  // Nor where the body itself is a structure.
+  const whole = substitute(new Struct([[null, body]]), env, new Map(), true) as Struct;
+  assert.ok((whole.entries[0][1] as Expr).args[1] instanceof Expr);
 });

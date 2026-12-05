@@ -4033,7 +4033,8 @@ table and the stream plans.
   needed before the standard language, and what waits for it, is
   proposed and ruled (§23, 2026-12-05). Why a step of the function
   made takes longer is found, and two proposals follow from it (§24,
-  2026-12-05). Open
+  2026-12-05). In a run the arguments are put into a branch when it
+  is chosen (§25, 2026-12-05). Open
   until B-220 is built and the book's chapter on evaluation is
   written from the rebuilt tree.
 - [ ] **B-209** (the reference-definitions trial) · L0 · Filed

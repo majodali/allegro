@@ -1502,3 +1502,110 @@ gain for every run, and comes first.
    uses a pull model."
 2. §24.4: agreed. Shipping the specialized engine waits until the
    change of §24.3 is measured.
+
+## 25. Lazy at a run, eager at a specialization
+
+Written 2026-12-05, for the ruling of §24.5. One change is built and
+measured. It gains less than §24.3 hoped, and §25.3 says what that
+means for the principle. §25.5 holds three asks.
+
+### 25.1 What a run puts off today, and what it does not
+
+Put off already: an argument is evaluated when something needs it,
+and once; an entry of a structure when it is read; a binding of a
+block when its name is needed; a branch of a choice only if it is
+taken.
+
+Not put off: at a call the arguments are put in place of the
+parameters through the whole body, branches not taken among them
+(`substitute` in `next/kernel/core.ts`).
+
+### 25.2 Built: arguments put into a branch when it is chosen
+
+In a run, `substitute` leaves the two branches of a choice as
+written, with the arguments beside them (`Deferred` in
+`next/kernel/values.ts`). The evaluator puts the arguments into a
+branch when it comes to evaluate it (`putIn` in
+`next/kernel/machine.ts`). Ahead of a run, and in a specialization,
+both branches are evaluated and nothing is put off: that is the
+eager half of the principle. A choice inside a structure or inside
+a function written in the body is not left so, since those are read
+by more than the evaluator.
+
+No count of steps or of depth changes anywhere: the suite holds
+them, and passes as it was.
+
+Counted while the speed test's text is read with the whole grammar:
+
+| | The engine, before | after | The function made, before | after |
+|---|---|---|---|---|
+| parts looked at | 26,052,503 | 13,451,123 | 13,517,125 | 10,389,120 |
+| parts made anew | 7,402,146 | 3,965,703 | 3,779,866 | 2,831,231 |
+
+Timed, each reader alone in a process, four times each way, in
+seconds. The machine is another than that of §24.1, and slower.
+
+| Grammar | Reader | Before: mean (least) | After: mean (least) |
+|---|---|---|---|
+| flat | the engine | 7.9 (7.6) | 7.4 (6.7) |
+| flat | the function made | 6.0 (5.5) | 5.7 (5.3) |
+| whole | the engine | 13.2 (12.9) | 13.2 (12.1) |
+| whole | the function made | 12.0 (10.5) | 10.9 (10.1) |
+
+The times vary by a tenth or more from run to run. Read with that
+in mind, the change gains about 5%: between nothing and 9% by the
+means.
+
+### 25.3 What the measure says
+
+The work of `substitute` halved for the engine, and the time fell
+by a twentieth. That agrees with the profile of §24.2, read
+rightly: `substitute` itself was 16% of the time, and halving it is
+what was got. §24.3 took the three rows together, 45%, as what the
+change could reach. It reaches one of them.
+
+The time has no one place. The host's collector takes 18%,
+`substitute` 16%, tying names 10%, the evaluator's own step 9%,
+and the rest is spread thin. A further change of this kind, the
+arguments of a call or the entries of a structure left as written
+until needed, would each gain a few percent and each add a form
+like `Deferred`.
+
+One change would remove these costs and not a share of one: a
+parameter looked up where it is used, and never put in. A call
+would make a small table of its arguments and evaluate the body as
+it is written. Nothing of the body is copied, so there is little to
+collect and nothing to tie again. What it could reach is the 45% of
+§24.2; what it would gain is not known. It is a rebuild of how the
+kernel applies a function, and specialization reads bodies with
+their arguments in them, so it reaches there too. It is not sized
+more closely than this.
+
+### 25.4 Results by parts
+
+The maintainer asks how only the parts of a result that are needed
+are evaluated. At a run that already holds for a structure: an
+entry is evaluated when read. A caller that reads one entry of a
+result pays for that entry. What it still pays for every other
+entry is its making: the expression and its place in the
+structure. So laziness bounds the loss from an entry nobody reads
+(§22.5, §23.4), and does not remove it.
+
+Removing it is specialization's part: the function that makes the
+result and the function that reads it merged into one body, in
+which the entry never read is never written. How much the engine
+spends making entries that are never read is not measured.
+
+### 25.5 Asks
+
+1. Is the change of §25.2 kept? It gains about 5% on every run, for
+   one form the evaluator must know. Proposed: yes.
+2. §24.5 put shipping the specialized engine off until this was
+   measured. It is: with both, the whole grammar's text is read in
+   10.9 seconds where the engine as it was takes 13.2, on a machine
+   that takes 7.9 for what the plan's machine takes 6 to 7. Shall
+   the saver be made to take a function made, and the built
+   platform read by it (§24.4)? Proposed: yes, next.
+3. A parameter looked up and never put in (§25.3): now, or after
+   the standard language? Proposed: after. The bar of §23.5 is
+   reached without it, and it rebuilds the middle of the kernel.
