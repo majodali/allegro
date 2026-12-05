@@ -1654,7 +1654,8 @@ export const createMachine: CreateKernel = () => {
           let r: unknown;
           try {
             const nth = threeStats.tried - 1;
-            r = (THREE_ONLY >= 0 && nth !== THREE_ONLY) || (nth >= SKIP_LO && nth < SKIP_HI) ? undefined : specialized(fn, THREE, scope);
+            const placeX = fn.at === undefined ? "" : JSON.stringify(out(fn.at));
+            r = (process.env.ONLY_AT !== undefined && !process.env.ONLY_AT.split(";").some((w) => placeX.includes(w))) || (THREE_ONLY >= 0 && nth !== THREE_ONLY) || (nth >= SKIP_LO && nth < SKIP_HI) ? undefined : specialized(fn, THREE, scope);
             if (SHOW === nth) process.stderr.write(`three shown: ${fn.at === undefined ? "?" : JSON.stringify(out(fn.at)).slice(0, 300)} params ${fn.params.map((q) => q.name).join(",")}\n`);
             if (THREE_ONLY >= 0 && r instanceof Fn) process.stderr.write(`three only: ${fn.at === undefined ? "?" : JSON.stringify(out(fn.at)).slice(0, 300)} params ${fn.params.map((q) => q.name).join(",")}\n`);
           } catch (e) {
