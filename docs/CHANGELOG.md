@@ -574,6 +574,40 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — A function specialized keeps what its answer rests on
+  (the book pass).** Where a specialization decides a claim, what is
+  left of it is the outcome, written in the body of the function made.
+  Evaluating an outcome written in a body noted nothing of what it
+  rests on, so a claim over a call of the function made did not name
+  the builder of a restored outcome that a call of the original names.
+  Both kernels (`next/kernel/machine.ts`, `next/kernel/kernel.ts`) now
+  note it. Found by the trial of step 3 of
+  `docs/records/book-pass/one-evaluation-proposal.md`.
+
+- **2026-12-05 — A fault of 2026-12-04 mended: what a specialization
+  left is written whole (the book pass).** The mend of the day before
+  to `asBody` of `next/kernel/core.ts` gave back a structure or a
+  function as it stood where it was reached again from inside itself.
+  A function reached again through a value already written under a
+  name was cut short, and the function made held a stand-in of the
+  specializing: `specialize` of `facts` of `next/ext/lib/analysis.alg`
+  answered with an expression where the original answers with a number.
+  On `main` from PR #429 until this. Now a value with nothing in it to
+  write is itself, and one that holds itself and has something to write
+  is written under a name. Found by the trial of step 3, which put
+  every function of a text through the specializer.
+
+- **2026-12-04 — Trial D's rulings built (the book pass).** The fourth
+  harness-decided trial is reviewed and ruled
+  (`docs/plans/harness-decided-trials.md` §8). The two tests of absence
+  (`next/ext/standard/missing.main.alg`, `member.main.alg`) state a sign
+  and a member no type has, so `String.add` (parked by the trial) and
+  `String.length` land. `at` of `next/ext/standard/lib/standard.alg`
+  reads an object by a name that is a `String` or a symbol. The header
+  of `next/ext/standard/lib/types.alg` marks what the trial chose about
+  text as not ruled, and the comment on `names` gives its real cost.
+  The types score goes from 31 to 57 of 96 pins.
+
 - **2026-12-04 — A claim that holds is knowledge (the book pass).**
   The first step of
   `docs/records/book-pass/one-evaluation-proposal.md`, whose eight

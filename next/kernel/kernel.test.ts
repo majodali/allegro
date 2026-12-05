@@ -3893,3 +3893,24 @@ for (const filled of [1, 2]) {
     assert.equal(num(k, k.current(special.value)), filled === 1 ? 10 : 20, "the function made answers as the original");
   });
 }
+
+test("a function specialized keeps what its answer rests on: a restored outcome still names its builder", () => {
+  const s = setup();
+  const { k, isZero, call, kp } = s;
+  const n = k.param("n");
+  const claim = call(kp("claim"), call(isZero, byte(k, 5)));
+  const fn = k.composedFunction([n], claim);
+  const grounds: Rest[] = [{ kind: "primitive", hash: hash(4), name: "isZero" }];
+  k.restore(claim, fn, "team-build", grounds, k.claimKey(claim, fn, grounds));
+  const budget = new Uint8Array(4);
+  new DataView(budget.buffer).setUint32(0, 2000);
+  const made = k.evaluate(call(kp("specialize"), fn, k.bits(budget))).value;
+  assert.equal(k.kind(k.current(made)), "composed-function");
+  for (const f of [fn, made]) {
+    const r = k.evaluate(call(f, byte(k, 5)));
+    assert.equal(k.outcomeOf(r.value), "decided");
+    assert.deepEqual(k.restsOn(r.value), [{ kind: "builder", builder: "team-build" }, ...grounds]);
+    const outer = k.evaluate(call(kp("claim"), call(f, byte(k, 5))));
+    assert.ok(k.restsOn(outer.value).some((x) => x.kind === "builder"), "what rests on a restored outcome names the builder too");
+  }
+});
