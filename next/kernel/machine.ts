@@ -256,6 +256,12 @@ export const createMachine: CreateKernel = () => {
   /** True while a function is specialized: both branches of a conditional whose condition is unknown are evaluated. */
   let speculative = false;
   const ONE = process.env.ALLEGRO_ONE === "1";
+  // EXPERIMENT (step 3): a function applied a second time in a run is specialized, under a budget of its own.
+  const THREE = Number(process.env.ALLEGRO_THREE ?? "0");
+  const hot = new WeakMap<Fn, { calls: number; made?: Fn | null }>();
+  const products = new WeakSet<Fn>();
+  const threeStats = { tried: 0, made: 0, limit: 0, refuted: 0, stepsSpent: 0 };
+  if (THREE > 0) process.on("exit", () => process.stderr.write(`three: ${JSON.stringify(threeStats)}\n`));
   /**
    * How many evaluations stand one inside another on the host's stack. An expression nested
    * in its own arguments is evaluated so. Past NESTED, the evaluation is handed to `run`,
@@ -1632,6 +1638,36 @@ export const createMachine: CreateKernel = () => {
       if (!leftAsCall) reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
       // as the value of its body goes round with no frame kept for each turn.
+      if (!ahead && THREE > 0 && programs === undefined && !products.has(writtenOf(fn))) {
+        let h = hot.get(fn);
+        if (h === undefined) hot.set(fn, (h = { calls: 0 }));
+        h.calls++;
+        if (h.made === undefined && h.calls === 2) {
+          threeStats.tried++;
+          const at = spent;
+          let r: unknown;
+          try {
+            r = specialized(fn, THREE, scope);
+          } catch (e) {
+            r = undefined;
+          }
+          threeStats.stepsSpent += spent - at;
+          if (r instanceof Fn) {
+            h.made = r;
+            threeStats.made++;
+            hot.set(r, { calls: 2, made: null });
+          } else {
+            h.made = null;
+            if (r instanceof Refuted) threeStats.refuted++;
+            else threeStats.limit++;
+          }
+        }
+        if (h.made) {
+          const m = h.made;
+          const env2 = new Map(m.params.map((q, i) => [q, given[i]] as const));
+          return bounce(() => evaluate(substitute(m.body, env2, new Map()), scope));
+        }
+      }
       if (!ahead) return bounce(() => evaluate(substitute(fn.body, env, new Map()), scope));
       if (leftAsCall) return programs !== undefined && programs.within === 0 ? specializedFor(programs, fn, given, scope) : new Expr(fn, given);
       return new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined);
@@ -2431,12 +2467,14 @@ export const createMachine: CreateKernel = () => {
       const bound = mine.made.map((c) => {
         const instance = new Fn(c.params, substitute(asBody(c.left as V, around, writtenIn(c)), names, memo));
         instance.owner = c.fn.owner;
+        products.add(instance);
         return [names.get(c.ref) as V, instance as V] as const;
       });
       whole = new Expr(kernelPrims.get("block") as V, [new Struct(bound), substitute(whole, names, memo)]);
     }
     const made = new Fn(params, whole);
     made.owner = f.owner;
+    products.add(made);
     return close(made, scope);
   };
   /**
