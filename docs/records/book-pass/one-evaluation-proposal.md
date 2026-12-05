@@ -333,6 +333,13 @@ method is found, and the claim on the answer is decided. 31 steps is
 under the 36 of a version written by hand with two claims and an
 addition.
 
+**Corrected 2026-12-05.** The mend to `asBody` above was wrong for a
+function reached again through a value already written under a name:
+what was in it stayed unwritten, and a function made answered with an
+expression. It was on `main` for a day. The walk now asks first
+whether a value has anything in it to write, and writes one that
+holds itself under a name.
+
 **Not built, and found.** `describe` of a value that holds itself
 does not end either. No test describes one; it is filed as
 B-219 (describing a value that holds itself).
@@ -445,3 +452,16 @@ function made, are faults of `specialize` as it stands on `main`.
 Each gets a test with `specialize` written out and is mended first.
 The trial at the second call is kept as the way to find more: it
 puts every function of a text through the specializer.
+
+**The trial again, with both faults mended** (PR #434, PR #435). The
+five programs of `next/ext/types-score.ts` hold the pins they hold
+on `main`, 57 of 96: every function made answers as the one written.
+945 functions were tried, 447 made, 498 were over the budget of
+2,000 steps. The whole takes 4,760,697 steps where `main` takes
+3,879,503: 1,035,975 go to specializing, and these programs call
+their functions too few times to earn them back. Of the 448 tests, 7
+fail, and each is the run being seen to do something else: events
+told, a claim counted, a pinned count of steps, a call opened ahead.
+None is a wrong answer. So the cost and the changed observations are
+what is left against specializing in a run, and both say what is
+proposed above.
