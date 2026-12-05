@@ -1487,3 +1487,18 @@ So shipping it needs two things that are not there:
 
 It gains about 14% of the time of reading a module. §24.3 would
 gain for every run, and comes first.
+
+### 24.5 Ruled, 2026-12-05
+
+1. §24.3: yes, the proposal is written and the change tried. The
+   maintainer states it as a principle, of which this is one
+   instance and perhaps the one that gains most: "we want to be
+   really lazy during evaluation and delay all operations until they
+   are necessary." Specialization does the opposite, "as eager as
+   possible where it pays dividends." And the principle reaches
+   abstract optimization (§22.6): "when a function is invoked, how do
+   we only evaluate the parts of its result we need? Specialization
+   should merge expressions across invocations and then evaluation
+   uses a pull model."
+2. §24.4: agreed. Shipping the specialized engine waits until the
+   change of §24.3 is measured.
