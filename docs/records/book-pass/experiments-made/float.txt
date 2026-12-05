@@ -1,0 +1,544 @@
+{
+  whole = (function 2) => if same(count(p0_0), 0)
+    then []
+    else if same(get(get(p0_0, `h), `end), p0_1)
+      then [h: get(get(p0_0, `h), `value), t: `whole(get(p0_0, `t), p0_1)]
+      else `whole(get(p0_0, `t), p0_1)
+  fronted = (function 3) => if same(count(p0_1), 0)
+    then p0_2
+    else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+      then get(get(p0_1, `h), `stop)
+      else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+      then 1:01
+      else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)]
+  laid = (function 2) => if same(count(p0_0), 0)
+    then p0_1
+    else `laid(get(p0_0, `t), put(p0_1, [], get(p0_0, `h)))
+  as_seq_each = (function 1) => if same(count(p0_0), 0)
+    then []
+    else [h: [end: get(get(p0_0, `h), `end), stop: get(get(p0_0, `h), `stop), state: get(get(p0_0, `h), `state), via: get(get(p0_0, `h), `via), value: `laid(get(get(p0_0, `h), `value), [])], t: `as_seq_each(get(p0_0, `t))]
+  maybe_each = (function 1) => if same(count(p0_0), 0)
+    then []
+    else [h: [end: get(get(p0_0, `h), `end), stop: get(get(p0_0, `h), `stop), state: get(get(p0_0, `h), `state), via: get(get(p0_0, `h), `via), value: [0: get(get(p0_0, `h), `value)]], t: `maybe_each(get(p0_0, `t))]
+  farthest_end = (function 2) => if same(count(p0_0), 0)
+    then p0_1
+    else `farthest_end(get(p0_0, `t), `most(p0_1, get(get(p0_0, `h), `end)))
+  most = (function 2) => if int.gt(p0_0, p0_1)
+    then p0_0
+    else p0_1
+  in (function 1) => {
+    specialized.1 = (function 3) => if int.lt(p0_2, count(p0_0))
+      then if same(get(p0_0, p0_2), p0_1)
+        then 1:01
+        else specialized.1(p0_0, p0_1, int.add(p0_2, 1))
+      else 1:00
+    specialized.2 = (function 2) => if same(count(p0_0), 0)
+      then []
+      else if same(get(get(p0_0, `h), `end), p0_1)
+        then [h: get(get(p0_0, `h), `value), t: (function 2) => if same(count(p0_0), 0)
+          then []
+          else if same(get(get(p0_0, `h), `end), p0_1)
+            then [h: get(get(p0_0, `h), `value), t: `whole(get(p0_0, `t), p0_1)]
+            else `whole(get(p0_0, `t), p0_1)(get(p0_0, `t), p0_1)]
+        else specialized.2(get(p0_0, `t), p0_1)
+    specialized.3 = (function 3) => {
+      shared.28 = specialized.10(p0_0, p0_1, p0_2)
+      shared.30 = {
+        shared.39 = get(p0_0, `text)
+        shared.38 = if int.ge(int.mul(p0_1, 8), length(shared.39))
+          then -1
+          else text.byte(shared.39, p0_1)
+        shared.40 = {
+          shared.58 = get(p0_0, `text)
+          shared.57 = if int.le(int.mul(p0_1, 8), length(shared.58))
+            then text.starts(shared.58, p0_1, ".")
+            else 1:00
+          shared.59 = int.add(p0_1, if shared.57
+            then 1
+            else -1)
+          shared.56 = if shared.57
+            then [rs: [h: [end: shared.59, stop: shared.59, state: p0_2, via: 1:00, value: slice(get(p0_0, `text), int.mul(p0_1, 8), if shared.57
+              then 8
+              else 18446744073709551608)], t: []], far: -1]
+            else [rs: [], far: p0_1]
+          shared.55 = get(shared.56, `rs)
+          shared.60 = get(shared.56, `far)
+          shared.61 = specialized.20(p0_0, get(get(shared.55, `h), `end), get(get(shared.55, `h), `state))
+          shared.62 = specialized.21(p0_0, get(shared.55, `t), shared.60)
+          in if same(count(shared.55), 0)
+            then [rs: [], far: shared.60]
+            else [rs: (function 3) => if same(count(p0_1), 0)
+              then p0_2
+              else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+                then get(get(p0_1, `h), `stop)
+                else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+                then 1:01
+                else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(shared.55, `h), get(shared.61, `rs), get(shared.62, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+              then p0_0
+              else p0_1(get(shared.61, `far), get(shared.62, `far))]
+        }
+        in if if int.ge(shared.38, 0)
+            then same(slice(256:0000000000020000000000000000000000000000000000000000000000000000, shared.38, 1), 1:01)
+            else 1:00
+          then [rs: (function 1) => if same(count(p0_0), 0)
+            then []
+            else [h: [end: get(get(p0_0, `h), `end), stop: get(get(p0_0, `h), `stop), state: get(get(p0_0, `h), `state), via: get(get(p0_0, `h), `via), value: `laid(get(get(p0_0, `h), `value), [])], t: `as_seq_each(get(p0_0, `t))](get(shared.40, `rs)), far: get(shared.40, `far)]
+          else [rs: [], far: p0_1]
+      }
+      shared.29 = specialized.12(p0_0, (function 1) => if same(count(p0_0), 0)
+        then []
+        else [h: [end: get(get(p0_0, `h), `end), stop: get(get(p0_0, `h), `stop), state: get(get(p0_0, `h), `state), via: get(get(p0_0, `h), `via), value: [0: get(get(p0_0, `h), `value)]], t: `maybe_each(get(p0_0, `t))](get(shared.30, `rs)), get(shared.30, `far))
+      in [rs: (function 3) => if same(count(p0_1), 0)
+        then p0_2
+        else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+          then get(get(p0_1, `h), `stop)
+          else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+          then 1:01
+          else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)]([end: p0_1, stop: p0_1, state: p0_2, via: 1:00, value: []], get(shared.28, `rs), get(shared.29, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+        then p0_0
+        else p0_1(get(shared.28, `far), get(shared.29, `far))]
+    }
+    specialized.4 = (function 3) => {
+      shared.31 = specialized.3(p0_0, get(get(p0_1, `h), `end), get(get(p0_1, `h), `state))
+      shared.32 = specialized.4(p0_0, get(p0_1, `t), p0_2)
+      in if same(count(p0_1), 0)
+        then [rs: [], far: p0_2]
+        else [rs: (function 3) => if same(count(p0_1), 0)
+          then p0_2
+          else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+            then get(get(p0_1, `h), `stop)
+            else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+            then 1:01
+            else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(p0_1, `h), get(shared.31, `rs), get(shared.32, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+          then p0_0
+          else p0_1(get(shared.31, `far), get(shared.32, `far))]
+    }
+    specialized.5 = (function 3) => {
+      shared.33 = int.add(0, if int.gt(0, length(p0_0))
+        then 0
+        else text.until(p0_0, 0, 8:0a))
+      shared.34 = put(p0_2, [], int.add(shared.33, 1))
+      in if int.ge(0, p0_1)
+        then p0_2
+        else if int.ge(shared.33, p0_1)
+          then p0_2
+          else then(shared.34, specialized.6(p0_0, p0_1, int.add(shared.33, 1), shared.34))
+    }
+    specialized.6 = (function 4) => if int.ge(p0_2, p0_1)
+      then p0_3
+      else specialized.7(p0_0, p0_1, int.add(p0_2, if int.gt(int.mul(p0_2, 8), length(p0_0))
+        then 0
+        else text.until(p0_0, p0_2, 8:0a)), p0_3)
+    specialized.7 = (function 4) => if int.ge(p0_2, p0_1)
+      then p0_3
+      else specialized.8(p0_0, p0_1, int.add(p0_2, 1), put(p0_3, [], int.add(p0_2, 1)))
+    specialized.8 = (function 4) => then(p0_3, if int.ge(p0_2, p0_1)
+      then p0_3
+      else specialized.7(p0_0, p0_1, int.add(p0_2, if int.gt(int.mul(p0_2, 8), length(p0_0))
+        then 0
+        else text.until(p0_0, p0_2, 8:0a)), p0_3))
+    specialized.10 = (function 3) => {
+      shared.35 = specialized.13(p0_0, p0_1, p0_2)
+      shared.37 = {
+        shared.51 = get(p0_0, `text)
+        shared.50 = if int.ge(int.mul(p0_1, 8), length(shared.51))
+          then -1
+          else text.byte(shared.51, p0_1)
+        shared.52 = {
+          shared.69 = get(p0_0, `text)
+          shared.68 = if int.ge(int.mul(p0_1, 8), length(shared.69))
+            then -1
+            else text.byte(shared.69, p0_1)
+          shared.67 = if int.ge(shared.68, 0)
+            then same(slice(256:0000000000000000040000000400000000000000000000000000000000000000, shared.68, 1), 1:01)
+            else 1:00
+          shared.70 = int.add(p0_1, if shared.67
+            then 1
+            else -1)
+          shared.66 = if shared.67
+            then [rs: [h: [end: shared.70, stop: shared.70, state: p0_2, via: 1:00, value: slice(get(p0_0, `text), int.mul(p0_1, 8), if shared.67
+              then 8
+              else 18446744073709551608)], t: []], far: -1]
+            else [rs: [], far: p0_1]
+          shared.65 = get(shared.66, `rs)
+          shared.71 = get(shared.66, `far)
+          shared.72 = specialized.22(p0_0, get(get(shared.65, `h), `end), get(get(shared.65, `h), `state))
+          shared.73 = specialized.23(p0_0, get(shared.65, `t), shared.71)
+          in if same(count(shared.65), 0)
+            then [rs: [], far: shared.71]
+            else [rs: (function 3) => if same(count(p0_1), 0)
+              then p0_2
+              else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+                then get(get(p0_1, `h), `stop)
+                else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+                then 1:01
+                else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(shared.65, `h), get(shared.72, `rs), get(shared.73, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+              then p0_0
+              else p0_1(get(shared.72, `far), get(shared.73, `far))]
+        }
+        in if if int.ge(shared.50, 0)
+            then same(slice(256:0000000000000000040000000400000000000000000000000000000000000000, shared.50, 1), 1:01)
+            else 1:00
+          then [rs: (function 1) => if same(count(p0_0), 0)
+            then []
+            else [h: [end: get(get(p0_0, `h), `end), stop: get(get(p0_0, `h), `stop), state: get(get(p0_0, `h), `state), via: get(get(p0_0, `h), `via), value: `laid(get(get(p0_0, `h), `value), [])], t: `as_seq_each(get(p0_0, `t))](get(shared.52, `rs)), far: get(shared.52, `far)]
+          else [rs: [], far: p0_1]
+      }
+      shared.36 = specialized.15(p0_0, (function 1) => if same(count(p0_0), 0)
+        then []
+        else [h: [end: get(get(p0_0, `h), `end), stop: get(get(p0_0, `h), `stop), state: get(get(p0_0, `h), `state), via: get(get(p0_0, `h), `via), value: [0: get(get(p0_0, `h), `value)]], t: `maybe_each(get(p0_0, `t))](get(shared.37, `rs)), get(shared.37, `far))
+      in [rs: (function 3) => if same(count(p0_1), 0)
+        then p0_2
+        else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+          then get(get(p0_1, `h), `stop)
+          else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+          then 1:01
+          else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)]([end: p0_1, stop: p0_1, state: p0_2, via: 1:00, value: []], get(shared.35, `rs), get(shared.36, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+        then p0_0
+        else p0_1(get(shared.35, `far), get(shared.36, `far))]
+    }
+    specialized.12 = (function 3) => {
+      shared.41 = specialized.10(p0_0, get(get(p0_1, `h), `end), get(get(p0_1, `h), `state))
+      shared.42 = specialized.12(p0_0, get(p0_1, `t), p0_2)
+      in if same(count(p0_1), 0)
+        then [rs: [], far: p0_2]
+        else [rs: (function 3) => if same(count(p0_1), 0)
+          then p0_2
+          else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+            then get(get(p0_1, `h), `stop)
+            else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+            then 1:01
+            else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(p0_1, `h), get(shared.41, `rs), get(shared.42, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+          then p0_0
+          else p0_1(get(shared.41, `far), get(shared.42, `far))]
+    }
+    specialized.13 = (function 3) => {
+      shared.45 = same(int.mul(p0_1, 8), length(get(p0_0, `text)))
+      shared.46 = int.add(p0_1, if shared.45
+        then 0
+        else -1)
+      shared.44 = if shared.45
+        then [rs: [h: [end: shared.46, stop: shared.46, state: p0_2, via: 1:00, value: slice(get(p0_0, `text), int.mul(p0_1, 8), if shared.45
+          then 0
+          else 18446744073709551608)], t: []], far: -1]
+        else [rs: [], far: p0_1]
+      shared.43 = get(shared.44, `rs)
+      shared.47 = get(shared.44, `far)
+      shared.48 = specialized.17(p0_0, get(get(shared.43, `h), `end), get(get(shared.43, `h), `state))
+      shared.49 = specialized.18(p0_0, get(shared.43, `t), shared.47)
+      in if same(count(shared.43), 0)
+        then [rs: [], far: shared.47]
+        else [rs: (function 3) => if same(count(p0_1), 0)
+          then p0_2
+          else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+            then get(get(p0_1, `h), `stop)
+            else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+            then 1:01
+            else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(shared.43, `h), get(shared.48, `rs), get(shared.49, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+          then p0_0
+          else p0_1(get(shared.48, `far), get(shared.49, `far))]
+    }
+    specialized.15 = (function 3) => {
+      shared.53 = specialized.13(p0_0, get(get(p0_1, `h), `end), get(get(p0_1, `h), `state))
+      shared.54 = specialized.15(p0_0, get(p0_1, `t), p0_2)
+      in if same(count(p0_1), 0)
+        then [rs: [], far: p0_2]
+        else [rs: (function 3) => if same(count(p0_1), 0)
+          then p0_2
+          else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+            then get(get(p0_1, `h), `stop)
+            else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+            then 1:01
+            else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(p0_1, `h), get(shared.53, `rs), get(shared.54, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+          then p0_0
+          else p0_1(get(shared.53, `far), get(shared.54, `far))]
+    }
+    specialized.17 = (function 3) => [rs: [h: [end: p0_1, stop: p0_1, state: p0_2, via: 1:00, value: []], t: []], far: -1]
+    specialized.18 = (function 3) => {
+      shared.63 = specialized.17(p0_0, get(get(p0_1, `h), `end), get(get(p0_1, `h), `state))
+      shared.64 = specialized.18(p0_0, get(p0_1, `t), p0_2)
+      in if same(count(p0_1), 0)
+        then [rs: [], far: p0_2]
+        else [rs: (function 3) => if same(count(p0_1), 0)
+          then p0_2
+          else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+            then get(get(p0_1, `h), `stop)
+            else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+            then 1:01
+            else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(p0_1, `h), get(shared.63, `rs), get(shared.64, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+          then p0_0
+          else p0_1(get(shared.63, `far), get(shared.64, `far))]
+    }
+    specialized.20 = (function 3) => {
+      shared.78 = get(p0_0, `text)
+      shared.77 = if int.gt(int.mul(p0_1, 8), length(shared.78))
+        then 0
+        else text.span(shared.78, p0_1, "09")
+      shared.76 = if int.ge(shared.77, 1)
+        then shared.77
+        else -1
+      shared.79 = get([], shared.76)
+      shared.80 = slice(get(p0_0, `text), int.mul(p0_1, 8), int.mul(shared.76, 8))
+      shared.81 = int.add(p0_1, shared.76)
+      shared.75 = if if int.lt(shared.76, 0)
+          then 1:01
+          else if int.gt(0, shared.76)
+            then if int.lt(0, count(shared.79))
+              then if same(get(shared.79, 0), shared.80)
+                then 1:01
+                else specialized.1(shared.79, shared.80, 1)
+              else 1:00
+            else 1:00
+        then [rs: [], far: p0_1]
+        else [rs: [h: [end: shared.81, stop: shared.81, state: p0_2, via: 1:00, value: slice(get(p0_0, `text), int.mul(p0_1, 8), int.mul(shared.76, 8))], t: []], far: -1]
+      shared.74 = get(shared.75, `rs)
+      shared.82 = get(shared.75, `far)
+      shared.83 = specialized.24(p0_0, get(get(shared.74, `h), `end), get(get(shared.74, `h), `state))
+      shared.84 = specialized.25(p0_0, get(shared.74, `t), shared.82)
+      in if same(count(shared.74), 0)
+        then [rs: [], far: shared.82]
+        else [rs: (function 3) => if same(count(p0_1), 0)
+          then p0_2
+          else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+            then get(get(p0_1, `h), `stop)
+            else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+            then 1:01
+            else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(shared.74, `h), get(shared.83, `rs), get(shared.84, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+          then p0_0
+          else p0_1(get(shared.83, `far), get(shared.84, `far))]
+    }
+    specialized.21 = (function 3) => {
+      shared.85 = specialized.20(p0_0, get(get(p0_1, `h), `end), get(get(p0_1, `h), `state))
+      shared.86 = specialized.21(p0_0, get(p0_1, `t), p0_2)
+      in if same(count(p0_1), 0)
+        then [rs: [], far: p0_2]
+        else [rs: (function 3) => if same(count(p0_1), 0)
+          then p0_2
+          else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+            then get(get(p0_1, `h), `stop)
+            else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+            then 1:01
+            else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(p0_1, `h), get(shared.85, `rs), get(shared.86, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+          then p0_0
+          else p0_1(get(shared.85, `far), get(shared.86, `far))]
+    }
+    specialized.22 = (function 3) => {
+      shared.87 = specialized.26(p0_0, p0_1, p0_2)
+      shared.89 = {
+        shared.108 = get(p0_0, `text)
+        shared.107 = if int.ge(int.mul(p0_1, 8), length(shared.108))
+          then -1
+          else text.byte(shared.108, p0_1)
+        shared.106 = shared.107
+        shared.105 = int.ge(shared.106, 0)
+        shared.109 = if shared.105
+          then same(slice(256:0000000000140000000000000000000000000000000000000000000000000000, shared.107, 1), 1:01)
+          else 1:00
+        shared.110 = int.add(p0_1, if shared.109
+          then 1
+          else -1)
+        in if if shared.105
+            then same(slice(256:0000000000140000000000000000000000000000000000000000000000000000, shared.106, 1), 1:01)
+            else 1:00
+          then if shared.109
+            then [rs: [h: [end: shared.110, stop: shared.110, state: p0_2, via: 1:00, value: slice(get(p0_0, `text), int.mul(p0_1, 8), if shared.109
+              then 8
+              else 18446744073709551608)], t: []], far: -1]
+            else [rs: [], far: p0_1]
+          else [rs: [], far: p0_1]
+      }
+      shared.88 = specialized.28(p0_0, (function 1) => if same(count(p0_0), 0)
+        then []
+        else [h: [end: get(get(p0_0, `h), `end), stop: get(get(p0_0, `h), `stop), state: get(get(p0_0, `h), `state), via: get(get(p0_0, `h), `via), value: [0: get(get(p0_0, `h), `value)]], t: `maybe_each(get(p0_0, `t))](get(shared.89, `rs)), get(shared.89, `far))
+      in [rs: (function 3) => if same(count(p0_1), 0)
+        then p0_2
+        else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+          then get(get(p0_1, `h), `stop)
+          else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+          then 1:01
+          else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)]([end: p0_1, stop: p0_1, state: p0_2, via: 1:00, value: []], get(shared.87, `rs), get(shared.88, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+        then p0_0
+        else p0_1(get(shared.87, `far), get(shared.88, `far))]
+    }
+    specialized.23 = (function 3) => {
+      shared.90 = specialized.22(p0_0, get(get(p0_1, `h), `end), get(get(p0_1, `h), `state))
+      shared.91 = specialized.23(p0_0, get(p0_1, `t), p0_2)
+      in if same(count(p0_1), 0)
+        then [rs: [], far: p0_2]
+        else [rs: (function 3) => if same(count(p0_1), 0)
+          then p0_2
+          else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+            then get(get(p0_1, `h), `stop)
+            else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+            then 1:01
+            else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(p0_1, `h), get(shared.90, `rs), get(shared.91, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+          then p0_0
+          else p0_1(get(shared.90, `far), get(shared.91, `far))]
+    }
+    specialized.24 = (function 3) => [rs: [h: [end: p0_1, stop: p0_1, state: p0_2, via: 1:00, value: []], t: []], far: -1]
+    specialized.25 = (function 3) => {
+      shared.92 = specialized.24(p0_0, get(get(p0_1, `h), `end), get(get(p0_1, `h), `state))
+      shared.93 = specialized.25(p0_0, get(p0_1, `t), p0_2)
+      in if same(count(p0_1), 0)
+        then [rs: [], far: p0_2]
+        else [rs: (function 3) => if same(count(p0_1), 0)
+          then p0_2
+          else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+            then get(get(p0_1, `h), `stop)
+            else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+            then 1:01
+            else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(p0_1, `h), get(shared.92, `rs), get(shared.93, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+          then p0_0
+          else p0_1(get(shared.92, `far), get(shared.93, `far))]
+    }
+    specialized.26 = (function 3) => {
+      shared.98 = get(p0_0, `text)
+      shared.97 = if int.gt(int.mul(p0_1, 8), length(shared.98))
+        then 0
+        else text.span(shared.98, p0_1, "09")
+      shared.96 = if int.ge(shared.97, 1)
+        then shared.97
+        else -1
+      shared.99 = get([], shared.96)
+      shared.100 = slice(get(p0_0, `text), int.mul(p0_1, 8), int.mul(shared.96, 8))
+      shared.101 = int.add(p0_1, shared.96)
+      shared.95 = if if int.lt(shared.96, 0)
+          then 1:01
+          else if int.gt(0, shared.96)
+            then if int.lt(0, count(shared.99))
+              then if same(get(shared.99, 0), shared.100)
+                then 1:01
+                else specialized.1(shared.99, shared.100, 1)
+              else 1:00
+            else 1:00
+        then [rs: [], far: p0_1]
+        else [rs: [h: [end: shared.101, stop: shared.101, state: p0_2, via: 1:00, value: slice(get(p0_0, `text), int.mul(p0_1, 8), int.mul(shared.96, 8))], t: []], far: -1]
+      shared.94 = get(shared.95, `rs)
+      shared.102 = get(shared.95, `far)
+      shared.103 = specialized.29(p0_0, get(get(shared.94, `h), `end), get(get(shared.94, `h), `state))
+      shared.104 = specialized.30(p0_0, get(shared.94, `t), shared.102)
+      in if same(count(shared.94), 0)
+        then [rs: [], far: shared.102]
+        else [rs: (function 3) => if same(count(p0_1), 0)
+          then p0_2
+          else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+            then get(get(p0_1, `h), `stop)
+            else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+            then 1:01
+            else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(shared.94, `h), get(shared.103, `rs), get(shared.104, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+          then p0_0
+          else p0_1(get(shared.103, `far), get(shared.104, `far))]
+    }
+    specialized.28 = (function 3) => {
+      shared.111 = specialized.26(p0_0, get(get(p0_1, `h), `end), get(get(p0_1, `h), `state))
+      shared.112 = specialized.28(p0_0, get(p0_1, `t), p0_2)
+      in if same(count(p0_1), 0)
+        then [rs: [], far: p0_2]
+        else [rs: (function 3) => if same(count(p0_1), 0)
+          then p0_2
+          else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+            then get(get(p0_1, `h), `stop)
+            else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+            then 1:01
+            else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(p0_1, `h), get(shared.111, `rs), get(shared.112, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+          then p0_0
+          else p0_1(get(shared.111, `far), get(shared.112, `far))]
+    }
+    specialized.29 = (function 3) => [rs: [h: [end: p0_1, stop: p0_1, state: p0_2, via: 1:00, value: []], t: []], far: -1]
+    specialized.30 = (function 3) => {
+      shared.113 = specialized.29(p0_0, get(get(p0_1, `h), `end), get(get(p0_1, `h), `state))
+      shared.114 = specialized.30(p0_0, get(p0_1, `t), p0_2)
+      in if same(count(p0_1), 0)
+        then [rs: [], far: p0_2]
+        else [rs: (function 3) => if same(count(p0_1), 0)
+          then p0_2
+          else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+            then get(get(p0_1, `h), `stop)
+            else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+            then 1:01
+            else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(p0_1, `h), get(shared.113, `rs), get(shared.114, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+          then p0_0
+          else p0_1(get(shared.113, `far), get(shared.114, `far))]
+    }
+    in {
+      shared.10 = p0_0
+      shared.9 = if int.gt(0, length(shared.10))
+        then 0
+        else text.span(shared.10, 0, "09")
+      shared.8 = if int.ge(shared.9, 1)
+        then shared.9
+        else -1
+      shared.11 = shared.8
+      shared.12 = get([], shared.11)
+      shared.13 = slice(p0_0, 0, int.mul(shared.11, 8))
+      shared.7 = if int.lt(shared.8, 0)
+        then 1:01
+        else if int.gt(0, shared.11)
+          then if int.lt(0, count(shared.12))
+            then if same(get(shared.12, 0), shared.13)
+              then 1:01
+              else specialized.1(shared.12, shared.13, 1)
+            else 1:00
+          else 1:00
+      shared.14 = int.add(0, shared.11)
+      shared.6 = get(if shared.7
+        then [rs: [], far: 0]
+        else [rs: [h: [end: shared.14, stop: shared.14, state: [], via: 1:00, value: slice(p0_0, 0, int.mul(shared.11, 8))], t: []], far: -1], `rs)
+      shared.15 = if shared.7
+        then 0
+        else -1
+      shared.17 = int.div(length(p0_0), 8)
+      shared.18 = specialized.5(p0_0, shared.17, [0: 0])
+      shared.19 = []
+      shared.20 = [text: p0_0, source: 0:, len: shared.17, lines: shared.18, rows: shared.19, seed_at: -1, seeds: [], held: [], change: (function 2) => [failure: `no_change, reason: 648:61206c696e652061736b7320666f722061206368616e6765206f6620746865206772616d6d61722c20616e642077686f6576657220626567616e207468652072656164696e672074616b6573206e6f6e65]]
+      shared.16 = specialized.3(shared.20, get(get(shared.6, `h), `end), get(get(shared.6, `h), `state))
+      shared.21 = specialized.4(shared.20, get(shared.6, `t), shared.15)
+      shared.5 = if same(count(shared.6), 0)
+        then [rs: [], far: shared.15]
+        else [rs: (function 3) => if same(count(p0_1), 0)
+          then p0_2
+          else [h: [end: get(get(p0_1, `h), `end), stop: if int.gt(get(get(p0_1, `h), `end), get(p0_0, `end))
+            then get(get(p0_1, `h), `stop)
+            else get(p0_0, `stop), state: get(get(p0_1, `h), `state), via: if get(p0_0, `via)
+            then 1:01
+            else get(get(p0_1, `h), `via), value: [h: get(p0_0, `value), t: get(get(p0_1, `h), `value)]], t: `fronted(p0_0, get(p0_1, `t), p0_2)](get(shared.6, `h), get(shared.16, `rs), get(shared.21, `rs)), far: (function 2) => if int.gt(p0_0, p0_1)
+          then p0_0
+          else p0_1(get(shared.16, `far), get(shared.21, `far))]
+      shared.4 = get(shared.5, `rs)
+      shared.3 = same(count(shared.4), 0)
+      shared.22 = get(get(shared.4, `h), `end)
+      shared.23 = shared.17
+      shared.27 = get(shared.4, `t)
+      shared.26 = if same(count(shared.27), 0)
+        then []
+        else [h: [end: get(get(shared.27, `h), `end), stop: get(get(shared.27, `h), `stop), state: get(get(shared.27, `h), `state), via: get(get(shared.27, `h), `via), value: (function 2) => if same(count(p0_0), 0)
+          then p0_1
+          else `laid(get(p0_0, `t), put(p0_1, [], get(p0_0, `h)))(get(get(shared.27, `h), `value), [])], t: (function 1) => if same(count(p0_0), 0)
+          then []
+          else [h: [end: get(get(p0_0, `h), `end), stop: get(get(p0_0, `h), `stop), state: get(get(p0_0, `h), `state), via: get(get(p0_0, `h), `via), value: `laid(get(get(p0_0, `h), `value), [])], t: `as_seq_each(get(p0_0, `t))](get(shared.27, `t))]
+      shared.25 = if shared.3
+        then []
+        else [h: [end: shared.22, stop: get(get(shared.4, `h), `stop), state: get(get(shared.4, `h), `state), via: get(get(shared.4, `h), `via), value: (function 2) => if same(count(p0_0), 0)
+          then p0_1
+          else `laid(get(p0_0, `t), put(p0_1, [], get(p0_0, `h)))(get(get(shared.4, `h), `value), [])], t: shared.26]
+      shared.24 = shared.25
+      shared.2 = if shared.3
+        then []
+        else if same(shared.22, shared.23)
+          then [h: get(get(shared.24, `h), `value), t: (function 2) => if same(count(p0_0), 0)
+            then []
+            else if same(get(get(p0_0, `h), `end), p0_1)
+              then [h: get(get(p0_0, `h), `value), t: `whole(get(p0_0, `t), p0_1)]
+              else `whole(get(p0_0, `t), p0_1)(get(shared.24, `t), shared.23)]
+          else specialized.2(shared.26, shared.23)
+      shared.1 = if int.gt(count(shared.2), 0)
+        then [readings: shared.2]
+        else [failure: `no_parse]
+      in if if same(kind(key(shared.1, 0)), `symbol)
+          then same(key(shared.1, 0), `failure)
+          else 1:00
+        then -1
+        else 1
+    }
+  }
+}
