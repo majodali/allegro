@@ -2176,12 +2176,12 @@ export const createMachine: CreateKernel = () => {
     };
     const one = (x: V): Step => after(applied(new Expr(fn, r.args.map((a, i) => (i === at ? x : a))), fn, scope), (got) => (got instanceof Lazy || got instanceof Refuted ? got : anew(got)));
     // Only a plain value is carried: bits, a symbol. A structure chosen stays a choice, and what reads it carries its own use.
-    const plain = (x: V): boolean => { const y = seen(x); return y instanceof Bits || y instanceof Sym; };
+    const plain = (x: V): boolean => { const y = seen(x); return y instanceof Bits || y instanceof Sym || ((globalThis as any).STRUCTS && !(y instanceof Refuted) && !(y instanceof Lazy) && known(y)); };
     const how = consulted(choice.args[0]);
     const truth = how === choice.args[0] ? undefined : truthOf(how);
     if (truth !== undefined) return one(truth ? yes : no);
     return after(one(yes), (y) =>
-      !plain(y) ? r : after(one(no), (n) => (!plain(n) ? r : sameInformation(y, n) ? y : new Expr(IF as V, [choice.args[0], y, n]))),
+      !plain(y) ? r : after(one(no), (n) => (!plain(n) ? r : y === n || ((seen(y) instanceof Bits || seen(y) instanceof Sym) && sameInformation(y, n)) ? y : new Expr(IF as V, [choice.args[0], y, n]))),
     );
   };
   /**
@@ -2326,6 +2326,9 @@ export const createMachine: CreateKernel = () => {
    * With no argument left known, the specialized instance is the function as written, and the call stays a
    * call to it.
    */
+  const AHEAD_DEEP = 8;
+  /** For each function, how many of its calls are now having an argument evaluated ahead, one inside another. */
+  const aheadDeep = new Map<Fn, number>();
   const specializedFor = (p: NonNullable<typeof programs>, fn: Fn, given: readonly V[], scope: ScopeV, callee?: V): Step => {
     // A call that stays a call of the function as written goes by the function's name, where the name
     // is of a block made during the specialization: the name is written out bound to the function
@@ -2339,12 +2342,18 @@ export const createMachine: CreateKernel = () => {
     if (p.anew.has(fn)) return new Expr(asWritten, given);
     // Each argument is evaluated ahead, to learn whether it is known. It has no effect, and a
     // refutation it comes to is held until something needs the argument.
+    // An argument that is itself a call of this function, whose argument is again one, is not followed
+    // without end: past AHEAD_DEEP such calls one inside another, the argument stays unknown.
+    const nested = aheadDeep.get(fn) ?? 0;
     for (const l of given) {
       if (!(l instanceof Lazy) || l.done || l.busy || finals?.has(l)) continue;
+      if (nested >= ((globalThis as any).DEEP ?? AHEAD_DEEP)) continue;
       collectors.push(new Map());
+      aheadDeep.set(fn, nested + 1);
       try {
         run(evaluate(l, scope));
       } finally {
+        aheadDeep.set(fn, nested);
         collectors.pop();
       }
     }
