@@ -580,8 +580,10 @@ name.
   switch that is not merged: the suite holds, nothing more is found,
   and one program measured takes 3.8% more steps. That half is dropped,
   as the ruling on the step allows. The check's half is proposed for
-  step 4. Record: `docs/records/book-pass/one-evaluation-proposal.md`
-  §10.
+  step 4. Step 3 was tried the same way, at a function's second call in
+  a run: it finds a fault of the specializer and changes what a run is
+  seen to do, so a run is proposed to start no specialization. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §10 and §11.
 
 - **2026-12-04 — Trial D's rulings built (the book pass).** The fourth
   harness-decided trial is reviewed and ruled

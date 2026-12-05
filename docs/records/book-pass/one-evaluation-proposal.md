@@ -397,3 +397,51 @@ measured there, by the steps of check and run together.
 
 So the order becomes: step 3, step 4 with the check's half of
 step 2, step 5.
+
+## 11. Step 3 tried, and where a function is specialized
+
+**2026-12-05.** Rule 3 says a function made is specialized where it
+is made, "during a specialization". It does not say what starts one
+when a program is only run. A trial answered that before anything
+was built. On the branch `claude/one-way-ahead`, behind a switch and
+not merged, the kernel specialized every function at its second call
+in a run, each under a budget of 2,000 steps.
+
+- *It works for most functions.* Over the five programs of
+  `next/ext/types-score.ts`: 218 functions tried, 195 made, 23 over
+  the budget, 68,304 steps spent specializing.
+- *It finds a fault of the specializer.* The grammar engine then
+  stops: a function made answers with an expression where the
+  original answers with a structure. Not yet traced.
+- *It changes what a run is seen to do.* Of 448 tests of the kernel,
+  the corpus and `specialize`, 8 fail. A host that listens is told of
+  branches and claims met ahead, inside the specializing. A claim is
+  counted once more. Pinned counts of steps move (500,004 to
+  500,015). What rests on a restored outcome no longer names its
+  builder, through a function made. Two tests of the evaluation ahead
+  of what is done see a call opened that they hold is not.
+
+The first two are what the step is for. The third is not wanted: a
+run would be told of work it did not ask for, and every pinned count
+of steps in the corpus, which is the acceptance stream's, would
+move.
+
+**Proposed.** A function is specialized only inside a
+specialization, as rule 3 is worded, and a run starts none:
+
+- when a module is built to be shipped, each function it makes is
+  specialized, once (`next/ext/build.ts`);
+- in a check, when step 4 makes the check a specialization of the
+  program;
+- inside `specialize`, each function made in the body.
+
+A program that is run with no check is evaluated as written, and is
+seen to do exactly what it does today. §2's table with no handed
+line then holds for a function of a built module and for a checked
+program, not for a program that is only run.
+
+**Before it.** The fault found, and the rests lost through a
+function made, are faults of `specialize` as it stands on `main`.
+Each gets a test with `specialize` written out and is mended first.
+The trial at the second call is kept as the way to find more: it
+puts every function of a text through the specializer.
