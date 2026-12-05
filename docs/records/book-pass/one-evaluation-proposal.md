@@ -1,8 +1,8 @@
 # Specialization and partial evaluation made one: a proposal
 
 > **Status: ruled (§8, §9, §12); step 1 built (§9); step 2 measured
-> (§10); step 3 built in the kernel (§13), its part in the build of
-> a module next** —
+> (§10); step 3 built in the kernel (§13), measured where a module is built
+> and not kept there (§14)** —
 > written 2026-12-04 by the review session for B-208 (specialization
 > and partial evaluation made one). §7 holds the asks and §8 the
 > ruling. §9 corrects a sentence of §2 and of §3.
@@ -583,3 +583,85 @@ refutation: it has no content and no record. So what is left must
 be written with the expression that refused, and not with the
 refutation it came to. That is the next pull request, with the
 measures §12 names.
+
+## 14. Step 3 where a module is built: measured, and not kept
+
+**2026-12-05.** The build of a module was made to specialize the
+module's function before the kernel makes the module of it: 2,000,000
+steps for a module, and the function as written where that does not
+fit. It was measured on the standard language's three modules and on
+the platform's seventeen. It works, and it gains nothing. The wiring
+is not in this pull request. The five mends it needed are.
+
+*Measured, the standard language.* The three modules specialize in
+35, 14,575 and 24,482 steps, and the records reload with the same
+identities.
+
+| | As written | Specialized |
+|---|---|---|
+| The three records, in bytes | 7,306 / 102,939 / 244,645 | 9,634 / 189,792 / 318,938 |
+| A call of typed `add`, the function as written | 271 | 276 |
+| A call of typed `add`, the function specialized | 40 | 40 |
+| The types score (`next/ext/types-score.ts`) | 57 of 96 | 57 of 96 |
+
+*Measured, the platform.* The engine builds its seventeen modules.
+
+| | As written | Specialized |
+|---|---|---|
+| The build, in steps | 76,336,891 | 76,449,932 |
+| The seventeen records, in bytes | 2,445,078 | 3,182,427 |
+| Loading `next/ext/lib/set.alg`, in steps | 710,139 | 710,905 |
+
+*Why it gains nothing.* A module built alone does not know its
+imports: they are parameters of its function, and unknown. What a
+module's functions do is mostly call the imports and each other. A
+call of an import stays a call. A call of a function of the module
+with nothing known of its arguments stays a call. So there is little
+to work out, and what is written out is the same calls with more
+names bound. Most functions a module hands out do not fit 2,000
+steps either and stay as written: the specialization of
+`next/ext/lib/analysis.alg` takes 6,004 steps, three functions each
+at its budget.
+
+The gain §11 measured came from a function specialized where its
+modules are known: the typed `add` with `Int`'s methods found. That
+is the check's place, step 4.
+
+*The five mends.* Each was a fault of what a specialization leaves,
+found by making a module of it. Each has a test in
+`next/ext/specialize.test.ts`, and each test fails with its mend
+taken out.
+
+1. A branch that always refuses was left as the refutation it came
+   to. It is left as the expression that refuses, with its names
+   tied to where it was written. This is the obstacle §13 named.
+2. A value of the body used once, inside a function written in what
+   is left, was written inside that function and worked out at every
+   call. It is bound outside the function. A number or a parameter
+   is no work and stays where it is used.
+3. The kernel makes a module of the function as written. A function
+   that `specialize` made comes tied to the scope it was made in,
+   and was refused as not closed.
+4. A specialized instance that read a value of the body, which holds
+   a function made that calls a function of the body's block by its
+   name, was a fault of the kernel: "the name of a block evaluated
+   in one body is read from another". The name is written out in
+   the instance as well. This fault came in with §13's call by name
+   and was reachable through `specialize`; its test specializes the
+   module of `next/ext/lib/allegretto.alg`, since no smaller text
+   was found that makes the instance.
+5. A value of a block that nothing had needed was written out as the
+   block wrote it, with the block's names free in it. It is tied to
+   its block first.
+
+Two more, of the write-out's cost and not of its answer: a function
+made writes no value that an enclosing body writes, and a value
+being worked out by an enclosing body is unknown to a function made
+and not a refutation.
+
+*Not kept.* `start` of `next/ext/run.ts` took a budget and handed
+the loader a `modules.make` that specializes first;
+`next/ext/shipped.ts` passed 2,000,000. Both are as they were. §12's
+third ruling names the build of a module as a place a function is
+specialized. Whether it stays one is asked on the pull request after
+this one.

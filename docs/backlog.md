@@ -4018,8 +4018,9 @@ table and the stream plans.
   `docs/records/book-pass/one-evaluation-proposal.md`, five steps,
   the first being that a claim that holds is knowledge. Step 1 is
   built. Step 2 was measured and dropped for a run; its other half
-  goes into step 4. Step 3 is built in the kernel (2026-12-05), and
-  its part in the build of a module is next.
+  goes into step 4. Step 3 is built in the kernel (2026-12-05). Where a
+  module is built it was measured and gains nothing (§14 of the
+  record); whether that place stays is asked. Step 4 is next.
 - [ ] **B-209** (the reference-definitions trial) · L0 · Filed
   2026-12-12 at the maintainer's instruction: "experiment with ways
   to reduce how much I limit the rate of progress, and increase the

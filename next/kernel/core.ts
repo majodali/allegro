@@ -349,7 +349,7 @@ export const createCore = () => {
       if (v.declaration.purity !== "pure") throw new InterfaceError("module: an effectful primitive has no content; a capability reaches a module as an argument");
       text = `primitive ${v.declaration.hash}`;
     } else if (v instanceof CellV && v.filled) return (yield contentWalk(v.value as V, binders, memo)) as Content;
-    else throw new InterfaceError("module: the function is not closed: it holds a cell, a name tied to a scope, or a refutation");
+    else throw new InterfaceError(`module: the function is not closed: it holds a cell, a name tied to a scope, or a refutation [${(v as object).constructor.name} ${v instanceof NameRef ? v.sym.fqn : v instanceof Refuted ? v.reason : ""}]`);
     const digest = sha256Text(text);
     if (free <= 0) memo.set(v, digest);
     return { digest, free: Math.max(0, free) };
@@ -814,9 +814,14 @@ export const createCore = () => {
    * out. `of` gives, for a name read in the scope of such a block, what it is written out
    * as: `id` is the binding, the same for every reading of it, `name` the name it takes in
    * the block around the body, `value` what it is bound to. It gives nothing for a name of
-   * the program.
+   * the program. `refuted` gives, for a refutation left where a branch or a value always refutes, the
+   * expression that came to it: a body holds that expression, and a run comes to the refutation itself.
    */
-  interface Written { of(ref: NameRef): { id: object; name: Sym; value: V } | undefined }
+  interface Written {
+    of(ref: NameRef): { id: object; name: Sym; value: V } | undefined;
+    /** For a refutation that an expression of the body came to: that expression, as written. */
+    refuted?(r: Refuted): V | undefined;
+  }
   let sharedNames = 0;
   /**
    * What an evaluation left, made fit to be a function's body. What is left holds values
@@ -829,8 +834,12 @@ export const createCore = () => {
    * made for the function: it is a value of the program around, worked out at most once
    * whoever needs it. It stays itself in the body. Written out, it would be worked out again
    * at every call.
+   *
+   * `apart`, where given, says of such a value that it is another body's to write: the body
+   * around a function that is specialized where it is made. Evaluated or not, it stays itself
+   * here, and what is in it is not walked: that body writes it, once, when it is written.
    */
-  const asBody = (left: V, around: (v: Lazy) => boolean = () => false, written?: Written): V => {
+  const asBody = (left: V, around: (v: Lazy) => boolean = () => false, written?: Written, apart?: (v: Lazy) => boolean): V => {
     const uses = new Map<Lazy, number>();
     // The names of blocks evaluated meanwhile that what is left reads, each once, by the
     // binding it reads: the name it is written out under, and what it is bound to.
@@ -846,6 +855,8 @@ export const createCore = () => {
       walks.set(v, n + 1);
       return true;
     };
+    // How many functions written in what is left enclose the part being counted.
+    let within = 0;
     const count = function* (v: V, inside: Set<V>): Walk<void> {
       if (v instanceof NameRef) {
         const w = written?.of(v);
@@ -857,13 +868,23 @@ export const createCore = () => {
           yield count(w.value.value, inside);
         } else yield count(w.value, inside);
       } else if (v instanceof Lazy) {
+        if (apart?.(v)) return;
         if (v.done) {
           if (again(v)) yield count(v.value, inside);
           return;
         }
         if (around(v)) return;
-        uses.set(v, (uses.get(v) ?? 0) + 1);
-        if (uses.get(v) === 1) yield count(v.value, inside);
+        // Used in the body of a function written in what is left, it is used at every call of that
+        // function: it counts as used more than once, and is bound outside the function.
+        const before = uses.get(v) ?? 0;
+        // A number or a parameter is no work: it is written where it is used, in a function or not.
+        uses.set(v, before + (within > 0 && !(v.value instanceof Bits || v.value instanceof Param) ? 2 : 1));
+        if (before === 0) {
+          const was = within;
+          within = 0;
+          yield count(v.value, inside);
+          within = was;
+        }
       } else if (v instanceof Expr) {
         if (inside.has(v) || !again(v)) return;
         inside.add(v);
@@ -875,9 +896,15 @@ export const createCore = () => {
       } else if (v instanceof Fn) {
         if (inside.has(v) || !again(v)) return;
         inside.add(v);
+        within++;
         yield count(v.body, inside);
+        within--;
         inside.delete(v);
       } else if (v instanceof Decided) yield count(v.inner, inside);
+      else if (v instanceof Refuted) {
+        const from = written?.refuted?.(v);
+        if (from !== undefined && again(v)) yield count(from, inside);
+      }
     };
     walked(count(left, new Set()));
     const bound: (readonly [V, V])[] = [];
@@ -905,9 +932,10 @@ export const createCore = () => {
       while (ok && stack.length > 0) {
         const v = stack.pop() as V;
         if (v instanceof Param) ok = own.has(v);
+        else if (v instanceof Refuted) ok = written?.refuted?.(v) === undefined;
         else if (v instanceof NameRef) ok = written?.of(v) === undefined;
         else if (v instanceof Lazy) {
-          if (seen.has(v)) continue;
+          if (seen.has(v) || apart?.(v)) continue;
           seen.add(v);
           if (v.done) stack.push(v.value);
           else if (!around(v)) ok = false;
@@ -944,7 +972,12 @@ export const createCore = () => {
     };
     const plain = function* (v: V): Walk<V> {
       if (v instanceof NameRef) return written?.of(v)?.name ?? v;
+      if (v instanceof Refuted) {
+        const from = written?.refuted?.(v);
+        return from === undefined ? v : ((yield plain(from)) as V);
+      }
       if (v instanceof Lazy) {
+        if (apart?.(v)) return v;
         if (v.done) return (yield plain(v.value)) as V;
         if (around(v)) return v;
         let name = names.get(v);
@@ -1682,8 +1715,11 @@ export const createCore = () => {
     },
 
     module: (fn, count, declares) => {
-      const f = into(fn, "the function");
-      if (!(f instanceof Fn)) throw new InterfaceError("module: not a composed function");
+      const given = into(fn, "the function");
+      if (!(given instanceof Fn)) throw new InterfaceError("module: not a composed function");
+      // A module is made of the function as written. A function that `specialize` made comes tied to the
+      // scope it was made in, and names nothing there: as written, it is closed.
+      const f = writtenOf(given);
       if (!Number.isInteger(count) || count < 0 || count > f.params.length) throw new InterfaceError("module: the number of key slots does not fit the function's parameters");
       const free = freeNames(f, new Set(), [], new Map());
       if (free.length > 0) throw new InterfaceError(`module: the function has the free name(s) ${free.map((n) => n.fqn).join(", ")}; a module names only what its blocks bind and what it is handed`);

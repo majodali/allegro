@@ -1263,6 +1263,8 @@ export const createMachine: CreateKernel = () => {
       }
       // A value that needs itself has no value: `n = n + 1`, read, would never end.
       // Unless a task that waits is working it out: then it is that task's to give, and still waits.
+      // A value of a body around the function being specialized where it is made, met while that body works it out, is not known here.
+      if (v.busy && programs !== undefined && programs.outer !== undefined && programs.within === 0 && ownerOf(programs, v) !== programs) return v;
       if (v.busy) return taskOf.has(v) ? v : new Refuted("a value that needs itself to be known", undefined);
       if (finals?.has(v)) {
         // What is left of it may be something a branch around this use knows the value of.
@@ -1328,6 +1330,15 @@ export const createMachine: CreateKernel = () => {
    * those facts hold. So what is left of it may rest on them and still be the one thing a run works out.
    */
   const madeKnowing = new WeakMap<Lazy, readonly Fact[]>();
+  /**
+   * While a function is specialized: for a refutation that a branch or a value of the body came to, the
+   * expression that came to it, as written. What is left is written with that expression (`asBody`): a
+   * function's body holds no refutation, and a run of it comes to the refutation where the original does.
+   */
+  const refutedFrom = new WeakMap<Refuted, V>();
+  const refutedAs = (r: V, written: V, scope: ScopeV): void => {
+    if (r instanceof Refuted && !refutedFrom.has(r)) refutedFrom.set(r, tie(written, scope, new Map()));
+  };
   const lazyGen = function* (v: Lazy): Gen {
     v.busy = true;
     const mine = new Map<string, Rest>();
@@ -1389,6 +1400,7 @@ export const createMachine: CreateKernel = () => {
     rests.forEach(rest);
     v.rests = [...v.rests, ...rests];
     v.value = r;
+    if (r instanceof Refuted && p !== undefined && !counted) refutedAs(r, written, v.scope);
     if (r instanceof Refuted || known(r)) v.done = true;
     else finals?.add(v);
     // What waited for this value in other tasks goes on.
@@ -1459,6 +1471,10 @@ export const createMachine: CreateKernel = () => {
               return after(evaluate(v.args[2], scope), (no) => {
                 if (p !== undefined && before !== undefined) p.facts = before;
                 unsure--;
+                if (p !== undefined) {
+                  refutedAs(yes, v.args[1], scope);
+                  refutedAs(no, v.args[2], scope);
+                }
                 found(yes, v.args[1]);
                 found(no, v.args[2]);
                 return new Expr(fn, [condition, yes, no]);
@@ -2184,7 +2200,7 @@ export const createMachine: CreateKernel = () => {
     // made of it (`specializedWhereMade`), whether that was made before this call was met or after.
     const named = callee instanceof NameRef ? callee : callee instanceof Sym ? new NameRef(scope, callee) : undefined;
     const bound = named === undefined ? undefined : bindingOf(named);
-    const closed = bound !== undefined && bound.binding.value instanceof Fn && madeHere(p, bound.scope) ? close(bound.binding.value, bound.scope) : undefined;
+    const closed = bound !== undefined && bound.binding.value instanceof Fn && nameable(p, bound.scope) ? close(bound.binding.value, bound.scope) : undefined;
     const asWritten: V = closed !== undefined && (closed === fn || whereMade.get(closed) === fn) ? (named as V) : fn;
     // A function written during the specialization may read the unknowns of the body it was
     // written in. A specialized instance of it, bound outside that body, could not: it gets none.
@@ -2458,26 +2474,35 @@ export const createMachine: CreateKernel = () => {
     // was bound to. (From 2026-11-21 to 2026-12-07 the name was left as it stood and the
     // function made gave no value; from then to 2026-12-08 the function as written was given back.)
     const writtenIn = (body: Specialized | undefined) => ({
+      refuted: (r: Refuted) => refutedFrom.get(r),
       of: (ref: NameRef) => {
         const found = bindingOf(ref);
         const made = found === undefined ? undefined : mine.scopes.get(found.scope);
         if (found === undefined || made === undefined) return undefined; // a name of the program
-        // A name of one body read from another cannot be written out in either. No case is
-        // known. It is a fault of the specializer, and is said, not passed over.
-        if (made.owner !== body) throw new KernelFault(`specializing, the name ${ref.sym.fqn} of a block evaluated in one body is read from another`);
+        // A name of the body asked for may be read from a specialized instance: the instance read a
+        // value of the body that holds a function made there, which calls a function of the body's
+        // block by its name. The instance is bound inside the function made of the whole, in reach
+        // of all the body's block can read, so the name is written out in the instance as well.
+        // A name of one instance read from another body cannot be written out in either. No case
+        // is known. It is a fault of the specializer, and is said, not passed over.
+        if (made.owner !== body && made.owner !== undefined) throw new KernelFault(`specializing, the name ${ref.sym.fqn} of a block evaluated in one body is read from another`);
         const value = found.binding.value;
         const closed = value instanceof Fn ? close(value, found.scope) : undefined;
+        // A value nothing has needed is still as the block wrote it. Tied here, it means the same, and what is written out names no free name.
+        if (value instanceof Lazy && !value.done && !value.busy) value.value = tie(value.value, value.scope, new Map());
         return { id: found.binding, name: intern(`kernel.scope.${made.n}.${ref.sym.fqn}`), value: closed === undefined ? value : (whereMade.get(closed) ?? closed) };
       },
     });
-    let whole = asBody(left, around, writtenIn(undefined));
+    // Where the function is one made in a body being specialized, a value of that body is that body's to write.
+    const apart = where === "made" ? around : undefined;
+    let whole = asBody(left, around, writtenIn(undefined), apart);
     if (mine.made.length > 0) {
       // The specialized instances are bound in a block around the body, each to a name, and each call to a
       // specialized instance, which held a stand-in until now, reads that name.
       const names = new Map(mine.made.map((c) => [c.ref, intern(c.ref.name)] as const));
       const memo = new Map<V, V>();
       const bound = mine.made.map((c) => {
-        const instance = new Fn(c.params, substitute(asBody(c.left as V, around, writtenIn(c)), names, memo));
+        const instance = new Fn(c.params, substitute(asBody(c.left as V, around, writtenIn(c), apart), names, memo));
         instance.owner = c.fn.owner;
         return [names.get(c.ref) as V, instance as V] as const;
       });
@@ -2538,6 +2563,15 @@ export const createMachine: CreateKernel = () => {
   const whereMade = new WeakMap<Fn, Fn>();
   /** The functions being specialized where they were made, as written. */
   const making = new Set<Fn>();
+  /**
+   * True of a scope whose names can be written out where the body now being evaluated is written:
+   * a block made during the specialization, or during one around it, in that same body or in the
+   * body asked for. A block of one specialized instance is not in reach of another body.
+   */
+  const nameable = (p: Programs, scope: ScopeV): boolean => {
+    const made = p.scopes.get(scope);
+    return made !== undefined ? made.owner === p.current || made.owner === undefined : p.outer !== undefined && nameable(p.outer, scope);
+  };
   /** The functions that have been values: see `evaluated` of a function. */
   const met = new WeakSet<Fn>();
   /** True of a scope a block made during the specialization, or during one around it. */

@@ -574,6 +574,20 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — What a specialization leaves is fit to be a
+  module's function (the book pass).** Step 3 of the one evaluation
+  was tried where a module is built, on the standard language's
+  three modules and the platform's seventeen. It works and gains
+  nothing: a module built alone does not know its imports. Loading a
+  text takes 710,905 steps from the platform specialized and 710,139
+  from it as written, and the records are 1.3 times the size. The
+  wiring is not kept. Five mends of the kernel are: a branch that
+  always refuses is left as its expression, a value used inside a
+  function written is bound outside it, a module is made of the
+  function as written, a specialized instance may read a name of the
+  body's block, and a value nothing needed is written out tied.
+  Record: `docs/records/book-pass/one-evaluation-proposal.md` §14.
+
 - **2026-12-05 — A function made during a specialization is
   specialized where it is made (the book pass).** Step 3 of the one
   evaluation, the kernel's part. The body of each function written

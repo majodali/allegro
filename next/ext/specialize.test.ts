@@ -142,6 +142,13 @@ const HELPERS = [
   "export made_blanks = \"    a\"",
   "export made_number = 4",
   "export made_zero = 0",
+  // What is left, fit to be a function's body and a module's (2026-12-05).
+  "export shared_once(t) =>\n  far = costly(t, 0, 9)\n  x => x + far",
+  "export shared_use(f, t, x) =>\n  g = f(t)\n  g(x) + g(x + 1) + g(x + 2)",
+  "export refuses(t) => if byte(t, 0) == 32 then 1 else refuse(\"not a blank\")",
+  "export self_named(t) =>\n  kept = {name: 7, pick: a => if a == 0 then byte(t, 0) else kept.name}\n  kept",
+  "export self_use(f, t, x) => f(t).pick(x)",
+  "export unread(t) =>\n  first = t\n  kept = {a: first}\n  loop(n) => if n == 0 then 0 else loop(n - 1)\n  pick(s, x) => if s.a == t then x else 0\n  use(x) => pick(kept, x)\n  x => if loop(2000) == 0 then use(x) else 0",
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
@@ -799,4 +806,81 @@ test("a function made whose body does not fit its own budget stays as written, a
   // The function's own budget is 2,000 steps: no more is spent on it, and a call still does the work.
   assert.ok(m.steps < 2_100, shownMade(m));
   assert.ok(m.made.steps > 2_000, shownMade(m));
+});
+
+// ---- What is left, fit to be a function's body and a module's (2026-12-05).
+
+test("a value of the body that a function written in it uses once is worked out once, not at every call of the function", (t) => {
+  // What is left binds a value used more than once in a block and writes one used once where it is used. A use
+  // inside a function written in what is left is a use at every call of it. Until 2026-12-05 such a value was
+  // written inside the function, and three calls worked it out three times.
+  const m = madeWhereMade("shared_once", "shared_use", "made_blanks", "made_number");
+  t.diagnostic(shownMade(m));
+  assert.ok(m.ends, "specializing does not end");
+  assert.equal(m.made.answer, m.original.answer);
+  assert.ok(m.made.steps <= m.original.steps, shownMade(m));
+});
+
+test("a branch that always refuses is left as the expression that refuses: a module is made of the function specialized", () => {
+  // What a specialization leaves held the refutation a branch came to, as a value. A module's function holds no
+  // refutation: it has no content. The branch is now written as it was written.
+  const { k, member } = kernelWith();
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 100_000);
+  const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("refuses"), k.bits(b)]), { steps: 1e6 }).value;
+  assert.equal(k.kind(k.current(made)), "composed-function");
+  assert.notEqual(k.current(made), k.current(member("refuses")), "the function as written was given back");
+  assert.match(k.moduleOf(k.module(made, 0, [{ role: "input", name: "t" }])) ?? "", /^sha256:/);
+  // A text that begins with a blank, and one that does not: that one is refused, with the reason written.
+  for (const text of ["made_text", "case_blank_given_1"]) {
+    const answers = [member("refuses"), made].map((f) => {
+      const v = k.current(k.evaluate(k.expression(f, [member(text)]), { steps: 1e6 }).value);
+      return k.kind(v) === "bits" ? Buffer.from(k.bitsOf(v).bytes).toString("hex") : `${k.kind(v)} ${k.reasonOf(v) ?? ""}`;
+    });
+    assert.equal(answers[1], answers[0]);
+  }
+});
+
+test("a function written in a structure that reads the structure by its name is specialized, and answers as the original", (t) => {
+  for (const x of ["made_zero", "made_number"]) {
+    const m = madeWhereMade("self_named", "self_use", "made_text", x);
+    t.diagnostic(shownMade(m));
+    assert.ok(m.ends, "specializing does not end");
+    assert.equal(m.made.answer, m.original.answer);
+  }
+});
+
+test("a specialized instance may read a value of the body that calls a function of the body's block by its name", () => {
+  // In `next/ext/lib/allegretto.alg`, `wide` is a value of the module's body: a call of an import, handed
+  // a function made that calls `widely` by its name. `between("(", inside, ")")` is a specialized
+  // instance, and reads `wide`. From 2026-12-05 (a call left goes by the function's name) until this
+  // test, specializing the module's function was a fault of the kernel: "the name widely of a block
+  // evaluated in one body is read from another". No smaller text was found that makes the instance.
+  const file = "next/ext/lib/allegretto.alg";
+  const e = emitted(fs.readFileSync(file, "utf8"), file);
+  if ("findings" in e) throw new Error(e.findings.join("; "));
+  const k = createKernel();
+  const byHash = new Map([...shippedByName.values()].map((p) => [p.hash, p] as const));
+  const prims = new Map([...e.imports, e.program].flatMap((d) => d.needs).map((n) => [n.hash, k.primitiveFunction(byHash.get(n.hash)!)] as const));
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 5_000_000);
+  const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [load(k, e.program, prims), k.bits(b)]), { steps: 1e8 });
+  assert.equal(k.kind(k.current(made.value)), "composed-function");
+});
+
+test("a value of a block that nothing needed is written out with its names tied: a module is made of what is left", (t) => {
+  // The function made does not fit its budget and stays as written. It calls `use`, which nothing has
+  // opened, and `use` reads `kept`, which nothing has needed. So `kept` is still as the block wrote it:
+  // a structure that names `first`. Until this test it was written out so, with `first` a free name,
+  // and the kernel made no module of the function.
+  // Found by specializing the module of `next/ext/lib/analysis.alg`.
+  const { k, member } = kernelWith();
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 100_000);
+  const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("unread"), k.bits(b)]), { steps: 1e6 }).value;
+  assert.equal(k.kind(k.current(made)), "composed-function");
+  assert.match(k.moduleOf(k.module(made, 0, [{ role: "input", name: "t" }])) ?? "", /^sha256:/);
+  const m = madeWhereMade("unread", "made_use", "made_text", "made_number");
+  t.diagnostic(shownMade(m));
+  assert.equal(m.made.answer, m.original.answer);
 });
