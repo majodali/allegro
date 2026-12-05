@@ -5,7 +5,8 @@
 > and not kept there (§14); step 4 measured (§16) and moved to a build
 > (§17); step 5 written into the decisions (§18); a function made knows the
 > facts where it is written (§19); the experiments looked at a second
-> time, three rules built, its ask ruled (§20)** —
+> time, three rules built, its ask ruled (§20); a structure known in part
+> and a symbol known (§21)** —
 > written 2026-12-04 by the review session for B-208 (specialization
 > and partial evaluation made one). §7 holds the asks and §8 the
 > ruling. §9 corrects a sentence of §2 and of §3.
@@ -1013,3 +1014,74 @@ steps beyond one a level.
 - identity: arithmetic identities. `x + 0` is `x` only where `x`
   is known to be a number.
 - known_in_part: structures known in shape and unknown in parts.
+
+## 21. A structure known in part, and a symbol known
+
+Asked 2026-12-05: "keep exploring strategies to address these
+remaining cases." The cases are shown one by one in
+`docs/records/book-pass/experiments-case-by-case.md`. This section
+is what was built next. No ask.
+
+### 21.1 What was built
+
+*A structure known in part.* A structure made during the
+specialization that holds something unknown was, as an argument,
+unknown whole. It is now known in its shape and in the entries that
+are known. The specialized instance is made for those. Each entry
+not known is an unknown of the instance, and the call hands that
+entry over in the argument's place (`inPart` in `specializedFor`,
+`next/kernel/machine.ts`). Two limits hold it:
+
+- Only the structure's own entries are looked at. An entry that is
+  itself a structure made during the specialization is unknown.
+- Met inside a call of the same function, the structure is known in
+  part only if it has the entries it had in that call. A structure
+  that grows from call to call would make an instance for every
+  size it reaches. Without this limit the arithmetic experiment made
+  955 instances in a minute, each for a row one entry longer, and
+  did not end.
+
+*A symbol that is data is known.* A symbol was never a known
+argument: put into a body bare, it would be read as a name. It is
+handed over quoted.
+
+Three smaller things came of reading what the two made:
+
+- A value held that is only a parameter or a number is written
+  where it is used, never bound (`asBody`, `next/kernel/core.ts`).
+- Where an instance is written in and an argument is a number, a
+  primitive over numbers in its body is worked out, and a call in
+  it is tried again: its argument may now be a number.
+- An instance's calls are counted only from bodies that are
+  written. An instance nothing calls kept another from being
+  written in.
+
+### 21.2 Measured
+
+| Case | Program | Made, before | Made, after | By hand |
+|---|---|---|---|---|
+| known_in_part | 202 (depth 10) | 147 (depth 12) | 72 (depth 9) | 102 (depth 8) |
+| float | 3,440 | 1,294 | 1,279 | 677 |
+| arithmetic | 48,790 | 27,926 | 23,303 | 900 |
+
+The ten other cases are unchanged. `known_in_part` is the three
+tests and nothing else, and takes fewer steps than the hand's. It
+is one level deeper than the hand's, so by the measure it is not on
+par, and stays a to-do. Why it is a level deeper is not looked
+into.
+
+The cost is seen in arithmetic. Specializing it takes 59,030 steps
+where it took 49,697, and the function made is 1.46 million
+characters where it was 1.25 million. A trial with only the symbol
+rule took 10,490 steps and made 179,006 characters, for 24,464
+steps at a run: the structure rule adds eight times the text for 5%
+fewer steps. That trade is recorded and not acted on.
+
+### 21.3 What it says of the two large cases
+
+The context was the guess for what holds the engine cases back:
+`known_in_part` is the engine's shape in small. With these two rules
+the engine cases moved by 1% and 17%. The guess was wrong for
+them. What is left is that the engine builds a list of results for
+every position, and a structure chosen between two known ones is
+still not carried (§20.1).

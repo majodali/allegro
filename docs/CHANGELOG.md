@@ -574,6 +574,19 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-05 — A structure known in part, and a symbol known (the
+  book pass).** Two more rules of the specializer. A structure made
+  during a specialization with an unknown in it is, as an argument,
+  known in its shape and its known entries; each unknown entry is
+  handed over in its place. A symbol that is data is a known
+  argument. The experiment `known_in_part` takes 72 steps where it
+  took 147, the hand's 102; it is one level deeper than the hand's
+  and stays a to-do. Arithmetic takes 23,303 steps where it took
+  27,926 (hand 900), float 1,279 where it took 1,294 (hand 677).
+  Record: `docs/records/book-pass/one-evaluation-proposal.md` §21;
+  the cases one by one, printed anew:
+  `docs/records/book-pass/experiments-case-by-case.md`.
+
 - **2026-12-05 — The experiments, case by case (the book pass).** A
   record for review: for each of the thirteen experiments, the
   program, what `specialize` makes of it and the one written by hand,

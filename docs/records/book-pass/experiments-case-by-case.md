@@ -43,7 +43,7 @@ npx tsx next/ext/show-experiment.ts joined     # one case
 ```
 
 The cases are in `next/ext/experiments.cases.ts`. The numbers are
-of 2026-12-05, after the three rules of §20 of
+of 2026-12-05, after the rules of §20 and §21 of
 `docs/records/book-pass/one-evaluation-proposal.md`.
 
 ## The table
@@ -53,8 +53,8 @@ took in brackets.
 
 | Case | Program | Made | By hand | On par |
 |---|---|---|---|---|
-| float | 3,440 (122) | 1,294 (141) | 677 (27) | no |
-| arithmetic | 48,790 (283) | 27,926 (347) | 900 (42) | no |
+| float | 3,440 (122) | 1,279 (141) | 677 (27) | no |
+| arithmetic | 48,790 (283) | 23,303 (337) | 900 (42) | no |
 | format | 129 (11) | 15 (6) | 12 (6) | yes |
 | interpreter | 415 (14) | 55 (8) | 55 (8) | yes |
 | shape | 84 (7) | 57 (7) | 27 (6) | no |
@@ -65,7 +65,7 @@ took in brackets.
 | into_branches | 50 (12) | 25 (7) | 36 (8) | yes |
 | identity | 15 (5) | 12 (5) | 3 (6) | no |
 | joined | 82 (8) | 36 (10) | 42 (10) | yes |
-| known_in_part | 202 (10) | 147 (12) | 102 (8) | no |
+| known_in_part | 202 (10) | 72 (9) | 102 (8) | no: depth |
 
 ## float
 
@@ -92,7 +92,7 @@ expo(t, at) => if at < 0 then at else if byte(t, at) == 101 || byte(t, at) == 69
 export hand = t => ended(t, expo(t, frac(t, some(t, 0))))
 ```
 
-What `specialize` makes of `spec`, in 1558 steps (31716 characters, 544 lines, 24 specialized instance(s) bound by name, 114 value(s) held):
+What `specialize` makes of `spec`, in 1582 steps (31165 characters, 525 lines, 25 specialized instance(s) bound by name, 106 value(s) held):
 
 ```
 {
@@ -139,32 +139,32 @@ What `specialize` makes of `spec`, in 1558 steps (31716 characters, 544 lines, 2
             else `whole(get(p0_0, `t), p0_1)(get(p0_0, `t), p0_1)]
         else specialized.2(get(p0_0, `t), p0_1)
     specialized.3 = (function 3) => {
-      shared.28 = specialized.10(p0_0, p0_1, p0_2)
-      shared.30 = {
-        shared.39 = get(p0_0, `text)
-        shared.38 = if int.ge(int.mul(p0_1, 8), lengt
-… (29216 more characters; the whole: `LONG=100000000 npx tsx next/ext/show-experiment.ts <case>`)
+      shared.26 = int.add(0, if int.gt(0, length(p0_0))
+        then 0
+        else text.until(p0_0, 0, 8:0a))
+      shared.27 = put(p0_2, [], int.add(shared.26,
+… (28665 more characters; the whole: `LONG=100000000 npx tsx next/ext/show-experiment.ts <case>`)
 ```
 
 | Argument | Answer | Program: steps (depth) | Made: steps (depth) | By hand: steps (depth) |
 |---|---|---|---|---|
-| `"3.14"` | 1 | 651 (98) | 252 (117) | 118 (27) |
-| `"12345"` | 1 | 323 (77) | 98 (85) | 130 (27) |
-| `"1e10"` | 1 | 626 (114) | 233 (131) | 136 (27) |
-| `"6.02e+23"` | 1 | 1092 (122) | 454 (141) | 173 (27) |
-| `"1."` | -1 | 494 (98) | 193 (117) | 67 (27) |
-| `"abc"` | -1 | 127 (60) | 32 (67) | 28 (27) |
-| `""` | -1 | 127 (60) | 32 (67) | 25 (26) |
-| **all** | | **3440 (122)** | **1294 (141)** | **677 (27)** |
+| `"3.14"` | 1 | 651 (98) | 249 (117) | 118 (27) |
+| `"12345"` | 1 | 323 (77) | 99 (85) | 130 (27) |
+| `"1e10"` | 1 | 626 (114) | 231 (131) | 136 (27) |
+| `"6.02e+23"` | 1 | 1092 (122) | 446 (141) | 173 (27) |
+| `"1."` | -1 | 494 (98) | 190 (117) | 67 (27) |
+| `"abc"` | -1 | 127 (60) | 32 (64) | 28 (27) |
+| `""` | -1 | 127 (60) | 32 (64) | 25 (26) |
+| **all** | | **3440 (122)** | **1279 (141)** | **677 (27)** |
 
 Not on par. It asks: carrying a use into the branches; learning from a condition; the engine's own text.
 
 **Of interest.**
 
-- The whole function made is in `docs/records/book-pass/experiments-made/float.txt`: 544 lines, 24 specialized instances, 114 values held. The hand's scanner is five lines.
+- The whole function made is in `docs/records/book-pass/experiments-made/float.txt`: 525 lines, 25 specialized instances, 106 values held. The hand's scanner is five lines.
 - The grammar is gone from it: no rule is looked up by name at a run. What is left is the engine's own way of working. It builds a list of results for every position (`fronted`, `whole`, `as_seq_each` at the top are the engine's list functions, still called), and the hand's scanner carries one number.
 - Depth is worse than the program's: 141 against 122. Why is not looked into.
-- **Where a trial failed.** Carrying a use into the branches was first built for any known value, structures included. The engine's result is a structure chosen by a test on the text: `if byte == 46 then {state: A, ...} else {state: B, ...}`. With that carried, every `get(result, \`state)` became a choice between two known states, and the engine's calls after it had known arguments. The specialization stopped after 10,473 steps with the answer `limit` and three instances made. It had not spent its budget, which is 3,000,000 steps: the host's stack was exhausted. The stack shows calls nested without end, each evaluating its argument ahead to learn whether it is known (`specializedFor`, `next/kernel/machine.ts`), the argument being the next call. With only bits and symbols carried it ends in 1,558 steps. Section 20.1 of `one-evaluation-proposal.md` first said the budget was spent tenfold; that was wrong and is corrected there.
+- **Where a trial failed.** Carrying a use into the branches was first built for any known value, structures included. The engine's result is a structure chosen by a test on the text: `if byte == 46 then {state: A, ...} else {state: B, ...}`. With that carried, every `get(result, \`state)` became a choice between two known states, and the engine's calls after it had known arguments. The specialization stopped after 10,473 steps with the answer `limit` and three instances made. It had not spent its budget, which is 3,000,000 steps: the host's stack was exhausted. The stack shows calls nested without end, each evaluating its argument ahead to learn whether it is known (`specializedFor`, `next/kernel/machine.ts`), the argument being the next call. With only bits and symbols carried it ends. Section 20.1 of `one-evaluation-proposal.md` first said the budget was spent tenfold; that was wrong and is corrected there.
 - What it would take: carrying a structure, with the engine's loop over known states closed as a specialized instance for each state and not unfolded. One copy of the reader for each state is what the hand's scanner is, with the states as places in its text.
 
 ## arithmetic
@@ -195,7 +195,7 @@ more_sums(t, at) => if at < 0 then at else if byte(t, at) == 43 then more_sums(t
 export hand = t => ended(t, sum(t, 0))
 ```
 
-What `specialize` makes of `spec`, in 49697 steps (1249257 characters, 12977 lines, 211 specialized instance(s) bound by name, 1985 value(s) held):
+What `specialize` makes of `spec`, in 59030 steps (1459760 characters, 15126 lines, 293 specialized instance(s) bound by name, 2132 value(s) held):
 
 ```
 {
@@ -240,24 +240,25 @@ What `specialize` makes of `spec`, in 49697 steps (1249257 characters, 12977 lin
   no_ranges = []
   both = (function 2) => if same(count(p0_0), 0)
     then 
-… (1246757 more characters; the whole: `LONG=100000000 npx tsx next/ext/show-experiment.ts <case>`)
+… (1457260 more characters; the whole: `LONG=100000000 npx tsx next/ext/show-experiment.ts <case>`)
 ```
 
 | Argument | Answer | Program: steps (depth) | Made: steps (depth) | By hand: steps (depth) |
 |---|---|---|---|---|
-| `"1+2*3"` | 1 | 5520 (175) | 3306 (215) | 168 (27) |
-| `"(1+2)*3"` | 1 | 27618 (234) | 14302 (286) | 240 (42) |
-| `"12*(3+4*5)+6"` | 1 | 12845 (283) | 9064 (347) | 360 (42) |
-| `"1+"` | -1 | 2589 (123) | 1206 (156) | 96 (27) |
+| `"1+2*3"` | 1 | 5520 (175) | 2557 (209) | 168 (27) |
+| `"(1+2)*3"` | 1 | 27618 (234) | 13364 (286) | 240 (42) |
+| `"12*(3+4*5)+6"` | 1 | 12845 (283) | 6259 (337) | 360 (42) |
+| `"1+"` | -1 | 2589 (123) | 1075 (149) | 96 (27) |
 | `""` | -1 | 218 (65) | 48 (83) | 36 (26) |
-| **all** | | **48790 (283)** | **27926 (347)** | **900 (42)** |
+| **all** | | **48790 (283)** | **23303 (337)** | **900 (42)** |
 
 Not on par. It asks: the same, and a rule that begins with itself read as a loop.
 
 **Of interest.**
 
-- The function made is 1.25 million characters: 12,977 lines, 211 specialized instances, 1,985 values held. It is not kept in the repository. It takes 57% of the program's steps and thirty times the hand's.
-- Specializing takes 49,697 steps, as many as the program takes over all five arguments.
+- The function made is 1.46 million characters: 15,126 lines, 293 specialized instances, 2,132 values held. It is not kept in the repository. It takes 48% of the program's steps and twenty-six times the hand's.
+- Specializing takes 59,030 steps, more than the program takes over all five arguments.
+- The rules of §21 changed it both ways. In a trial with only a symbol known, specializing took 10,490 steps and made 179,006 characters, for 24,464 steps at a run. With a structure known in part as well it takes 59,030 and makes eight times the text, for 5% fewer steps at a run.
 - The text shows values of the grammar that nothing has evaluated: `same(length("+"), 0)`, `int.div(8, 8)`. They sit in entries of known structures that the specialization never read. A run that reads one works it out then, once.
 - **The measure that was wrong** was this case (record §20.3 of `one-evaluation-proposal.md`): 2,008 steps, from a function made that gave no value.
 - The rule `sum: sum "+" product | product` begins with itself. The engine reads it by growing a seed; the hand writes a loop (`more_sums`). No rule of the specializer makes the one from the other.
@@ -677,44 +678,37 @@ export spec = t => named({text: t, rules: rules}, `first, 0)
 export hand = t => if byte(t, 0) == 47 then (if byte(t, 1) == 47 then (if byte(t, 2) == 32 then 3 else 0 - 1) else 0 - 1) else 0 - 1
 ```
 
-What `specialize` makes of `spec`, in 48 steps (791 characters, 21 lines, 1 specialized instance(s) bound by name, 3 value(s) held):
+What `specialize` makes of `spec`, in 83 steps (361 characters, 13 lines, 0 specialized instance(s) bound by name, 0 value(s) held):
 
 ```
-(function 1) => {
-  specialized.1 = (function 3) => {
-    shared.2 = get(get(p0_0, `rules), p0_1)
-    shared.3 = get(p0_0, `text)
-    in if same(get(shared.2, `k), `end)
-      then p0_2
-      else if same(if int.ge(int.mul(p0_2, 8), length(shared.3))
-          then -1
-          else bits.int(slice(shared.3, int.mul(p0_2, 8), 8)), get(shared.2, `b))
-        then specialized.1(p0_0, get(shared.2, `then), int.add(p0_2, 1))
-        else -1
-  }
-  in {
-    shared.1 = p0_0
-    in if same(if int.ge(0, length(shared.1))
+(function 1) => if same(if int.ge(0, length(p0_0))
+    then -1
+    else bits.int(slice(p0_0, 0, 8)), 47)
+  then if same(if int.ge(8, length(p0_0))
+      then -1
+      else bits.int(slice(p0_0, 8, 8)), 47)
+    then if same(if int.ge(16, length(p0_0))
         then -1
-        else bits.int(slice(shared.1, 0, 8)), 47)
-      then specialized.1([text: p0_0, rules: [first: [k: `b, b: 47, then: `second], second: [k: `b, b: 47, then: `third], third: [k: `b, b: 32, then: `last], last: [k: `end]]], `second, 1)
+        else bits.int(slice(p0_0, 16, 8)), 32)
+      then 3
       else -1
-  }
-}
+    else -1
+  else -1
 ```
 
 | Argument | Answer | Program: steps (depth) | Made: steps (depth) | By hand: steps (depth) |
 |---|---|---|---|---|
-| `"// x"` | 3 | 74 (10) | 60 (12) | 34 (8) |
-| `"//x"` | -1 | 66 (10) | 51 (12) | 35 (8) |
-| `"/"` | -1 | 42 (10) | 27 (12) | 22 (8) |
-| `""` | -1 | 20 (10) | 9 (10) | 11 (7) |
-| **all** | | **202 (10)** | **147 (12)** | **102 (8)** |
+| `"// x"` | 3 | 74 (10) | 25 (9) | 34 (8) |
+| `"//x"` | -1 | 66 (10) | 25 (9) | 35 (8) |
+| `"/"` | -1 | 42 (10) | 15 (8) | 22 (8) |
+| `""` | -1 | 20 (10) | 7 (7) | 11 (7) |
+| **all** | | **202 (10)** | **72 (9)** | **102 (8)** |
 
-Not on par. It asks: structures known in shape and unknown in parts.
+Not on par. It asks: a ruling on the measure. Since 2026-12-05 a structure is known in part and a symbol is known: its steps are below the hand's, and it is one level deeper than the hand's.
 
 **Of interest.**
 
-- The context `{text: t, rules: rules}` is a structure made anew with an unknown in it. Handed to `named`, it is an unknown argument whole: `specialized.1` reads `rules` from it at every turn, `get(get(p0_0, \`rules), p0_1)`, though the rules are known.
-- The first byte is decided in the body. From the second on, the rule's name is a value read from an unknown, and the instance is general.
-- This is the engine's own shape in small: a context that holds the text beside known tables. A structure known in shape, whose known parts stay known when it is handed on, would decide every rule.
+- The function made is the three tests and nothing else: no rule is looked up, no context is built, no function is called. It takes 72 steps where the hand's takes 102; the hand's calls `byte`.
+- Before the rules of §21 it took 147 steps. The context `{text: t, rules: rules}` is a structure made anew with an unknown in it. Handed to `named` it was an unknown argument whole, and the instance read `rules` from it at every turn. The rule's name, a symbol, was not known to an instance either.
+- It is one level deeper than the hand's: 9 against 8. Why is not looked into. By the measure it is not on par in depth: 0.47 of the way from the program's 10 to the hand's 8.
+- This is the engine's own shape in small. The engine cases moved little by the same rules: what holds them is not the context.

@@ -878,7 +878,8 @@ export const createCore = () => {
         // function: it counts as used more than once, and is bound outside the function.
         const before = uses.get(v) ?? 0;
         // A number or a parameter is no work: it is written where it is used, in a function or not.
-        uses.set(v, before + (within > 0 && !(v.value instanceof Bits || v.value instanceof Param) ? 2 : 1));
+        const plain = v.value instanceof Bits || v.value instanceof Param;
+        uses.set(v, plain ? 1 : before + (within > 0 ? 2 : 1));
         if (before === 0) {
           const was = within;
           within = 0;

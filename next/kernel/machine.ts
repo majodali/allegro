@@ -2085,6 +2085,8 @@ export const createMachine: CreateKernel = () => {
   const heldLeft = new WeakSet<Lazy>();
   /** For each body being specialized, the expressions left in it so far, by the key of their content. */
   const joinedIn = new WeakMap<object, Map<number, { readonly one: Lazy; readonly facts: readonly Fact[] }>>();
+  /** A structure known in part, as a specialized instance holds it: its unknowns, one for each entry not known. */
+  const templates = new WeakMap<Struct, Param[]>();
   /** The specialized instance each unknown made for one is an unknown of. */
   const unknownOf = new WeakMap<Param, object>();
   const MIXED = { mixed: true };
@@ -2354,20 +2356,107 @@ export const createMachine: CreateKernel = () => {
     // specialized instance was made around a function that reads an unknown of another instance, which
     // means nothing there (B-218 of docs/backlog.md).
     const met = given.map((l): V => (l instanceof Fn ? (run(evaluate(l, scope)) as V) : l));
+    // A structure made anew that holds something unknown is known in part: its shape, and the entries
+    // that are known. The instance is made for those. Each entry not known is an unknown of the instance,
+    // and the call hands it over in the argument's place.
+    const sameArgument = (a: V, b: V): boolean => {
+      const [ha, hb] = [a instanceof Struct ? templates.get(a) : undefined, b instanceof Struct ? templates.get(b) : undefined];
+      if (ha === undefined && hb === undefined) return sameInformation(a, b);
+      if (ha === undefined || hb === undefined) return false;
+      const [ea, eb] = [(a as Struct).entries, (b as Struct).entries];
+      return (
+        ea.length === eb.length &&
+        ea.every(([k, x], j) => {
+          const [k2, y] = eb[j];
+          if (!(k === k2 || (k !== null && k2 !== null && sameInformation(k, k2)))) return false;
+          const [hx, hy] = [x instanceof Param && ha.includes(x), y instanceof Param && hb.includes(y)];
+          return hx || hy ? hx && hy : sameInformation(x, y);
+        })
+      );
+    };
+    const partsGiven = new Map<number, V[]>();
+    const inPart = (x: V, i: number): V | undefined => {
+      if (!(x instanceof Struct) || settled.has(x)) return undefined;
+      const unknown: V[] = [];
+      const holes: Param[] = [];
+      let knownEntries = 0;
+      const entries = x.entries.map(([key, e]) => {
+        if (e instanceof Lazy && !e.done && !e.busy && !finals?.has(e)) {
+          collectors.push(new Map());
+          try {
+            run(evaluate(e, scope));
+          } finally {
+            collectors.pop();
+          }
+        }
+        const y = seen(e);
+        if (y instanceof Sym && through(e) instanceof Quoted) {
+          knownEntries++;
+          return [key, through(e)] as const;
+        }
+        const isKnown =
+          !(y instanceof Refuted || y instanceof Lazy || y instanceof Expr || y instanceof NameRef || y instanceof Param || y instanceof Sym || y instanceof CellV) &&
+          known(y) &&
+          !(typeof y === "object" && y !== null && p.anew.has(y));
+        if (isKnown) {
+          knownEntries++;
+          return [key, y] as const;
+        }
+        const hole = new Param(`${fn.params[i].name}.${key instanceof Sym ? key.fqn : unknown.length}`);
+        unknown.push(e);
+        holes.push(hole);
+        return [key, hole as V] as const;
+      });
+      if (knownEntries === 0 || unknown.length === 0) return undefined;
+      const template = new Struct(entries);
+      templates.set(template, holes);
+      // Met inside a call of the same function, the structure is known in part only as it was there: the
+      // same entries, the same ones known. A structure that grows from call to call would otherwise make
+      // an instance for every size it reaches.
+      const was = open === undefined ? undefined : seen(open[i]);
+      const sameKeys = (o: Struct): boolean => o.entries.length === x.entries.length && o.entries.every(([k], j) => k === x.entries[j][0] || (k !== null && x.entries[j][0] !== null && sameInformation(k, x.entries[j][0] as V)));
+      if (open !== undefined && !(was instanceof Struct && sameKeys(was))) return undefined;
+      built.add(template);
+      p.anew.add(template);
+      templates.set(template, holes);
+      partsGiven.set(i, unknown);
+      return template;
+    };
     const args = met.map((l, i): V | undefined => {
       const x = seen(l);
+      // A symbol that is data is known. It is handed over quoted: put into the body bare, it would be read as a name.
+      if (x instanceof Sym && through(l) instanceof Quoted) return through(l);
       if (x instanceof Refuted || x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV || !known(x)) return undefined;
-      if (typeof x === "object" && x !== null && p.anew.has(x) && !(open !== undefined && sameInformation(open[i], x) && contained(p, x, new Set()))) return undefined;
+      if (typeof x === "object" && x !== null && p.anew.has(x) && !(open !== undefined && sameInformation(open[i], x) && contained(p, x, new Set()))) return inPart(x, i);
       return x;
     });
-    const rest = given.filter((_, i) => args[i] === undefined);
+    const rest = given.flatMap((l, i) => (args[i] === undefined ? [l] : (partsGiven.get(i) ?? [])));
     // With nothing known of the arguments and nothing known around the call, the call stays a call of the function as written.
     if (p.facts.length === 0 && args.every((a) => a === undefined)) return new Expr(asWritten, given);
     const places = rest.map((a) => keyOf(p, a));
-    const sameArguments = (c: Specialized): boolean => c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameInformation(a, args[i] as V)));
+    const sameArguments = (c: Specialized): boolean => c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameArgument(a, args[i] as V)));
+    const argsFound = args;
     // Evaluates the body of a new instance, knowing the facts given and no others.
     const made = (knowingText: string, facts: Fact[], general: boolean, then: (instance: Specialized) => Step): Step => {
-      const instance: Specialized = { fn, args, knowing: knowingText, params: fn.params.filter((_, i) => args[i] === undefined).map((q) => new Param(q.name)), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), places, whole: false };
+      const found = argsFound;
+      // Each instance has unknowns of its own: a structure known in part is written again for it, with new ones.
+      const args = found.map((a) => {
+        const holes = a instanceof Struct ? templates.get(a) : undefined;
+        if (!(a instanceof Struct) || holes === undefined) return a;
+        const own: Param[] = [];
+        const again = new Struct(
+          a.entries.map(([k, e]) => {
+            if (!(e instanceof Param && holes.includes(e))) return [k, e] as const;
+            own.push(new Param(e.name));
+            return [k, own[own.length - 1] as V] as const;
+          }),
+        );
+        built.add(again);
+        p.anew.add(again);
+        templates.set(again, own);
+        return again;
+      });
+      const instance: Specialized = { fn, args, knowing: knowingText, params: fn.params.flatMap((q, i) => (args[i] === undefined ? [new Param(q.name)] : args[i] instanceof Struct ? (templates.get(args[i] as Struct) ?? []) : [])), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), places, whole: false };
       // What an unknown stands for is set once, here, where the unknown is made: so it was evaluated before the
       // unknown existed, and following `standsFor` leads down and never round (`keyOf`, `saidIn`).
       instance.params.forEach((q, i) => {
@@ -2378,7 +2467,14 @@ export const createMachine: CreateKernel = () => {
       p.instancesMade.set(fn, [...(p.instancesMade.get(fn) ?? []), instance]);
       p.made.push(instance);
       let next = 0;
-      const env = new Map(fn.params.map((q, i) => [q, args[i] ?? instance.params[next++]] as const));
+      const env = new Map(
+        fn.params.map((q, i) => {
+          const a = args[i];
+          if (a === undefined) return [q, instance.params[next++]] as const;
+          if (a instanceof Struct) next += templates.get(a)?.length ?? 0;
+          return [q, a] as const;
+        }),
+      );
       // The instance's body is a body: what it does first, it does whenever it is called. So the
       // conditions that enclose this call do not enclose it. And it knows what it was made
       // to know and nothing else of the branch that reached it: it is called from elsewhere.
@@ -2712,6 +2808,17 @@ export const createMachine: CreateKernel = () => {
     } else if (parts[0] !== v.body) r = new Fn(v.params, parts[0]);
     return keep(v, r);
   };
+  /** A pure primitive over bits is its value: an argument written in where a parameter stood can make it so. A refutation stays as written. */
+  const folded1 = (v: V): V => {
+    if (!(v instanceof Expr && v.fn instanceof Prim && v.fn.declaration.purity === "pure" && v.args.length > 0 && v.args.every((a) => a instanceof Bits))) return v;
+    try {
+      const r = run(evaluate(v, new ScopeV(undefined)));
+      return r instanceof Bits ? r : v;
+    } catch (e) {
+      if (e instanceof LimitReached) throw e;
+      return v;
+    }
+  };
   /** The most parts an instance called from more than one place may have and still be written in at each. */
   const SMALL_INSTANCE = 8;
   type Written = { readonly params: Param[]; readonly body: V; readonly owner: Fn["owner"] };
@@ -2726,11 +2833,10 @@ export const createMachine: CreateKernel = () => {
    */
   const inlinedInstances = (whole: V, written: Map<Param, Written>): [V, Map<Param, Written>] => {
     // What each body uses of the instances: which it calls, from how many places, and which it uses any other way.
-    const calls = new Map<Param, number>();
-    const held = new Set<Param>();
-    const sizes = new Map<Param, number>();
-    const usesOf = (body: V): Set<Param> => {
-      const uses = new Set<Param>();
+    // Only the bodies the whole comes to count: an instance nothing calls is not written, and its calls are none.
+    type Uses = { readonly uses: Set<Param>; readonly calls: Map<Param, number>; readonly held: Set<Param> };
+    const usesOf = (body: V): Uses => {
+      const [uses, calls, held] = [new Set<Param>(), new Map<Param, number>(), new Set<Param>()];
       const seen = new Set<V>();
       const stack: V[] = [body];
       if (body instanceof Param && written.has(body)) held.add(body), uses.add(body);
@@ -2747,11 +2853,14 @@ export const createMachine: CreateKernel = () => {
           } else stack.push(x);
         });
       }
-      return uses;
+      return { uses, calls, held };
     };
+    const used = new Map<Param, Uses>();
+    const sizes = new Map<Param, number>();
     const edges = new Map<Param, Set<Param>>();
     for (const [ref, c] of written) {
-      edges.set(ref, usesOf(c.body));
+      used.set(ref, usesOf(c.body));
+      edges.set(ref, (used.get(ref) as Uses).uses);
       const seen = new Set<V>();
       const stack: V[] = [c.body];
       while (stack.length > 0 && seen.size <= SMALL_INSTANCE) {
@@ -2762,7 +2871,20 @@ export const createMachine: CreateKernel = () => {
       }
       sizes.set(ref, seen.size);
     }
-    usesOf(whole);
+    const calls = new Map<Param, number>();
+    const held = new Set<Param>();
+    const reached = new Set<Param>();
+    const from: Uses[] = [usesOf(whole)];
+    while (from.length > 0) {
+      const u = from.pop() as Uses;
+      for (const [ref, n] of u.calls) calls.set(ref, (calls.get(ref) ?? 0) + n);
+      for (const ref of u.held) held.add(ref);
+      for (const ref of u.uses) {
+        if (reached.has(ref)) continue;
+        reached.add(ref);
+        from.push(used.get(ref) as Uses);
+      }
+    }
     const reaches = (from: Param, to: Param): boolean => {
       const seen = new Set<Param>();
       const stack = [...(edges.get(from) ?? [])];
@@ -2796,13 +2918,15 @@ export const createMachine: CreateKernel = () => {
     const plain = (v: V): boolean => !(v instanceof Expr || v instanceof Fn || (v instanceof Struct && !settled.has(v)));
     const within = (body: V): V =>
       folded<V>(body, new Map(), (v) => v, (v, parts) => {
-        const r = remade(v, parts);
+        const r = folded1(remade(v, parts));
         if (!(r instanceof Expr && r.fn instanceof Param && open.has(r.fn))) return r;
         const c = written.get(r.fn) as Written;
         if (c.params.length !== r.args.length) return r;
         const uses = countsOf(r.fn);
         if (r.args.some((a, i) => uses[i] > 1 && !plain(a))) return r;
-        return substitute(done(r.fn), new Map(c.params.map((p, i) => [p, r.args[i]] as const)), new Map());
+        // What the arguments make known in the body is worked out: a primitive over numbers now known.
+        // A call in it whose argument is now a number may be written in where it could not be before.
+        return within(folded<V>(substitute(done(r.fn), new Map(c.params.map((p, i) => [p, r.args[i]] as const)), new Map()), new Map(), (x) => x, (x, xs) => folded1(remade(x, xs))));
       });
     const finished = new Map<Param, V>();
     const done = (ref: Param): V => {
