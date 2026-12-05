@@ -1220,3 +1220,43 @@ reason: the last test stood as a choice of true or false. That is
 - running_total, fib, identity: as §20.5 says. Each asks a law or a
   type, and none is a matter of what is known.
 - known_in_part: §22.4. Its steps are below the hand's.
+
+### 22.6 Ruled, 2026-12-05
+
+On §22.2 the maintainer ruled that a fixed limit is not built. Their
+account: unrolling trades space for time, and four is arbitrary: a
+loop of ten should probably be unrolled, one of a hundred maybe not.
+In place of a limit, a transformation is judged by what it gains
+against what it costs. In the maintainer's words: the code "will be
+increased in size by a factor M (size' = size * M) and have a
+performance improvement of a factor of K (speed' = speed / K). We
+could have a baseline trade-off quotient Q - if K/M > Q then accept
+the transform, if < Q do not." Asked for, and ruled yes on each:
+
+1. a design for this method, said beside what the literature has;
+2. a table of the two factors for prefixes of 1 to 16 on `shape`,
+   `skip` and the two engines, by inspection beside measured;
+3. a primitive that reads one byte in one step, since the
+   arithmetic of bit positions is a cost that exported code would
+   not have;
+4. the tests of §22.2 that fail, and the one that does not end,
+   looked into first.
+
+Also from the maintainer, as things to weigh in the design: whether
+the two factors can be had by inspecting the expressions before and
+after, and not by a benchmark; whether steps are the right measure,
+since they count some space; a branch seldom taken gains little; a
+loop of unknown length might be unrolled into windows of a fixed
+length as well as into a prefix; and step counts will in time have
+to be mapped onto what exported code costs.
+
+On §22.3 no ruling is made. The maintainer names two kinds of
+optimization. Concrete optimization is what `specialize` does today:
+evaluating, unrolling and unfolding within a budget, which needs
+values that become concrete. Abstract optimization inspects the
+expression an unknown value comes from, takes it apart, and
+explores its branches against the branches of what uses it, so that
+conditions are decided that no amount of evaluation decides. The
+structure carried into the branches is, in their reading, a case of
+the second kind. It stays not built, and is carried into that study
+as an example.
