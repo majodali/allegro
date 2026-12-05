@@ -17,7 +17,13 @@ export interface Case {
   readonly onPar?: string;
 }
 
-const BYTE = "byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))";
+// A byte is read by the shipped primitive `text.byte`, in one step, as the engine's terminals read it
+// (`next/ext/lib/grammar.alg`). Until 2026-12-05 the cases wrote the read out in the arithmetic of bit
+// positions, four steps: the code written by hand paid it at every byte and the engine did not, and
+// exported code would not have it (the maintainer, 2026-12-05).
+const BYTE = "byte = text.byte";
+/** The read written out, for the one case whose subject is an expression of several steps read more than once. */
+const BYTE_WRITTEN = "byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))";
 const SCAN = [
   BYTE,
   "digit(b) => b >= 48 && b < 58",
@@ -133,7 +139,7 @@ export const CASES: Record<string, Case> = {
     asks: "learning from a condition",
     lines: [BYTE, "export spec = t => if byte(t, 0) == 47 then (if byte(t, 0) == 47 then 1 else 2) else (if byte(t, 0) == 47 then 3 else 4)", "export hand = t => if byte(t, 0) == 47 then 1 else 4"],
     given: ['"/"', '"x"', '""'],
-    onPar: "since 2026-12-09 a branch knows how its condition came out. The function made does better than the one written by hand: where the test held, the byte is known and is not read again",
+    onPar: "since 2026-12-09 a branch knows how its condition came out. The function made takes the steps of the one written by hand and is one level less deep",
   },
   into_branches: {
     what: "a result of one of two known shapes, tested by the caller",
@@ -145,7 +151,7 @@ export const CASES: Record<string, Case> = {
       "export spec = t => after(found(t))",
       "export hand = t => if byte(t, 0) == 47 then 11 else 0 - 1",
     ],
-    given: ['"/"', '"x"', '""'],    onPar: "since 2026-12-05 a use of a choice between two known values is carried into its branches. The function made takes fewer steps than the one written by hand: the call that reads the byte is written in, and `0 - 1` is worked out",
+    given: ['"/"', '"x"', '""'],    onPar: "since 2026-12-05 a use of a choice between two known values is carried into its branches. The function made takes fewer steps than the one written by hand: `0 - 1` is worked out",
   },
   identity: {
     what: "arithmetic that comes to nothing once a number is known",
@@ -157,7 +163,7 @@ export const CASES: Record<string, Case> = {
     what: "one byte read by four tests",
     asks: "equal expressions joined",
     lines: [
-      BYTE,
+      BYTE_WRITTEN,
       "export spec = t => if byte(t, 0) == 10 then 1 else if byte(t, 0) == 11 then 2 else if byte(t, 0) == 12 then 4 else if byte(t, 0) == 13 then 5 else 3",
       "pick(b) => if b == 10 then 1 else if b == 11 then 2 else if b == 12 then 4 else if b == 13 then 5 else 3",
       "export hand = t => pick(byte(t, 0))",
@@ -167,7 +173,7 @@ export const CASES: Record<string, Case> = {
   },
   known_in_part: {
     what: "rules found by name in a structure that also holds the text, as the engine's context does",
-    asks: "one level of depth. Since 2026-12-05 a structure is known in part and a symbol is known: its steps are below the hand's, and it is one level deeper",
+    asks: "structures known in shape and unknown in parts",
     lines: [
       BYTE,
       "named(c, name, at) => step(c, get(c.rules, name), at)",
@@ -177,5 +183,6 @@ export const CASES: Record<string, Case> = {
       "export hand = t => if byte(t, 0) == 47 then (if byte(t, 1) == 47 then (if byte(t, 2) == 32 then 3 else 0 - 1) else 0 - 1) else 0 - 1",
     ],
     given: ['"// x"', '"//x"', '"/"', '""'],
+    onPar: "since 2026-12-05 a structure is known in part and a symbol is known: the function made is the three tests and nothing else. Until the cases read a byte in one step it was one level deeper than the one written by hand, which called a function to read a byte where the function made had the read written in",
   },
 };
