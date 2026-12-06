@@ -197,7 +197,7 @@ export function_of(params, returns, f) => typed(f, {name: "Function", params: pa
 // parameters may have one.
 export function_with(params, returns, defaults, f) =>
   if !defaults_last(defaults, 0, false) then refuse("a parameter with no default follows one that has a default")
-  else typed(f, {name: "Function", params: params, returns: returns, methods: {}, defaults: defaults})
+  else typed(f, {defaults: defaults, name: "Function", params: params, returns: returns, methods: {}})
 defaults_last(defaults, i, seen) => i == count(defaults) || (if kind(defaults[i]) == `function then defaults_last(defaults, i + 1, true) else !seen && defaults_last(defaults, i + 1, false))
 // A value that conforms to a type, with the type written on it: narrowing (ruled 2026-12-04, record
 // docs/records/book-pass/one-evaluation-proposal.md section 9). After the claim the type's name is the value's own, so

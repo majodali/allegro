@@ -101,7 +101,7 @@ text_codes(a, i, out) => if i == text_size(a) then out else text_codes(a, i + 1,
 // A method whose last arguments need not be written (ruled 2026-12-06). `defaults` holds one entry for each
 // parameter: nothing, or a function of the arguments before it that gives the argument where none is written.
 // The first argument of a method is the value itself. `applied` of standard.alg fills them in.
-with_defaults(f, defaults) => typed(f, {name: "Function", methods: {}, computed: {}, defaults: defaults})
+with_defaults(f, defaults) => typed(f, {defaults: defaults, name: "Function", methods: {}, computed: {}})
 
 export Int = {name: "Int", methods: {
   add: (a, b) => typed(a + other(Int, "+", b), Int),
@@ -163,9 +163,10 @@ export Bool = {name: "Bool", methods: {
 // What a function carries as its type may hold `defaults`: an entry for each parameter, nothing or a function
 // of the arguments before it. The last arguments may be left out where each has a default, and a default is
 // worked out from the arguments before it, those filled in among them.
-export called(f, args) => apply(f, completed(type_of(f), args))
-has_entry(s, k, i) => i < count(s) && (kind(key(s, i)) == `symbol && key(s, i) == k || has_entry(s, k, i + 1))
-completed(t, args) => if has_entry(t, `defaults, 0) && count(args) < count(t.defaults) then completed_from(t.defaults, args) else args
+// A function that carries nothing has no default. One that has defaults carries them as the first entry of its
+// type, so a call finds them, or finds none, with no search.
+export called(f, args) => apply(f, completed(carried(f, `type, []), args))
+completed(t, args) => if count(t) > 0 && key(t, 0) == `defaults && count(args) < count(t.defaults) then completed_from(t.defaults, args) else args
 completed_from(defaults, args) =>
   if count(args) == count(defaults) then args
   else if kind(defaults[count(args)]) != `function then refuse("argument " ++ shown_int(count(args) + 1) ++ " of " ++ shown_int(count(defaults)) ++ " is not written and has no default")
