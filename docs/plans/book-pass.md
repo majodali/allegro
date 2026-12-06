@@ -3892,6 +3892,18 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-06 — conditions in the standard language as built** (the
+  review session). By ruling 5 on pull request #451.
+  - *What is built.* `and` and `or` between expressions, in
+    `next/ext/standard/lib/standard.alg`: a rule `conditions`, a row
+    of the two words over the row of signs, and `expression` reads it.
+    They give `both` and `either`. A clause's condition is read by
+    that rule. `or` is reserved.
+  - *Not built.* `if` with `then` on the next line: Allegretto's `if`
+    reads it already.
+  - *Measured.* The types score is 61 of 96, from 57.
+    `tests/arrays.alg` holds 4 of 32 and stops at `slice` on an array.
+  - *Tests.* Three in `next/ext/standard/types.test.ts`, with controls.
 - **2026-12-06 — chunk N2c (matching in the standard language) as
   built** (the review session). By the seam's rows for matching and
   the rulings of `docs/records/book-pass/m4-types-seam.md` §8.
