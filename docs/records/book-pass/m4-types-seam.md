@@ -325,6 +325,19 @@ request.
   apart: by place, or by the names written. The demo is
   `Object(width, height)`, which reads the entries of those names.
 
+**Ruled, 2026-12-06**, by the maintainer on pull request #451:
+
+1. One call for all the lines: "Ratified".
+2. The names by position: "That is best for now, but we may find a
+   better form later."
+3. `T(a, b)`: not ruled. The maintainer asked for it to be explained
+   in more detail. It stays not built.
+4. The present tree's binding of a field's own name beside the name
+   given is not copied: "Confirmed - px and py only."
+5. Next: `and` and `or` between conditions, and `if` with `then` on
+   the next line. "Agreed".
+6. The term clause: "Ratified".
+
 **After chunk K20 (a function applied to a list of arguments)**, 2026-12-03, by the rulings on PR #393: the
 kernel has `apply(function, arguments)`, and the forms have one
 function. `f(a, b)` gives ``applied(f, [a, b])``; `a + b` gives
