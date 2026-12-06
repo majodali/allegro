@@ -145,7 +145,21 @@ export Bool = {name: "Bool", methods: {
   shown: shown_bool,
   toString: shown_bool},
   computed: {}}
-export Array = {name: "Array", methods: {}, computed: {length: a => typed(count(a), Int)}}
+// The methods of an array. Each gives a new array: an array is a value. A place is counted from 0, and one past
+// the end is the end. A function handed to `map`, `filter` or `reduce` is applied as it stands.
+// One `put` for each item kept, and the kernel's `put` copies: the work grows with the square of the items.
+items_range(a, i, to, out) => if i >= to then out else items_range(a, i + 1, to, put(out, [], a[i]))
+items_mapped(a, f, i, out) => if i == count(a) then out else items_mapped(a, f, i + 1, put(out, [], apply(f, [a[i]])))
+items_kept(a, f, i, out) => if i == count(a) then out else items_kept(a, f, i + 1, if apply(f, [a[i]]) then put(out, [], a[i]) else out)
+items_folded(a, f, i, acc) => if i == count(a) then acc else items_folded(a, f, i + 1, apply(f, [acc, a[i]]))
+items_joined(a, b) => items_range(b, 0, count(b), items_range(a, 0, count(a), []))
+export Array = {name: "Array", methods: {
+  slice: (a, start, end) => typed(items_range(a, text_upto(text_place("slice", start), count(a)), text_upto(text_place("slice", end), count(a)), []), Array),
+  concat: (a, b) => typed(items_joined(a, other(Array, "concat", b)), Array),
+  map: (a, f) => typed(items_mapped(a, f, 0, []), Array),
+  filter: (a, f) => typed(items_kept(a, f, 0, []), Array),
+  reduce: (a, f, first) => items_folded(a, f, 0, first)},
+  computed: {length: a => typed(count(a), Int)}}
 // Helper of `Object.keys`: the names of an object's entries, in the order written; each is the symbol that names it, as `key` gives it.
 // One `put` per entry, and the kernel's `put` copies the structure each time: the work grows with the square of the entries.
 names(o, i, out) => if i == count(o) then out else names(o, i + 1, put(out, [], key(o, i)))

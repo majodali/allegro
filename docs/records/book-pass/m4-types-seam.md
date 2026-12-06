@@ -399,7 +399,9 @@ this case."
 9. `is T`, a bare name that holds a type, stays a comparison with the
    type as a value; `is T{}` is the test of a type. The reading of a
    pattern never depends on what a name holds. "Agreed - we need a
-   type comparison".
+   type comparison". Said again on pull request #454: "Yes `is T` is
+   a comparison, `is T{}` is the type check. We also have
+   `instanceof T` as a type check."
 
 | Form | Gives |
 |---|---|
