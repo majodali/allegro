@@ -512,11 +512,9 @@ print(Int instanceof Int)
 t: Type = String
 print(t)
 print(Type)
-print(Int.name)
-print((type of 5).name + "!")
 print(type of Int)
 `);
-  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "true", "true", "true", "true", "true", "true", "true", "true", "true", "false", "false", "String", "Type", "Int", "Int!", "Type"]], told(r));
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "true", "true", "true", "true", "true", "true", "true", "true", "true", "false", "false", "String", "Type", "Type"]], told(r));
 });
 
 test("two types are equal where they are one type, and a type equals no value that is not a type", () => {
@@ -550,7 +548,7 @@ test("the type of `Type` is `Type` however often it is asked", () => {
   const r = inAllegretto(`capability output
 import standard
 import value
-of(v) => value.type_of(v)
+of(v) => standard.type_of(v)
 output.write(standard.shown(of(of(of(standard.Type)))))
 output.write(standard.shown(standard.conforms(of(of(standard.Type)), standard.Type)))
 `);

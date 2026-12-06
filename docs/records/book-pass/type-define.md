@@ -267,14 +267,20 @@ holds nine: `Int`, `Float`, `String`, `Bool`, `Array`, `Object`,
 `Function`, `None` and `Error`. All nine carry `Type`. The ruling
 against drawing "one of the six" (§8, ruling 4) is read as all nine.
 
-- **Where.** `next/ext/standard/lib/types.alg` holds `Type` and
-  writes it on each type. A program reads the name `Type` as it
-  reads `Int`.
-- **Its own type.** A value cannot hold itself. `Type` carries what
-  it holds written once more with no type on it, and `type_of` of
-  `next/ext/standard/lib/value.alg` gives `Type` for that one
-  structure. So the type of `Type` is `Type` however often it is
-  asked.
+- **Where.** `next/ext/standard/lib/types.alg` holds `Type` and its
+  own `type_of`. A program reads the name `Type` as it reads `Int`.
+- **A type carries no field.** The first build wrote the type
+  `Type` on each type as a field. A call then took 361 steps for
+  281, and 46 for 40 specialized: a field on a value is handed to
+  every primitive that reads the value, and a call reads its types.
+  So a type stays a structure with no type, as it was, and
+  `type_of` knows it by its shape: its first entries are `name` and
+  `methods`. That case is looked at last, after a value that
+  carries a type and a function. `next/ext/standard/lib/value.alg`
+  is not changed.
+- **Not mended.** `Int.name` gives a text with no type, as before
+  this slice: `print(Int.name)` refuses. Slice T2 decides how a
+  type's entries are read.
 - **Equal.** Two types are equal where they have one name. That is
   how every comparison of types in the module already works. Slice
   T2 has to revisit it: two defined types can be given one name.
@@ -283,5 +289,4 @@ against drawing "one of the six" (§8, ruling 4) is read as all nine.
   true, and `Int == 5` is false where it was a refusal. `when v is
   Int` fits the type `Int` alone, and `is Int{}` fits a number, as
   ruled. `t: Type = String` is accepted.
-- **Cost.** Nothing in a call: the types are made once when the
-  module loads. The steps of a call stay 281 and 40.
+- **Cost.** Measured: the steps of a call stay 281 and 40.
