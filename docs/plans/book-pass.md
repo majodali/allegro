@@ -3892,6 +3892,12 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-06 — types a program defines, proposed** (the review
+  session). `docs/records/book-pass/type-define.md`. The five
+  programs of the types score all hold; the next three pinned texts
+  need `Type.define` and `Interface.define`. The record gathers the
+  rulings that bear on them, proposes what the build must settle and
+  a cut in four slices, T1 to T4, and asks six things. Not ruled.
 - **2026-12-06 — the test of steps that rested on another, mended**
   (the review session). By the maintainer's word on pull request
   #455: "go ahead and investigate the test."
