@@ -1,7 +1,6 @@
 # A parameter looked up where it is used — design, trial and measure
 
-> **Status: built as a trial and measured; the ruling on keeping it is
-> asked in §7.** Written 2026-12-06 by the review session, at the
+> **Status: ruled 2026-12-06 (§7.1): the change is kept.** Written 2026-12-06 by the review session, at the
 > maintainer's word of 2026-12-05 on pull request #447: "Go ahead with
 > design and trial on 3." Item 3 is that of
 > `docs/records/book-pass/one-evaluation-proposal.md` §25.5 and §25.6.
@@ -223,6 +222,16 @@ these numbers and 21% to 27% by those of §5.
    tying an argument's names is the next cost that is paid at every
    call and could be paid once for each expression, because a body is
    no longer copied. That is not proposed here.
+
+### 7.1 Ruled, 2026-12-06
+
+The maintainer: "Keep the change and remove the previous branch
+deferral in a separate PR."
+
+1. The change is kept.
+2. The leaving of branches is removed in a pull request of its own,
+   its test with it.
+3. Shipping the specialized engine follows, as ruled before.
 
 ## 8. Tests
 
