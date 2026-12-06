@@ -3922,6 +3922,11 @@ its approval.
   - *Found, not mended.* That test, run by itself, measures 1,223
     steps a call; run with its file it measures rightly. It rests on
     a test before it. Why is not found.
+  - *Ruled, 2026-12-06*, by the maintainer on pull request #455.
+    The three changed claims: "Ask 1 confirmed", with "we don't have
+    another way to handle defaults when using Allegretto directly."
+    The test that rests on another: "go ahead and investigate the
+    test." It is looked into in a pull request of its own.
   - *Tests.* Four in `next/ext/standard/types.test.ts`, with controls.
 - **2026-12-06 — five methods of an array, as built** (the review
   session). The members `tests/arrays.alg` calls, by the census
