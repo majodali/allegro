@@ -574,6 +574,10 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-06 — Types a program defines, proposed (B-174 (the book
+  pass)).** `docs/records/book-pass/type-define.md`: what is ruled
+  already, what the build has to settle, a cut in four slices and
+  six asks. Nothing is built.
 - **2026-12-06 — A test of steps that rested on the tests before it
   (B-174 (the book pass)).** In
   `next/ext/standard/specialized.test.ts` the steps of one call are

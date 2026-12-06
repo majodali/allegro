@@ -1,0 +1,221 @@
+# Types a program defines — proposal
+
+> **Status: ruled 2026-12-06 — §8 holds the rulings.** Written by
+> the review session. Nothing here is built.
+>
+> **Reader**: whoever builds a slice of §4; §8 is read before §3.
+
+## 1. The outcome wanted
+
+A program of the standard language defines a type, makes values of
+it, calls their methods, takes them apart in a pattern, and says a
+type draws an interface. Three pinned texts of the present tree hold
+it: `tests/typed-types.alg` (9 pins), `tests/interfaces.alg` (8) and
+`tests/mixins.alg` (8). None runs today: `Type` is bound nowhere.
+
+## 2. What is ruled already
+
+From `docs/records/book-pass/m4-types-surface.md` §10, third round:
+
+- A type is an object whose `type` is `Type`. Its fields in order,
+  its methods and the interfaces it draws are its own entries. Its
+  constructors are methods of it. A type with no constructor is
+  abstract.
+- `Point(1, 2)` is an application, and `applied` calls the
+  constructor where what is applied is a type.
+- `Type.define(spec, ...bundles)`: an entry of the spec that is a
+  function is a method, with the value first; any other entry is a
+  field, in written order. Each call makes a type that is no other.
+- A type that gives no `eq` gets one: the same type, and every field
+  equal.
+- Conformance to an interface is declared: a type conforms to an
+  interface it drew, and to no other. `~I` is the check by names.
+- Left out: laws, `construct`, `Type.distinct`, `readonly`, a
+  program's own types with parameters, private members of a type.
+
+From `docs/records/book-pass/m4-types-seam.md` §9, 2026-12-06:
+
+- `T{x, y: P}` takes a value apart by name; `T(P, Q)` by place,
+  through the method `invert` of the type.
+- `is T` compares with the type as a value; `is T{}` and
+  `instanceof T` ask the type.
+- The last parameters of a function may have a default, an
+  expression of those before it.
+
+## 3. What the build has to settle
+
+The third round left two things to the build, and the work since
+adds four.
+
+### 3.1 The six types become objects of the type `Type`
+
+Today `Int` is a structure with no type, written in Allegretto:
+`{name, methods, computed}`. So `Int instanceof Type` cannot be
+asked, and `when 5 is Int` is refused, not unfitted: the comparison
+asks the type of `Int` and there is none.
+
+Proposed: each of the module's types carries the type `Type`, and
+`Type` carries itself. What a type holds stays as it is: `name`,
+`methods`, `computed`. `Type` has an `eq`: two types are equal where
+they are the same type. Then `is Int` is a comparison that works,
+and `Int instanceof Type` holds.
+
+### 3.2 What a defined type holds
+
+`Type.define({x: Int, y: Int, sum: (self) => self.x + self.y})`
+gives an object of the type `Type` with:
+
+- `name`: see ask 3;
+- `fields`: the names and their types, in written order;
+- `methods`: the spec's functions, and those of each bundle drawn,
+  and the ones the module writes in: `eq`, `shown`, `invert`, `new`;
+- `computed`: none. A spec has no way to write one, as today;
+- `draws`: the interfaces and bundles it drew.
+
+### 3.3 Making a value
+
+`Point(3, 4)` gives `applied(Point, [3, 4])`. `applied` finds that
+`Point` is a type and calls its method `new` with the arguments.
+`new` claims that each argument conforms to its field's type and
+gives the entries, in order, carrying the type `Point`.
+
+The third round asked for the constructor's name. Proposed: `new`.
+A type that wants another constructor writes another function that
+calls `new`. Several constructors under the one application are not
+proposed.
+
+### 3.4 Taking a value apart
+
+`define` writes `invert` into the type: it gives the fields' values
+in written order. So `is Point(a, b)` is the inverse of
+`Point(3, 4)`, as ruled. `is Point{x}` already works on any value
+that has entries.
+
+### 3.5 Methods and the value
+
+A method's first parameter is the value, under whatever name the
+text gives it; the pinned texts write `self`. `p.sum()` is found by
+`member` as today: a field first, then a computed member, then a
+method bound to the value. A default of a later parameter reads the
+first as it reads any parameter before it. So the ruling's "`this`
+for methods" needs no word of its own.
+
+### 3.6 Bundles, and a function of any number of arguments
+
+`Type.define(spec, Int, MagMixin)` is written with one argument,
+two or three. A function names a fixed number of parameters, and a
+default does not reach this: the number is open.
+
+Proposed: the last parameter of a function may take every argument
+left, as a list. `called`, which fills in defaults, gathers them.
+The form is ask 2.
+
+A bundle is a type or an interface. Drawing a type takes its
+methods. Drawing an interface says the type conforms to it. The
+pinned texts also draw `Int` beside a record's fields
+(`Type.define({x: Int, y: Int}, Int)`). I do not know what that is
+meant to give, and no pin reads anything from it. It is ask 4.
+
+### 3.7 Interfaces
+
+`Interface.define({toString: Function})` gives an object of the type
+`Interface`, and `Interface` is of the type `Type`, so
+`Printable instanceof Type` holds. `v instanceof I` is true where
+the type of `v` drew `I`. `~I` asks for the names, as built.
+
+## 4. The cut
+
+Four pull requests, each with its tests and the pins it holds.
+
+| Slice | Builds | Holds |
+|---|---|---|
+| T1 | `Type`; the six types carry it; `eq` of a type | `Int instanceof Type`, `Type instanceof Type`, `is Int` as a comparison |
+| T2 | a parameter that takes the rest; `Type.define` with fields; `new`, `invert`, the default `eq` and `shown` | `Point(3, 4)`, `p.x`, `is Point(a, b)`, `Point instanceof Type` |
+| T3 | methods of a spec; a type drawn as a bundle | `tests/mixins.alg`, 8 pins |
+| T4 | `Interface.define`; declared conformance | `tests/typed-types.alg`, 9 pins; `tests/interfaces.alg`, 8 pins |
+
+## 5. What it will cost
+
+Not measured. Two places will be:
+
+- Every application asks whether what is applied is a type. Today
+  it asks three kinds in turn; this is a fourth.
+- A value made by `new` claims each field's type. The specializer
+  removes a claim it can decide, as it does for a function with
+  types.
+
+Each slice reports the steps of a call and of a value made, beside
+the figures before it.
+
+## 6. Asks
+
+1. **Ratify §3.1.** The six types carry the type `Type`, and `Type`
+   has an `eq`.
+2. **Rule the form of a parameter that takes the rest.**
+   Recommended: three dots before the last parameter's name,
+   `(spec, ...bundles) => e`. It cannot have a default and nothing
+   follows it. The other way is no new form: `Type.define(spec,
+   [Int, MagMixin])`, with the bundles written as a list. That
+   changes the pinned texts.
+3. **Rule what a defined type is called.** `Point =
+   Type.define(…)` does not tell `define` the name `Point`, and a
+   refusal wants to name the type. Recommended: the binding form
+   hands the name where the value bound is a call of `Type.define`
+   or `Interface.define`, written directly. A type made any other
+   way is named by its fields. The other way is a name written in
+   the call.
+4. **Rule what drawing `Int` beside a record's fields gives**
+   (§3.6). Recommended: nothing is taken from a type that has no
+   method the record lacks a field for, and the text is accepted.
+   If it means something in the present tree that a program relies
+   on, say what.
+5. **Ratify `new` as the constructor's name** (§3.3), with no
+   second constructor under the one application.
+6. **Ratify the cut** (§4).
+
+## 7. Terms introduced
+
+- **bundle**, as the present tree uses it: a type or an interface
+  that a call of `Type.define` names after the spec, and draws.
+- **rest parameter**: a last parameter that takes every argument
+  left, as a list.
+
+## 8. Ruled, 2026-12-06
+
+The maintainer ruled the six asks of §6 and the terms of §7.
+
+1. **§3.1 ratified.** The six types carry the type `Type`, and
+   `Type` has an `eq`.
+2. **The rest parameter is confirmed**: `(spec, ...bundles) => e`.
+3. **A type's name: three ways are wanted, and the first is built
+   now.**
+   - *Now*: the binding form hands the name where the value bound
+     is a call of `Type.define` or `Interface.define`, written
+     directly. A type made any other way is named by its fields.
+   - *Later*: a general rule, where any value can receive the name
+     it is bound to. The way to build it is a method the binding
+     form asks of the bound value's type; a value whose type has
+     none is bound as it is. It is not built in slice T2.
+   - *Later*: a form that defines a type, as there is a form that
+     defines a function.
+4. **Drawing one of the six types is refused until its meaning is
+   known.** `Type.define({x: Int, y: Int}, Int)` refuses, and the
+   refusal names the type drawn. Drawing a defined type or an
+   interface is as §3.6 says. The clue the present tree gives:
+   `docs/CHANGELOG.md` records that `Type.define(spec, X)` replaced
+   `X.extend(spec)` at about 42 sites, by one mechanical change, so
+   `Type.define({…}, Int)` is what `Int.extend({…})` became. In
+   `src/types-std.ts`, `buildRecordType` copies every method of a
+   drawn bundle into the new type, so the record receives `Int`'s
+   `add`, `toString` and the rest, which read a number the record
+   is not. No record says that was intended. The texts of
+   `tests/typed-types.alg` and `tests/mixins.alg` that write it are
+   therefore not accepted as written.
+5. **`new` is the default constructor.** More than one constructor
+   is wanted, and each is one of two things: another signature of
+   `new`, which waits for the discussion of dispatch on more than
+   one argument, or a function the type holds beside `new`. Neither
+   is in the four slices.
+6. **The four slices are ratified.** "Spec" means the structure
+   passed first to `Type.define`.
+7. **The terms bundle and rest parameter are ratified.**
