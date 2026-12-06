@@ -3907,6 +3907,12 @@ its approval.
     `Array` has no method says it has five.
   - *Measured.* The types score is 72 of 96, from 61.
   - *Tests.* Four in `next/ext/standard/types.test.ts`, with controls.
+  - *Ruled, 2026-12-06*, by the maintainer on pull request #454.
+    Optional arguments are built: "some number of parameters at the
+    end of the parameter list (possibly all of them) can have a
+    default value defined, which can be an expression of the previous
+    parameters (also including `this` for methods)". The changed
+    claim: "Confirmed". They are built in the next pull request.
 - **2026-12-06 — a pattern that names a type or a function, as
   built** (the review session). By the maintainer's rulings of
   2026-12-06, recorded in `docs/records/book-pass/m4-types-seam.md`
