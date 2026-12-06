@@ -574,6 +574,16 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-06 — Conditions in the standard language (B-174 (the book
+  pass)).** `and` and `or` stand between expressions and give what
+  `&&` and `||` give. They are looser than every sign, and `or` is
+  looser than `and`. A clause's pattern ends at `and`, and the
+  condition after it may hold both words. An `if` with `then` and
+  `else` on the lines after it was read already by Allegretto's own
+  `if`; a test now holds it. The types score is 61 of 96, from 57:
+  `tests/arrays.alg` holds 4 of 32 and stops at `slice`, which no
+  array has yet. Three tests in `next/ext/standard/types.test.ts`.
+  `docs/records/book-pass/m4-types-seam.md` §9.
 - **2026-12-06 — Matching in the standard language (chunk N2c, B-174
   (the book pass)).** `when` is read and run: clauses on one line or a
   clause to a line, the patterns `_`, a shape in braces, a name and an

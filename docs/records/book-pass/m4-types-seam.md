@@ -338,6 +338,26 @@ request.
    the next line. "Agreed".
 6. The term clause: "Ratified".
 
+**Conditions**, 2026-12-06, by ruling 5 above. §2 has no row for
+them.
+
+| Form | Gives |
+|---|---|
+| `a and b` | `both(a, b)`, as `a && b` |
+| `a or b` | `either(a, b)`, as `a \|\| b` |
+
+- *Looser than every sign.* The two words are a row of their own
+  above the row of signs: `a == b and c || d` is
+  `(a == b) and (c || d)`. `or` is looser than `and`. In the present
+  tree they are other spellings of `&&` and `||`, at those levels.
+  The texts read so far give the same either way.
+- *Why a row of their own.* A pattern is read as a row of signs. Were
+  `and` a sign of that row, `is n and n < 5` would be one expression
+  and no pattern with a condition. With the words above the row, a
+  pattern ends at `and` with nothing said about it.
+- *`if` with `then` on the next line.* Nothing was built: Allegretto's
+  `if` reads it. A form added for it made the text read two ways.
+
 **After chunk K20 (a function applied to a list of arguments)**, 2026-12-03, by the rulings on PR #393: the
 kernel has `apply(function, arguments)`, and the forms have one
 function. `f(a, b)` gives ``applied(f, [a, b])``; `a + b` gives
