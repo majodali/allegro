@@ -58,10 +58,12 @@ claim(!types.String.methods.endsWith(text("lo"), text("hello")) && types.String.
 // trim takes the white space of both ends, and only of the ends.
 claim(types.String.methods.trim(text("  hello  ")) == "hello" && types.String.methods.trim(text("\t a b \n")) == "a b")
 claim(types.String.methods.trim(text("   ")) == "" && types.String.methods.trim(text("")) == "" && types.String.methods.trim(text("x")) == "x")
-// replace takes every match, in order.
-claim(types.String.methods.replace(text("aabbcc"), text("b"), text("x")) == "aaxxcc" && name_of(types.String.methods.replace(text("ab"), text("b"), text("x"))) == "String")
-claim(types.String.methods.replace(text("abab"), text("ab"), text("")) == "" && types.String.methods.replace(text("abc"), text("z"), text("x")) == "abc")
-claim(types.String.methods.replace(text("a.b"), text("."), text("--")) == "a--b")
+// replace takes every match, in order. Its count is left out here, so it is called as a program calls it: with its defaults filled in.
+claim(types.called(types.String.methods.replace, [text("aabbcc"), text("b"), text("x")]) == "aaxxcc" && name_of(types.called(types.String.methods.replace, [text("ab"), text("b"), text("x")])) == "String")
+claim(types.called(types.String.methods.replace, [text("abab"), text("ab"), text("")]) == "" && types.called(types.String.methods.replace, [text("abc"), text("z"), text("x")]) == "abc")
+claim(types.called(types.String.methods.replace, [text("a.b"), text("."), text("--")]) == "a--b")
+// With a count, the first matches only; and slice without an end runs to the end.
+claim(types.called(types.String.methods.replace, [text("aabbcc"), text("b"), text("x"), int(1)]) == "aaxbcc" && types.called(types.String.methods.slice, [text("hello"), int(2)]) == "llo")
 // Case: the letters of ASCII, and no other byte.
 claim(types.String.methods.toUpperCase(text("hello, w0rld")) == "HELLO, W0RLD" && types.String.methods.toLowerCase(text("HELLO, W0RLD")) == "hello, w0rld")
 claim(types.String.methods.toUpperCase(text("[@`az")) == "[@`AZ" && types.String.methods.toLowerCase(text("[@AZ")) == "[@az")
@@ -75,6 +77,8 @@ claim(name_of(abc) == "Array" && count(abc) == 3 && abc[0] == "a" && abc[1] == "
 claim(count(types.String.methods.split(text("a,"), text(","))) == 2 && types.String.methods.split(text("a,"), text(","))[1] == "")
 claim(count(types.String.methods.split(text(""), text(","))) == 1 && count(types.String.methods.split(text("abc"), text(","))) == 1)
 claim(types.String.methods.split(text("a--b"), text("--"))[1] == "b")
+// With a count, the first matches only; and slice without an end runs to the end.
+claim(types.called(types.String.methods.replace, [text("aabbcc"), text("b"), text("x"), int(1)]) == "aaxbcc" && types.called(types.String.methods.slice, [text("hello"), int(2)]) == "llo")
 // toCharCodes: an Array of Int, the bytes.
 codes_abc = types.String.methods.toCharCodes(text("ABC"))
 claim(name_of(codes_abc) == "Array" && count(codes_abc) == 3 && codes_abc[0] == 65 && codes_abc[2] == 67 && name_of(codes_abc[1]) == "Int")

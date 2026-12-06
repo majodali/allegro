@@ -41,6 +41,10 @@
 //                          function. `then` and `claim` are this
 //                          module's `in_turn` and `claim_that`, the
 //                          kernel's, whatever the text binds.
+//   (x, y = d): R => e     function_with([[], []], R, [[], x => d], (x, y) => ...): a parameter with a
+//                          default (ruled 2026-12-06). A default is an expression of the parameters before
+//                          it. Only the last parameters may have one. A function with a default is not
+//                          Allegretto's, with or without a type.
 //   v instanceof T         conforms(v, T), as tight as `<`
 //   A subtypeof B          subtype(A, B), the same
 //   ~T                     loose(T), a sign before an operand
@@ -136,10 +140,11 @@ export object(entries) => typed(entries, Object)
 // One function behind every application and every sign. What is applied is a function, or a symbol: the
 // method of that name on the first argument's type. A type with no such method refuses.
 export applied(f, args) =>
-  if kind(f) == `symbol then apply(method(type_of(args[0]), f), args)
-  else if kind(f) == `function then apply(f, args)
-  else if kind(f) == `structure && has_key(f, `bound, 0) then apply(f.bound, with_self(f.self, args, 0, [f.self]))
+  if kind(f) == `symbol then called(method(type_of(args[0]), f), args)
+  else if kind(f) == `function then called(f, args)
+  else if kind(f) == `structure && has_key(f, `bound, 0) then called(f.bound, with_self(f.self, args, 0, [f.self]))
   else refuse("what is applied is no function")
+called = types.called
 // The arguments of a bound method: the value it is bound to, and then those written.
 with_self(self, args, i, out) => if i == count(args) then out else with_self(self, args, i + 1, put(out, [], args[i]))
 method(t, sign) => method_at(t, sign, 0)
@@ -188,6 +193,12 @@ export conforming(v, t) => then(claim(conforms(v, t)), v)
 // What a function with types gives where the claim on it holds; and the function, carrying what was written of its types.
 export returning(t, v) => then(claim(conforms(v, t)), v)
 export function_of(params, returns, f) => typed(f, {name: "Function", params: params, returns: returns, methods: {}})
+// The same with a default for each parameter that has one, and nothing for each that has none. Only the last
+// parameters may have one.
+export function_with(params, returns, defaults, f) =>
+  if !defaults_last(defaults, 0, false) then refuse("a parameter with no default follows one that has a default")
+  else typed(f, {defaults: defaults, name: "Function", params: params, returns: returns, methods: {}})
+defaults_last(defaults, i, seen) => i == count(defaults) || (if kind(defaults[i]) == `function then defaults_last(defaults, i + 1, true) else !seen && defaults_last(defaults, i + 1, false))
 // A value that conforms to a type, with the type written on it: narrowing (ruled 2026-12-04, record
 // docs/records/book-pass/one-evaluation-proposal.md section 9). After the claim the type's name is the value's own, so
 // writing the type changes nothing a program can ask; a function specialized then knows the type where the value is
@@ -394,7 +405,7 @@ parts_from(more, i, out) => if i == count(more) then out else parts_from(more, i
 operand_forms = [text_of_parts, giving(word("none"), (v, at) => {k: `from, module: "standard", name: "none", at: at})]
 
 // A function with types. A parameter is a name, with a type or without one; R may follow the brackets.
-parameter = giving(seq([name, opt(seq([sign(":"), grammar.ref(`operators)]))]), (v, at) => {name: v[0], type: v[1]})
+parameter = giving(seq([name, opt(seq([sign(":"), grammar.ref(`operators)])), opt(seq([sign("="), grammar.ref(`expression)]))]), (v, at) => {name: v[0], type: v[1], default: v[2]})
 typed_head = seq([allegretto.between("(", allegretto.listed(parameter), ")"), opt(seq([sign(":"), grammar.ref(`operators)]))])
 // Not Allegretto's function, which writes no type.
 not_plain = grammar.guard(seq([allegretto.parameters, grammar.lit("=>")]), false)
@@ -408,10 +419,20 @@ claimed(ps, i, body, at) =>
 // What follows a parameter's claim reads the parameter narrowed: the name is bound again, to the value with its declared type written on it.
 narrowing(p, rest, at) => {k: `apply, fn: {k: `lambda, params: [p.name], body: rest, at: at}, args: [calling("narrowed", [read(p.name.name, p.name.at), p.type[0][1]], at)], at: at}
 returned(r, body, at) => if count(r) == 0 then body else calling("returning", [r[0][1], body], at)
-function_with_types(ps, r, body, at) => calling("function_of", [
-  {k: `list, items: types_of(ps, 0, [], at), at: at},
-  if count(r) == 0 then nothing(at) else r[0][1],
-  {k: `lambda, params: names_of(ps, 0, []), body: returned(r, claimed(ps, 0, body, at), at), at: at}], at)
+// A parameter's default is a function of the parameters before it.
+any_default(ps, i) => i < count(ps) && (count(ps[i].default) == 1 || any_default(ps, i + 1))
+defaults_of(ps, i, out, at) => if i == count(ps) then out else defaults_of(ps, i + 1, put(out, [], if count(ps[i].default) == 0 then nothing(at) else {k: `lambda, params: names_before(ps, i, 0, []), body: ps[i].default[0][1], at: at}), at)
+names_before(ps, n, i, out) => if i == n then out else names_before(ps, n, i + 1, put(out, [], ps[i].name))
+function_with_types(ps, r, body, at) =>
+  if any_default(ps, 0) then calling("function_with", [
+    {k: `list, items: types_of(ps, 0, [], at), at: at},
+    if count(r) == 0 then nothing(at) else r[0][1],
+    {k: `list, items: defaults_of(ps, 0, [], at), at: at},
+    {k: `lambda, params: names_of(ps, 0, []), body: returned(r, claimed(ps, 0, body, at), at), at: at}], at)
+  else calling("function_of", [
+    {k: `list, items: types_of(ps, 0, [], at), at: at},
+    if count(r) == 0 then nothing(at) else r[0][1],
+    {k: `lambda, params: names_of(ps, 0, []), body: returned(r, claimed(ps, 0, body, at), at), at: at}], at)
 
 typed_function = giving(seq([not_plain, typed_head, sign("=>"), grammar.ref(`expression)]), (v, at) => function_with_types(v[1][0].v, v[1][1], v[3], at))
 

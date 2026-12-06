@@ -76,6 +76,13 @@ text_pieces(a, s, from, out) =>
 text_pieces_found(a, s, from, at, out) =>
   if at < 0 then put(out, [], typed(text_part(a, from, text_size(a) - from), String))
   else text_pieces(a, s, at + text_size(s), put(out, [], typed(text_part(a, from, at - from), String)))
+// The same pieces, cut at the first `left` places only: what follows the last cut is one piece.
+text_cut(a, s, from, left, out) =>
+  if text_size(s) == 0 then refuse("a text is cut at an empty text")
+  else text_cut_found(a, s, from, left, if left == 0 then -1 else text_find(a, s, from), out)
+text_cut_found(a, s, from, left, at, out) =>
+  if at < 0 then put(out, [], typed(text_part(a, from, text_size(a) - from), String))
+  else text_cut(a, s, at + text_size(s), left - 1, put(out, [], typed(text_part(a, from, at - from), String)))
 text_joined_with(ps, between, i, out) => if i == count(ps) then out else text_joined_with(ps, between, i + 1, if i == 0 then ps[0] else out ++ between ++ ps[i])
 // A byte of ASCII white space: tab to carriage return, and the space.
 text_blank(b) => b == 32 || (b >= 9 && b <= 13)
@@ -90,6 +97,11 @@ text_shifted(a, lo, shift, i, out) =>
   else text_shifted(a, lo, shift, i + 1, out ++ bits.slice(text_shift_byte(text.byte(a, i), lo, shift), 56, 8))
 text_repeated(a, n, out) => if n == 0 then out else text_repeated(a, n - 1, out ++ a)
 text_codes(a, i, out) => if i == text_size(a) then out else text_codes(a, i + 1, put(out, [], typed(text.byte(a, i), Int)))
+
+// A method whose last arguments need not be written (ruled 2026-12-06). `defaults` holds one entry for each
+// parameter: nothing, or a function of the arguments before it that gives the argument where none is written.
+// The first argument of a method is the value itself. `applied` of standard.alg fills them in.
+with_defaults(f, defaults) => typed(f, {defaults: defaults, name: "Function", methods: {}, computed: {}})
 
 export Int = {name: "Int", methods: {
   add: (a, b) => typed(a + other(Int, "+", b), Int),
@@ -124,13 +136,15 @@ export String = {name: "String", methods: {
   add: (a, b) => typed(a ++ other(String, "+", b), String),
   concat: (a, b) => typed(a ++ other(String, "++", b), String),
   eq: equal(String),
-  slice: (a, start, end) => typed(text_range(a, text_upto(text_place("slice", start), text_size(a)), text_upto(text_place("slice", end), text_size(a))), String),
+  slice: with_defaults((a, start, end) => typed(text_range(a, text_upto(text_place("slice", start), text_size(a)), text_upto(text_place("slice", end), text_size(a))), String),
+    [[], [], (a, start) => typed(text_size(a), Int)]),
   indexOf: (a, s) => typed(text_find(a, other(String, "indexOf", s), 0), Int),
   includes: (a, s) => truth(text_find(a, other(String, "includes", s), 0) >= 0),
   startsWith: (a, s) => truth(text.starts(a, 0, other(String, "startsWith", s))),
   endsWith: (a, s) => truth(text_size(other(String, "endsWith", s)) <= text_size(a) && text.starts(a, text_size(a) - text_size(s), s)),
   trim: a => typed(text_trimmed(a, text_skip_blank(a, 0)), String),
-  replace: (a, s, replacement) => typed(text_joined_with(text_pieces(a, other(String, "replace", s), 0, []), other(String, "replace", replacement), 0, ""), String),
+  replace: with_defaults((a, s, replacement, limit) => typed(text_joined_with(text_cut(a, other(String, "replace", s), 0, text_place("replace", limit), []), other(String, "replace", replacement), 0, ""), String),
+    [[], [], [], (a, s, replacement) => typed(text_size(a), Int)]),
   toUpperCase: a => typed(text_shifted(a, 97, -32, 0, ""), String),
   toLowerCase: a => typed(text_shifted(a, 65, 32, 0, ""), String),
   charAt: (a, i) => typed(if text_place("charAt", i) < text_size(a) then text_part(a, i, 1) else "", String),
@@ -145,16 +159,30 @@ export Bool = {name: "Bool", methods: {
   shown: shown_bool,
   toString: shown_bool},
   computed: {}}
+// A function applied to the arguments written, and to its defaults for those that are not (ruled 2026-12-06).
+// What a function carries as its type may hold `defaults`: an entry for each parameter, nothing or a function
+// of the arguments before it. The last arguments may be left out where each has a default, and a default is
+// worked out from the arguments before it, those filled in among them.
+// A function that carries nothing has no default. One that has defaults carries them as the first entry of its
+// type, so a call finds them, or finds none, with no search.
+export called(f, args) => apply(f, completed(carried(f, `type, []), args))
+completed(t, args) => if count(t) > 0 && key(t, 0) == `defaults && count(args) < count(t.defaults) then completed_from(t.defaults, args) else args
+completed_from(defaults, args) =>
+  if count(args) == count(defaults) then args
+  else if kind(defaults[count(args)]) != `function then refuse("argument " ++ shown_int(count(args) + 1) ++ " of " ++ shown_int(count(defaults)) ++ " is not written and has no default")
+  else completed_from(defaults, put(args, [], apply(defaults[count(args)], args)))
+
 // The methods of an array. Each gives a new array: an array is a value. A place is counted from 0, and one past
-// the end is the end. A function handed to `map`, `filter` or `reduce` is applied as it stands.
+// the end is the end. A function handed to `map`, `filter` or `reduce` is applied with its defaults, as a call written out is.
 // One `put` for each item kept, and the kernel's `put` copies: the work grows with the square of the items.
 items_range(a, i, to, out) => if i >= to then out else items_range(a, i + 1, to, put(out, [], a[i]))
-items_mapped(a, f, i, out) => if i == count(a) then out else items_mapped(a, f, i + 1, put(out, [], apply(f, [a[i]])))
-items_kept(a, f, i, out) => if i == count(a) then out else items_kept(a, f, i + 1, if apply(f, [a[i]]) then put(out, [], a[i]) else out)
-items_folded(a, f, i, acc) => if i == count(a) then acc else items_folded(a, f, i + 1, apply(f, [acc, a[i]]))
+items_mapped(a, f, i, out) => if i == count(a) then out else items_mapped(a, f, i + 1, put(out, [], called(f, [a[i]])))
+items_kept(a, f, i, out) => if i == count(a) then out else items_kept(a, f, i + 1, if called(f, [a[i]]) then put(out, [], a[i]) else out)
+items_folded(a, f, i, acc) => if i == count(a) then acc else items_folded(a, f, i + 1, called(f, [acc, a[i]]))
 items_joined(a, b) => items_range(b, 0, count(b), items_range(a, 0, count(a), []))
 export Array = {name: "Array", methods: {
-  slice: (a, start, end) => typed(items_range(a, text_upto(text_place("slice", start), count(a)), text_upto(text_place("slice", end), count(a)), []), Array),
+  slice: with_defaults((a, start, end) => typed(items_range(a, text_upto(text_place("slice", start), count(a)), text_upto(text_place("slice", end), count(a)), []), Array),
+    [[], [], (a, start) => typed(count(a), Int)]),
   concat: (a, b) => typed(items_joined(a, other(Array, "concat", b)), Array),
   map: (a, f) => typed(items_mapped(a, f, 0, []), Array),
   filter: (a, f) => typed(items_kept(a, f, 0, []), Array),

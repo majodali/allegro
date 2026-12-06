@@ -3892,6 +3892,42 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-06 — optional arguments, as built** (the review session).
+  By the maintainer's ruling on pull request #454.
+  - *What is built.* A parameter with a default, in a function written
+    in brackets or under a name: `function_with` in
+    `next/ext/standard/lib/standard.alg`. What a function carries as
+    its type holds `defaults`, an entry for each parameter. `called`
+    in `next/ext/standard/lib/types.alg` fills in the arguments not
+    written, each from those before it; `applied` and the array
+    methods that take a function apply through it. `Array.slice`,
+    `String.slice` and `String.replace` carry defaults.
+  - *Refused.* An argument not written that has no default; a
+    parameter with no default after one that has one. More arguments
+    than parameters is the kernel's refusal, as before.
+  - *Not built.* `this` in a default of a method a text defines:
+    there is no such method until `Type.define`. A built-in method's
+    default takes the value as its first argument.
+  - *Changed.* Three claims of `next/ext/standard/types.claims.alg`
+    called `replace` directly with three arguments. They call it
+    through `called`.
+  - *Measured.* The types score is 96 of 96, from 72.
+  - *The cost to a call.* Every call asks whether the function has
+    defaults. A function with types as written takes 281 steps a call
+    where it took 271; specialized it takes 40, as before
+    (`next/ext/standard/specialized.test.ts`, bound 300). A first
+    build searched the function's type for the entry and took 333. So
+    `defaults` is the first entry of what such a function carries,
+    and a function that carries nothing is not searched.
+  - *Found, not mended.* That test, run by itself, measures 1,223
+    steps a call; run with its file it measures rightly. It rests on
+    a test before it. Why is not found.
+  - *Ruled, 2026-12-06*, by the maintainer on pull request #455.
+    The three changed claims: "Ask 1 confirmed", with "we don't have
+    another way to handle defaults when using Allegretto directly."
+    The test that rests on another: "go ahead and investigate the
+    test." It is looked into in a pull request of its own.
+  - *Tests.* Four in `next/ext/standard/types.test.ts`, with controls.
 - **2026-12-06 — five methods of an array, as built** (the review
   session). The members `tests/arrays.alg` calls, by the census
   `docs/records/book-pass/types-members-census.md` §6.

@@ -434,3 +434,62 @@ print(["a", "b"].reduce((acc, x) => acc + x, ">"))
 `);
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["15", "123", "7", ">ab"]], told(r));
 });
+
+// Optional arguments (ruled 2026-12-06): the last parameters may have a default, worked out from those before.
+test("a parameter's default is given where the argument is not written, and is an expression of the parameters before it, those filled in among them", () => {
+  const r = standard(`grow(x, by = 1) => x + by
+print(grow(5))
+print(grow(5, 10))
+span(from: Int, to: Int = from + 2, step = to - from): Int => from + to + step
+print(span(1))
+print(span(1, 5))
+print(span(1, 5, 100))
+all(a = 1, b = a + 1) => a + b
+print(all())
+f = (x, y = x * 2) => x + y
+print(f(4))
+by = 1000
+print(grow(1))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["6", "15", "6", "10", "106", "3", "12", "2"]], told(r));
+});
+
+test("an argument with no default that is not written is refused, and so is a default of the wrong type, and a parameter with no default after one that has one", () => {
+  const few = standard("grow(x, by = 1) => x + by\nprint(grow())\n");
+  assert.equal(few.refuted, "argument 1 of 2 is not written and has no default", told(few));
+  const many = standard("grow(x, by = 1) => x + by\nprint(grow(1, 2, 3))\n");
+  assert.equal(many.refuted, "a function of 2 parameter(s) was given 3 argument(s)", told(many));
+  const typed = standard("label(x: Int, s: String = x): Int => x\nprint(label(1))\n");
+  assert.notEqual(typed.refuted, undefined, told(typed));
+  assert.deepEqual(typed.lines, [], told(typed));
+  const order = standard("odd(x = 1, y) => x + y\nprint(odd(1, 2))\n");
+  assert.equal(order.refuted, "a parameter with no default follows one that has a default", told(order));
+});
+
+test("a function with defaults handed to `map`, `filter` or `reduce` is applied with them, and so is a bound method", () => {
+  const r = standard(`grow(x, by = 1) => x + by
+print([1, 2].map(grow)[1])
+print([0, 1].filter((x, limit = 0) => x > limit).length)
+print([1, 2].reduce((acc, x, more = 10) => acc + x + more, 0))
+cut = "hello".slice
+print(cut(2))
+print(cut(1, 3))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["3", "1", "23", "llo", "el"]], told(r));
+});
+
+test("`slice` of an array and of a text without an end runs to the end, and `replace` without a count replaces every place and with one the first places only", () => {
+  const r = standard(`a = [1, 2, 3, 4]
+print(a.slice(1).length)
+print(a.slice(1)[0])
+print(a.slice(9).length)
+print(a.slice(1, 2).length)
+print("hello".slice(2))
+print("hello".slice(1, 3))
+print("aabbcc".replace("b", "x"))
+print("aabbcc".replace("b", "x", 1))
+print("aabbcc".replace("b", "x", 0))
+print("aabbcc".replace("b", "x", 9))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["3", "2", "0", "1", "llo", "el", "aaxxcc", "aaxbcc", "aabbcc", "aaxxcc"]], told(r));
+});
