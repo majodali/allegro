@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-06 — Optional arguments (B-174 (the book pass)).** By the
+  maintainer's ruling of 2026-12-06. The last parameters of a function
+  may have a default, written `(x, by = 1) => e`, and a default is an
+  expression of the parameters before it. What a function carries as
+  its type holds the defaults, and a call fills in the arguments not
+  written. `slice` of an array and of a text take their end or run to
+  the end; `replace` takes a count or replaces every place. The types
+  score is 96 of 96, from 72: every pin of the five programs holds.
+  Three claims of `next/ext/standard/types.claims.alg` that called
+  `replace` directly now call it with its defaults filled in. Four
+  tests in `next/ext/standard/types.test.ts`.
+  `docs/records/book-pass/m4-types-seam.md` §9.
 - **2026-12-06 — Five methods of an array (B-174 (the book pass)).**
   `slice(start, end)`, `concat`, `map`, `filter` and `reduce` on
   `Array`, in `next/ext/standard/lib/types.alg`. Each gives a new

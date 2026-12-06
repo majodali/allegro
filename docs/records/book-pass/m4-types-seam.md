@@ -431,6 +431,27 @@ As built:
   comparison asks the type of `Int`, and a type carries none until
   the types extension gives it one.
 
+**Optional arguments**, 2026-12-06. Ruled by the maintainer on pull
+request #454: "some number of parameters at the end of the parameter
+list (possibly all of them) can have a default value defined, which
+can be an expression of the previous parameters (also including
+`this` for methods). If that is true, then yes we should build it."
+
+| Form | Gives |
+|---|---|
+| `(x, y = d): R => e` | `function_with([[], []], R, [[], x => d], (x, y) => …)` |
+
+- *Where the defaults are.* In what the function carries as its type,
+  beside its parameters' types: an entry for each parameter, nothing
+  or a function of the parameters before it.
+- *Who fills them in.* The call. `applied` hands the function and the
+  arguments written to `called`, which works out each argument not
+  written from those before it, those filled in among them. A
+  function applied by the kernel's own `apply`, with no `called`, is
+  given no default.
+- *A method.* Its first parameter is the value, so a default reads the
+  value as any earlier parameter.
+
 **After chunk K20 (a function applied to a list of arguments)**, 2026-12-03, by the rulings on PR #393: the
 kernel has `apply(function, arguments)`, and the forms have one
 function. `f(a, b)` gives ``applied(f, [a, b])``; `a + b` gives
