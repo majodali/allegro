@@ -3919,7 +3919,7 @@ its approval.
     `when` and stops at `and` between two conditions, written with
     `then` on the next line: forms of no chunk yet. The types score
     stays 57 of 96.
-  - *Tests.* Nine in `next/ext/standard/types.test.ts`, with controls.
+  - *Tests.* Eight in `next/ext/standard/types.test.ts`, with controls.
 - **2026-12-04 — reserved words moved, and a function with types
   made safe from the text's own bindings** (the review session). By
   the rulings of `docs/records/book-pass/reserved-words-and-shadowing.md`

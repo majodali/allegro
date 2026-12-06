@@ -582,7 +582,7 @@ name.
   module gains the functions the form calls; Allegretto's grammar
   module exports its layout terminals. Three things differ from the
   ruled seam and are asked: one call for all the clauses, the names
-  bound handed by position, and `T(a, b)` not built. Nine tests in
+  bound handed by position, and `T(a, b)` not built. Eight tests in
   `next/ext/standard/types.test.ts`. Record:
   `docs/records/book-pass/m4-types-seam.md` §9 and
   `docs/plans/book-pass.md` §7.

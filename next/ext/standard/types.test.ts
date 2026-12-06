@@ -225,7 +225,7 @@ print(describe(42))
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["7", "12", "0", "0", "300", "42"]], told(r));
 });
 
-test("`when` evaluates its value once, reads the names around it in its clauses, and refuses where no line fits", () => {
+test("`when` reads the names around it in its clauses and in what a pattern compares with, and refuses where no line fits", () => {
   const r = standard(`b = 100
 names = 1000
 print(when 1 is n then n + b + names else 0)
