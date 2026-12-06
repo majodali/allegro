@@ -96,14 +96,16 @@ line_end(text, at) => at + grammar.reach(text, at, "\n")
 comment_end(text, at) => closed_at(text, at + grammar.reach(text, at, "*/"))
 closed_at(text, p) => if byte(text, p) == -1 then p else p + 2
 
-o = offside.made(blank)
+// The terminals of layout, for a notation whose form reads lines of its own in a block.
+export layout = offside.made(blank)
+o = layout
 
 // Any space: spaces, tabs, comments and line ends, whatever the block.
 // Exported with the terminals below it marked so: a notation over this grammar writes its forms with them.
 export wide = grammar.term("space", (text, at) => widely(text, at, blank(text, at)), false, class.no_ranges, true)
 widely(text, at, p) => if byte(text, p) == 10 then widely(text, at, blank(text, p + 1)) else p - at
 // The space the grammar's own function reads, as a terminal: after a block ends, under the block around it.
-gap = grammar.stepper("space", offside.part, (text, at, st) => {read: o.space(text, at, st), state: st}, false, class.no_ranges, true)
+export gap = grammar.stepper("space", offside.part, (text, at, st) => {read: o.space(text, at, st), state: st}, false, class.no_ranges, true)
 
 // ---- Words and signs ----
 
@@ -231,7 +233,7 @@ asks_change(v) => if v.header && v.k == `use then [v] else []
 // The space on one line: what stands between a sign and a block, which begins at the end of that line.
 level_space = grammar.term("space", (text, at) => blank(text, at) - at, false, class.no_ranges, true)
 // A word and a sign that a body follows read no space: the body says what space it takes.
-bare_word(t) => grammar.term(t, whole_word(grammar.lit(t).match), true, grammar.lit(t).ranges, false)
+export bare_word(t) => grammar.term(t, whole_word(grammar.lit(t).match), true, grammar.lit(t).ranges, false)
 block = giving(seq([o.indent_from, ref(`lines), o.dedent]), (v, at) => v[1])
 with_clause = giving(seq([word("with"), giving(seq([name, sign(":"), ref(`expression)]), (v, at) => {name: v[0], value: v[2]}), star(giving(seq([wide, grammar.lit(","), wide, giving(seq([name, sign(":"), ref(`expression)]), (v, at) => {name: v[0], value: v[2]})]), (v, at) => v[3]))]), (v, at) => {with: true, v: with_first(v[1], v[2], 0, [v[1]])})
 without_clause = giving(seq([word("without"), name, star(giving(seq([wide, grammar.lit(","), wide, name]), (v, at) => v[3]))]), (v, at) => {with: false, v: with_first(v[1], v[2], 0, [v[1]])})

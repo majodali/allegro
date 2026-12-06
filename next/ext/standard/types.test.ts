@@ -118,50 +118,121 @@ test("an entry of an object is read by its name, written as a text or as the sym
   assert.equal(place.refuted, "no entry by place on Object", told(place));
 });
 
-// Matching: the functions a `when` calls (chunk N2c of docs/plans/book-pass.md), before any form calls them.
+// Matching: the functions a `when` calls (chunk N2c of docs/plans/book-pass.md), and then the form.
 const MATCHING = [
   "capability output",
   "import standard",
   "import value",
   "n(i) => value.typed(i, standard.Int)",
   "show(v) => output.write(standard.shown(v))",
-  "m(v, p) => standard.matched(v, p, b => n(count(b)), n(0 - 1))",
+  "m(v, p) => standard.matched(v, [standard.clause(p, [], () => n(1))], n(0 - 1))",
 ].join("\n");
 
-test("a pattern that fits gives what it bound to the first function, and one that does not gives the second, not evaluated otherwise", () => {
+test("a clause whose pattern fits gives what its function gives of the names bound, and where none fits what stands last is given, not evaluated otherwise", () => {
   const r = inAllegretto(`${MATCHING}
 show(m(n(42), standard.exactly(n(42))))
 show(m(n(42), standard.exactly(n(99))))
 show(m(n(42), standard.any))
-show(standard.matched(n(10), standard.bound(\`k), b => standard.applied(\`add, [b.k, n(5)]), refuse("not evaluated")))
+show(standard.matched(n(10), [standard.clause(standard.bound(\`k), [\`k], k => standard.applied(\`add, [k, n(5)]))], refuse("not evaluated")))
+show(standard.matched(n(2), [standard.clause(standard.exactly(n(1)), [], () => n(10)), standard.clause(standard.exactly(n(2)), [], () => n(20)), standard.clause(standard.any, [], () => refuse("not evaluated"))], n(0)))
 `);
-  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["0", "-1", "0", "15"]], told(r));
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["1", "-1", "1", "15", "20"]], told(r));
 });
 
 test("an object fits a shape where it has each name and each entry fits; a name written twice binds once and must agree", () => {
   const r = inAllegretto(`${MATCHING}
 point = standard.object({x: n(3), y: n(4)})
-show(standard.matched(point, standard.shaped({x: standard.bound(\`a), y: standard.bound(\`b)}), b => standard.applied(\`add, [b.a, b.b]), n(0)))
+show(standard.matched(point, [standard.clause(standard.shaped({x: standard.bound(\`a), y: standard.bound(\`b)}), [\`b, \`a], (b, a) => standard.applied(\`sub, [b, a]))], n(0)))
 show(m(point, standard.shaped({x: standard.any, z: standard.any})))
 show(m(n(7), standard.shaped({x: standard.any})))
 show(m(point, standard.shaped({x: standard.bound(\`a), y: standard.bound(\`a)})))
 show(m(standard.object({x: n(3), y: n(3)}), standard.shaped({x: standard.bound(\`a), y: standard.bound(\`a)})))
 show(m(point, standard.shaped({x: standard.exactly(n(3)), y: standard.shaped({})})))
 `);
-  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["7", "-1", "-1", "-1", "1", "-1"]], told(r));
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["1", "-1", "-1", "-1", "1", "-1"]], told(r));
 });
 
 test("a guarded pattern fits where its pattern fits and its condition holds of what was bound", () => {
   const r = inAllegretto(`${MATCHING}
-small = standard.guarded(standard.bound(\`k), b => standard.applied(\`lt, [b.k, n(5)]))
+small = standard.guarded(standard.bound(\`k), [\`k], k => standard.applied(\`lt, [k, n(5)]))
 show(m(n(3), small))
 show(m(n(8), small))
-show(m(n(3), standard.guarded(standard.exactly(n(4)), b => refuse("not evaluated"))))
+show(m(n(3), standard.guarded(standard.exactly(n(4)), [], () => refuse("not evaluated"))))
 `);
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["1", "-1", "-1"]], told(r));
 });
 
-test("a value no line fits is refused, and the value is named", () => {
-  const r = inAllegretto(`${MATCHING}\nshow(standard.unmatched(n(42)))\n`);
+test("a value no clause fits, with nothing to give, is refused, and the value is named", () => {
+  const r = inAllegretto(`${MATCHING}\nshow(standard.matched_only(n(42), [standard.clause(standard.exactly(n(1)), [], () => n(1))]))\n`);
   assert.equal(r.refuted, "no pattern fits 42", told(r));
+});
+
+test("`when` on one line: a literal is compared, `_` fits anything, a name not bound is bound and one that is bound is compared", () => {
+  const r = standard(`print(when 42 is 42 then 1 else 0)
+print(when 42 is 99 then 1 else 0)
+print(when 42 is _ then 99 else 0)
+print(when 10 is n then n + 5 else 0)
+known = 42
+print(when 42 is known then 1 else 0)
+print(when 41 is known then 1 else 0)
+pick(q) => when q is 5 then q + 1 is _ then 0
+print(pick(5))
+print(pick(6))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["1", "0", "99", "15", "1", "0", "6", "0"]], told(r));
+});
+
+test("`when` with a clause to a line: the first that fits is taken, a `when` inside ends with its own lines, and a condition after `and` is asked", () => {
+  const r = standard(`v = 2
+m = when v
+  is 1 then 10
+  is 2 then 20
+  is 3 then 30
+print(m)
+m2 = when 99
+  is 1 then 10
+  is other then other + 1
+print(m2)
+nested = when 1
+  is 1 then when 10
+    is 11 then 100
+    is _ then 7
+  is _ then 0
+print(nested)
+size(k) => when k
+  is 0 then "none"
+  is n and n < 5 then "few"
+  is _ then "many"
+print(size(0))
+print(size(3))
+print(size(8))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["20", "100", "7", "none", "few", "many"]], told(r));
+});
+
+test("`when` with a shape: a name alone is the entry of that name, a name with a pattern is matched further, and the names bound are the pattern's only", () => {
+  const r = standard(`point = {x: 3, y: 4}
+print(when point is {x, y} then x + y else 0)
+print(when point is {x: px, y: py} then px * py else 0)
+print(when point is {x: 3, y: {z}} then 1 else 0)
+print(when point is {x, z} then 1 else 0)
+describe(val) => when val
+  is {x, y} then x + y
+  is n then n
+print(describe({x: 100, y: 200}))
+print(describe(42))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["7", "12", "0", "0", "300", "42"]], told(r));
+});
+
+test("`when` evaluates its value once, reads the names around it in its clauses, and refuses where no line fits", () => {
+  const r = standard(`b = 100
+names = 1000
+print(when 1 is n then n + b + names else 0)
+none_fits = when 5
+  is 1 then 1
+print(none_fits)
+`);
+  assert.deepEqual([r.findings, r.lines], [[], ["1101"]], told(r));
+  assert.equal(r.refuted, "no pattern fits 5", told(r));
 });

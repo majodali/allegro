@@ -66,6 +66,7 @@ import change
 import class
 import grammar
 import levels
+import names
 import rules
 import types
 import value
@@ -175,33 +176,44 @@ joined_from(parts, i, out) => if i == count(parts) then out else joined_from(par
 
 // ---- Matching ----
 
-// A pattern is data, made by the functions below; `matched` is handed a value, a pattern, what to give where
-// the value fits and what to give where it does not. Where it fits, the first is called with the names the
-// pattern bound, a structure keyed by their symbols; the second is an argument, evaluated only where it is
-// needed. A name written twice in one pattern is one binding: the value fits where both places hold equal
-// values. Equal is the type's own `eq`, as `==` is, so a pattern and `==` never disagree.
+// `matched` is handed a value, the clauses of a `when` in their order, and what to give where no clause
+// fits; `matched_only` is the same with nothing to give, and refuses there. The value is evaluated once. What
+// is given where none fits is an argument, evaluated only where it is needed.
 //
-//   any                    fits every value, and binds nothing
-//   exactly(e)             fits a value equal to e
-//   bound(`n)              fits every value, and binds it to n
-//   shaped({x: P, y: Q})   fits an object that has each name, where each entry fits its pattern
-//   guarded(P, b => c)     fits where P fits and c holds of what P bound
+// A clause is a pattern, the names the pattern binds, and a function of those names, in that order: what
+// the clause gives where the value fits. No name is invented for what was bound, so a clause's function
+// reads every other name as the text around the `when` does.
+//
+// A pattern is data:
+//
+//   any                       fits every value, and binds nothing
+//   exactly(e)                fits a value equal to e
+//   bound(`n)                 fits every value, and binds it to n
+//   shaped({x: P, y: Q})      fits an object that has each name, where each entry fits its pattern
+//   guarded(P, names, f)      fits where P fits and f holds of what P bound to the names
+//
+// A name written twice in one pattern is one binding: the value fits where both places hold equal values.
+// Equal is the type's own `eq`, as `==` is, so a pattern and `==` never disagree.
 export any = {p: `any}
 export exactly(e) => {p: `exactly, value: e}
 export bound(name) => {p: `bound, name: name}
 export shaped(fields) => {p: `shaped, fields: fields}
-export guarded(pattern, holds) => {p: `guarded, pattern: pattern, holds: holds}
-export matched(v, pattern, fitting, otherwise) => chosen(fit(v, pattern, {}), fitting, otherwise)
-// No line of a `when` fits the value.
+export guarded(pattern, names, holds) => {p: `guarded, pattern: pattern, names: names, holds: holds}
+export clause(pattern, names, fitting) => {pattern: pattern, names: names, fitting: fitting}
+export matched(v, clauses, otherwise) => first_fit(v, clauses, 0, otherwise)
+export matched_only(v, clauses) => first_fit(v, clauses, 0, unmatched(v))
+// No clause of a `when` fits the value.
 export unmatched(v) => refuse("no pattern fits " ++ shown(v))
-chosen(m, fitting, otherwise) => if count(m) == 1 then fitting(m[0]) else otherwise
+first_fit(v, clauses, i, otherwise) => if i == count(clauses) then otherwise else tried(v, clauses, i, otherwise, fit(v, clauses[i].pattern, {}))
+tried(v, clauses, i, otherwise, m) => if count(m) == 1 then apply(clauses[i].fitting, picked(m[0], clauses[i].names, 0, [])) else first_fit(v, clauses, i + 1, otherwise)
+picked(b, names, i, out) => if i == count(names) then out else picked(b, names, i + 1, put(out, [], get(b, names[i])))
 // What a pattern binds where the value fits, in a list of one, with what was bound before it; and [] where it does not.
 fit(v, pattern, b) =>
   if pattern.p == `any then [b]
   else if pattern.p == `exactly then (if equal(v, pattern.value) then [b] else [])
   else if pattern.p == `bound then fit_name(v, pattern.name, b)
   else if pattern.p == `shaped then (if has_type(v, Object) then fit_fields(v, pattern.fields, 0, b) else [])
-  else if pattern.p == `guarded then held_of(fit(v, pattern.pattern, b), pattern.holds)
+  else if pattern.p == `guarded then held_of(fit(v, pattern.pattern, b), pattern.names, pattern.holds)
   else refuse("what is matched against is no pattern")
 equal(a, b) => applied(`eq, [a, b])
 fit_name(v, name, b) => if !has_key(b, name, 0) then [put(b, name, v)] else if equal(get(b, name), v) then [b] else []
@@ -210,7 +222,7 @@ fit_fields(v, fields, i, b) =>
   else if !has_key(v, key(fields, i), 0) then []
   else fit_rest(v, fields, i, fit(get(v, key(fields, i)), fields[i], b))
 fit_rest(v, fields, i, m) => if count(m) == 0 then [] else fit_fields(v, fields, i + 1, m[0])
-held_of(m, holds) => if count(m) == 1 && holds(m[0]) then m else []
+held_of(m, names, holds) => if count(m) == 1 && apply(holds, picked(m[0], names, 0, [])) then m else []
 
 // ---- The notation ----
 
@@ -342,7 +354,67 @@ function_with_types(ps, r, body, at) => calling("function_of", [
   if count(r) == 0 then nothing(at) else r[0][1],
   {k: `lambda, params: names_of(ps, 0, []), body: returned(r, claimed(ps, 0, body, at), at), at: at}], at)
 
-taking_forms = [giving(seq([not_plain, typed_head, sign("=>"), grammar.ref(`expression)]), (v, at) => function_with_types(v[1][0].v, v[1][1], v[3], at))]
+typed_function = giving(seq([not_plain, typed_head, sign("=>"), grammar.ref(`expression)]), (v, at) => function_with_types(v[1][0].v, v[1][1], v[3], at))
+
+// ---- Matching ----
+
+// A pattern as the text writes it: `_`; a shape in braces (bytes 123 and 125), each entry a name or a name with a pattern; or an
+// expression. An expression that is one name is a name: it is compared where something binds it, and bound
+// otherwise. Any other expression is compared.
+lay = allegretto.layout
+any_word = word("_")
+shape_entry = grammar.alt([
+  giving(seq([name, sign(":"), grammar.ref(`pattern)]), (v, at) => {name: v[0], pattern: v[2]}),
+  giving(name, (v, at) => {name: v, pattern: {pk: `name, name: v}})])
+pattern_forms = grammar.alt([
+  giving(any_word, (v, at) => {pk: `any, at: at}),
+  giving(allegretto.between(one_byte(123), allegretto.listed(shape_entry), one_byte(125)), (v, at) => {pk: `shaped, fields: v.v, at: at}),
+  giving(seq([grammar.guard(grammar.lit(one_byte(123)), false), grammar.guard(any_word, false), grammar.ref(`operators)]), (v, at) => if v[2].k == `name then {pk: `name, name: {name: v[2].name, at: v[2].at}} else {pk: `exactly, value: v[2]})])
+// A clause: `is P then e`, or `is P and c then e`.
+a_clause = giving(seq([word("is"), grammar.ref(`pattern), opt(seq([word("and"), grammar.ref(`operators)])), allegretto.bare_word("then"), grammar.ref(`body)]), (v, at) => {pattern: v[1], guard: v[2], body: v[4], at: at})
+clauses_from(first, more, i, out) => if i == count(more) then out else clauses_from(first, more, i + 1, put(out, [], more[i]))
+// The clauses stand on the line of the `when`, with an `else` after them or none; or each on a line of its own, in a block.
+when_forms = [
+  giving(seq([word("when"), grammar.ref(`operators), lay.sameline, a_clause, grammar.star(giving(seq([allegretto.gap, a_clause]), (v, at) => v[1])), opt(giving(seq([allegretto.gap, allegretto.bare_word("else"), grammar.ref(`body)]), (v, at) => v[2]))]), (v, at) =>
+    when_of(v[1], clauses_from(v[3], v[4], 0, [v[3]]), v[5], at)),
+  giving(seq([word("when"), grammar.ref(`operators), lay.indent, a_clause, grammar.star(giving(seq([lay.newline, a_clause]), (v, at) => v[1])), lay.dedent]), (v, at) =>
+    when_of(v[1], clauses_from(v[3], v[4], 0, [v[3]]), [], at))]
+
+// The names a pattern writes, each once, in the order written.
+pattern_names(p, out) =>
+  if p.pk == `name then with_symbol(out, symbol(p.name.name), 0)
+  else if p.pk == `shaped then fields_names(p.fields, 0, out)
+  else out
+fields_names(fields, i, out) => if i == count(fields) then out else fields_names(fields, i + 1, pattern_names(fields[i].pattern, out))
+with_symbol(out, s, i) => if i == count(out) then put(out, [], s) else if out[i] == s then out else with_symbol(out, s, i + 1)
+all_names(clauses, i, out) => if i == count(clauses) then out else all_names(clauses, i + 1, pattern_names(clauses[i].pattern, out))
+among(l, s, i) => i < count(l) && (l[i] == s || among(l, s, i + 1))
+only_among(l, keep, i, out) => if i == count(l) then out else only_among(l, keep, i + 1, if among(keep, l[i], 0) then put(out, [], l[i]) else out)
+// What the form places: the value, and each clause's condition and body.
+when_parts(clauses, i, out) => if i == count(clauses) then out else when_parts(clauses, i + 1, put(if count(clauses[i].guard) == 0 then out else put(out, [], clauses[i].guard[0][1]), [], clauses[i].body))
+// The whole form asks which of the names its patterns write are bound. One that is bound is compared; one that
+// is not is bound by the pattern, to the parameter of that name of the clause's function.
+when_of(v, clauses, otherwise, at) =>
+  names.use_bindings(all_names(clauses, 0, []), when_parts(clauses, 0, with_each(otherwise, 0, [v, {k: `from, module: "standard", name: "any", at: at}])), (bound, unbound) =>
+    if count(otherwise) == 0 then calling("matched_only", [v, {k: `list, items: clause_trees(clauses, unbound, 0, []), at: at}], at)
+    else calling("matched", [v, {k: `list, items: clause_trees(clauses, unbound, 0, []), at: at}, otherwise[0]], at), at)
+clause_trees(clauses, unbound, i, out) => if i == count(clauses) then out else clause_trees(clauses, unbound, i + 1, put(out, [], clause_tree(clauses[i], only_among(pattern_names(clauses[i].pattern, []), unbound, 0, []))))
+clause_tree(c, binds) => calling("clause", [guarded_tree(c, binds), symbols_tree(binds, c.at), function_of_names(binds, c.body, c.at)], c.at)
+guarded_tree(c, binds) =>
+  if count(c.guard) == 0 then pattern_tree(c.pattern, binds, c.at)
+  else calling("guarded", [pattern_tree(c.pattern, binds, c.at), symbols_tree(binds, c.at), function_of_names(binds, c.guard[0][1], c.at)], c.at)
+symbols_tree(binds, at) => {k: `list, items: symbols_from(binds, at, 0, []), at: at}
+symbols_from(binds, at, i, out) => if i == count(binds) then out else symbols_from(binds, at, i + 1, put(out, [], datum(spelling(binds[i]), at)))
+function_of_names(binds, body, at) => {k: `lambda, params: params_from(binds, at, 0, []), body: body, at: at}
+params_from(binds, at, i, out) => if i == count(binds) then out else params_from(binds, at, i + 1, put(out, [], {name: spelling(binds[i]), at: at}))
+pattern_tree(p, binds, at) =>
+  if p.pk == `any then {k: `from, module: "standard", name: "any", at: at}
+  else if p.pk == `exactly then calling("exactly", [p.value], at)
+  else if p.pk == `name then (if among(binds, symbol(p.name.name), 0) then calling("bound", [datum(p.name.name, p.name.at)], at) else calling("exactly", [read(p.name.name, p.name.at)], at))
+  else calling("shaped", [{k: `record, fields: shape_fields(p.fields, binds, at, 0, []), at: at}], at)
+shape_fields(fields, binds, at, i, out) => if i == count(fields) then out else shape_fields(fields, binds, at, i + 1, put(out, [], {k: `named, name: fields[i].name, value: pattern_tree(fields[i].pattern, binds, at)}))
+
+taking_forms = [typed_function, when_forms[0], when_forms[1]]
 
 // The lines: a binding with a type, and a function with types under a name.
 line_forms = [
@@ -355,6 +427,7 @@ with_forms(form, more) => grammar.alt(with_each(more, 0, [form]))
 
 export language = [
   change.reserve(`keywords, ["none", "when", "is", "of", "and", "error", "instanceof", "subtypeof"]),
+  change.add(`pattern, pattern_forms),
   change.wrap(`primary, form => with_forms(grammar.giving(form, alone), operand_forms)),
   change.wrap(`applied, form => grammar.giving(form, after_operand)),
   change.wrap(`prefixed, form => with_forms(grammar.giving(form, before_operand), before_forms)),
