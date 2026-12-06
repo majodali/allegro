@@ -1,7 +1,7 @@
 # Types a program defines — proposal
 
 > **Status: ruled 2026-12-06 — §8 holds the rulings.** Written by
-> the review session. Nothing here is built.
+> the review session. Slice T1 is built: §9.
 >
 > **Reader**: whoever builds a slice of §4; §8 is read before §3.
 
@@ -219,3 +219,32 @@ The maintainer ruled the six asks of §6 and the terms of §7.
 6. **The four slices are ratified.** "Spec" means the structure
    passed first to `Type.define`.
 7. **The terms bundle and rest parameter are ratified.**
+
+## 9. Built
+
+### 9.1 Slice T1, 2026-12-06
+
+Each type of the standard language is a value of the type `Type`,
+and `Type` is its own type. §3.1 and ask 1 say six types. The module
+holds nine: `Int`, `Float`, `String`, `Bool`, `Array`, `Object`,
+`Function`, `None` and `Error`. All nine carry `Type`. The ruling
+against drawing "one of the six" (§8, ruling 4) is read as all nine.
+
+- **Where.** `next/ext/standard/lib/types.alg` holds `Type` and
+  writes it on each type. A program reads the name `Type` as it
+  reads `Int`.
+- **Its own type.** A value cannot hold itself. `Type` carries what
+  it holds written once more with no type on it, and `type_of` of
+  `next/ext/standard/lib/value.alg` gives `Type` for that one
+  structure. So the type of `Type` is `Type` however often it is
+  asked.
+- **Equal.** Two types are equal where they have one name. That is
+  how every comparison of types in the module already works. Slice
+  T2 has to revisit it: two defined types can be given one name.
+- **What now holds.** `Int instanceof Type` and `Type instanceof
+  Type` are true, and `5 instanceof Type` is false. `Int == Int` is
+  true, and `Int == 5` is false where it was a refusal. `when v is
+  Int` fits the type `Int` alone, and `is Int{}` fits a number, as
+  ruled. `t: Type = String` is accepted.
+- **Cost.** Nothing in a call: the types are made once when the
+  module loads. The steps of a call stay 281 and 40.
