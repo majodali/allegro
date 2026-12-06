@@ -109,7 +109,7 @@ with_defaults(f, defaults) => typed(f, {defaults: defaults, name: "Function", me
 type_held = {name: "Type", methods: {
   eq: (a, b) => truth(type_of(b).name == "Type" && a.name == b.name),
   shown: a => typed(a.name, String)},
-  computed: {}}
+  computed: {name: a => typed(a.name, String)}}
 export Type = typed(type_held, type_held)
 a_type(held) => typed(held, Type)
 

@@ -512,8 +512,11 @@ print(Int instanceof Int)
 t: Type = String
 print(t)
 print(Type)
+print(Int.name)
+print((type of 5).name + "!")
+print(type of Int)
 `);
-  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "true", "true", "true", "true", "true", "true", "true", "true", "true", "false", "false", "String", "Type"]], told(r));
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "true", "true", "true", "true", "true", "true", "true", "true", "true", "false", "false", "String", "Type", "Int", "Int!", "Type"]], told(r));
 });
 
 test("two types are equal where they are one type, and a type equals no value that is not a type", () => {

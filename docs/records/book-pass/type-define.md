@@ -236,9 +236,26 @@ whether the type holds each member of `I` as the very definition
 `I` holds, which is what copying leaves. That is the present tree's
 rule too (`docs/CHANGELOG.md`, C5.2c: conformance is membership).
 
-Open, and asked on the pull request of slice T1: whether ruling 4
-stands. By this word, drawing `Int` has a meaning: the record
-inherits `Int`'s methods.
+### 8.2 Ruled, 2026-12-06: drawing any type is allowed
+
+- **Ruling 4 is reversed.** A type of the module may be drawn like
+  any other: `Type.define({x: Int, y: Int}, Int)` is accepted and
+  the record receives `Int`'s methods. What it was meant to
+  accomplish is still not known. Slice T3 builds it, runs the old
+  texts that write it, and reports what breaks.
+- **`v instanceof I` is confirmed** as §8.1 has it: the type of `v`
+  holds each member of `I` as the very definition `I` holds.
+
+Two questions the maintainer raised are open, and slice T4 proposes
+on them before it builds:
+
+- whether `~I` asks for names alone, or for names and types. Both
+  trees ask for names alone today: `structuralSubtypeof` of
+  `src/types-std.ts` compares member names, and `fits` of
+  `next/ext/standard/lib/standard.alg` does the same.
+- whether a member's type must be the same type or may itself be
+  checked for conformance, and so on down. The present tree
+  compares no member's type on either path.
 
 ## 9. Built
 
