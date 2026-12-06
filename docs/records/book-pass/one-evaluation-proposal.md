@@ -1612,7 +1612,9 @@ spends making entries that are never read is not measured.
 
 ### 25.6 Ruled, 2026-12-05
 
-1. The change of §25.2 is kept.
+1. The change of §25.2 is kept. (Removed 2026-12-06 by a later
+   ruling, once a run put arguments in nowhere:
+   `docs/records/book-pass/parameters-looked-up.md` §7.1.)
 2. Shipping the specialized engine is next: the saver takes a
    function made, and the built platform is read by it.
 3. Not ruled. The maintainer asks how much work lies before the

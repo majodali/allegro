@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-06 — The leaving of branches is removed (the kernel,
+  B-174 (the book pass)).** By the maintainer's ruling of the same
+  day. Since a run puts a call's arguments in nowhere, nothing in a
+  run reached the branch left for later: `Deferred` of
+  `next/kernel/values.ts`, `putIn` of `next/kernel/machine.ts` and the
+  `lazily` way of `substitute` are removed, and with them the one test
+  of that way in `next/kernel/core.test.ts`. Nothing else changes.
+  Record: `docs/records/book-pass/parameters-looked-up.md` §7.1.
 - **2026-12-06 — In a run, a parameter is looked up where it is used
   (the kernel, B-174 (the book pass)).** Built as a trial at the
   maintainer's word of 2026-12-05, and measured. A call's scope holds

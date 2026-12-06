@@ -63,7 +63,7 @@ import type { Advance, Cell, CreateKernel, Kernel, Limits, Place, PrimitiveConte
 import { INTERFACE_VERSION, InterfaceError, KernelFault, LimitFailure, Refusal } from "./interface.js";
 import { createCore } from "./core.js";
 import { walked, type Walk } from "./walk.js";
-import { Deferred, Bits, CellV, Decided, Expr, Fn, INSPECT, KernelPrim, Key, Lazy, LimitReached, NameRef, Param, Prim, Quoted, Refuted, ScopeV, Struct, Sym, Writer } from "./values.js";
+import { Bits, CellV, Decided, Expr, Fn, INSPECT, KernelPrim, Key, Lazy, LimitReached, NameRef, Param, Prim, Quoted, Refuted, ScopeV, Struct, Sym, Writer } from "./values.js";
 import type { Account, Mark, V } from "./values.js";
 
 /** Inside a walk: walks a part and gives back its answer, typed. */
@@ -1175,12 +1175,9 @@ export const createMachine: CreateKernel = () => {
   // differs is how a nested evaluation is asked for.
 
   /** What an evaluation leaves in place of a part is that part's writer's: a residual keeps its mark. */
-  /** A branch left for later, with the arguments put in: once, when the branch is first needed. */
   /** The scope a value keeps once it is known: it no longer needs the one it was written in, nor what that scope holds. */
   const NO_SCOPE = new ScopeV(undefined);
-  const putIn = (d: Deferred): V => (d.put ??= substitute(d.body, d.env, new Map(), true));
   const evaluate = (v: V, scope: ScopeV): Step => {
-    if ((v as unknown) instanceof Deferred) v = putIn(v as unknown as Deferred);
     // A parameter of the call being evaluated is what the call was given.
     if (v instanceof Param) v = scope.params?.get(v) ?? v;
     // Ahead of a run, and specializing, what is evaluated is looked into as well: it has the arguments put in first.
@@ -3410,7 +3407,6 @@ export const createMachine: CreateKernel = () => {
   // "kept" is a part of what is left of `then`, `also` or `first`: it was looked at ahead
   // already, and is not listed.
   const later = (a: V, scope: ScopeV, why: "argument" | "entry" | "kept" = "argument"): V => {
-    if ((a as unknown) instanceof Deferred) a = putIn(a as unknown as Deferred);
     if (a instanceof Param) {
       const given = scope.params?.get(a);
       if (given !== undefined) return given;
