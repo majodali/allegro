@@ -1695,3 +1695,14 @@ The second point is a decision about modules, not about speed.
    could be tied once for each expression now that a body is not
    copied.
 
+### 26.5 Ruled, 2026-12-06
+
+The maintainer: "I agree - the specialized engine needs more work to
+get the size and structure under control. Let's move on with the
+standard language."
+
+1. Shipping the specialized engine waits until after the standard
+   language.
+2. No further work on speed before it. The work goes on with the
+   standard language.
+
