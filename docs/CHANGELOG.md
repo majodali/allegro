@@ -574,6 +574,18 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-06 — A pattern that names a type or a function (B-174
+  (the book pass)).** By the maintainer's rulings of 2026-12-06.
+  `T{x, y: P}`, in braces, takes a value of the type apart by name.
+  `f(P, Q)`, in brackets, is by place: the method `invert` of the
+  type or function `f` gives the arguments that would make the value,
+  or `none`. What has no `invert` is refused, and so is a pattern
+  that writes a different number of places. `Object` has none, so the
+  present tree's `is Object(width, height)` is written
+  `is Object{width, height}` here. Nothing of the standard language
+  has `invert` yet: a defined type gets it with `Type.define`. Eight
+  tests in `next/ext/standard/types.test.ts`.
+  `docs/records/book-pass/m4-types-seam.md` §9.
 - **2026-12-06 — Conditions in the standard language (B-174 (the book
   pass)).** `and` and `or` stand between expressions and give what
   `&&` and `||` give. They are looser than every sign, and `or` is

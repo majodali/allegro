@@ -66,6 +66,12 @@
 //   is P and c then e             the clause's pattern is
 //                                 guarded(P', names, (names) => c)
 //
+// A pattern that names a type or a function (ruled 2026-12-06): `T{x, y: Q}`, in braces, is by name and
+// gives of_type(T, {x: bound(`x), y: Q'}); `f(P, Q)`, in brackets, is by place and gives
+// made_by(f, [P', Q']), where f is a type or a function that carries `invert`.
+// Which it is follows from what is written, never from what a name is bound to. So a call is no longer
+// a pattern that is compared: written in brackets of its own, `(f(x))`, it is.
+//
 // A pattern P gives P': `_` gives `any`; a shape `{x, y: Q}` gives
 // shaped({x: bound(`x), y: Q'}); an expression that is one name gives
 // bound(`n) where nothing binds the name and exactly(n) where something
@@ -217,6 +223,18 @@ joined_from(parts, i, out) => if i == count(parts) then out else joined_from(par
 //   bound(`n)                 fits every value, and binds it to n
 //   shaped({x: P, y: Q})      fits an object that has each name, where each entry fits its pattern
 //   guarded(P, names, f)      fits where P fits and f holds of what P bound to the names
+//   of_type(T, {x: P})        by name: fits a value of the type T that has each name as an entry, where
+//                             each entry fits its pattern
+//                             With no name it asks the type alone.
+//   made_by(f, [P, Q])        by place: fits a value that f makes of arguments that fit the patterns,
+//                             each in its place. f is a type or a function
+//
+// What makes a value is asked of the method `invert` (ruled 2026-12-06): handed a value, it gives the
+// arguments that would make it, an array, or `none` where there are none. A type carries it among its
+// methods, and is asked only of a value of the type. A function carries it among the methods of what it
+// carries as its type, and is asked of every value. What has no `invert` cannot be matched by place, and
+// the pattern is refused whatever the value. So is a pattern that writes more places or fewer than
+// `invert` gives arguments.
 //
 // A name written twice in one pattern is one binding: the value fits where both places hold equal values.
 // Equal is the type's own `eq`, as `==` is, so a pattern and `==` never disagree.
@@ -225,6 +243,8 @@ export exactly(e) => {p: `exactly, value: e}
 export bound(name) => {p: `bound, name: name}
 export shaped(fields) => {p: `shaped, fields: fields}
 export guarded(pattern, names, holds) => {p: `guarded, pattern: pattern, names: names, holds: holds}
+export of_type(t, fields) => {p: `of_type, type: t, fields: fields}
+export made_by(maker, places) => {p: `made_by, maker: maker, places: places}
 export clause(pattern, names, fitting) => {pattern: pattern, names: names, fitting: fitting}
 export matched(v, clauses, otherwise) => first_fit(v, clauses, 0, otherwise)
 export matched_only(v, clauses) => first_fit(v, clauses, 0, unmatched(v))
@@ -239,6 +259,8 @@ fit(v, pattern, b) =>
   else if pattern.p == `exactly then (if equal(v, pattern.value) then [b] else [])
   else if pattern.p == `bound then fit_name(v, pattern.name, b)
   else if pattern.p == `shaped then (if has_type(v, Object) then fit_fields(v, pattern.fields, 0, b) else [])
+  else if pattern.p == `of_type then (if fits(type_of(v), pattern.type) && (count(pattern.fields) == 0 || kind(v) == `structure) then fit_fields(v, pattern.fields, 0, b) else [])
+  else if pattern.p == `made_by then (if kind(pattern.maker) == `function then fit_made(v, type_of(pattern.maker), true, pattern.places, b) else fit_made(v, pattern.maker, fits(type_of(v), pattern.maker), pattern.places, b))
   else if pattern.p == `guarded then held_of(fit(v, pattern.pattern, b), pattern.names, pattern.holds)
   else refuse("what is matched against is no pattern")
 equal(a, b) => applied(`eq, [a, b])
@@ -247,6 +269,17 @@ fit_fields(v, fields, i, b) =>
   if i == count(fields) then [b]
   else if !has_key(v, key(fields, i), 0) then []
   else fit_rest(v, fields, i, fit(get(v, key(fields, i)), fields[i], b))
+// `t` holds the methods of what makes the value; `asked` is false of a type the value is not of.
+fit_made(v, t, asked, places, b) =>
+  if !has_key(t.methods, `invert, 0) then refuse("no invert on " ++ t.name)
+  else if asked then fit_parts(apply(method(t, `invert), [v]), t, places, b)
+  else []
+fit_parts(parts, t, places, b) =>
+  if has_type(parts, None) then []
+  else if count(parts) != count(places) then refuse("the invert of " ++ t.name ++ " gives " ++ shown(typed(count(parts), Int)) ++ " argument(s), and the pattern writes " ++ shown(typed(count(places), Int)))
+  else fit_places(parts, places, 0, b)
+fit_places(parts, places, i, b) => if i == count(places) then [b] else fit_next(parts, places, i, fit(get(parts, i), places[i], b))
+fit_next(parts, places, i, m) => if count(m) == 0 then [] else fit_places(parts, places, i + 1, m[0])
 fit_rest(v, fields, i, m) => if count(m) == 0 then [] else fit_fields(v, fields, i + 1, m[0])
 held_of(m, names, holds) => if count(m) == 1 && apply(holds, picked(m[0], names, 0, [])) then m else []
 
@@ -392,10 +425,16 @@ any_word = word("_")
 shape_entry = grammar.alt([
   giving(seq([name, sign(":"), grammar.ref(`pattern)]), (v, at) => {name: v[0], pattern: v[2]}),
   giving(name, (v, at) => {name: v, pattern: {pk: `name, name: v}})])
+// The type a pattern names: a name, or a member of a module under a name.
+type_head = giving(seq([name, grammar.star(giving(seq([sign("."), name]), (v, at) => v[1]))]), (v, at) => head_tree(read(v[0].name, v[0].at), v[1], 0))
+head_tree(t, more, i) => if i == count(more) then t else head_tree(calling("member", [t, datum(more[i].name, more[i].at)], more[i].at), more, i + 1)
+open_brace = one_byte(123)
 pattern_forms = grammar.alt([
+  giving(seq([type_head, allegretto.between(open_brace, allegretto.listed(shape_entry), one_byte(125))]), (v, at) => {pk: `of_type, type: v[0], fields: v[1].v, at: at}),
+  giving(seq([type_head, allegretto.between("(", allegretto.listed(grammar.ref(`pattern)), ")")]), (v, at) => {pk: `made_by, type: v[0], places: v[1].v, at: at}),
   giving(any_word, (v, at) => {pk: `any, at: at}),
   giving(allegretto.between(one_byte(123), allegretto.listed(shape_entry), one_byte(125)), (v, at) => {pk: `shaped, fields: v.v, at: at}),
-  giving(seq([grammar.guard(grammar.lit(one_byte(123)), false), grammar.guard(any_word, false), grammar.ref(`operators)]), (v, at) => if v[2].k == `name then {pk: `name, name: {name: v[2].name, at: v[2].at}} else {pk: `exactly, value: v[2]})])
+  giving(seq([grammar.guard(grammar.lit(open_brace), false), grammar.guard(any_word, false), grammar.guard(seq([type_head, grammar.alt([grammar.lit(open_brace), grammar.lit("(")])]), false), grammar.ref(`operators)]), (v, at) => if v[3].k == `name then {pk: `name, name: {name: v[3].name, at: v[3].at}} else {pk: `exactly, value: v[3]})])
 // A clause: `is P then e`, or `is P and c then e`.
 a_clause = giving(seq([word("is"), grammar.ref(`pattern), opt(seq([word("and"), grammar.ref(`conditions)])), allegretto.bare_word("then"), grammar.ref(`body)]), (v, at) => {pattern: v[1], guard: v[2], body: v[4], at: at})
 clauses_from(first, more, i, out) => if i == count(more) then out else clauses_from(first, more, i + 1, put(out, [], more[i]))
@@ -409,8 +448,10 @@ when_forms = [
 // The names a pattern writes, each once, in the order written.
 pattern_names(p, out) =>
   if p.pk == `name then with_symbol(out, symbol(p.name.name), 0)
-  else if p.pk == `shaped then fields_names(p.fields, 0, out)
+  else if p.pk == `shaped || p.pk == `of_type then fields_names(p.fields, 0, out)
+  else if p.pk == `made_by then places_names(p.places, 0, out)
   else out
+places_names(places, i, out) => if i == count(places) then out else places_names(places, i + 1, pattern_names(places[i], out))
 fields_names(fields, i, out) => if i == count(fields) then out else fields_names(fields, i + 1, pattern_names(fields[i].pattern, out))
 with_symbol(out, s, i) => if i == count(out) then put(out, [], s) else if out[i] == s then out else with_symbol(out, s, i + 1)
 all_names(clauses, i, out) => if i == count(clauses) then out else all_names(clauses, i + 1, pattern_names(clauses[i].pattern, out))
@@ -418,7 +459,13 @@ among(l, s, i) => i < count(l) && (l[i] == s || among(l, s, i + 1))
 only_among(l, keep, i, out) => if i == count(l) then out else only_among(l, keep, i + 1, if among(keep, l[i], 0) then put(out, [], l[i]) else out)
 // What the form places: the value, and each clause's condition and body, and each expression a pattern compares with.
 when_parts(clauses, i, out) => if i == count(clauses) then out else when_parts(clauses, i + 1, put(if count(clauses[i].guard) == 0 then compared(clauses[i].pattern, out) else put(compared(clauses[i].pattern, out), [], clauses[i].guard[0][1]), [], clauses[i].body))
-compared(p, out) => if p.pk == `exactly then put(out, [], p.value) else if p.pk == `shaped then compared_in(p.fields, 0, out) else out
+compared(p, out) =>
+  if p.pk == `exactly then put(out, [], p.value)
+  else if p.pk == `shaped then compared_in(p.fields, 0, out)
+  else if p.pk == `of_type then compared_in(p.fields, 0, put(out, [], p.type))
+  else if p.pk == `made_by then compared_at(p.places, 0, put(out, [], p.type))
+  else out
+compared_at(places, i, out) => if i == count(places) then out else compared_at(places, i + 1, compared(places[i], out))
 compared_in(fields, i, out) => if i == count(fields) then out else compared_in(fields, i + 1, compared(fields[i].pattern, out))
 // The whole form asks which of the names its patterns write are bound. One that is bound is compared; one that
 // is not is bound by the pattern, to the parameter of that name of the clause's function.
@@ -439,7 +486,10 @@ pattern_tree(p, binds, at) =>
   if p.pk == `any then {k: `from, module: "standard", name: "any", at: at}
   else if p.pk == `exactly then calling("exactly", [p.value], at)
   else if p.pk == `name then (if among(binds, symbol(p.name.name), 0) then calling("bound", [datum(p.name.name, p.name.at)], at) else calling("exactly", [read(p.name.name, p.name.at)], at))
+  else if p.pk == `of_type then calling("of_type", [p.type, {k: `record, fields: shape_fields(p.fields, binds, at, 0, []), at: at}], at)
+  else if p.pk == `made_by then calling("made_by", [p.type, {k: `list, items: place_trees(p.places, binds, at, 0, []), at: at}], at)
   else calling("shaped", [{k: `record, fields: shape_fields(p.fields, binds, at, 0, []), at: at}], at)
+place_trees(places, binds, at, i, out) => if i == count(places) then out else place_trees(places, binds, at, i + 1, put(out, [], pattern_tree(places[i], binds, at)))
 shape_fields(fields, binds, at, i, out) => if i == count(fields) then out else shape_fields(fields, binds, at, i + 1, put(out, [], {k: `named, name: fields[i].name, value: pattern_tree(fields[i].pattern, binds, at)}))
 
 // ---- Conditions ----
