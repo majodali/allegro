@@ -302,6 +302,29 @@ the list on PR #392, 2026-12-03. §2 above is as first ruled.
 | `p.a` | `member(p, `\``a)` | the same, and `member` reads an entry of a structure that carries no type: a module, a capability |
 | `x => e` | `function(x => e)` | no call, by the ruling on the types surface |
 
+**Chunk N2c (matching in the standard language)**, 2026-12-06, built
+`when`. Three things differ from §2, and are asked on its pull
+request.
+
+| Form | §2 | As built |
+|---|---|---|
+| `when v is P then e else f` | `matched(v, P', b => e', f)` | `matched(v, [clause(P', names, (names) => e)], f)` |
+| several `is` lines | nested, each `else` the next line; `unmatched(v)` where none is left | one call with a clause for each line; with no `else`, `matched_only(v, [...])` |
+| `is P and c` | `guarded(P', b => c')` | `guarded(P', names, (names) => c)` |
+| `T(a, b)` | `made_by(T, [P, Q])` | not built |
+
+- *One call for all the lines.* Nested, the value's expression would
+  be written once for each line and evaluated as often. One call
+  evaluates it once.
+- *The names by position.* §2 has `e` rewritten to read each name from
+  `b`. Then `b` is a name the form invents, and it hides a `b` of the
+  text inside `e`. A clause's function takes the names its pattern
+  binds as its own parameters, in the order the pattern writes them.
+  Nothing is invented and `e` is not rewritten.
+- *`T(a, b)` is not built.* No ruling says how a type takes a value
+  apart: by place, or by the names written. The demo is
+  `Object(width, height)`, which reads the entries of those names.
+
 **After chunk K20 (a function applied to a list of arguments)**, 2026-12-03, by the rulings on PR #393: the
 kernel has `apply(function, arguments)`, and the forms have one
 function. `f(a, b)` gives ``applied(f, [a, b])``; `a + b` gives

@@ -55,6 +55,27 @@
 //                          language's: this notation reserves it, and
 //                          Allegretto does not
 //
+// Matching (chunk N2c):
+//
+//   when v is P then e else f     matched(v, [clause(P', names, (names) => e)], f)
+//   when v is P then e is Q then g, with or without an `else`; or
+//   when v                        the same with a clause for each `is`,
+//     is P then e                 in their order; with no `else` it is
+//     is Q then g                 matched_only(v, [...]), which refuses
+//                                 where no clause fits
+//   is P and c then e             the clause's pattern is
+//                                 guarded(P', names, (names) => c)
+//
+// A pattern P gives P': `_` gives `any`; a shape `{x, y: Q}` gives
+// shaped({x: bound(`x), y: Q'}); an expression that is one name gives
+// bound(`n) where nothing binds the name and exactly(n) where something
+// does; any other expression gives exactly(e). `names` are the names the
+// clause's pattern binds, and the clause's function takes them as its
+// parameters, so no name is invented for what was bound. The clauses
+// written a line each are a block: a `when` inside one ends with its
+// own lines. Such a block cannot stand inside brackets, where a line
+// has no end.
+//
 // The functions below the notation are NOT the types extension. They
 // are the least that lets a program of each form run: four types of
 // values written out, with the methods of their signs. What a type is,
