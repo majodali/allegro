@@ -117,3 +117,51 @@ test("an entry of an object is read by its name, written as a text or as the sym
   const place = standard("p = {name: \"alice\"}\nprint(p[0])\n");
   assert.equal(place.refuted, "no entry by place on Object", told(place));
 });
+
+// Matching: the functions a `when` calls (chunk N2c of docs/plans/book-pass.md), before any form calls them.
+const MATCHING = [
+  "capability output",
+  "import standard",
+  "import value",
+  "n(i) => value.typed(i, standard.Int)",
+  "show(v) => output.write(standard.shown(v))",
+  "m(v, p) => standard.matched(v, p, b => n(count(b)), n(0 - 1))",
+].join("\n");
+
+test("a pattern that fits gives what it bound to the first function, and one that does not gives the second, not evaluated otherwise", () => {
+  const r = inAllegretto(`${MATCHING}
+show(m(n(42), standard.exactly(n(42))))
+show(m(n(42), standard.exactly(n(99))))
+show(m(n(42), standard.any))
+show(standard.matched(n(10), standard.bound(\`k), b => standard.applied(\`add, [b.k, n(5)]), refuse("not evaluated")))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["0", "-1", "0", "15"]], told(r));
+});
+
+test("an object fits a shape where it has each name and each entry fits; a name written twice binds once and must agree", () => {
+  const r = inAllegretto(`${MATCHING}
+point = standard.object({x: n(3), y: n(4)})
+show(standard.matched(point, standard.shaped({x: standard.bound(\`a), y: standard.bound(\`b)}), b => standard.applied(\`add, [b.a, b.b]), n(0)))
+show(m(point, standard.shaped({x: standard.any, z: standard.any})))
+show(m(n(7), standard.shaped({x: standard.any})))
+show(m(point, standard.shaped({x: standard.bound(\`a), y: standard.bound(\`a)})))
+show(m(standard.object({x: n(3), y: n(3)}), standard.shaped({x: standard.bound(\`a), y: standard.bound(\`a)})))
+show(m(point, standard.shaped({x: standard.exactly(n(3)), y: standard.shaped({})})))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["7", "-1", "-1", "-1", "1", "-1"]], told(r));
+});
+
+test("a guarded pattern fits where its pattern fits and its condition holds of what was bound", () => {
+  const r = inAllegretto(`${MATCHING}
+small = standard.guarded(standard.bound(\`k), b => standard.applied(\`lt, [b.k, n(5)]))
+show(m(n(3), small))
+show(m(n(8), small))
+show(m(n(3), standard.guarded(standard.exactly(n(4)), b => refuse("not evaluated"))))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["1", "-1", "-1"]], told(r));
+});
+
+test("a value no line fits is refused, and the value is named", () => {
+  const r = inAllegretto(`${MATCHING}\nshow(standard.unmatched(n(42)))\n`);
+  assert.equal(r.refuted, "no pattern fits 42", told(r));
+});

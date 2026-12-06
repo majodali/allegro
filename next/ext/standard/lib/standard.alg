@@ -173,6 +173,45 @@ export shown(v) => apply(method(type_of(v), `shown), [v])
 export joined(parts) => typed(joined_from(parts, 0, ""), String)
 joined_from(parts, i, out) => if i == count(parts) then out else joined_from(parts, i + 1, out ++ parts[i])
 
+// ---- Matching ----
+
+// A pattern is data, made by the functions below; `matched` is handed a value, a pattern, what to give where
+// the value fits and what to give where it does not. Where it fits, the first is called with the names the
+// pattern bound, a structure keyed by their symbols; the second is an argument, evaluated only where it is
+// needed. A name written twice in one pattern is one binding: the value fits where both places hold equal
+// values. Equal is the type's own `eq`, as `==` is, so a pattern and `==` never disagree.
+//
+//   any                    fits every value, and binds nothing
+//   exactly(e)             fits a value equal to e
+//   bound(`n)              fits every value, and binds it to n
+//   shaped({x: P, y: Q})   fits an object that has each name, where each entry fits its pattern
+//   guarded(P, b => c)     fits where P fits and c holds of what P bound
+export any = {p: `any}
+export exactly(e) => {p: `exactly, value: e}
+export bound(name) => {p: `bound, name: name}
+export shaped(fields) => {p: `shaped, fields: fields}
+export guarded(pattern, holds) => {p: `guarded, pattern: pattern, holds: holds}
+export matched(v, pattern, fitting, otherwise) => chosen(fit(v, pattern, {}), fitting, otherwise)
+// No line of a `when` fits the value.
+export unmatched(v) => refuse("no pattern fits " ++ shown(v))
+chosen(m, fitting, otherwise) => if count(m) == 1 then fitting(m[0]) else otherwise
+// What a pattern binds where the value fits, in a list of one, with what was bound before it; and [] where it does not.
+fit(v, pattern, b) =>
+  if pattern.p == `any then [b]
+  else if pattern.p == `exactly then (if equal(v, pattern.value) then [b] else [])
+  else if pattern.p == `bound then fit_name(v, pattern.name, b)
+  else if pattern.p == `shaped then (if has_type(v, Object) then fit_fields(v, pattern.fields, 0, b) else [])
+  else if pattern.p == `guarded then held_of(fit(v, pattern.pattern, b), pattern.holds)
+  else refuse("what is matched against is no pattern")
+equal(a, b) => applied(`eq, [a, b])
+fit_name(v, name, b) => if !has_key(b, name, 0) then [put(b, name, v)] else if equal(get(b, name), v) then [b] else []
+fit_fields(v, fields, i, b) =>
+  if i == count(fields) then [b]
+  else if !has_key(v, key(fields, i), 0) then []
+  else fit_rest(v, fields, i, fit(get(v, key(fields, i)), fields[i], b))
+fit_rest(v, fields, i, m) => if count(m) == 0 then [] else fit_fields(v, fields, i + 1, m[0])
+held_of(m, holds) => if count(m) == 1 && holds(m[0]) then m else []
+
 // ---- The notation ----
 
 // A part of the tree that calls a function of this module, whatever the text has bound under that name.
