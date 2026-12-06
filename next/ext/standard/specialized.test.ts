@@ -27,9 +27,14 @@ const MORE = [
 const TEXT = ["add(a: Int, b: Int): Int => a + b", "first(a, b) => a", "turns(f, n, acc) => if n == 0 then acc else turns(f, n - 1, f(acc, 1))", ""].join("\n");
 const ran = (lines: string): Ran => runFile("specialized/main.alg", (f) => (f === "specialized/main.alg" ? TEXT + lines : undefined), {}, undefined, LANGUAGE, HANDED + MORE);
 const said = (r: Ran): string => JSON.stringify([r.lines, r.findings, r.refuted]);
+// What is loaded or worked out once for a process is counted in the run that first needs it: the first run of a
+// process takes about 350,000 steps more than the same run made again (measured 2026-12-06: 582,398 steps, then
+// 232,291 each time). A difference between two runs must not have that between them, so the text is run once
+// before the two runs that are measured. Without it the test of steps below, run by itself, measured 1,223 steps
+// a call for 281.
 /** The steps one call of `f` adds to a turn, and what 100 turns printed. `before` is bound first. */
 const aCall = (before: string, f: string): { steps: number; printed: string } => {
-  const [few, many] = [100, 600].map((n) => ran(`${before}print(turns(${f}, ${n}, 0))\n`));
+  const [, few, many] = [100, 100, 600].map((n) => ran(`${before}print(turns(${f}, ${n}, 0))\n`));
   return { steps: (many.steps - few.steps) / 500, printed: said(few) };
 };
 
