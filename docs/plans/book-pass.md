@@ -3892,6 +3892,34 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-06 — chunk N2c (matching in the standard language) as
+  built** (the review session). By the seam's rows for matching and
+  the rulings of `docs/records/book-pass/m4-types-seam.md` §8.
+  - *What is built.* `when` in `next/ext/standard/lib/standard.alg`:
+    the clauses on the line of the `when`, with an `else` or none, or
+    a clause to a line in a block. A pattern is `_`, a shape in
+    braces, a name, or an expression; `and` adds a condition. A name
+    is compared where something binds it and bound otherwise, through
+    `use_bindings`. The module gains `matched`, `matched_only`,
+    `clause`, `any`, `exactly`, `bound`, `shaped`, `guarded` and
+    `unmatched`. Allegretto's grammar module exports its layout
+    terminals, `gap` and `bare_word`, for a notation that reads lines
+    of its own.
+  - *Changed from the seam, and asked.* One call holds every clause,
+    so the value is evaluated once. A clause's function takes the
+    names its pattern binds as parameters, so no name is invented.
+    `T(a, b)` is not built: how a type takes a value apart is not
+    ruled. `docs/records/book-pass/m4-types-seam.md` §9.
+  - *Not copied from the present tree.* `tests/pattern-match.alg`
+    expects 12 from `when point is {x: px, y: py} then x * y`: the
+    present tree binds `x` and `y` beside `px` and `py`. Here the
+    names bound are the pattern's only. Asked.
+  - *Found.* A block of clauses cannot stand inside brackets: a block
+    ends at the end of a line. `tests/arrays.alg` reads past its
+    `when` and stops at `and` between two conditions, written with
+    `then` on the next line: forms of no chunk yet. The types score
+    stays 57 of 96.
+  - *Tests.* Eight in `next/ext/standard/types.test.ts`, with controls.
 - **2026-12-04 — reserved words moved, and a function with types
   made safe from the text's own bindings** (the review session). By
   the rulings of `docs/records/book-pass/reserved-words-and-shadowing.md`
