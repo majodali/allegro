@@ -1,9 +1,9 @@
 # Types a program defines — proposal
 
-> **Status: proposed 2026-12-06, not ruled.** Written by the review
-> session. Nothing here is built.
+> **Status: ruled 2026-12-06 — §8 holds the rulings.** Written by
+> the review session. Nothing here is built.
 >
-> **Reader**: the maintainer, who rules §6.
+> **Reader**: whoever builds a slice of §4; §8 is read before §3.
 
 ## 1. The outcome wanted
 
@@ -179,3 +179,43 @@ the figures before it.
   that a call of `Type.define` names after the spec, and draws.
 - **rest parameter**: a last parameter that takes every argument
   left, as a list.
+
+## 8. Ruled, 2026-12-06
+
+The maintainer ruled the six asks of §6 and the terms of §7.
+
+1. **§3.1 ratified.** The six types carry the type `Type`, and
+   `Type` has an `eq`.
+2. **The rest parameter is confirmed**: `(spec, ...bundles) => e`.
+3. **A type's name: three ways are wanted, and the first is built
+   now.**
+   - *Now*: the binding form hands the name where the value bound
+     is a call of `Type.define` or `Interface.define`, written
+     directly. A type made any other way is named by its fields.
+   - *Later*: a general rule, where any value can receive the name
+     it is bound to. The way to build it is a method the binding
+     form asks of the bound value's type; a value whose type has
+     none is bound as it is. It is not built in slice T2.
+   - *Later*: a form that defines a type, as there is a form that
+     defines a function.
+4. **Drawing one of the six types is refused until its meaning is
+   known.** `Type.define({x: Int, y: Int}, Int)` refuses, and the
+   refusal names the type drawn. Drawing a defined type or an
+   interface is as §3.6 says. The clue the present tree gives:
+   `docs/CHANGELOG.md` records that `Type.define(spec, X)` replaced
+   `X.extend(spec)` at about 42 sites, by one mechanical change, so
+   `Type.define({…}, Int)` is what `Int.extend({…})` became. In
+   `src/types-std.ts`, `buildRecordType` copies every method of a
+   drawn bundle into the new type, so the record receives `Int`'s
+   `add`, `toString` and the rest, which read a number the record
+   is not. No record says that was intended. The texts of
+   `tests/typed-types.alg` and `tests/mixins.alg` that write it are
+   therefore not accepted as written.
+5. **`new` is the default constructor.** More than one constructor
+   is wanted, and each is one of two things: another signature of
+   `new`, which waits for the discussion of dispatch on more than
+   one argument, or a function the type holds beside `new`. Neither
+   is in the four slices.
+6. **The four slices are ratified.** "Spec" means the structure
+   passed first to `Type.define`.
+7. **The terms bundle and rest parameter are ratified.**
