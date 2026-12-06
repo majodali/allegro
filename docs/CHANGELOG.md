@@ -574,6 +574,21 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-06 — In a run, a parameter is looked up where it is used
+  (the kernel, B-174 (the book pass)).** Built as a trial at the
+  maintainer's word of 2026-12-05, and measured. A call's scope holds
+  what its parameters were given (`params` of `ScopeV` in
+  `next/kernel/values.ts`), and the body is evaluated as written:
+  nothing is copied. A function written in a body has the call's
+  arguments put in when it is made (`capturedIn` in
+  `next/kernel/core.ts`), and `substitute` never puts anything in for
+  a function's own parameters. Ahead of a run and in `specialize` the
+  arguments are put in at once, as before. No count of steps or depth
+  changes. Reading the speed test's text takes 21% to 27% less time;
+  the engine specialized over the whole grammar reads it in 7.6
+  seconds where it took 10.4. Four tests with their controls in
+  `next/kernel/core.test.ts` and `next/kernel/kernel.test.ts`. Record:
+  `docs/records/book-pass/parameters-looked-up.md`, with three asks.
 - **2026-12-05 — In a run, arguments are put into a branch when it is
   chosen (the kernel, B-174 (the book pass)).** By the maintainer's
   ruling of the same day: lazy at a run, eager at a specialization.

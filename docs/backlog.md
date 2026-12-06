@@ -4034,7 +4034,9 @@ table and the stream plans.
   proposed and ruled (§23, 2026-12-05). Why a step of the function
   made takes longer is found, and two proposals follow from it (§24,
   2026-12-05). In a run the arguments are put into a branch when it
-  is chosen (§25, 2026-12-05). Open
+  is chosen (§25, 2026-12-05). In a run a parameter is looked up
+  where it is used, and reading takes about a quarter less time
+  (`docs/records/book-pass/parameters-looked-up.md`, 2026-12-06). Open
   until B-220 is built and the book's chapter on evaluation is
   written from the rebuilt tree.
 - [ ] **B-209** (the reference-definitions trial) · L0 · Filed

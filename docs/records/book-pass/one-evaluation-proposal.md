@@ -1626,3 +1626,5 @@ spends making entries that are never read is not measured.
    function. On that the proposal of §25.5 item 3 is changed: a
    design and a trial that measures the gain come now, in a record
    of their own, and the ruling on building follows the measure.
+   The record is `docs/records/book-pass/parameters-looked-up.md`
+   (2026-12-06).
