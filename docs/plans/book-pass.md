@@ -3892,6 +3892,21 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-06 — five methods of an array, as built** (the review
+  session). The members `tests/arrays.alg` calls, by the census
+  `docs/records/book-pass/types-members-census.md` §6.
+  - *What is built.* `slice(start, end)`, `concat`, `map`, `filter`
+    and `reduce` on `Array`, in `next/ext/standard/lib/types.alg`. A
+    function handed to one is applied as it stands: written there,
+    under a name, or with types.
+  - *Not built, and asked.* `slice` with one argument. A method takes
+    the number of arguments it names; question 2 of the census's §8
+    is open. `tests/arrays.alg` stops there at 15 of 32 and
+    `tests/dot-access.alg` at 16 of 23.
+  - *Changed.* The claim of `next/ext/standard/types.claims.alg` that
+    `Array` has no method says it has five.
+  - *Measured.* The types score is 72 of 96, from 61.
+  - *Tests.* Four in `next/ext/standard/types.test.ts`, with controls.
 - **2026-12-06 — a pattern that names a type or a function, as
   built** (the review session). By the maintainer's rulings of
   2026-12-06, recorded in `docs/records/book-pass/m4-types-seam.md`

@@ -13,8 +13,8 @@ name_of(v) => value.type_of(v).name
 // Every type has a name, its methods and its computed members.
 claim(types.Int.name == "Int" && types.Float.name == "Float" && types.String.name == "String")
 claim(types.Bool.name == "Bool" && types.Object.name == "Object" && types.Array.name == "Array")
-// Each holds exactly what it holds now: Array one computed member (`length`) and no method; Object one method (`keys`) and no computed member.
-claim(count(types.Array.computed) == 1 && count(types.Array.methods) == 0)
+// Each holds exactly what it holds now: Array one computed member (`length`) and five methods (`slice`, `concat`, `map`, `filter`, `reduce`); Object one method (`keys`) and no computed member.
+claim(count(types.Array.computed) == 1 && count(types.Array.methods) == 5)
 claim(count(types.Object.methods) == 1 && count(types.Object.computed) == 0)
 
 // Int: a sign gives an Int, a comparison a Bool, and what it shows is a String.

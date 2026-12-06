@@ -377,3 +377,60 @@ test("by place, a function with no `invert` is refused whatever the value", () =
   const r = inAllegretto(`${PAIR_TYPE}\nshow(m(n(7), standard.made_by(k => k, [standard.any])))\n`);
   assert.equal(r.refuted, "no invert on Function", told(r));
 });
+
+// The methods of an array (the fifth program of the types score, tests/arrays.alg).
+test("`slice` gives the items from a place up to another, and a place past the end is the end", () => {
+  const r = standard(`a = [1, 2, 3, 4, 5]
+s = a.slice(1, 3)
+print(s.length)
+print(s[0])
+print(s[1])
+print(a.slice(3, 9).length)
+print(a.slice(2, 1).length)
+print(a.slice(0, 5).length)
+print(a.length)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["2", "2", "3", "2", "0", "5", "5"]], told(r));
+  const e = standard("print([1].slice(0 - 1, 1).length)\n");
+  assert.equal(e.refuted, "slice takes a number of at least 0", told(e));
+});
+
+test("`concat` gives the items of one array and then those of another, and refuses what is no array", () => {
+  const r = standard(`c = [1].concat([2, 3])
+print(c.length)
+print(c[0])
+print(c[2])
+print([].concat([]).length)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["3", "1", "3", "0"]], told(r));
+  const e = standard("print([1].concat(2).length)\n");
+  assert.equal(e.refuted, "no concat of Array and Int", told(e));
+});
+
+test("`map` gives what a function gives of each item, and `filter` the items a function holds of, in their order: a function written there, one under a name, and one with types", () => {
+  const r = standard(`d = [1, 2, 3].map(x => x * 2)
+print(d.length)
+print(d[0])
+print(d[2])
+square(x) => x * x
+print([1, 2, 3, 4].map(square)[3])
+cube(x: Int): Int => x * x * x
+print([3].map(cube)[0])
+big = [1, 5, 2, 4].filter(x => x > 3)
+print(big.length)
+print(big[0])
+print(big[1])
+print([1, 2, 3, 4, 5, 6].filter(x => x > 2).map(x => x * 10)[0])
+print([].map(x => x).length)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["3", "2", "6", "16", "27", "2", "5", "4", "30", "0"]], told(r));
+});
+
+test("`reduce` hands a function what it gave before and the next item, from the first value on and in the items' order", () => {
+  const r = standard(`print([1, 2, 3, 4, 5].reduce((acc, x) => acc + x, 0))
+print([1, 2, 3].reduce((acc, x) => acc * 10 + x, 0))
+print([].reduce((acc, x) => acc + x, 7))
+print(["a", "b"].reduce((acc, x) => acc + x, ">"))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["15", "123", "7", ">ab"]], told(r));
+});

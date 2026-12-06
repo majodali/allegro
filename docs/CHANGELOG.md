@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-06 — Five methods of an array (B-174 (the book pass)).**
+  `slice(start, end)`, `concat`, `map`, `filter` and `reduce` on
+  `Array`, in `next/ext/standard/lib/types.alg`. Each gives a new
+  array. The types score is 72 of 96, from 61: `tests/arrays.alg`
+  holds 15 of 32. It and `tests/dot-access.alg` now stop at one
+  thing, a method called with fewer arguments than it names
+  (`slice(1)`) or more (`replace` with a count), which is not ruled.
+  The claim that `Array` has no method now says it has five. Four
+  tests in `next/ext/standard/types.test.ts`.
 - **2026-12-06 — A pattern that names a type or a function (B-174
   (the book pass)).** By the maintainer's rulings of 2026-12-06.
   `T{x, y: P}`, in braces, takes a value of the type apart by name.
