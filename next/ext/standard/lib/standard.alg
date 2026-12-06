@@ -392,7 +392,7 @@ pattern_forms = grammar.alt([
   giving(allegretto.between(one_byte(123), allegretto.listed(shape_entry), one_byte(125)), (v, at) => {pk: `shaped, fields: v.v, at: at}),
   giving(seq([grammar.guard(grammar.lit(one_byte(123)), false), grammar.guard(any_word, false), grammar.ref(`operators)]), (v, at) => if v[2].k == `name then {pk: `name, name: {name: v[2].name, at: v[2].at}} else {pk: `exactly, value: v[2]})])
 // A clause: `is P then e`, or `is P and c then e`.
-a_clause = giving(seq([word("is"), grammar.ref(`pattern), opt(seq([word("and"), grammar.ref(`operators)])), allegretto.bare_word("then"), grammar.ref(`body)]), (v, at) => {pattern: v[1], guard: v[2], body: v[4], at: at})
+a_clause = giving(seq([word("is"), grammar.ref(`pattern), opt(seq([word("and"), grammar.ref(`conditions)])), allegretto.bare_word("then"), grammar.ref(`body)]), (v, at) => {pattern: v[1], guard: v[2], body: v[4], at: at})
 clauses_from(first, more, i, out) => if i == count(more) then out else clauses_from(first, more, i + 1, put(out, [], more[i]))
 // The clauses stand on the line of the `when`, with an `else` after them or none; or each on a line of its own, in a block.
 when_forms = [
@@ -437,6 +437,16 @@ pattern_tree(p, binds, at) =>
   else calling("shaped", [{k: `record, fields: shape_fields(p.fields, binds, at, 0, []), at: at}], at)
 shape_fields(fields, binds, at, i, out) => if i == count(fields) then out else shape_fields(fields, binds, at, i + 1, put(out, [], {k: `named, name: fields[i].name, value: pattern_tree(fields[i].pattern, binds, at)}))
 
+// ---- Conditions ----
+
+// `and` and `or` between expressions: both(a, b) and either(a, b), as `&&` and `||` give. They are words, and
+// looser than every sign: `a == b and c || d` is `(a == b) and (c || d)`. `or` is looser than `and`. The last
+// operand may be a form that takes all that follows it, as in a row of signs. A pattern is read without them,
+// so the `and` after a pattern begins the clause's condition.
+condition_levels = [levels.level(`or_word, ["or"], `left), levels.after(levels.level(`and_word, ["and"], `left), [`or_word])]
+conditions = levels.row_ending(grammar.ref(`operators), grammar.ref(`taking), condition_levels, word, (sign, left, right, at) =>
+  if sign == "and" then calling("both", [left, right], at) else calling("either", [left, right], at))
+
 taking_forms = [typed_function, when_forms[0], when_forms[1]]
 
 // The lines: a binding with a type, and a function with types under a name.
@@ -449,8 +459,10 @@ line_forms = [
 with_forms(form, more) => grammar.alt(with_each(more, 0, [form]))
 
 export language = [
-  change.reserve(`keywords, ["none", "when", "is", "of", "and", "error", "instanceof", "subtypeof"]),
+  change.reserve(`keywords, ["none", "when", "is", "of", "and", "or", "error", "instanceof", "subtypeof"]),
   change.add(`pattern, pattern_forms),
+  change.add(`conditions, conditions),
+  change.wrap(`expression, form => grammar.alt([grammar.ref(`taking), grammar.ref(`conditions)])),
   change.wrap(`primary, form => with_forms(grammar.giving(form, alone), operand_forms)),
   change.wrap(`applied, form => grammar.giving(form, after_operand)),
   change.wrap(`prefixed, form => with_forms(grammar.giving(form, before_operand), before_forms)),

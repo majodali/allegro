@@ -239,3 +239,52 @@ print(none_fits)
   assert.deepEqual([r.findings, r.lines], [[], ["1101", "1", "1"]], told(r));
   assert.equal(r.refuted, "no pattern fits 5", told(r));
 });
+
+// Conditions: `and` and `or` between expressions.
+test("`and` and `or` give what `&&` and `||` give: they are looser than every sign, `or` is looser than `and`, and the second operand is evaluated only where it is needed", () => {
+  const r = standard(`print(1 < 2 and 2 < 3)
+print(1 < 2 and 3 < 2)
+print(1 > 2 or 2 < 3)
+print(1 == 1 and 2 == 2 || 3 == 4)
+print(true or false and false)
+print(false and false or true)
+print(false and [1][9] == 1)
+print(true or [1][9] == 1)
+between = x => x > 1 and x < 5
+print(between(3))
+last = true and x => x + 1
+print(last(4))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "false", "true", "true", "true", "true", "false", "true", "true", "5"]], told(r));
+});
+
+test("a clause's pattern ends at `and`, and the condition after it may hold `and` and `or`", () => {
+  const r = standard(`size(k) => when k
+  is 0 then "none"
+  is n and n < 5 or n == 100 then "few"
+  is n and n > 5 and n < 9 then "some"
+  is _ then "many"
+print(size(0))
+print(size(3))
+print(size(100))
+print(size(7))
+print(size(50))
+print(when 3 is n and n > 1 and n < 5 then "in" else "out")
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["none", "few", "few", "some", "many", "in"]], told(r));
+});
+
+test("an `if` whose `then` and `else` stand on the lines after it takes a condition written with `and` and `or`", () => {
+  const r = standard(`safe(arr, idx) =>
+  if idx >= 0 and idx < 3
+    then arr[idx]
+    else error "index out of bounds"
+print(safe([10, 20, 30], 1))
+print(error of safe([10, 20, 30], 10))
+inside(a) => if a > 0 and a < 10 or a == 99 then "in" else "out"
+print(inside(5))
+print(inside(99))
+print(inside(50))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["20", "index out of bounds", "in", "in", "out"]], told(r));
+});
