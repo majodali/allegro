@@ -574,6 +574,16 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-06 — A test of steps that rested on the tests before it
+  (B-174 (the book pass)).** In
+  `next/ext/standard/specialized.test.ts` the steps of one call are
+  the difference between two runs. The first run of a process takes
+  about 350,000 steps more than the same run made again, because
+  what is loaded once for a process is counted in the run that loads
+  it. Run by itself, the test had that between its two runs and
+  measured 1,223 steps a call for 281. Each text is now run once
+  before the two runs that are measured. The figures are the same by
+  itself and with its file: 281 and 40; 203 and 31.
 - **2026-12-06 — Optional arguments (B-174 (the book pass)).** By the
   maintainer's ruling of 2026-12-06. The last parameters of a function
   may have a default, written `(x, by = 1) => e`, and a default is an

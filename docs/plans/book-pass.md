@@ -3892,6 +3892,31 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-06 — the test of steps that rested on another, mended**
+  (the review session). By the maintainer's word on pull request
+  #455: "go ahead and investigate the test."
+  - *The cause.* A run's steps count what is loaded once for a
+    process, in the run that first loads it. The same run made five
+    times in one process took 582,398 steps and then 232,291 each
+    time. `aCall` of `next/ext/standard/specialized.test.ts` takes
+    the difference of two runs; by itself, its first pair had the
+    350,107 steps between them.
+  - *The mend.* `aCall` runs its text once before the two runs it
+    measures. No condition of the test is changed.
+  - *The right figure.* 281 steps a call for a function with types as
+    written, 40 specialized; 203 and 31 narrowed by hand. The same
+    by itself and with its file.
+  - *Not mended.* A run's steps still depend on what the process
+    loaded before it. Any test or measure that reads the steps of a
+    single run, or of the first run of a process, has this in it.
+  - *Ruled, 2026-12-06*, by the maintainer on pull request #456,
+    asked whether a run's steps should stop counting what a process
+    loads once: "this a completely normal situation in performance
+    measurement. We want to measure what we're focused on and can
+    affect, the rest is noise." Read as: the count stays as it is,
+    and a measure leaves the loading out of what it compares, as the
+    mend does. On the name `called`: "leave it consistent. We may
+    review naming conventions, but not a priority."
 - **2026-12-06 — optional arguments, as built** (the review session).
   By the maintainer's ruling on pull request #454.
   - *What is built.* A parameter with a default, in a function written
