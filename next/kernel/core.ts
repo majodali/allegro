@@ -1204,6 +1204,8 @@ export const createCore = () => {
     const at = (v: V): V | undefined => {
       if (v instanceof Param) return env.get(v) ?? v;
       if (!(v instanceof Expr || v instanceof Struct || v instanceof Fn)) return v;
+      // A function's own parameters are its own: nothing is put in for them from outside it.
+      if (v instanceof Fn && v.params.length > 0 && env.has(v.params[0])) return v;
       spanned(v);
       if (v.least > greatest || v.greatest < least) return v;
       if (v instanceof Expr ? restored.has(v) : v instanceof Struct && settled.has(v)) return v;
