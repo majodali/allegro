@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-06 — Shipping the specialized engine: what it needs (the
+  experiments, B-174 (the book pass)).** A first try, recorded with
+  two asks. The record of the function made has 935,725 nodes where
+  the whole platform has 14,741, because a description is a tree; and
+  it does not load, because it holds functions of other modules that
+  read names their modules bind. The engine as written now reads the
+  speed test's text in 9.2 to 10.3 seconds, at the plan's bar. No code
+  changes. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §26.
 - **2026-12-06 — The leaving of branches is removed (the kernel,
   B-174 (the book pass)).** By the maintainer's ruling of the same
   day. Since a run puts a call's arguments in nowhere, nothing in a

@@ -1630,3 +1630,68 @@ spends making entries that are never read is not measured.
    of their own, and the ruling on building follows the measure.
    The record is `docs/records/book-pass/parameters-looked-up.md`
    (2026-12-06).
+
+## 26. Shipping the specialized engine: what it needs, and whether it is needed now
+
+Written 2026-12-06. §25.6 ruled shipping the specialized engine next.
+A first try found two things it needs that are not built, and the
+speed it was wanted for is now reached without it. §26.4 asks.
+
+### 26.1 The speed, after a parameter is looked up
+
+`docs/records/book-pass/parameters-looked-up.md` §5 and §6. With
+Allegretto's whole grammar, the engine as it ships reads the text of
+the speed test in 9.2 to 10.3 seconds, where it took 12.0. The plan's
+one requirement of speed is 10 seconds (§23.2), set on a faster
+machine. The function made reads it in 7.6 to 8.1 seconds.
+
+So the engine as written is at the bar. Shipping the function made
+would gain about a fifth more.
+
+### 26.2 What the saver meets
+
+The function `specialize` makes of the engine over the whole grammar
+was handed to the saver (`next/ext/save.ts`), changed for the try to
+take a block around a function. Two things followed.
+
+1. **The record is 34 times the whole platform.** It has 935,725
+   nodes and 68 million characters. The platform's seventeen modules
+   together have 14,741 nodes and 2 million characters. The saver
+   writes what `describe` gives, and a description is a tree: a part
+   the function made holds once and uses in many places is written
+   out at each use.
+2. **The record does not load.** The kernel refuses it: "the function
+   has the free name(s) zeros, ones, term, class; a module names only
+   what its blocks bind and what it is handed". The function made
+   holds functions of other modules, and those read names their own
+   modules bind: `zeros` and `ones` are private to
+   `next/ext/lib/class.alg`, `term` is of `next/ext/lib/grammar.alg`.
+   The refusal is right by the rule it states. A record has no form
+   for a part of another module, read where it stands.
+
+The change to the saver is not kept.
+
+### 26.3 What shipping would take
+
+- A description, or a saver, that keeps a shared part shared.
+- A form in the record for a part of another module, and a ruling on
+  what a module's identity is when it holds one.
+- Then the place the loader reaches the reader
+  (`next/ext/lib/reader.alg`, `read_in`): a text may change the grammar
+  it is read in, so the function made serves a reading that begins in
+  Allegretto's grammar and the engine as written serves the rest.
+
+The second point is a decision about modules, not about speed.
+
+### 26.4 Asks
+
+1. **Shipping the specialized engine waits until after the standard
+   language.** Recommended. The bar is reached by the engine as
+   written, and shipping needs a decision about modules (§26.3) that
+   is better taken with the standard language's modules in view.
+2. **No further work on speed before the standard language**, unless
+   a later measure falls short. Recommended. One cheap step is known
+   and not proposed: an argument's names are tied at every call, and
+   could be tied once for each expression now that a body is not
+   copied.
+

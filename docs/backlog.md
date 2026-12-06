@@ -4036,7 +4036,9 @@ table and the stream plans.
   2026-12-05). In a run the arguments are put into a branch when it
   is chosen (§25, 2026-12-05). In a run a parameter is looked up
   where it is used, and reading takes about a quarter less time
-  (`docs/records/book-pass/parameters-looked-up.md`, 2026-12-06). Open
+  (`docs/records/book-pass/parameters-looked-up.md`, 2026-12-06).
+  Shipping the specialized engine was tried: what it needs is in §26
+  (2026-12-06), with two asks. Open
   until B-220 is built and the book's chapter on evaluation is
   written from the rebuilt tree.
 - [ ] **B-209** (the reference-definitions trial) · L0 · Filed
