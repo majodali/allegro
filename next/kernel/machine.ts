@@ -1182,6 +1182,10 @@ export const createMachine: CreateKernel = () => {
     if ((v as unknown) instanceof Deferred) v = putIn(v as unknown as Deferred);
     // A parameter of the call being evaluated is what the call was given.
     if (v instanceof Param) v = scope.params?.get(v) ?? v;
+    // Ahead of a run, and specializing, what is evaluated is looked into as well: it has the arguments put in first.
+    else if (scope.params !== undefined && (ahead || programs !== undefined) && (v instanceof Expr || v instanceof Struct)) v = substitute(v, scope.params, new Map());
+    // A structure already built is not built again: it is read as it stands, so the arguments are put into it.
+    else if (scope.params !== undefined && v instanceof Struct && built.has(v)) v = substitute(v, scope.params, new Map());
     if (nesting >= NESTED && v instanceof Expr) return bounce(() => evaluate(v, scope));
     if (++nesting + standing > deepest) deepest = standing + nesting;
     try {
@@ -3408,6 +3412,8 @@ export const createMachine: CreateKernel = () => {
       if (given !== undefined) return given;
     }
     if (a instanceof Fn) a = capturedIn(a, scope);
+    else if (scope.params !== undefined && (ahead || programs !== undefined) && (a instanceof Expr || a instanceof Struct)) a = substitute(a, scope.params, new Map());
+    else if (scope.params !== undefined && a instanceof Struct && built.has(a)) a = substitute(a, scope.params, new Map());
     const tied = tie(a, scope, new Map());
     if (!(tied instanceof Expr || tied instanceof NameRef || (tied instanceof Struct && !settled.has(tied) && !built.has(tied)))) {
       // A function written as an argument or an entry is a function met, though nothing may call it or read it.
