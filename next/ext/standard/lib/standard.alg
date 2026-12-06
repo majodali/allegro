@@ -76,6 +76,11 @@
 // own lines. Such a block cannot stand inside brackets, where a line
 // has no end.
 //
+// Conditions:
+//
+//   a and b, a or b               both(a, b), either(a, b): words, looser
+//                                 than every sign, `or` looser than `and`
+//
 // The functions below the notation are NOT the types extension. They
 // are the least that lets a program of each form run: four types of
 // values written out, with the methods of their signs. What a type is,
