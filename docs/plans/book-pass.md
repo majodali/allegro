@@ -3912,6 +3912,16 @@ its approval.
     called `replace` directly with three arguments. They call it
     through `called`.
   - *Measured.* The types score is 96 of 96, from 72.
+  - *The cost to a call.* Every call asks whether the function has
+    defaults. A function with types as written takes 281 steps a call
+    where it took 271; specialized it takes 40, as before
+    (`next/ext/standard/specialized.test.ts`, bound 300). A first
+    build searched the function's type for the entry and took 333. So
+    `defaults` is the first entry of what such a function carries,
+    and a function that carries nothing is not searched.
+  - *Found, not mended.* That test, run by itself, measures 1,223
+    steps a call; run with its file it measures rightly. It rests on
+    a test before it. Why is not found.
   - *Tests.* Four in `next/ext/standard/types.test.ts`, with controls.
 - **2026-12-06 — five methods of an array, as built** (the review
   session). The members `tests/arrays.alg` calls, by the census
