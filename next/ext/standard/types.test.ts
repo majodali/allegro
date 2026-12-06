@@ -229,10 +229,13 @@ test("`when` evaluates its value once, reads the names around it in its clauses,
   const r = standard(`b = 100
 names = 1000
 print(when 1 is n then n + b + names else 0)
+limit = 4
+print(when 5 is limit + 1 then 1 else 0)
+print(when {x: 5} is {x: limit + 1} then 1 else 0)
 none_fits = when 5
   is 1 then 1
 print(none_fits)
 `);
-  assert.deepEqual([r.findings, r.lines], [[], ["1101"]], told(r));
+  assert.deepEqual([r.findings, r.lines], [[], ["1101", "1", "1"]], told(r));
   assert.equal(r.refuted, "no pattern fits 5", told(r));
 });

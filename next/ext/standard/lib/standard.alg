@@ -390,8 +390,10 @@ with_symbol(out, s, i) => if i == count(out) then put(out, [], s) else if out[i]
 all_names(clauses, i, out) => if i == count(clauses) then out else all_names(clauses, i + 1, pattern_names(clauses[i].pattern, out))
 among(l, s, i) => i < count(l) && (l[i] == s || among(l, s, i + 1))
 only_among(l, keep, i, out) => if i == count(l) then out else only_among(l, keep, i + 1, if among(keep, l[i], 0) then put(out, [], l[i]) else out)
-// What the form places: the value, and each clause's condition and body.
-when_parts(clauses, i, out) => if i == count(clauses) then out else when_parts(clauses, i + 1, put(if count(clauses[i].guard) == 0 then out else put(out, [], clauses[i].guard[0][1]), [], clauses[i].body))
+// What the form places: the value, and each clause's condition and body, and each expression a pattern compares with.
+when_parts(clauses, i, out) => if i == count(clauses) then out else when_parts(clauses, i + 1, put(if count(clauses[i].guard) == 0 then compared(clauses[i].pattern, out) else put(compared(clauses[i].pattern, out), [], clauses[i].guard[0][1]), [], clauses[i].body))
+compared(p, out) => if p.pk == `exactly then put(out, [], p.value) else if p.pk == `shaped then compared_in(p.fields, 0, out) else out
+compared_in(fields, i, out) => if i == count(fields) then out else compared_in(fields, i + 1, compared(fields[i].pattern, out))
 // The whole form asks which of the names its patterns write are bound. One that is bound is compared; one that
 // is not is bound by the pattern, to the parameter of that name of the clause's function.
 when_of(v, clauses, otherwise, at) =>
