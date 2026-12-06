@@ -220,6 +220,26 @@ The maintainer ruled the six asks of §6 and the terms of §7.
    passed first to `Type.define`.
 7. **The terms bundle and rest parameter are ratified.**
 
+### 8.1 What the arguments after the spec are for, 2026-12-06
+
+The maintainer's word, after the rulings above: the arguments after
+the spec are inheritance from other classes, interfaces and mixins.
+
+- All three use one mechanism: the member definitions are copied in.
+- More than one may be drawn.
+- A type does not store what it drew. The build may keep it to save
+  work, and nothing may read it as part of what the type is.
+
+This changes §3.2 and §3.7. A defined type has no `draws` entry.
+`v instanceof I` cannot ask what the type of `v` drew. It asks
+whether the type holds each member of `I` as the very definition
+`I` holds, which is what copying leaves. That is the present tree's
+rule too (`docs/CHANGELOG.md`, C5.2c: conformance is membership).
+
+Open, and asked on the pull request of slice T1: whether ruling 4
+stands. By this word, drawing `Int` has a meaning: the record
+inherits `Int`'s methods.
+
 ## 9. Built
 
 ### 9.1 Slice T1, 2026-12-06
