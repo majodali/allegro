@@ -1111,7 +1111,25 @@ export const createCore = () => {
   };
 
   /** A function value, evaluated in a scope: its free names now mean what they mean there. */
-  const close = (fn: Fn, scope: ScopeV): Fn => {
+  /**
+   * A function written in the body of a call, with that call's arguments put in: the body is evaluated as
+   * written, its parameters looked up in the scope of the call, and a function made there outlives the call.
+   * Made once for each call, and kept on the call's scope.
+   */
+  const capturedIn = (fn: Fn, scope: ScopeV): Fn => {
+    const call = scope.call;
+    if (call === undefined || call.params === undefined) return fn;
+    spanned(fn);
+    if (fn.least === Infinity) return fn;
+    let r = call.fns?.get(fn);
+    if (r === undefined) {
+      r = substitute(fn, call.params, new Map()) as Fn;
+      (call.fns ??= new Map()).set(fn, r);
+    }
+    return r;
+  };
+  const close = (given: Fn, scope: ScopeV): Fn => {
+    const fn = capturedIn(given, scope);
     if (settled.has(fn)) return fn;
     let byScope = closed.get(fn);
     if (byScope === undefined) closed.set(fn, (byScope = new Map()));
@@ -1253,10 +1271,13 @@ export const createCore = () => {
   /** The kernel's primitives that compute on data and do nothing else. */
   const ONE_STEP = new Set(["join", "length", "slice", "same", "count", "kind", "key", "symbol", "spelling"]);
   /** True for a pure primitive function, or such a kernel primitive, applied to values already known. */
-  const oneStep = (e: V): boolean =>
+  const oneStep = (e: V, params?: Map<Param, V>): boolean =>
     e instanceof Expr &&
     ((e.fn instanceof Prim && e.fn.declaration.purity === "pure") || (e.fn instanceof KernelPrim && ONE_STEP.has(e.fn.name))) &&
-    e.args.every((a) => !(a instanceof Expr || a instanceof NameRef || a instanceof Sym) && knownInFull(a));
+    e.args.every((a) => {
+      if (params !== undefined && a instanceof Param) a = params.get(a) ?? a;
+      return !(a instanceof Expr || a instanceof NameRef || a instanceof Sym) && knownInFull(a);
+    });
 
   /** True where two arguments carry the same information: the same thing, or the same known bits. */
   const sameInformation = (a: V, b: V): boolean => {
@@ -1817,7 +1838,7 @@ export const createCore = () => {
     contentOf, enclosing, markAll, identityOf, declarationsFor, closedFor, claimKey, text, number,
     numberOf, bitList, partOf, sameBits, whole, packed, count64, countOf, textOf, data, failure, list, build, closed,
     restored, thenGroups, localKey, keep, writtenOf, asBody, tell, observed, aheadIs, tallies, waitingAt, waitingClaims, counted, tallyOf,
-    tallied, claimRecords, supply, tie, close, substitute, heldByClaim, oneStep, sameInformation,
+    tallied, claimRecords, supply, tie, close, capturedIn, substitute, heldByClaim, oneStep, sameInformation,
     truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites,
     fieldsExist, carriedBy, registered, written, ruled, asksRules,
     shared,
