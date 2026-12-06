@@ -292,7 +292,7 @@ print(inside(50))
 // A pattern that names a type: by name in braces, by place in brackets (ruled 2026-12-06).
 const PAIR_TYPE = [
   MATCHING,
-  "Pair = {name: \"Pair\", methods: {parts: p => standard.array([p.a, p.b])}, computed: {}}",
+  "Pair = {name: \"Pair\", methods: {invert: p => standard.array([p.a, p.b])}, computed: {}}",
   "pair = value.typed({a: n(3), b: n(4)}, Pair)",
 ].join("\n");
 
@@ -309,7 +309,7 @@ show(m(pair, standard.of_type(Pair, {a: standard.exactly(n(3)), b: standard.exac
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["4", "-1", "-1", "-1", "1", "-1", "-1"]], told(r));
 });
 
-test("by place, a value fits where it is of the type and each part its type gives fits the pattern in that place", () => {
+test("by place, a value fits where it is of the type and each argument its type's `invert` gives fits the pattern in that place", () => {
   const r = inAllegretto(`${PAIR_TYPE}
 show(standard.matched(pair, [standard.clause(standard.made_by(Pair, [standard.bound(\`x), standard.bound(\`y)]), [\`y, \`x], (y, x) => standard.applied(\`sub, [y, x]))], n(0)))
 show(m(pair, standard.made_by(Pair, [standard.exactly(n(3)), standard.any])))
@@ -322,14 +322,14 @@ show(standard.matched(nested, [standard.clause(standard.made_by(Pair, [standard.
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["1", "1", "-1", "-1", "-1", "4"]], told(r));
 });
 
-test("by place, a type with no parts is refused whatever the value", () => {
+test("by place, a type with no `invert` is refused whatever the value", () => {
   const r = inAllegretto(`${PAIR_TYPE}\nshow(m(n(7), standard.made_by(standard.Object, [standard.any])))\n`);
-  assert.equal(r.refuted, "no parts on Object", told(r));
+  assert.equal(r.refuted, "no invert on Object", told(r));
 });
 
-test("by place, a pattern that writes more places or fewer than the value has parts is refused", () => {
+test("by place, a pattern that writes more places or fewer than `invert` gives arguments is refused", () => {
   const r = inAllegretto(`${PAIR_TYPE}\nshow(m(pair, standard.made_by(Pair, [standard.any])))\n`);
-  assert.equal(r.refuted, "Pair has 2 part(s), and the pattern writes 1", told(r));
+  assert.equal(r.refuted, "the invert of Pair gives 2 argument(s), and the pattern writes 1", told(r));
 });
 
 test("`T{x, y: P}` reads by name: the type is asked, the names bound are the pattern's, and a call in brackets is still compared", () => {
@@ -353,10 +353,27 @@ print(when 6 is (next(5)) then 1 else 0)
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["50", "10", "0", "0", "0", "1", "a number", "tall", "other", "1"]], told(r));
 });
 
-test("`T(a, b)` reads by place, and so is refused of an object, which has no parts", () => {
+test("`T(a, b)` reads by place, and so is refused of an object, which has no `invert`", () => {
   const r = standard(`obj = {width: 5, height: 10}
 print(when obj is Object(width, _) then width else 0)
 `);
   assert.deepEqual(r.findings, [], told(r));
-  assert.equal(r.refuted, "no parts on Object", told(r));
+  assert.equal(r.refuted, "no invert on Object", told(r));
+});
+
+test("by place, a function that carries `invert` is asked of every value: it gives the arguments that make the value, or `none` where there are none", () => {
+  const r = inAllegretto(`${PAIR_TYPE}
+after = value.typed(k => standard.applied(\`add, [k, n(1)]), {name: "Function", params: [], returns: [], methods: {invert: v => if standard.applied(\`gt, [v, n(0)]) then standard.array([standard.applied(\`sub, [v, n(1)])]) else standard.none}})
+show(standard.matched(n(5), [standard.clause(standard.made_by(after, [standard.bound(\`k)]), [\`k], k => k)], n(0 - 1)))
+show(m(n(5), standard.made_by(after, [standard.exactly(n(4))])))
+show(m(n(5), standard.made_by(after, [standard.exactly(n(3))])))
+show(m(n(0), standard.made_by(after, [standard.any])))
+show(standard.matched(n(2), [standard.clause(standard.made_by(after, [standard.made_by(after, [standard.bound(\`k)])]), [\`k], k => k)], n(0 - 1)))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["4", "1", "-1", "-1", "0"]], told(r));
+});
+
+test("by place, a function with no `invert` is refused whatever the value", () => {
+  const r = inAllegretto(`${PAIR_TYPE}\nshow(m(n(7), standard.made_by(k => k, [standard.any])))\n`);
+  assert.equal(r.refuted, "no invert on Function", told(r));
 });

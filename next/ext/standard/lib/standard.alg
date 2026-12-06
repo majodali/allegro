@@ -66,8 +66,9 @@
 //   is P and c then e             the clause's pattern is
 //                                 guarded(P', names, (names) => c)
 //
-// A pattern that names a type (ruled 2026-12-06): `T{x, y: Q}`, in braces, is by name and gives
-// of_type(T, {x: bound(`x), y: Q'}); `T(P, Q)`, in brackets, is by place and gives made_by(T, [P', Q']).
+// A pattern that names a type or a function (ruled 2026-12-06): `T{x, y: Q}`, in braces, is by name and
+// gives of_type(T, {x: bound(`x), y: Q'}); `f(P, Q)`, in brackets, is by place and gives
+// made_by(f, [P', Q']), where f is a type or a function that carries `invert`.
 // Which it is follows from what is written, never from what a name is bound to. So a call is no longer
 // a pattern that is compared: written in brackets of its own, `(f(x))`, it is.
 //
@@ -225,12 +226,15 @@ joined_from(parts, i, out) => if i == count(parts) then out else joined_from(par
 //   of_type(T, {x: P})        by name: fits a value of the type T that has each name as an entry, where
 //                             each entry fits its pattern
 //                             With no name it asks the type alone.
-//   made_by(T, [P, Q])        by place: fits a value of the type T whose parts fit the patterns, each in
-//                             its place
+//   made_by(f, [P, Q])        by place: fits a value that f makes of arguments that fit the patterns,
+//                             each in its place. f is a type or a function
 //
-// The parts of a value are what its type's method `parts` gives of it: an array. A type with no such
-// method cannot be taken apart by place, and the pattern is refused whatever the value. A pattern that
-// writes more places or fewer than the value has parts is refused too.
+// What makes a value is asked of the method `invert` (ruled 2026-12-06): handed a value, it gives the
+// arguments that would make it, an array, or `none` where there are none. A type carries it among its
+// methods, and is asked only of a value of the type. A function carries it among the methods of what it
+// carries as its type, and is asked of every value. What has no `invert` cannot be matched by place, and
+// the pattern is refused whatever the value. So is a pattern that writes more places or fewer than
+// `invert` gives arguments.
 //
 // A name written twice in one pattern is one binding: the value fits where both places hold equal values.
 // Equal is the type's own `eq`, as `==` is, so a pattern and `==` never disagree.
@@ -240,7 +244,7 @@ export bound(name) => {p: `bound, name: name}
 export shaped(fields) => {p: `shaped, fields: fields}
 export guarded(pattern, names, holds) => {p: `guarded, pattern: pattern, names: names, holds: holds}
 export of_type(t, fields) => {p: `of_type, type: t, fields: fields}
-export made_by(t, places) => {p: `made_by, type: t, places: places}
+export made_by(maker, places) => {p: `made_by, maker: maker, places: places}
 export clause(pattern, names, fitting) => {pattern: pattern, names: names, fitting: fitting}
 export matched(v, clauses, otherwise) => first_fit(v, clauses, 0, otherwise)
 export matched_only(v, clauses) => first_fit(v, clauses, 0, unmatched(v))
@@ -256,10 +260,7 @@ fit(v, pattern, b) =>
   else if pattern.p == `bound then fit_name(v, pattern.name, b)
   else if pattern.p == `shaped then (if has_type(v, Object) then fit_fields(v, pattern.fields, 0, b) else [])
   else if pattern.p == `of_type then (if fits(type_of(v), pattern.type) && (count(pattern.fields) == 0 || kind(v) == `structure) then fit_fields(v, pattern.fields, 0, b) else [])
-  else if pattern.p == `made_by then (
-    if !has_key(pattern.type.methods, `parts, 0) then refuse("no parts on " ++ pattern.type.name)
-    else if fits(type_of(v), pattern.type) then fit_parts(apply(method(pattern.type, `parts), [v]), pattern.type, pattern.places, b)
-    else [])
+  else if pattern.p == `made_by then (if kind(pattern.maker) == `function then fit_made(v, type_of(pattern.maker), true, pattern.places, b) else fit_made(v, pattern.maker, fits(type_of(v), pattern.maker), pattern.places, b))
   else if pattern.p == `guarded then held_of(fit(v, pattern.pattern, b), pattern.names, pattern.holds)
   else refuse("what is matched against is no pattern")
 equal(a, b) => applied(`eq, [a, b])
@@ -268,8 +269,14 @@ fit_fields(v, fields, i, b) =>
   if i == count(fields) then [b]
   else if !has_key(v, key(fields, i), 0) then []
   else fit_rest(v, fields, i, fit(get(v, key(fields, i)), fields[i], b))
+// `t` holds the methods of what makes the value; `asked` is false of a type the value is not of.
+fit_made(v, t, asked, places, b) =>
+  if !has_key(t.methods, `invert, 0) then refuse("no invert on " ++ t.name)
+  else if asked then fit_parts(apply(method(t, `invert), [v]), t, places, b)
+  else []
 fit_parts(parts, t, places, b) =>
-  if count(parts) != count(places) then refuse(t.name ++ " has " ++ shown(typed(count(parts), Int)) ++ " part(s), and the pattern writes " ++ shown(typed(count(places), Int)))
+  if has_type(parts, None) then []
+  else if count(parts) != count(places) then refuse("the invert of " ++ t.name ++ " gives " ++ shown(typed(count(parts), Int)) ++ " argument(s), and the pattern writes " ++ shown(typed(count(places), Int)))
   else fit_places(parts, places, 0, b)
 fit_places(parts, places, i, b) => if i == count(places) then [b] else fit_next(parts, places, i, fit(get(parts, i), places[i], b))
 fit_next(parts, places, i, m) => if count(m) == 0 then [] else fit_places(parts, places, i + 1, m[0])

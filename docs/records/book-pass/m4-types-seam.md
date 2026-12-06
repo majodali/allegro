@@ -378,25 +378,56 @@ them.
    `is Object{width, height}`. "Confirmed".
 5. The term parts: "Ratified".
 
+Ruled further on pull request #453, the same day. The maintainer
+proposed that the pattern invert what makes the value: "perhaps
+`f(x)` could call a `parts` method on the function `f` which
+effectively inverts the function - if the function is invertible and
+defines `parts`. `invert` would be a better name for that method in
+this case."
+
+6. The method is `invert`, in place of `parts`. Handed a value, it
+   gives the arguments that would make it, or nothing where there are
+   none. The patterns written are matched against those arguments,
+   each in its place. "Confirmed". The term invert: "Ratified"; the
+   term parts is replaced by it.
+7. A type carries `invert` among its methods. A function carries it
+   among the methods of what it carries as its type. The lookup is
+   built now; the way a text writes an `invert` for a function waits
+   on the record of how a form is written. "Confirmed".
+8. `T{}`, with no name, asks the type alone: "That's ok, it's a
+   consistent version of the form."
+9. `is T`, a bare name that holds a type, stays a comparison with the
+   type as a value; `is T{}` is the test of a type. The reading of a
+   pattern never depends on what a name holds. "Agreed - we need a
+   type comparison".
+
 | Form | Gives |
 |---|---|
 | `T{x, y: P}` | `of_type(T, {x: bound(`\`x), y: P'})` |
-| `T(P, Q)` | `made_by(T, [P', Q'])` |
+| `f(P, Q)` | `made_by(f, [P', Q'])`, where `f` is a type or a function |
 
 As built:
 
 - *By name.* The value fits where its type fits `T` and it has each
   name as an entry. A field is an entry; a computed member and a
   method are not read. With no name, `T{}` asks the type alone.
-- *By place.* A type with no `parts` is refused whatever the value. A
-  value of another type does not fit. A value of the type whose parts
-  are not as many as the places written is refused.
-- *A call is no longer a compared pattern.* `is f(x)` now takes a
-  value apart by place. A call to compare with is written in brackets
-  of its own: `is (f(x))`.
-- *No type has `parts` yet.* The tests of by place use a type written
-  out by hand, in Allegretto. From a text of the standard language
-  only the refusal can be reached until `Type.define` is built.
+- *By place.* What has no `invert` is refused whatever the value. A
+  type's `invert` is asked only of a value of the type; a value of
+  another type does not fit. A function's `invert` is asked of every
+  value. Where `invert` gives `none` the value does not fit. Where it
+  gives arguments that are not as many as the places written, the
+  pattern is refused.
+- *A call is no longer a compared pattern.* Under pull request #451,
+  `is f(x)` called `f` and compared the value with the result. It now
+  asks the `invert` of `f`. A call to compare with is written in
+  brackets of its own: `is (f(x))`.
+- *Nothing of the standard language has `invert` yet.* The tests of
+  by place use a type and a function written out by hand, in
+  Allegretto. From a text of the standard language only the refusal
+  can be reached until `Type.define` is built.
+- *Found, not mended.* `when 5 is Int` is refused, not unfitted: the
+  comparison asks the type of `Int`, and a type carries none until
+  the types extension gives it one.
 
 **After chunk K20 (a function applied to a list of arguments)**, 2026-12-03, by the rulings on PR #393: the
 kernel has `apply(function, arguments)`, and the forms have one
