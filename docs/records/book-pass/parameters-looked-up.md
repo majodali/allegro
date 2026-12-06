@@ -233,6 +233,12 @@ deferral in a separate PR."
    its test with it.
 3. Shipping the specialized engine follows, as ruled before.
 
+Item 2 is done (2026-12-06): `Deferred`, `putIn` and the `lazily` way
+of `substitute` are removed, and the test "asked to, the arguments
+are not put into the branches of a choice, and are put in when a
+branch is taken" with them. The last point of §4 no longer holds of
+`Deferred`.
+
 ## 8. Tests
 
 - `next/kernel/core.test.ts`: a function's own parameters are never
