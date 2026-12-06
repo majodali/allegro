@@ -358,6 +358,46 @@ them.
 - *`if` with `then` on the next line.* Nothing was built: Allegretto's
   `if` reads it. A form added for it made the text read two ways.
 
+**A pattern that names a type**, 2026-12-06. Ruling 3 above left
+`T(a, b)` open. The maintainer then ruled, the same day:
+
+1. Both ways are kept. By name: "let's go with the braces only syntax
+   for by name." So `T{x, y: P}` is by name and `T(P, Q)` is by place.
+   Which it is follows from what is written, never from what a name
+   is bound to.
+2. By place, a type gives its parts by a method, here `parts`, which
+   gives a list. `Type.define` will supply it from the fields in the
+   order declared, and a type may write its own. "Agreed, support
+   both."
+3. "If a type has no parts, then the pattern should refuse." On a
+   pattern that writes a different number of places: "Let's be strict
+   for now and worry about the edge case later." The edge is a type
+   whose makers take different numbers of arguments, or optional ones.
+4. The present tree's `is Object(width, height)` is by place here and
+   refused, since an object has no order. It is written
+   `is Object{width, height}`. "Confirmed".
+5. The term parts: "Ratified".
+
+| Form | Gives |
+|---|---|
+| `T{x, y: P}` | `of_type(T, {x: bound(`\`x), y: P'})` |
+| `T(P, Q)` | `made_by(T, [P', Q'])` |
+
+As built:
+
+- *By name.* The value fits where its type fits `T` and it has each
+  name as an entry. A field is an entry; a computed member and a
+  method are not read. With no name, `T{}` asks the type alone.
+- *By place.* A type with no `parts` is refused whatever the value. A
+  value of another type does not fit. A value of the type whose parts
+  are not as many as the places written is refused.
+- *A call is no longer a compared pattern.* `is f(x)` now takes a
+  value apart by place. A call to compare with is written in brackets
+  of its own: `is (f(x))`.
+- *No type has `parts` yet.* The tests of by place use a type written
+  out by hand, in Allegretto. From a text of the standard language
+  only the refusal can be reached until `Type.define` is built.
+
 **After chunk K20 (a function applied to a list of arguments)**, 2026-12-03, by the rulings on PR #393: the
 kernel has `apply(function, arguments)`, and the forms have one
 function. `f(a, b)` gives ``applied(f, [a, b])``; `a + b` gives

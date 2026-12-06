@@ -3892,6 +3892,18 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-06 — a pattern that names a type, as built** (the review
+  session). By the maintainer's rulings of 2026-12-06, recorded in
+  `docs/records/book-pass/m4-types-seam.md` §9.
+  - *What is built.* `T{x, y: P}` by name and `T(P, Q)` by place, in
+    `next/ext/standard/lib/standard.alg`. The module gains `of_type`
+    and `made_by`. By place asks the type's method `parts`; a type
+    with none is refused, and so is a pattern with a different number
+    of places.
+  - *Changed.* A call written as a pattern is no longer compared; in
+    brackets of its own it is.
+  - *Waits.* No type has `parts` until `Type.define` is built.
+  - *Tests.* Six in `next/ext/standard/types.test.ts`, with controls.
 - **2026-12-06 — conditions in the standard language as built** (the
   review session). By ruling 5 on pull request #451.
   - *What is built.* `and` and `or` between expressions, in

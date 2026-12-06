@@ -574,6 +574,17 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-06 — A pattern that names a type (B-174 (the book
+  pass)).** By the maintainer's rulings of 2026-12-06. `T{x, y: P}`,
+  in braces, takes a value of the type apart by name. `T(P, Q)`, in
+  brackets, takes it apart by place: the type's method `parts` gives
+  the values. A type with no `parts` is refused, and so is a pattern
+  that writes a different number of places. `Object` has no parts, so
+  the present tree's `is Object(width, height)` is written
+  `is Object{width, height}` here. No type of the standard language
+  has `parts` yet: a defined type gets it with `Type.define`. Six
+  tests in `next/ext/standard/types.test.ts`.
+  `docs/records/book-pass/m4-types-seam.md` §9.
 - **2026-12-06 — Conditions in the standard language (B-174 (the book
   pass)).** `and` and `or` stand between expressions and give what
   `&&` and `||` give. They are looser than every sign, and `or` is
