@@ -3909,6 +3909,14 @@ its approval.
   - *Not mended.* A run's steps still depend on what the process
     loaded before it. Any test or measure that reads the steps of a
     single run, or of the first run of a process, has this in it.
+  - *Ruled, 2026-12-06*, by the maintainer on pull request #456,
+    asked whether a run's steps should stop counting what a process
+    loads once: "this a completely normal situation in performance
+    measurement. We want to measure what we're focused on and can
+    affect, the rest is noise." Read as: the count stays as it is,
+    and a measure leaves the loading out of what it compares, as the
+    mend does. On the name `called`: "leave it consistent. We may
+    review naming conventions, but not a priority."
 - **2026-12-06 — optional arguments, as built** (the review session).
   By the maintainer's ruling on pull request #454.
   - *What is built.* A parameter with a default, in a function written
