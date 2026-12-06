@@ -288,3 +288,75 @@ print(inside(50))
 `);
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["20", "index out of bounds", "in", "in", "out"]], told(r));
 });
+
+// A pattern that names a type: by name in braces, by place in brackets (ruled 2026-12-06).
+const PAIR_TYPE = [
+  MATCHING,
+  "Pair = {name: \"Pair\", methods: {parts: p => standard.array([p.a, p.b])}, computed: {}}",
+  "pair = value.typed({a: n(3), b: n(4)}, Pair)",
+].join("\n");
+
+test("by name, a value fits where it is of the type and has each entry named; with no name the type alone is asked", () => {
+  const r = inAllegretto(`${PAIR_TYPE}
+show(standard.matched(pair, [standard.clause(standard.of_type(Pair, {b: standard.bound(\`k)}), [\`k], k => k)], n(0)))
+show(m(pair, standard.of_type(Pair, {c: standard.any})))
+show(m(pair, standard.of_type(standard.Object, {a: standard.any})))
+show(m(n(7), standard.of_type(Pair, {a: standard.any})))
+show(m(n(7), standard.of_type(standard.Int, {})))
+show(m(n(7), standard.of_type(standard.Int, {a: standard.any})))
+show(m(pair, standard.of_type(Pair, {a: standard.exactly(n(3)), b: standard.exactly(n(5))})))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["4", "-1", "-1", "-1", "1", "-1", "-1"]], told(r));
+});
+
+test("by place, a value fits where it is of the type and each part its type gives fits the pattern in that place", () => {
+  const r = inAllegretto(`${PAIR_TYPE}
+show(standard.matched(pair, [standard.clause(standard.made_by(Pair, [standard.bound(\`x), standard.bound(\`y)]), [\`y, \`x], (y, x) => standard.applied(\`sub, [y, x]))], n(0)))
+show(m(pair, standard.made_by(Pair, [standard.exactly(n(3)), standard.any])))
+show(m(pair, standard.made_by(Pair, [standard.exactly(n(4)), standard.any])))
+show(m(pair, standard.made_by(Pair, [standard.bound(\`x), standard.bound(\`x)])))
+show(m(n(7), standard.made_by(Pair, [standard.any, standard.any])))
+nested = value.typed({a: pair, b: n(9)}, Pair)
+show(standard.matched(nested, [standard.clause(standard.made_by(Pair, [standard.made_by(Pair, [standard.any, standard.bound(\`k)]), standard.any]), [\`k], k => k)], n(0)))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["1", "1", "-1", "-1", "-1", "4"]], told(r));
+});
+
+test("by place, a type with no parts is refused whatever the value", () => {
+  const r = inAllegretto(`${PAIR_TYPE}\nshow(m(n(7), standard.made_by(standard.Object, [standard.any])))\n`);
+  assert.equal(r.refuted, "no parts on Object", told(r));
+});
+
+test("by place, a pattern that writes more places or fewer than the value has parts is refused", () => {
+  const r = inAllegretto(`${PAIR_TYPE}\nshow(m(pair, standard.made_by(Pair, [standard.any])))\n`);
+  assert.equal(r.refuted, "Pair has 2 part(s), and the pattern writes 1", told(r));
+});
+
+test("`T{x, y: P}` reads by name: the type is asked, the names bound are the pattern's, and a call in brackets is still compared", () => {
+  const r = standard(`obj = {width: 5, height: 10}
+print(when obj is Object{width, height} then width * height else 0)
+print(when obj is Object{height: h} then h else 0)
+print(when obj is Object{depth} then 1 else 0)
+print(when 5 is Object{height: h} then h else 0)
+print(when obj is Int{height: h} then h else 0)
+print(when 5 is Int{} then 1 else 0)
+kind(v) => when v
+  is Int{} then "a number"
+  is Object{width: 5, height: h} and h > 5 then "tall"
+  is _ then "other"
+print(kind(3))
+print(kind(obj))
+print(kind("a"))
+next(x) => x + 1
+print(when 6 is (next(5)) then 1 else 0)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["50", "10", "0", "0", "0", "1", "a number", "tall", "other", "1"]], told(r));
+});
+
+test("`T(a, b)` reads by place, and so is refused of an object, which has no parts", () => {
+  const r = standard(`obj = {width: 5, height: 10}
+print(when obj is Object(width, _) then width else 0)
+`);
+  assert.deepEqual(r.findings, [], told(r));
+  assert.equal(r.refuted, "no parts on Object", told(r));
+});
