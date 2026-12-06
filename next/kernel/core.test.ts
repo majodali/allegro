@@ -170,3 +170,15 @@ test("asked to, the arguments are not put into the branches of a choice, and are
   const whole = substitute(new Struct([[null, body]]), env, new Map(), true) as Struct;
   assert.ok((whole.entries[0][1] as Expr).args[1] instanceof Expr);
 });
+
+test("a function's own parameters are never put into it: what is put in from outside leaves them be", () => {
+  const { substitute } = createCore();
+  const [p, q] = [new Param("p"), new Param("q")];
+  const own = new Fn([p], new Expr(number(6), [p, q]));
+  // Its own parameter is among those given: the function is left whole, as a function handed to itself is.
+  assert.equal(substitute(own, new Map([[p, number(1)], [q, number(2)]]), new Map()), own);
+  // Another function's parameter is put in.
+  const made = substitute(own, new Map([[q, number(2)]]), new Map()) as Fn;
+  assert.notEqual(made, own);
+  assert.deepEqual((made.body as Expr).args, [p, number(2)]);
+});

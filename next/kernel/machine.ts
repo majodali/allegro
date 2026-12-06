@@ -1176,7 +1176,8 @@ export const createMachine: CreateKernel = () => {
 
   /** What an evaluation leaves in place of a part is that part's writer's: a residual keeps its mark. */
   /** A branch left for later, with the arguments put in: once, when the branch is first needed. */
-  const LOOKED_UP = (globalThis as { LOOKED_UP?: boolean }).LOOKED_UP !== false;
+  /** The scope a value keeps once it is known: it no longer needs the one it was written in, nor what that scope holds. */
+  const NO_SCOPE = new ScopeV(undefined);
   const putIn = (d: Deferred): V => (d.put ??= substitute(d.body, d.env, new Map(), true));
   const evaluate = (v: V, scope: ScopeV): Step => {
     if ((v as unknown) instanceof Deferred) v = putIn(v as unknown as Deferred);
@@ -1415,7 +1416,12 @@ export const createMachine: CreateKernel = () => {
     v.rests = [...v.rests, ...rests];
     v.value = r;
     if (r instanceof Refuted && p !== undefined && !counted) refutedAs(r, written, v.scope);
-    if (r instanceof Refuted || known(r)) v.done = true;
+    if (r instanceof Refuted || known(r)) {
+      v.done = true;
+      // In a run, a value that is known lets go of the scope of the call it was written in: a loop of a
+      // million turns would otherwise keep a million scopes, each held by the argument of the next.
+      if (p === undefined && !ahead && v.scope.params !== undefined) v.scope = NO_SCOPE;
+    }
     else finals?.add(v);
     // What waited for this value in other tasks goes on.
     if (waitersOf.has(v)) woke(v, r);
@@ -1715,16 +1721,14 @@ export const createMachine: CreateKernel = () => {
       if (!leftAsCall) reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
       // as the value of its body goes round with no frame kept for each turn.
-      // In a run the arguments are not put into the branches of a choice: a branch has them put in when
-      // it is chosen (`putIn`), and the other never has. Ahead of a run, and specializing, both branches
-      // are evaluated, and the arguments are put in at once.
-      if (!ahead && LOOKED_UP) {
+      // In a run the arguments are put in nowhere: a parameter is looked up when it is evaluated.
+      // Ahead of a run, and specializing, what is evaluated is looked into as well, and the arguments are put in at once.
+      if (!ahead) {
         // The body is evaluated as written, in a scope that holds what its parameters were given. The scope's parent
         // is the parent of the caller's own call: a chain of calls does not keep a chain of scopes.
         const home = scope.call === undefined ? scope : scope.call.parent;
         return bounce(() => evaluate(fn.body, new ScopeV(home, env)));
       }
-      if (!ahead) return bounce(() => evaluate(substitute(fn.body, env, new Map(), true), scope));
       if (leftAsCall) return programs !== undefined && programs.within === 0 ? specializedFor(programs, fn, given, scope, v.fn) : new Expr(fn, given);
       return new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined);
     }
