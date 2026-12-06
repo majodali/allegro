@@ -124,6 +124,7 @@ export Object = types.Object
 export Function = types.Function
 export None = types.None
 export Error = types.Error
+export Type = types.Type
 // What `none` gives: the one value of the type `None`.
 export none = typed([], None)
 

@@ -103,7 +103,17 @@ text_codes(a, i, out) => if i == text_size(a) then out else text_codes(a, i + 1,
 // The first argument of a method is the value itself. `applied` of standard.alg fills them in.
 with_defaults(f, defaults) => typed(f, {defaults: defaults, name: "Function", methods: {}, computed: {}})
 
-export Int = {name: "Int", methods: {
+// A type is a value, and its type is `Type` (ruled 2026-12-06, docs/records/book-pass/type-define.md
+// section 8). `Type` is its own type. Two types are equal where they are one type, and a type is known by its name.
+// `Type` carries what it holds, written once more with no type on it; `type_of` gives `Type` for that too (value.alg).
+type_held = {name: "Type", methods: {
+  eq: (a, b) => truth(type_of(b).name == "Type" && a.name == b.name),
+  shown: a => typed(a.name, String)},
+  computed: {}}
+export Type = typed(type_held, type_held)
+a_type(held) => typed(held, Type)
+
+export Int = a_type({name: "Int", methods: {
   add: (a, b) => typed(a + other(Int, "+", b), Int),
   sub: (a, b) => typed(a - other(Int, "-", b), Int),
   mul: (a, b) => typed(a * other(Int, "*", b), Int),
@@ -117,8 +127,8 @@ export Int = {name: "Int", methods: {
   neg: a => typed(-a, Int),
   shown: shown_int,
   toString: shown_int},
-  computed: {}}
-export Float = {name: "Float", methods: {
+  computed: {}})
+export Float = a_type({name: "Float", methods: {
   add: (a, b) => typed(float.add(a, other(Float, "+", b)), Float),
   sub: (a, b) => typed(float.sub(a, other(Float, "-", b)), Float),
   mul: (a, b) => typed(float.mul(a, other(Float, "*", b)), Float),
@@ -131,8 +141,8 @@ export Float = {name: "Float", methods: {
   neg: a => typed(float.neg(a), Float),
   shown: shown_float,
   toString: shown_float},
-  computed: {}}
-export String = {name: "String", methods: {
+  computed: {}})
+export String = a_type({name: "String", methods: {
   add: (a, b) => typed(a ++ other(String, "+", b), String),
   concat: (a, b) => typed(a ++ other(String, "++", b), String),
   eq: equal(String),
@@ -152,13 +162,13 @@ export String = {name: "String", methods: {
   split: (a, s) => typed(text_pieces(a, other(String, "split", s), 0, []), Array),
   toCharCodes: a => typed(text_codes(a, 0, []), Array),
   shown: a => a},
-  computed: {length: a => typed(text_size(a), Int)}}
-export Bool = {name: "Bool", methods: {
+  computed: {length: a => typed(text_size(a), Int)}})
+export Bool = a_type({name: "Bool", methods: {
   eq: equal(Bool),
   not: a => truth(!a),
   shown: shown_bool,
   toString: shown_bool},
-  computed: {}}
+  computed: {}})
 // A function applied to the arguments written, and to its defaults for those that are not (ruled 2026-12-06).
 // What a function carries as its type may hold `defaults`: an entry for each parameter, nothing or a function
 // of the arguments before it. The last arguments may be left out where each has a default, and a default is
@@ -180,18 +190,18 @@ items_mapped(a, f, i, out) => if i == count(a) then out else items_mapped(a, f, 
 items_kept(a, f, i, out) => if i == count(a) then out else items_kept(a, f, i + 1, if called(f, [a[i]]) then put(out, [], a[i]) else out)
 items_folded(a, f, i, acc) => if i == count(a) then acc else items_folded(a, f, i + 1, called(f, [acc, a[i]]))
 items_joined(a, b) => items_range(b, 0, count(b), items_range(a, 0, count(a), []))
-export Array = {name: "Array", methods: {
+export Array = a_type({name: "Array", methods: {
   slice: with_defaults((a, start, end) => typed(items_range(a, text_upto(text_place("slice", start), count(a)), text_upto(text_place("slice", end), count(a)), []), Array),
     [[], [], (a, start) => typed(count(a), Int)]),
   concat: (a, b) => typed(items_joined(a, other(Array, "concat", b)), Array),
   map: (a, f) => typed(items_mapped(a, f, 0, []), Array),
   filter: (a, f) => typed(items_kept(a, f, 0, []), Array),
   reduce: (a, f, first) => items_folded(a, f, 0, first)},
-  computed: {length: a => typed(count(a), Int)}}
+  computed: {length: a => typed(count(a), Int)}})
 // Helper of `Object.keys`: the names of an object's entries, in the order written; each is the symbol that names it, as `key` gives it.
 // One `put` per entry, and the kernel's `put` copies the structure each time: the work grows with the square of the entries.
 names(o, i, out) => if i == count(o) then out else names(o, i + 1, put(out, [], key(o, i)))
-export Object = {name: "Object", methods: {keys: o => typed(names(o, 0, []), Array)}, computed: {}}
-export Function = value.Function
-export None = {name: "None", methods: {eq: (a, b) => truth(type_of(b).name == "None"), shown: a => typed("none", String)}, computed: {}}
-export Error = {name: "Error", methods: {}, computed: {}}
+export Object = a_type({name: "Object", methods: {keys: o => typed(names(o, 0, []), Array)}, computed: {}})
+export Function = a_type(value.Function)
+export None = a_type({name: "None", methods: {eq: (a, b) => truth(type_of(b).name == "None"), shown: a => typed("none", String)}, computed: {}})
+export Error = a_type({name: "Error", methods: {}, computed: {}})
