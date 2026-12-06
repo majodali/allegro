@@ -3914,3 +3914,41 @@ test("a function specialized keeps what its answer rests on: a restored outcome 
     assert.ok(k.restsOn(outer.value).some((x) => x.kind === "builder"), "what rests on a restored outcome names the builder too");
   }
 });
+
+test("a function handed to itself keeps its parameters: each call has its own arguments", () => {
+  const { k, add, dec, isZero, call, kp } = setup();
+  const [f, n, a] = [k.param("f"), k.param("n"), k.param("a")];
+  // (f, n, a) => if n == 0 then a else f(f, n - 1, a + n)
+  const loop = k.composedFunction([f, n, a], call(kp("if"), call(isZero, n), a, call(f, f, call(dec, n), call(add, a, n))));
+  const r = k.evaluate(call(loop, loop, byte(k, 5), byte(k, 0)), { steps: 1000 });
+  assert.equal(r.ended, "complete");
+  assert.equal(num(k, r.value), 15);
+});
+
+test("a function made in a call holds what that call was given, after the call and beside another call's", () => {
+  const { k, add, call } = setup();
+  const [n, x, g] = [k.param("n"), k.param("x"), k.param("g")];
+  // n => {made: x => x + n}: the function is written inside a structure, and read out of it after the call.
+  const maker = k.composedFunction([n], k.structure([[k.symbol("m.made"), k.composedFunction([x], call(add, x, n))]]));
+  const [one, two] = [k.evaluate(call(maker, byte(k, 1))).value, k.evaluate(call(maker, byte(k, 2))).value];
+  const read = (s: Value): Value => k.entriesOf(s)[0][1];
+  assert.equal(num(k, k.evaluate(call(read(one), byte(k, 10))).value), 11);
+  assert.equal(num(k, k.evaluate(call(read(two), byte(k, 10))).value), 12);
+  // Handed on to another call, whose own parameter is named alike, it still holds its own.
+  const apply = k.composedFunction([g, n], call(g, n));
+  assert.equal(num(k, k.evaluate(call(apply, read(one), byte(k, 20))).value), 21);
+});
+
+test("a parameter handed on as an argument, bound in a block, or written as an entry is what the call was given", () => {
+  const { k, add, call, kp } = setup();
+  const [n, m] = [k.param("n"), k.param("m")];
+  const kept = k.symbol("m.kept");
+  const inner = k.composedFunction([m], call(add, m, m));
+  // n => { kept = n; inner(kept) + inner(n) }
+  const viaBlock = k.composedFunction([n], call(kp("block"), k.structure([[kept, n]]), call(add, call(inner, kept), call(inner, n))));
+  assert.equal(num(k, k.evaluate(call(viaBlock, byte(k, 3))).value), 12);
+  // n => [n, n + n]: each entry read after the call.
+  const viaEntry = k.composedFunction([n], k.structure([[null, n], [null, call(add, n, n)]]));
+  const s = k.evaluate(call(viaEntry, byte(k, 4))).value;
+  assert.deepEqual(k.entriesOf(s).map(([, e]) => num(k, k.evaluate(e).value)), [4, 8]);
+});

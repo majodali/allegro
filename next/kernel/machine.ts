@@ -200,7 +200,7 @@ export const createMachine: CreateKernel = () => {
     contentOf, enclosing, markAll, identityOf, declarationsFor, closedFor, claimKey, text, number,
     numberOf, bitList, partOf, sameBits, whole, packed, count64, countOf, textOf, data, failure, list, build, closed,
     restored, thenGroups, localKey, keep, writtenOf, tallies, waitingAt, waitingClaims, counted, tallyOf,
-    tallied, claimRecords, supply, tie, close, substitute, heldByClaim, oneStep, sameInformation,
+    tallied, claimRecords, supply, tie, close, capturedIn, substitute, heldByClaim, oneStep, sameInformation,
     fieldsExist, carriedBy, registered, written, ruled, asksRules,
     truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites, asBody, tell, observed, aheadIs,
     shared,
@@ -1176,9 +1176,17 @@ export const createMachine: CreateKernel = () => {
 
   /** What an evaluation leaves in place of a part is that part's writer's: a residual keeps its mark. */
   /** A branch left for later, with the arguments put in: once, when the branch is first needed. */
+  /** The scope a value keeps once it is known: it no longer needs the one it was written in, nor what that scope holds. */
+  const NO_SCOPE = new ScopeV(undefined);
   const putIn = (d: Deferred): V => (d.put ??= substitute(d.body, d.env, new Map(), true));
   const evaluate = (v: V, scope: ScopeV): Step => {
     if ((v as unknown) instanceof Deferred) v = putIn(v as unknown as Deferred);
+    // A parameter of the call being evaluated is what the call was given.
+    if (v instanceof Param) v = scope.params?.get(v) ?? v;
+    // Ahead of a run, and specializing, what is evaluated is looked into as well: it has the arguments put in first.
+    else if (scope.params !== undefined && (ahead || programs !== undefined) && (v instanceof Expr || v instanceof Struct)) v = substitute(v, scope.params, new Map());
+    // A structure already built is not built again: it is read as it stands, so the arguments are put into it.
+    else if (scope.params !== undefined && v instanceof Struct && built.has(v)) v = substitute(v, scope.params, new Map());
     if (nesting >= NESTED && v instanceof Expr) return bounce(() => evaluate(v, scope));
     if (++nesting + standing > deepest) deepest = standing + nesting;
     try {
@@ -1408,7 +1416,12 @@ export const createMachine: CreateKernel = () => {
     v.rests = [...v.rests, ...rests];
     v.value = r;
     if (r instanceof Refuted && p !== undefined && !counted) refutedAs(r, written, v.scope);
-    if (r instanceof Refuted || known(r)) v.done = true;
+    if (r instanceof Refuted || known(r)) {
+      v.done = true;
+      // In a run, a value that is known lets go of the scope of the call it was written in: a loop of a
+      // million turns would otherwise keep a million scopes, each held by the argument of the next.
+      if (p === undefined && !ahead && v.scope.params !== undefined) v.scope = NO_SCOPE;
+    }
     else finals?.add(v);
     // What waited for this value in other tasks goes on.
     if (waitersOf.has(v)) woke(v, r);
@@ -1680,7 +1693,7 @@ export const createMachine: CreateKernel = () => {
         // An argument that is one step of work on values already known is evaluated now: a
         // loop's counter or total then never grows into a chain of work put off. It has no
         // effect, and a refutation it comes to is held until something needs the argument.
-        if (l instanceof Lazy && oneStep(l.value)) {
+        if (l instanceof Lazy && oneStep(l.value, scope.params)) {
           collectors.push(new Map());
           try {
             run(evaluate(l, scope));
@@ -1708,10 +1721,14 @@ export const createMachine: CreateKernel = () => {
       if (!leftAsCall) reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
       // as the value of its body goes round with no frame kept for each turn.
-      // In a run the arguments are not put into the branches of a choice: a branch has them put in when
-      // it is chosen (`putIn`), and the other never has. Ahead of a run, and specializing, both branches
-      // are evaluated, and the arguments are put in at once.
-      if (!ahead) return bounce(() => evaluate(substitute(fn.body, env, new Map(), true), scope));
+      // In a run the arguments are put in nowhere: a parameter is looked up when it is evaluated.
+      // Ahead of a run, and specializing, what is evaluated is looked into as well, and the arguments are put in at once.
+      if (!ahead) {
+        // The body is evaluated as written, in a scope that holds what its parameters were given. The scope's parent
+        // is the parent of the caller's own call: a chain of calls does not keep a chain of scopes.
+        const home = scope.call === undefined ? scope : scope.call.parent;
+        return bounce(() => evaluate(fn.body, new ScopeV(home, env)));
+      }
       if (leftAsCall) return programs !== undefined && programs.within === 0 ? specializedFor(programs, fn, given, scope, v.fn) : new Expr(fn, given);
       return new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined);
     }
@@ -3394,6 +3411,13 @@ export const createMachine: CreateKernel = () => {
   // already, and is not listed.
   const later = (a: V, scope: ScopeV, why: "argument" | "entry" | "kept" = "argument"): V => {
     if ((a as unknown) instanceof Deferred) a = putIn(a as unknown as Deferred);
+    if (a instanceof Param) {
+      const given = scope.params?.get(a);
+      if (given !== undefined) return given;
+    }
+    if (a instanceof Fn) a = capturedIn(a, scope);
+    else if (scope.params !== undefined && (ahead || programs !== undefined) && (a instanceof Expr || a instanceof Struct)) a = substitute(a, scope.params, new Map());
+    else if (scope.params !== undefined && a instanceof Struct && built.has(a)) a = substitute(a, scope.params, new Map());
     const tied = tie(a, scope, new Map());
     if (!(tied instanceof Expr || tied instanceof NameRef || (tied instanceof Struct && !settled.has(tied) && !built.has(tied)))) {
       // A function written as an argument or an entry is a function met, though nothing may call it or read it.

@@ -208,7 +208,7 @@ export class Lazy {
   /** True while it is being evaluated: needing it again then means it needs itself. */
   busy = false;
   rests: readonly Rest[] = [];
-  constructor(public value: V, readonly scope: ScopeV) {}
+  constructor(public value: V, public scope: ScopeV) {}
 }
 /** A refutation. Whatever is computed from it is it. */
 export class Refuted {
@@ -235,7 +235,16 @@ export interface Binding {
 }
 export class ScopeV {
   readonly bindings = new Map<Sym, Binding>();
-  constructor(readonly parent: ScopeV | undefined) {}
+  /** What the parameters of the call this scope is within were given: its own where it is the scope of a call, and else its parent's. */
+  readonly params: Map<Param, V> | undefined;
+  /** The scope of the nearest call around it, itself where it is one. */
+  readonly call: ScopeV | undefined;
+  /** The functions written in the body of that call, each with the call's arguments put in, once. Kept on the scope of the call. */
+  fns: Map<Fn, Fn> | undefined = undefined;
+  constructor(readonly parent: ScopeV | undefined, params?: Map<Param, V>) {
+    this.params = params ?? parent?.params;
+    this.call = params !== undefined ? this : parent?.call;
+  }
 }
 
 /** Thrown inside one evaluation when its budget runs out. Never leaves the kernel. */
