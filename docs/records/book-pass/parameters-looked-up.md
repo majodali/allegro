@@ -16,13 +16,15 @@ function's body. It evaluates the body as written. The call's scope
 holds what each parameter was given, and a parameter is looked up when
 it is evaluated.
 
-Reading the speed test's text takes 21% to 27% less time. No count of
-steps and no depth changes. The whole suite passes as on main: 1,557
-tests, 1,548 pass, 9 to-do (three tests are new).
+Reading the speed test's text takes 21% to 27% less time by the
+measure taken turn about (§5), and 14% to 24% by a later batch (§6). No count of
+steps and no depth changes. The whole suite passes: 1,561 tests,
+1,552 pass, 9 to-do, where main has 1,554, 1,545 and 9. The seven
+more are the four new tests; three of them run on both kernels.
 
 The engine specialized over Allegretto's whole grammar reads the text
-in 7.6 seconds on the machine of this measure, where it took 10.4.
-The plan's bar is 10 seconds
+in 7.6 to 8.1 seconds on the machine of this measure, where it took
+10.4. The plan's bar is 10 seconds
 (`docs/records/book-pass/one-evaluation-proposal.md` §23.2).
 
 ## 2. What was done before, and what it cost
@@ -185,12 +187,28 @@ parameter's name where it saw the argument before. No test reads such
 a part.
 
 After the switch was removed and a known value was made to let go of
-its scope, the whole suite was run again and the new way timed again.
-The numbers are in the pull request that carries this record.
+its scope, the whole suite was run again (§1) and the new way timed
+again, four fresh runs each. The old way could no longer be run
+beside it, so these times are not taken turn about with it.
+
+| grammar | reader | time, ms | memory, MB |
+| --- | --- | --- | --- |
+| flat | engine | 5,350 | 278 |
+| flat | function made | 4,056 | 319 |
+| whole | engine | 10,280 | 528 |
+| whole | function made | 8,057 | 605 |
+
+Memory is now below the old way for every reader. The times are 2%
+to 11% above the first batch of the new way. Runs on this machine
+differ by that much from one batch to the next, and letting go of a
+scope is one more write for each value. Which of the two it is was
+not separated. Against the old way of §5 the gain is 14% to 24% by
+these numbers and 21% to 27% by those of §5.
 
 ## 7. Asks
 
-1. **Keep the change.** Recommended. It gains 21% to 27% on reading,
+1. **Keep the change.** Recommended. It gains about a fifth to a
+   quarter on reading (§5, §6),
    changes no count, and the suite passes. It brings the specialized
    engine under the plan's bar on the machine of this measure.
 2. **Remove the leaving of branches (`Deferred`), now unreached in a

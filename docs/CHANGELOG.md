@@ -584,9 +584,9 @@ name.
   `next/kernel/core.ts`), and `substitute` never puts anything in for
   a function's own parameters. Ahead of a run and in `specialize` the
   arguments are put in at once, as before. No count of steps or depth
-  changes. Reading the speed test's text takes 21% to 27% less time;
-  the engine specialized over the whole grammar reads it in 7.6
-  seconds where it took 10.4. Four tests with their controls in
+  changes. Reading the speed test's text takes about a fifth to a
+  quarter less time; the engine specialized over the whole grammar
+  reads it in about 8 seconds where it took 10.4. Four tests with their controls in
   `next/kernel/core.test.ts` and `next/kernel/kernel.test.ts`. Record:
   `docs/records/book-pass/parameters-looked-up.md`, with three asks.
 - **2026-12-05 — In a run, arguments are put into a branch when it is
