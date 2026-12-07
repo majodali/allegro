@@ -5,23 +5,9 @@
 // 12), which builds the members of `Int`, `Float`, `String`, `Bool`,
 // `Object` and `Array` here.
 //
-// A type is {name, members} (ruled 2026-12-07, docs/records/book-pass/type-define.md sections 8.3 and 8.4):
-// one collection, and a name in it is one member. Every entry is a record that says its kind:
-//
-//   {kind: `field, type, symbols}           the value holds an entry of that name, of that type
-//   {kind: `declared, type, symbols}        a member an interface asks for and does not define
-//   {kind: `method, f, symbols, given}      a function of the value and then its arguments, given
-//                                           bound: `"hello".trim()`. `given` is false of a method
-//                                           written in for a record (`new`, `invert`, `eq`,
-//                                           `shown`), which a type that draws this one does not
-//                                           receive
-//   {kind: `computed, f}                    a function of the value, applied when the member is
-//                                           read: `"hello".length`
-//
-// `symbols` holds the member's symbols (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md):
-// one for the type that introduced it under its base name, and more where a type combined members drawn
-// from several types into one. A member is found under its base name. Where a type holds two members of one
-// base name, not combined, each is found under its own member symbol and says its base name in `base`.
+// A type is {name, members} (ruled 2026-12-07, docs/records/book-pass/type-define.md sections 8.3 and 8.4).
+// The members are one collection, which next/ext/standard/lib/members.alg holds and reads; its header lists
+// the kinds of member.
 //
 // A type whose values are not structures says what they are in a third entry, `values`: the four types of
 // bits do. A value conforms to such a type only where its own type says the same.
@@ -53,6 +39,7 @@
 //
 // Written in Allegretto: here `+` is the integer operation and a text
 // written out carries no type. `typed` gives a value its type.
+import members
 import value
 
 typed = value.typed
@@ -126,21 +113,18 @@ type_or(v, t) =>
   else if kind(v) == `structure && count(v) > 1 && key(v, 0) == `name && key(v, 1) == `members then Type
   else refuse("a value with no type: no function of the standard language made it")
 export has_type(v, t) => type_of(v).name == t.name
-// The symbol of the member a type introduces under a base name. No program writes its spelling.
-export member_symbol(from, name) => symbol(from ++ "::" ++ spelling(name))
-export method_of(from, name, f) => {kind: `method, f: f, symbols: [member_symbol(from, name)], given: true}
-export computed_of(f) => {kind: `computed, f: f}
-members_of(from, written) => listed(from, written, 0, {})
-listed(from, written, i, out) => if i == count(written) then out else listed(from, written, i + 1, put(out, key(written, i), if kind(written[i]) == `function then method_of(from, key(written, i), written[i]) else written[i]))
+export member_symbol = members.member_symbol
+export method_of(from, name, f) => members.method_of(f, [members.member_symbol(from, name)], true)
+export computed_of = members.computed_of
+members_of(from, written) => listed(from, written, 0, members.empty)
+listed(from, written, i, out) => if i == count(written) then out else listed(from, written, i + 1, members.put_named(out, key(written, i), if kind(written[i]) == `function then method_of(from, key(written, i), written[i]) else written[i]))
 export Type = {name: "Type", members: members_of("Type", {
   eq: (a, b) => truth(type_of(b).name == "Type" && a.name == b.name),
   shown: a => typed(a.name, String),
-  symbol: (t, text) => symbol_of(t, symbol(text), 0)})}
+  symbol: (t, text) => symbol_of(t, symbol(text))})}
 // The member symbol under which a type holds the member of a base name: `A.symbol("x")`.
-symbol_of(t, name, i) =>
-  if i == count(t.members) then refuse("no member " ++ spelling(name) ++ " on " ++ t.name ++ " has a symbol")
-  else if key(t.members, i) == name && t.members[i].kind != `computed then t.members[i].symbols[0]
-  else symbol_of(t, name, i + 1)
+symbol_of(t, name) => symbol_in(t, name, members.named(t.members, name, 0))
+symbol_in(t, name, e) => if count(e) == 0 || e.kind == `computed then refuse("no member " ++ spelling(name) ++ " on " ++ t.name ++ " has a symbol") else e.symbols[0]
 
 export Int = {name: "Int", members: members_of("Int", {
   add: (a, b) => typed(a + other(Int, "+", b), Int),

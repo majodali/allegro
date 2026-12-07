@@ -108,6 +108,7 @@ import conformance
 import defined
 import grammar
 import levels
+import members
 import methods
 import names
 import rules
@@ -172,31 +173,27 @@ export member(p, name) =>
   if is_plain(p) then (if is_type(p) && !has_key(p, name, 0) then member_of(p, Type, name) else get(p, name))
   else if has_type(p, Object) && has_key(p, name, 0) then get(p, name)
   else member_of(p, type_of(p), name)
-member_of(p, t, name) => member_at(p, t, name, 0)
-member_at(p, t, name, i) =>
-  if i == count(t.members) then refuse(if apart_at(t.members, name, 0) then spelling(name) ++ " names more than one member of " ++ t.name else "no member " ++ spelling(name) ++ " on " ++ t.name)
-  else if key(t.members, i) != name then member_at(p, t, name, i + 1)
-  else if t.members[i].kind == `method then typed({bound: t.members[i].f, self: p}, Function)
-  else if t.members[i].kind == `computed then apply(t.members[i].f, [p])
+member_of(p, t, name) => member_from(p, t, name, members.named(t.members, name, 0))
+member_from(p, t, name, e) =>
+  if count(e) == 0 then refuse(if members.shared(t.members, name, 0) then spelling(name) ++ " names more than one member of " ++ t.name else "no member " ++ spelling(name) ++ " on " ++ t.name)
+  else if e.kind == `method then typed({bound: e.f, self: p}, Function)
+  else if e.kind == `computed then apply(e.f, [p])
   else get(p, name)
 is_plain(p) => kind(p) == `structure && count(carried(p, `type, [])) == 0
 // A type is known by its shape: a structure with no type whose first entries are its name and its members.
 is_type(p) => count(p) > 1 && key(p, 0) == `name && key(p, 1) == `members
-// Whether a type holds members of a base name apart: two drawn and not combined, each under its own symbol.
-apart_at(ms, name, i) => i < count(ms) && (has_key(ms[i], `base, 0) && ms[i].base == name || apart_at(ms, name, i + 1))
 // A member of a value by its symbol, which `A.symbol("x")` gives: the way to one of two members held apart.
-by_symbol(p, t, s, i) =>
-  if i == count(t.members) then refuse("no member under that symbol on " ++ t.name)
-  else if t.members[i].kind == `computed || !is_among(s, t.members[i].symbols, 0) then by_symbol(p, t, s, i + 1)
-  else if t.members[i].kind == `method then typed({bound: t.members[i].f, self: p}, Function)
-  else get(p, key(t.members, i))
-is_among(s, list, i) => i < count(list) && (list[i] == s || is_among(s, list, i + 1))
+by_symbol(p, t, s) => symbol_from(p, t, members.under(t.members, s, 0))
+symbol_from(p, t, i) =>
+  if i < 0 then refuse("no member under that symbol on " ++ t.name)
+  else if members.nth(t.members, i).kind == `method then typed({bound: members.nth(t.members, i).f, self: p}, Function)
+  else get(p, members.entry(t.members, i))
 // An entry of an array by its place, or of an object by its name: the name is a text, or the symbol `keys` gives.
 export at(p, i) =>
   if has_type(p, Array) then get(p, i)
   else if has_type(p, Object) && kind(i) == `symbol then named(p, i)
   else if has_type(p, Object) && has_type(i, String) then named(p, symbol(i))
-  else if kind(i) == `symbol then by_symbol(p, type_of(p), i, 0)
+  else if kind(i) == `symbol then by_symbol(p, type_of(p), i)
   else refuse("no entry by place on " ++ type_of(p).name)
 named(p, name) => if has_key(p, name, 0) then get(p, name) else refuse("no entry " ++ spelling(name) ++ " on Object")
 
@@ -318,7 +315,7 @@ fit_fields(v, fields, i, b) =>
   else fit_rest(v, fields, i, fit(get(v, key(fields, i)), fields[i], b))
 // `t` holds the methods of what makes the value; `asked` is false of a type the value is not of.
 fit_made(v, t, asked, places, b) =>
-  if !has_key(t.members, `invert, 0) then refuse("no invert on " ++ t.name)
+  if count(members.named(t.members, `invert, 0)) == 0 then refuse("no invert on " ++ t.name)
   else if asked then fit_parts(apply(method(t, `invert), [v]), t, places, b)
   else []
 fit_parts(parts, t, places, b) =>
