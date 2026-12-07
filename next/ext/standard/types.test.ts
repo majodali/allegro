@@ -581,10 +581,11 @@ test("a value of a defined type is refused where the arguments are not the field
   assert.equal(refusedBy("print(Int(3))\n"), "no new on Int");
 });
 
-test("`Type.define` refuses a spec that is no object, an entry that is no type, and a bundle", () => {
+test("`Type.define` refuses a spec that is no object, an entry that is no type and no function, and a bundle that is no type", () => {
   assert.equal(refusedBy("P = Type.define(5)\nprint(P)\n"), "the spec of Type.define is no Object");
-  assert.equal(refusedBy("P = Type.define({x: 5})\nprint(P)\n"), "an entry of the spec of Type.define is no type");
-  assert.equal(refusedBy("P = Type.define({x: Int}, Int)\nprint(P)\n"), "Type.define draws no bundle yet");
+  assert.equal(refusedBy("P = Type.define({x: 5})\nprint(P)\n"), "an entry of the spec of Type.define is no type and no function");
+  // Until slice T3 a bundle was refused ("Type.define draws no bundle yet"). Ruled 2026-12-06 (section 8.2): any type may be drawn.
+  assert.equal(refusedBy("P = Type.define({x: Int}, 5)\nprint(P)\n"), "a bundle of Type.define is no type");
 });
 
 test("two values of a defined type are equal where each field is; a pattern takes one apart by place and by name", () => {
@@ -633,4 +634,58 @@ print(typed(1, 1, 1))
   assert.equal(refusedBy("f(...a, b) => 1\nprint(f(1))\n"), "a parameter that takes the rest is not the last");
   assert.equal(refusedBy("f(a = 1, ...b) => 1\nprint(f(1))\n"), "a function whose last parameter takes the rest has a default");
   assert.equal(refusedBy("f(a, b, ...c) => c.length\nprint(f(1))\n"), "argument 2 of 2 before the rest is not written");
+});
+
+// ---- Methods of a spec, and bundles: slice T3 of docs/records/book-pass/type-define.md ----
+
+/** A program of the present tree, run as written; and the lines its `// expect:` comments pin, in order. */
+const pinned = (file: string): { text: string; pins: string[] } => {
+  const text = fs.readFileSync(file, "utf8");
+  return { text, pins: [...text.matchAll(/\/\/ expect: (.*)$/gm)].map((m) => m[1]!) };
+};
+
+test("tests/mixins.alg, as it is written, prints what it pins: methods of a spec, a type drawn, a bundle of methods alone", () => {
+  const { text, pins } = pinned("tests/mixins.alg");
+  const r = standard(text);
+  assert.equal(pins.length, 8);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, pins], told(r));
+});
+
+test("a type that draws a type holds its fields before its own and its methods; the methods written in for a record are not drawn", () => {
+  const r = standard(`P = Type.define({x: Int, y: Int, sum: (self) => self.x + self.y})
+Q = Type.define({z: Int, all: (self) => self.sum() + self.z}, P)
+q = Q(1, 2, 3)
+print(q)
+print(q.z)
+print(q.sum())
+print(q.all())
+print(when q is Q(a, b, c) then c else 0)
+print(q == Q(1, 2, 3))
+print(q instanceof Q)
+M = Type.define({m: (self) => 1})
+B = Type.define({}, M)
+C = Type.define({}, M)
+D = Type.define({m: (self) => 5, eq: (a, b) => true, shown: (a) => "dee"}, B, C)
+print(B().m())
+print(D().m())
+print(D() == 3)
+print(D())
+print(Type.define({m: (self) => 1, x: Int}))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Q(1, 2, 3)", "3", "3", "6", "3", "true", "true", "1", "5", "true", "dee", "{m: Function, x: Int}"]], told(r));
+});
+
+test("a record that draws `Int` is made, shown and compared as a record; a method of `Int` asked of it refuses", () => {
+  const point = "Point = Type.define({x: Int, y: Int}, Int)\np = Point(3, 4)\n";
+  const r = standard(`${point}print(p)\nprint(p == Point(3, 4))\nprint(p.x)\n`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Point(3, 4)", "true", "3"]], told(r));
+  assert.equal(refusedBy(`${point}print(p + p)\n`), "no + of Int and Point");
+  assert.equal(refusedBy(`${point}print(p.toString())\n`), "int.text takes an integer of 64 bits");
+});
+
+test("drawing refuses a name drawn from two types, a field drawn as two types, and a name that is a field and a method", () => {
+  assert.equal(refusedBy("A = Type.define({x: Int}, Int, String)\nprint(A)\n"), "Type.define draws add from Int and from String");
+  assert.equal(refusedBy("M = Type.define({m: (self) => 1})\nN = Type.define({m: (self) => 2})\nA = Type.define({}, M, N)\nprint(A)\n"), "Type.define draws m from M and from N");
+  assert.equal(refusedBy("P = Type.define({x: Int})\nR = Type.define({x: String}, P)\nprint(R)\n"), "Type.define draws the field x as Int and as String");
+  assert.equal(refusedBy("M = Type.define({x: (self) => 1})\nA = Type.define({x: Int}, M)\nprint(A)\n"), "x is a field and a method of one type");
 });

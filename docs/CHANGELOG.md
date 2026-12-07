@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-07 — Methods of a spec, and types drawn (B-174 (the book
+  pass)).** Slice T3 of `docs/records/book-pass/type-define.md`
+  (§9.3). `Type.define({x: Int, sum: (self) => …}, Int, MagMixin)`:
+  a function in a spec is a method, and each type after the spec
+  gives its fields and methods by copy. `tests/mixins.alg` prints
+  its 8 pins as it is written.
 - **2026-12-07 — A type a program defines, with fields (B-174 (the
   book pass)).** Slice T2 of
   `docs/records/book-pass/type-define.md` (§9.2). `Point =

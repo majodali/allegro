@@ -194,11 +194,47 @@ named(p, name) => if has_key(p, name, 0) then get(p, name) else refuse("no entry
 define = types.with_rest((spec, bundles) => defined(spec, bundles), 1)
 defined(spec, bundles) =>
   if !has_type(spec, Object) then refuse("the spec of Type.define is no Object")
-  else if count(bundles) > 0 then refuse("Type.define draws no bundle yet")
-  else if !each_a_type(spec, 0) then refuse("an entry of the spec of Type.define is no type")
-  else {name: open_brace ++ spec_text(spec, 0, "") ++ one_byte(125), methods: record_methods, computed: {}, fields: spec}
-each_a_type(spec, i) => i == count(spec) || has_type(spec[i], Type) && each_a_type(spec, i + 1)
-spec_text(spec, i, out) => if i == count(spec) then out else spec_text(spec, i + 1, out ++ (if i == 0 then "" else ", ") ++ spelling(key(spec, i)) ++ ": " ++ spec[i].name)
+  else if !each_a_type(bundles, 0) then refuse("a bundle of Type.define is no type")
+  else if !each_a_member(spec, 0) then refuse("an entry of the spec of Type.define is no type and no function")
+  else built(spec, open_brace ++ spec_text(spec, 0, "") ++ one_byte(125), bundles)
+built(spec, name, bundles) => checked({name: name, computed: {}, fields: own_fields(spec, 0, drawn_fields(bundles, 0, {})), given: own_given(spec, name, 0, drawn_given(bundles, 0, {}))}, spec)
+// The methods: those given, with `new` and `invert` of a record always, and its `eq` and `shown` where the spec writes none.
+// The fields and what is given are counted first: an argument is worked out only where it is read, and a
+// refusal among them must not wait for the first value made.
+checked(t, spec) =>
+  if count(t.fields) + count(t.given) < 0 then t
+  else if clash(t.fields, t.given, 0) >= 0 then refuse(spelling(key(t.fields, clash(t.fields, t.given, 0))) ++ " is a field and a method of one type")
+  else {name: t.name, methods: with_records(spec, methods_given(t.given, 0, {})), computed: {}, fields: t.fields, given: t.given}
+clash(fields, given, i) => if i == count(fields) then -1 else if has_key(given, key(fields, i), 0) then i else clash(fields, given, i + 1)
+with_records(spec, methods) => kept_or(spec, `shown, kept_or(spec, `eq, put(put(methods, `new, record_methods.new), `invert, record_methods.invert)))
+kept_or(spec, name, methods) => if has_key(spec, name, 0) && kind(get(spec, name)) == `function then methods else put(methods, name, get(record_methods, name))
+methods_given(given, i, out) => if i == count(given) then out else methods_given(given, i + 1, put(out, key(given, i), given[i].f))
+each_a_type(items, i) => i == count(items) || has_type(items[i], Type) && each_a_type(items, i + 1)
+each_a_member(spec, i) => i == count(spec) || (kind(spec[i]) == `function || has_type(spec[i], Type)) && each_a_member(spec, i + 1)
+spec_text(spec, i, out) => if i == count(spec) then out else spec_text(spec, i + 1, out ++ (if i == 0 then "" else ", ") ++ spelling(key(spec, i)) ++ ": " ++ (if kind(spec[i]) == `function then "Function" else spec[i].name))
+// Drawing a bundle copies its members in (ruled 2026-12-06, section 8.1): the fields of each bundle in the order
+// the bundles are written, then the spec's own. A field drawn twice, or drawn and written, is one field where
+// its type is one type, and a refusal otherwise.
+drawn_fields(bundles, i, out) => if i == count(bundles) then out else drawn_fields(bundles, i + 1, if has_key(bundles[i], `fields, 0) then fields_in(bundles[i].fields, 0, out) else out)
+fields_in(fields, i, out) => if i == count(fields) then out else fields_in(fields, i + 1, field_in(key(fields, i), fields[i], out))
+field_in(name, t, out) =>
+  if !has_key(out, name, 0) then put(out, name, t)
+  else if get(out, name).name == t.name then out
+  else refuse("Type.define draws the field " ++ spelling(name) ++ " as " ++ get(out, name).name ++ " and as " ++ t.name)
+own_fields(spec, i, out) => if i == count(spec) then out else own_fields(spec, i + 1, if kind(spec[i]) == `function then out else field_in(key(spec, i), spec[i], out))
+// What a type gives a type that draws it: each method with the name of the type whose spec first wrote it, `from`.
+// A function cannot be compared with a function, so `from` and the method's name say which definition it is.
+// A type of the module gives every method it holds. A defined type gives what its spec wrote and what it drew,
+// not the `new`, `invert`, `eq` and `shown` written in for it. A name drawn from two types refuses; a method the
+// spec writes under a name it draws takes the drawn definition's place and keeps its `from`.
+drawn_given(bundles, i, out) => if i == count(bundles) then out else drawn_given(bundles, i + 1, if has_key(bundles[i], `given, 0) then given_in(bundles[i].given, 0, out) else methods_in(bundles[i].methods, bundles[i].name, 0, out))
+given_in(given, i, out) => if i == count(given) then out else given_in(given, i + 1, one_given(key(given, i), given[i], out))
+methods_in(methods, from, i, out) => if i == count(methods) then out else methods_in(methods, from, i + 1, one_given(key(methods, i), {f: methods[i], from: from}, out))
+one_given(name, g, out) =>
+  if !has_key(out, name, 0) then put(out, name, g)
+  else if get(out, name).from == g.from then out
+  else refuse("Type.define draws " ++ spelling(name) ++ " from " ++ get(out, name).from ++ " and from " ++ g.from)
+own_given(spec, from, i, out) => if i == count(spec) then out else own_given(spec, from, i + 1, if kind(spec[i]) != `function then out else put(out, key(spec, i), {f: spec[i], from: if has_key(out, key(spec, i), 0) then get(out, key(spec, i)).from else from}))
 record_methods = {
   new: types.with_rest((t, args) => made(t, args), 1),
   invert: v => typed(values_of(v, 0, []), Array),
@@ -212,7 +248,9 @@ values_of(v, i, out) => if i == count(v) then out else values_of(v, i + 1, put(o
 each_equal(a, b, i) => i == count(a) || equal(a[i], b[i]) && each_equal(a, b, i + 1)
 shown_each(a, i, out) => if i == count(a) then out else shown_each(a, i + 1, out ++ (if i == 0 then "" else ", ") ++ shown(a[i]))
 // The binding form hands a type its name: `Point = Type.define(…)` names the type `Point`.
-export type_named(name, t) => if has_type(t, Type) then put(t, `name, spelling(name)) else t
+// What its spec wrote is then from the type under that name.
+export type_named(name, t) => if !has_type(t, Type) then t else if !has_key(t, `given, 0) then put(t, `name, spelling(name)) else put(put(t, `name, spelling(name)), `given, renamed(t.given, t.name, spelling(name), 0, t.given))
+renamed(given, old, new, i, out) => if i == count(given) then out else renamed(given, old, new, i + 1, if given[i].from == old then put(out, key(given, i), {f: given[i].f, from: new}) else out)
 
 // ---- What the forms that add a rule call ----
 

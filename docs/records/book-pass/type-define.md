@@ -1,7 +1,7 @@
 # Types a program defines — proposal
 
 > **Status: ruled 2026-12-06 — §8 holds the rulings.** Written by
-> the review session. Slices T1 and T2 are built: §9.
+> the review session. Slices T1 to T3 are built: §9.
 >
 > **Reader**: whoever builds a slice of §4; §8 is read before §3.
 
@@ -270,6 +270,22 @@ today:
 
 Slice T4 builds these.
 
+### 8.3 Ruled on pull request #460, 2026-12-07
+
+- **The two changed test conditions of slice T3 are confirmed**
+  (§9.3): a bundle that is no type refuses, and a spec's entry that
+  is no type and no function refuses.
+- **`from` is accepted**: a method's name and its `from` stand for
+  its definition, since a function cannot be compared with one.
+- **One `members` collection, in a pull request of its own.** A
+  type is to hold one collection of members in place of `fields`,
+  `methods`, `computed` and `given`: a field's entry is its type,
+  and a method's entry is of one of two kinds, with `from` or
+  without. One lookup then finds a member, a name cannot be a field
+  and a method, and what a type gives is its entries that carry
+  `from`. Slice T3 merges as built first. The slice that does this
+  comes before T4 and reports the steps of a call.
+
 ## 9. Built
 
 ### 9.1 Slice T1, 2026-12-06
@@ -351,3 +367,48 @@ against drawing "one of the six" (§8, ruling 4) is read as all nine.
 - **Cost.** A call of a function with types takes 284 steps where
   it took 281, and 40 specialized as before: a call now asks
   whether the function has a rest parameter.
+
+### 9.3 Slice T3, 2026-12-07
+
+A spec's function is a method, and the arguments after the spec are
+drawn. `tests/mixins.alg` prints its 8 pins as it is written.
+
+- **A spec's entries.** A type is a field and a function is a
+  method. Anything else refuses.
+- **Drawing copies members in** (§8.1). The fields of each bundle
+  come first, in the order the bundles are written, then the spec's
+  own. So `Q = Type.define({z: Int}, P)` is made by `Q(x, y, z)`.
+  The methods of each bundle are copied too.
+- **What a type gives.** A type holds `given`: each method a type
+  that draws it receives, with `from`, the name of the type whose
+  spec first wrote it. A function cannot be compared with a
+  function, so `from` and the method's name say which definition a
+  method is. This is not a list of what the type drew: a method
+  drawn through two types has one `from`. A type of the module
+  gives every method it holds. A defined type gives what its spec
+  wrote and what it drew, and not the `new`, `invert`, `eq` and
+  `shown` written in for it. That is why `Type.define({x: Int, y:
+  Int}, Int, MagMixin)` is accepted.
+- **Refused.** A name drawn from two types with two `from`s: "Type.define
+  draws add from Int and from String". A field drawn or written as
+  two types. A name that is a field and a method of one type, which
+  settles the order of §9.2. A bundle that is no type.
+- **The spec wins.** A method the spec writes under a name it draws
+  takes the drawn definition's place and keeps its `from`. A spec
+  that writes `eq` or `shown` has its own; any other record has the
+  ones written in, also where it draws `Int`.
+- **What drawing `Int` gives** (§8.2 asked what breaks). No pin of
+  `tests/mixins.alg` breaks. The record is made, shown and compared
+  as a record. `Int`'s methods are on it and refuse when called:
+  `p + p` gives "no + of Int and Point", and `p.toString()` gives
+  "int.text takes an integer of 64 bits". No text found reads
+  anything from the drawn `Int`.
+- **When a refusal shows.** A definition is worked out when the
+  type is first read, not where it is bound: a type that no line
+  reads refuses nothing. That is how every binding of the language
+  behaves.
+- **Not built.** `q instanceof P`, where `Q` drew `P`, is false:
+  conformance by membership is slice T4. A computed member of a
+  type of the module is not drawn.
+- **Cost.** Nothing in a call of a function: `applied` and `called`
+  are not changed.
