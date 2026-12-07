@@ -270,6 +270,22 @@ today:
 
 Slice T4 builds these.
 
+### 8.3 Ruled on pull request #460, 2026-12-07
+
+- **The two changed test conditions of slice T3 are confirmed**
+  (§9.3): a bundle that is no type refuses, and a spec's entry that
+  is no type and no function refuses.
+- **`from` is accepted**: a method's name and its `from` stand for
+  its definition, since a function cannot be compared with one.
+- **One `members` collection, in a pull request of its own.** A
+  type is to hold one collection of members in place of `fields`,
+  `methods`, `computed` and `given`: a field's entry is its type,
+  and a method's entry is of one of two kinds, with `from` or
+  without. One lookup then finds a member, a name cannot be a field
+  and a method, and what a type gives is its entries that carry
+  `from`. Slice T3 merges as built first. The slice that does this
+  comes before T4 and reports the steps of a call.
+
 ## 9. Built
 
 ### 9.1 Slice T1, 2026-12-06
