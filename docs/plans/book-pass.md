@@ -3892,6 +3892,12 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-07 — slice T3: methods of a spec, and bundles** (the
+  review session). `docs/records/book-pass/type-define.md` §9.3.
+  A spec's function is a method; a type drawn gives its fields and
+  its methods by copy; a name drawn from two types refuses.
+  `tests/mixins.alg` prints its 8 pins as written. Drawing `Int`
+  breaks no pin. Slice T4 is next, and the fifth trial after it.
 - **2026-12-07 — a fifth harness-decided trial, ruled** (the
   maintainer, in conversation: "I agree with your two
   recommendations"). It launches when slice T4 of
