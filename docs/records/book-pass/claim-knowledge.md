@@ -236,3 +236,29 @@ The maintainer, in conversation, on the five asks of §6.
   the `final` of a Java class does. None is added until there is
   a use for one.
 - **Both terms of §7 are ratified.**
+
+## 9. The cause of the search that does not end, 2026-12-07
+
+Found by printing each instance the specializer makes, on the
+seven lines of §2. Not mended.
+
+Called directly, the search makes two instances of `named` and
+ends: one for the count known to be 0, one for a count that is
+not known, which then calls itself.
+
+Inside a function written in place, the instance for the count
+that is not known is treated as a function made during the
+specialization, and is specialized where it is made, knowing the
+facts in force there (`specializedWhereMade` in
+`next/kernel/machine.ts`). What is made is kept by its list of
+facts. Each turn of the search stands inside the two conditions
+of the turn before, so the list is two facts longer each time: 0,
+2, 4, 6 and on. No list is met twice, so the same function is
+specialized again at each turn, with no end. Each fact is also
+said again in the new specialization's terms at each turn, which
+is why the work of a step grows with the steps taken.
+
+So this is a fault in how a function made is kept, and not a
+search that must be unfolded: the facts that grow are about
+another turn's unknowns and decide nothing in the function. The
+mend is part 1 of §4.
