@@ -240,7 +240,7 @@ defaults_last(defaults, i, seen) => i == count(defaults) || (if kind(defaults[i]
 // value is not known, and finds its methods. Only for a type whose values are not structures: no other type
 // conforms to it but by its name, so writing the type changes nothing a program can ask. A value of any other
 // type keeps its own, which may be a type that drew the one asked.
-export narrowed(v, t) => if count(t) > 2 && has_key(t, `values, 0) then typed(v, t) else v
+export narrowed(v, t) => if count(t) == 3 && key(t, 2) == `values then typed(v, t) else v
 // Here a type is under itself and under no other.
 export subtype(a, b) => truth(a.name == b.name)
 export loose = conformance.loose

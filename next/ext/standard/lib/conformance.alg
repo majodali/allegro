@@ -20,7 +20,7 @@ export fits(vt, t) =>
   else same_values(vt, t) && holds_each(vt.members, t.members, 0, false)
 // The kind of value: a type whose values are not structures says so in `values`, and both say the same or neither says.
 same_values(vt, t) => if says_values(t) then says_values(vt) && vt.values == t.values else !says_values(vt)
-says_values(t) => count(t) > 2 && has_key(t, `values, 0)
+says_values(t) => count(t) == 3 && key(t, 2) == `values
 // `any` is whether a member that can be drawn was met.
 holds_each(have, asked, i, any) =>
   if i == count(asked) then any
