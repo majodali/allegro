@@ -1,0 +1,585 @@
+# Types and conformance — proposal
+
+Status: proposed 2026-12-07 and ruled the same day (§14), its
+terms ratified. It answers the rulings of
+sections 8.5 and 8.6 of `docs/records/book-pass/type-define.md`: a
+document that defines types and conformance, with one rule of
+conformance for every sort of type; an answer on how a member that
+overrides another is defined, stored and compared; and a way for a
+type to draw one name from two types. It describes what is
+proposed. Slice T4, as merged, differs; §11 lists how.
+
+## 1. The outcome wanted
+
+One page that says what a type is, what a member is, what drawing
+does, and when a value conforms to a type. Every sentence of it is
+to hold of the build, and a test is to pin each.
+
+## 2. What is ruled already
+
+From `docs/records/book-pass/type-define.md`:
+
+- A type is `{name, members}`.
+- Every member is a record that says its kind.
+- Drawing a type copies its members in. Any number of types may be
+  drawn. A type stores nothing about what it drew.
+- `v instanceof I` holds by membership: the type of `v` holds each
+  member of `I` as the definition `I` holds.
+- `~T` asks names and types, for now.
+- Conformance is to be one rule for every sort of type.
+- A name drawn from two types is to work.
+
+From §14 of this document:
+
+- A member is named by a symbol that says which type introduced
+  it.
+- Members not combined are held apart; the spec combines by
+  writing the base name; `A.symbol("x")` gives a member symbol.
+- A setter gives a new value.
+- The rule of conformance covers constraints and types whose
+  values are not structures.
+- A member that overrides another conforms to its signature.
+  Functions get signatures.
+- A built-in type can be extended, and a constrained type is the
+  common way.
+- An interface holds signatures and no implementation. An abstract
+  type has no constructor. Both are types.
+
+## 3. Definitions
+
+**Type.** A structure whose first two entries are `name` and
+`members`. Nothing else about a type takes part in conformance.
+Today a type holds nothing else. Members of the type itself
+(static members) may come later and would be held on the type;
+no use asks for them yet, and this proposal leaves room for them
+and does not define them.
+
+**Member.** A record held in `members`. The record says its kind.
+
+| Kind | Record | Meaning |
+|---|---|---|
+| field | `{kind, type}` | each value holds an entry of this type |
+| method | `{kind, f, given}` | a function a value is handed to |
+| computed | `{kind, get, set}` | read as a field, worked out by `get` |
+| declared | `{kind, type}` | asked for, and not defined |
+| constraint | `{kind, f}` | `f` holds of every value of the type |
+
+The `type` of a declared member is a type, where a field is asked
+for, or a signature (§7), where a method is.
+
+**Member symbol.** The name of a member. It is a symbol whose
+spelling holds the name of a type and a base name. No program
+writes that spelling: `A.symbol("x")` gives the symbol under which
+`A` holds the member of base name `x`. The kernel gives one symbol
+for one spelling, so two members have one symbol exactly where one
+type introduced them under one base name. The member symbol takes
+the place of the `from` entry that slice T4 put on a record.
+
+**Base name.** The part of a member symbol that a program writes
+after a dot: the `x` of `c.x`.
+
+**Introduced.** A type introduces a member where its spec writes a
+base name that nothing it drew holds. The member's symbol is made
+then, and never changes: not when the member is drawn, and not
+when it is defined again.
+
+**Can be drawn.** A field, a declared member, a constraint and a
+method with `given` true can be drawn. A computed member and the
+four methods written into every defined type (`new`, `invert`,
+`eq`, `shown`) cannot.
+
+**The same member.** Two members are the same member where they
+have one member symbol. A function cannot be compared with a
+function, so this is the only sameness there is.
+
+**Kind of value.** What the kernel says a value is: bits, a
+symbol, a structure, a function. A built-in type says which kind
+its values are. A type with a field types structures. A
+constrained type types what its base types.
+
+## 4. Sorts of type are not kinds of type
+
+Ruled (§14): interfaces and abstract types are just types. The
+sorts differ only in their members:
+
+| Sort | Its members |
+|---|---|
+| interface | signatures and declared fields; no implementation |
+| mixin | methods, no field |
+| abstract type | at least one declared; no constructor |
+| concrete type | none declared |
+| constrained type | its base's, and a constraint |
+
+**Abstract** is not a mark on a type. A type that holds a declared
+member cannot make a value, so it has no `new`.
+
+**Writing them.** `Interface.define(spec)` reads each entry as
+asked for. A type asks for a field. A function asks for a method
+of that function's signature; its body is not used. `Function`
+asks for any function. Functions stand in for signatures here
+until a signature can be written with no body (§7).
+
+Ruled (§14): an abstract type that is no interface is written
+with `Type.define`. In the spec of `Type.define`, an entry that is a
+signature declares a method. The type is then abstract, and
+`Type.define` no longer refuses a declared member left undefined.
+It refuses instead where a value is made: "Shape holds area asked
+for and not defined".
+
+Slice T4 gives an interface a third entry, `interface`. With the
+above nothing reads it, and it goes (ruled, §14).
+
+## 5. Drawing
+
+`Type.define(spec, A, B)` copies in the members of `A` that can be
+drawn, then those of `B`, then writes the spec's.
+
+- A member drawn twice is one member where both have one symbol.
+  This is the diamond: `B` and `C` each drew `A`, and `D` draws
+  both.
+- A spec entry whose base name matches a drawn member defines that
+  member, under its symbol (§6). One that matches none introduces
+  a member.
+- Two drawn members with one base name and two symbols are two
+  members. §8 says what a type may do with them.
+
+## 6. Overriding
+
+The maintainer's question: does a member that overrides another
+keep a reference to what it overrides, or do the rules of
+conformance carry that alone?
+
+**What an override is.** `Q = Type.define({area: f2}, P)` where `P`
+holds `area`. The spec's function takes the place of the drawn
+one, under the same member symbol. Nothing of `P`'s function
+remains in `Q`.
+
+**What an override must be** (ruled, §14). Its signature conforms
+to the signature of what it overrides (§7). A field written again
+is of a type that conforms to the field's type. A method does not
+override a field, nor a field a method. This is checked twice:
+when the type is defined, and when conformance is asked.
+
+**What the record keeps.** The maintainer is not convinced that
+`from`, `by` or a reference to the overridden member adds
+anything. Taking each:
+
+- **`from`** is gone. The member symbol says which type introduced
+  the member, and conformance needs exactly that: it is what makes
+  `42 instanceof Printable` false. It is the member's name, not an
+  entry on its record.
+- **A reference to the overridden member** would give a chain to
+  walk and a way to call the overridden function. No program in
+  either tree asks for that. A program that wants `P`'s function
+  can read it from `P`. It adds nothing conformance needs.
+- **`by`**, the name of the type that wrote the definition, buys
+  one thing. In a diamond, `B` overrides `A`'s `area` and `C` does
+  not; `D` draws both. Both hold the member under one symbol with
+  two functions, and functions cannot be compared. With `by` the
+  build can refuse and ask the spec to choose. Without it, the
+  order drawn decides.
+
+Ruled (§14): no `by`. With signatures, each of the two
+definitions is a lawful `area`, so either choice conforms. A rule
+of order is enough: **the member drawn last stands**, as the
+spec's stands over all that is drawn. If a real program is hurt by
+a silent choice, `by` is one entry to add and changes no rule
+here.
+
+So the record of a method is `{kind, f, given}`, and the rules of
+conformance carry the rest.
+
+## 7. Signatures
+
+A function written with types already carries them: its type
+holds `params`, the type of each parameter in order, and
+`returns`. That is its **signature**. A place with no type written
+accepts every value.
+
+**When a signature conforms** (ruled, §14). The signature `Over` conforms to
+the signature `Base` where
+
+- they take the same number of arguments, a rest parameter
+  counting as one;
+- each parameter type of `Base` conforms to the parameter type of
+  `Over` in its place, so `Over` accepts at least what `Base`
+  accepts;
+- what `Over` returns conforms to what `Base` returns.
+
+A place with no type conforms to nothing but a place with no
+type, and everything conforms to it.
+
+Here a type conforms to a type (§8, "Type to type"), since there
+is no value to ask.
+
+**Writing one with no body** (ruled, §14). `Function.of([Int, Int],
+Bool)` gives the signature of a function of two `Int`s that gives
+a `Bool`. It is a call, not a notation; a notation waits for use.
+The plain `Function` stays the signature every function conforms
+to.
+
+**The first parameter of a method** is the value. Its type is not
+compared: an override in `Q` takes a `Q`, where `P`'s took a `P`.
+
+## 8. Conformance
+
+**The rule.** A value `v` of type `T` conforms to a type `U` where
+`T` and `U` have one name, or where all three hold:
+
+1. **Kind.** `v` is of the kind of value `U` types.
+2. **Members.** `U` holds at least one member that can be drawn,
+   and for each field, method and declared member among them, `T`
+   holds a member under its symbol. A field's type conforms to
+   the type `U` has for it; a method's signature conforms to the
+   signature `U` has for it.
+3. **Constraints.** Each constraint of `U` holds of `v`. Where `T`
+   holds the constraint under its symbol it is known to hold.
+   Otherwise `v` is handed to it.
+
+`v instanceof U`, a parameter `x: U`, a field of type `U` and the
+pattern `U(...)` all ask this one question.
+
+**Type to type.** `T` conforms to `U` where kinds agree, clause 2
+holds, and `T` holds each constraint of `U` under its symbol. No
+constraint is run, since there is no value. This is what a
+signature and a field written again ask (§6, §7). It never says
+yes wrongly. It says no to `Int & _ > 5` against `Int & _ > 0`,
+which the present tree decides by reasoning about the constraints;
+that is later work.
+
+**Why it is one rule.** The three clauses are the rule. The name
+is the case where they hold at once: a type holds its own members
+and its own constraints. The build checks the name first, because
+that is the common case and costs one comparison.
+
+**What follows from it.**
+
+| Program | Result | Slice T4 |
+|---|---|---|
+| `Q` drew concrete `P`; `q instanceof P` | true | false |
+| `Q` drew `P` and overrode `area`; `q instanceof P` | true | false |
+| `T` drew interface `I`; `t instanceof I` | true | true |
+| `T` drew mixin `M`; `t instanceof M` | true | false |
+| `T` wrote the names of `I` without drawing; `t instanceof I` | false | false |
+| `B` drew `A`, `T` drew `B`; `t instanceof A` | true | true for interfaces |
+| `p instanceof Q` where `Q` drew `P` and added a member | false | false |
+| `E = Type.define({})`; `q instanceof E` | false | false |
+| `PositiveInt = Int & _ > 0`; `5 instanceof PositiveInt` | true | not read |
+| `0 instanceof PositiveInt` | false | not read |
+| `n: PositiveInt`; `n instanceof Int` | true | not read |
+| `Point = Type.define({x: Int, y: Int}, Int)` | refuses | accepted |
+
+I ran rows 2 and 8 in the present tree; it answers as the
+"Result" column does. Its design says the same of rows 1 to 7, by
+D44 (declared inheritance dissolves into conformance); I have not
+run the others there. The last row differs from the present tree,
+as §8.1 says.
+
+- **Conformance goes one way.** `Q` conforms to `P`; `P` does not
+  conform to `Q` unless `Q` added nothing that can be drawn.
+- **It passes along.** What conforms to `B` conforms to all `B`
+  drew, since `B` holds those members and constraints.
+- **A type that only draws is a second name for what it drew.**
+  `Again = Type.define({}, P)` holds what `P` holds, so each
+  conforms to the other.
+- **A type with nothing to draw is conformed to by name alone.**
+  That is the "at least one member" of clause 2. Without it every
+  structure would conform to an empty type.
+- **A value keeps its own type.** A parameter `x: P` handed a `Q`
+  binds a `Q`.
+
+### 8.1 Types whose values are not structures
+
+A value of `Int` is bits. Its type is `Int` because the kernel
+says it is bits of that sort, or because a type was written on it.
+The rule holds of it as of any value: `5` conforms to `Int` by
+name, and to another type by the three clauses.
+
+**Extending a built-in type** (ruled, §14) is by constraint. The
+old texts write `PositiveInt = Int & _ > 0`, and `Range =
+Type.define({lo: Int, hi: Int}) & _.lo <= _.hi` for a structure.
+`T & f` gives a type that holds each member `T` holds and one
+constraint more, under a symbol the new type introduces. So:
+
+- a value of `PositiveInt` conforms to `Int`: `PositiveInt` holds
+  every member of `Int`, and `Int` has no constraint;
+- a value of `Int` conforms to `PositiveInt` where the constraint
+  holds of it: `Int` holds every member that can be drawn, and the
+  constraint is run;
+- making a value that fails the constraint refuses, as the old
+  text `tests/invariant-demo.alg` pins of `SmallPos(0)`.
+
+**A constrained type may add methods** (ruled, §14).
+`Type.define(spec, PositiveInt)` with no field in the spec draws
+the base and its constraint and adds the spec's methods. Its
+values are still bits.
+
+**A type with fields does not draw a type whose values are not
+structures** (ruled, §14). `Point = Type.define({x: Int, y: Int},
+Int)` refuses: "Type.define draws Int, whose values are no
+structures, into a type with fields". Slice T3 accepts it and
+copies the methods of `Int` in. The present tree accepts it too,
+and there a `Point` conforms to `Int`: a parameter `n: Int`
+accepts `p`, and `n + 1` then fails inside with "Int.add: expected
+Bits, got Structure".
+
+Six lines of two old texts write it: five in `tests/mixins.alg`
+and one in `tests/typed-types.alg`. Their pins do not rest on what
+was drawn from `Int`: with the `, Int` taken out, the present tree
+prints both texts' pins as written (run 2026-12-07). The maintainer's word: "If we need to change
+old tests let's arrange it." The old texts are the present tree's,
+and copies of them are in the acceptance stream's corpus, so the
+change is neither stream's to make alone. §11 says how it is
+arranged.
+
+## 9. One base name from two types
+
+```
+A = Type.define({x: Int})
+B = Type.define({x: Int})
+C = Type.define({y: Int}, A, B)
+```
+
+`A::x` and `B::x`, to give the two symbols a spelling here, are
+two members. Neither `A` nor `B` knew of the other, so nothing
+says their `x` means one thing. That is what keeps `Meters =
+Type.define({v: Float})` apart from `Feet = Type.define({v:
+Float})`.
+
+### 9.1 Combining
+
+Ruled (§14). **A combined member** is one record held under more
+than one symbol. The spec combines by writing the base name:
+
+```
+C = Type.define({x: Int, y: Int}, A, B)
+```
+
+The spec's `x` matches the base name of `A::x` and of `B::x`. `C`
+holds one field, under both symbols. A value of `C` holds one `x`,
+and conforms to `A` and to `B` by the rule of §8 with no change to
+it.
+
+- Fields combine where the spec's type conforms to each drawn
+  type.
+- Declared members combine with what defines them, where that
+  conforms to each type or signature asked. Two interfaces that
+  each ask `toString` are satisfied by one function in the spec.
+- Methods combine where the spec writes the function, and its
+  signature conforms to each.
+- A field and a method do not combine.
+
+The present tree's design says the same, in
+D30 (member-symbol conformance): "one member definition may bind
+to multiple symbols". Its build refuses the combination today.
+
+### 9.2 Not combining
+
+Ruled (§14). Where the spec does not write `x`, `C` as first
+written holds three fields: `A::x`, `B::x` and `C::y`.
+
+- `C(1, 2, 3)` makes a value. It holds two entries that a base
+  name cannot tell apart, so the entries of a value are held under
+  member symbols.
+- `c.x` refuses: two members of `C` have that base name.
+- `c[A.symbol("x")]` reads `A`'s. The case is rare and has no
+  notation of its own. `A.x` was considered as a shorthand and
+  set aside: it would not serve for a member named `members`.
+
+### 9.3 Reading a member by its base name
+
+`c.x` finds the member whose base name is `x`, and refuses where
+the type holds two.
+
+`members` is keyed by member symbol, since a type may hold two
+members of one base name. A combined member appears once for each
+of its symbols. A read by base name must then find a member by
+part of its key. How that is made cheap is for the build to settle
+by measuring a call: slice T4 finds a member in one comparison of
+symbols for each member passed.
+
+### 9.4 Getters and setters
+
+A computed member is a getter: `get` is handed the value, and the
+member is read as a field is. A setter is its other half.
+
+Ruled (§14): a setter gives a new value. The record is `{kind,
+get, set}`, and `set` is absent where the member cannot be
+written. What notation calls `set` is not proposed here: the
+standard language has no notation yet that gives a value with one
+field changed, and a setter should be written the way a field is.
+That is one ruling, to be made for both.
+
+### 9.5 `~T`, and the `interface` entry
+
+`~T` is a different question, asked by a different notation: does
+the value hold each base name `T` holds, with a type that
+conforms? It reads no symbol, so `Meters` conforms to `~Feet`. It
+is for data that arrives with no declaration. It is not a second
+rule of conformance.
+
+Nothing in this proposal reads the `interface` entry of an
+interface. "No implementation" can be read off the members. The
+entry goes (ruled, §14).
+
+## 10. Limits this leaves
+
+- A member symbol holds the type's name, and a type is named by
+  its binding. Two modules that each define a `Point` introduce
+  the same symbols. The maintainer's direction (§14): a type's
+  name becomes a symbol with its module as the namespace. It is
+  filed apart, as B-222 (a type's name is a symbol of its module).
+- Type to type, one constraint is never found to follow from
+  another (§8).
+- A type that draws nothing and holds only computed members is
+  conformed to by name alone.
+- Member records are not values of a type `Member`. That waits for
+  a cheaper way to carry a type.
+
+## 11. What the build changes
+
+Slice T4 as merged differs from this proposal in these ways:
+
+- A member is found under its base name and says `from`; here it
+  has a member symbol.
+- `fits` has three branches: by name, by `from` for an interface,
+  by names and types for `~T`. Here the first two are the rule of
+  §8.
+- No signature is compared anywhere.
+- There is no constrained type; `Int & _ > 0` is not read.
+- One base name from two types refuses with no way to combine.
+- A computed member is `{kind, f}`.
+- The spec of `Interface.define` accepts types only.
+
+Test conditions that change: `q instanceof P` false becomes true
+where `Q` drew `P`; the refusal "draws x from A and from B" goes;
+the refusal "draws add from Int and from String" goes, as two
+members held apart; the three tests of slice T3 that draw `Int` or
+`String` into a type with fields now meet a refusal. Each is
+stated on the pull request that builds it.
+
+**The old texts.** Step 4 below refuses six lines of
+`tests/mixins.alg` and `tests/typed-types.alg`. Before it, the
+`, Int` is taken out of those lines in the present tree, by a pull
+request the maintainer merges, as the freeze has it; the
+acceptance stream's corpus follows from its own side. The pins of
+both texts stay as written.
+
+The cost in a call is not known. Slice T4 takes 165 steps. The
+build measures before a layout of `members` is kept.
+
+**The order** (ruled, §14), each its own pull request:
+
+1. The module of its own for types (ruled, section 8.5 of
+   `type-define.md`). No behaviour changes.
+2. Member symbols, the one rule for members, combining and
+   holding apart.
+3. Signatures: compared at an override and in conformance;
+   `Function.of`; functions in the spec of `Interface.define`.
+4. Constrained types and kinds of value.
+5. The setter's record.
+
+## 12. Asks
+
+No asks are open. Every ask of this proposal was ruled on
+2026-12-07 (§14).
+
+## 13. Terms introduced
+
+Ratified 2026-12-07 (§14).
+
+- **Member symbol** — the name of a member: a symbol that says
+  which type introduced it and under which base name.
+- **Base name** — the part of a member symbol written after a dot.
+- **Introduced** — a type introduces a member where its spec
+  writes a base name that nothing it drew holds.
+- **The same member** — one member symbol.
+- **Combined member** — one member record held under more than one
+  symbol.
+- **Kind of value** — what the kernel says a value is.
+- **Signature** — the types of a function's parameters, in order,
+  and of what it returns.
+- **Constraint** — a member whose function holds of every value of
+  the type.
+- **Abstract** — a type that holds a declared member.
+
+## 14. Ruled, 2026-12-07
+
+The maintainer, in conversation. First, on the draft:
+
+- **A member is named by a symbol**, as in the present tree. A
+  symbol is a fully qualified name and says which type defined it,
+  so it carries what `from` was asked to. `Meters` does not
+  conform to `Feet`; it does conform to `~Feet`, where base names
+  alone are compared.
+- **Not combined, a type holds each member apart.** The read is
+  `c[x]` where `x` is a symbol; "since it's a rare case, it
+  doesn't have a special syntax". `c.x` is refused where the
+  members are not combined.
+- **The spec combines by writing the base name.** "The simplest
+  approach. We'll see how it holds up with use."
+- **A setter produces a new value.** Programs are written without
+  changing a value in place, and that is the right path now. A
+  plan is wanted, for later, on how Allegro supports styles of
+  programming that change values in place. Filed as
+  B-221 (styles of programming that change values in place).
+
+Then, on the proposal as first opened:
+
+- **`A.symbol("x")`** gives a member symbol. No program writes a
+  symbol's spelling by hand.
+- **The one rule must include type constraints, and types that are
+  not structures.**
+- **An override must conform to the signature of the original**,
+  checked when the override is made and when conformance is
+  tested. "The main thing we need to add is the ability to compare
+  function signatures." Function signatures are to be added.
+- **`from`, `by` and a reference to the overridden member** are
+  not accepted as adding anything; to be discussed further if this
+  proposal holds that they do. §6 now recommends none of them.
+- **Extending a built-in type is required.** Where its values are
+  not structures the approach differs slightly. The most common
+  extension is a constrained type such as `PositiveInt`. The
+  recommendation that the methods of a built-in type are not
+  drawn is not accepted.
+- **Interfaces and abstract types are just types.** An interface
+  has no member implementation, only signatures. An abstract type
+  has no constructor. An interface accepts a function today only
+  for its signature, since no form for a signature exists yet.
+- **Terms are ratified after these questions are final.**
+- **A type's name should be a symbol too**, with its module as the
+  namespace, which answers two types with one name. It is needed
+  for exports, and perhaps for every top-level binding of a
+  module. A separate issue:
+  B-222 (a type's name is a symbol of its module).
+- **Whether a type carries no field of its own** is not settled.
+  Static members, if supported, may be members of the type object.
+  It needs a use and is not a priority.
+
+Last, on the nine asks of the revised proposal: "I agree with all
+nine recommendations", with two words more.
+
+- **The rule of §8** is ratified: kind, members, constraints.
+- **No `by` and no reference** on a member record. In a diamond
+  the member drawn last stands.
+- **A signature conforms** as §7 has it.
+- **`Function.of([Int, Int], Bool)`** writes a signature with no
+  body, for now.
+- **A constrained type** holds its base's members and a constraint
+  drawn like any member. `Type.define(spec, PositiveInt)` may add
+  methods.
+- **`Type.define(spec, Int)` where the spec adds fields is not
+  accepted.** This differs from the recommendation, which kept it.
+  "If we need to change old tests let's arrange it."
+- **An abstract type** holds a declared member and is written by a
+  signature in the spec of `Type.define`.
+- **The `interface` entry goes.**
+- **The order of the build** is that of §11.
+
+And on the two asks left:
+
+- **The terms of §13 are ratified**, all nine. The maintainer's
+  word was "All 13 ratified", read here as the terms of §13.
+- **The review session takes the `, Int` out of the old texts**:
+  "Yes go ahead with those edits". A pull request against the
+  present tree, which the maintainer merges.

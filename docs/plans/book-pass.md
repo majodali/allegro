@@ -3892,6 +3892,23 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-07 — types and conformance, proposed** (the review
+  session). `docs/records/book-pass/types-and-conformance.md`, by
+  the rulings of §8.5 and §8.6 of
+  `docs/records/book-pass/type-define.md`. One rule of conformance
+  for every sort of type; a member named by a symbol that says
+  which type introduced it; an override that keeps the symbol and
+  says who wrote it; one base name drawn from two types combined by
+  the spec; a getter and a setter on a computed member. Eight asks.
+  Ruled in part the same day (its §14): members not combined are
+  held apart and read by `c[x]` with a symbol; the spec combines
+  by writing the base name; a setter gives a new value; the rule
+  covers constraints and values that are not structures; an
+  override conforms to a signature. Revised for those, and its
+  nine asks ruled: all as recommended, but that a type with
+  fields does not draw `Int`. Its terms are ratified. B-221 (styles of programming that change values in place)
+  and B-222 (a type's name is a symbol of its module) are filed.
+  The build and the fifth trial follow the rulings.
 - **2026-12-07 — slice T4: interfaces** (the review session).
   `docs/records/book-pass/type-define.md` §9.5.
   `Interface.define`, conformance by drawing, and a loose type that
