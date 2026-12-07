@@ -690,3 +690,17 @@ test("drawing refuses a name drawn from two types, a field drawn as two types, a
   assert.equal(refusedBy("P = Type.define({x: Int})\nR = Type.define({x: String}, P)\nprint(R)\n"), "Type.define draws the field x as Int and as String");
   assert.equal(refusedBy("M = Type.define({x: (self) => 1})\nA = Type.define({x: Int}, M)\nprint(A)\n"), "x is a field and a method of one type");
 });
+
+// ---- One collection of members (ruled 2026-12-07, docs/records/book-pass/type-define.md section 8.3) ----
+
+test("a type holds one collection of members: a field's entry is its type, and a name is one member", () => {
+  const r = standard(`P = Type.define({x: Int, m: (self) => self.x})
+print(P.members.x)
+print(P.members.x == Int)
+print(P(4).m())
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Int", "true", "4"]], told(r));
+  assert.equal(refusedBy("P = Type.define({eq: Int})\nprint(P)\n"), "eq is a field and a method of one type");
+  assert.equal(refusedBy("M = Type.define({x: Int})\nA = Type.define({x: (self) => 1}, M)\nprint(A)\n"), "x is a field and a method of one type");
+  assert.equal(refusedBy("A = Type.define({}, String)\nprint(A().length)\n"), "no member length on A");
+});
