@@ -4174,6 +4174,22 @@ table and the stream plans.
   as written and against one written by hand for speed, by the
   maintainer's words: "we need to keep our eyes on how specialized
   code performs against code hand-written for performance."
+- [ ] **B-221** (styles of programming that change values in place) ·
+  L2 · Filed 2026-12-07 by the maintainer's word on the proposal
+  `docs/records/book-pass/types-and-conformance.md` (§14): "we need
+  a longer term plan on how mutable programming styles will be
+  supported by Allegro. Functional/immutable is the right path
+  now." A setter gives a new value until then. Done when a plan
+  says what a program that changes values in place is written as,
+  and what it means over values that do not change.
+- [ ] **B-222** (a type's name is a symbol of its module) · L2 ·
+  Filed 2026-12-07 by the maintainer's word on the same proposal
+  (§14). A type is named by its binding, so two modules that each
+  define a `Point` have one name, and every check takes them for
+  one type. A type's name becomes a symbol with its module as the
+  namespace. It is needed for exports, and perhaps for every
+  top-level binding of a module. Done when two types of one written
+  name in two modules do not conform to each other.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations
