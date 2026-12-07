@@ -3892,6 +3892,14 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-07 — slice T2: a type a program defines, with fields**
+  (the review session). `docs/records/book-pass/type-define.md`
+  §9.2. `Type.define(spec)` gives a type; applied, it makes a
+  value; `new`, `invert`, `eq` and `shown` are written in; the
+  binding names the type. A last parameter after three dots takes
+  the arguments left. Six tests in
+  `next/ext/standard/types.test.ts`. A call takes 284 steps for
+  281. Slices T3 and T4 are next.
 - **2026-12-06 — slice T1: a type is a value of the type `Type`**
   (the review session). The proposal's six asks were ruled the same
   day, on pull request #457; `docs/records/book-pass/type-define.md`

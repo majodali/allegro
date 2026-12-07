@@ -1,7 +1,7 @@
 # Types a program defines — proposal
 
 > **Status: ruled 2026-12-06 — §8 holds the rulings.** Written by
-> the review session. Slice T1 is built: §9.
+> the review session. Slices T1 and T2 are built: §9.
 >
 > **Reader**: whoever builds a slice of §4; §8 is read before §3.
 
@@ -303,3 +303,51 @@ against drawing "one of the six" (§8, ruling 4) is read as all nine.
   Int` fits the type `Int` alone, and `is Int{}` fits a number, as
   ruled. `t: Type = String` is accepted.
 - **Cost.** Measured: the steps of a call stay 281 and 40.
+
+### 9.2 Slice T2, 2026-12-07
+
+`Point = Type.define({x: Int, y: Int})` gives a type, and
+`Point(3, 4)` a value of it.
+
+- **What the type holds.** `name`, `methods`, `computed` and
+  `fields`, the spec. Its methods are `new`, `invert`, `eq` and
+  `shown`. There is no `draws` (§8.1).
+- **Making a value.** A type applied is its method `new`, handed
+  the type and then the arguments. `new` refuses a wrong number of
+  arguments by name ("Point takes 2 argument(s), and 1 are
+  written") and claims that each conforms to its field's type. The
+  value holds the entries in the spec's order and carries the type.
+  `Int(3)` refuses: "no new on Int".
+- **Reading a field.** `p.x` looks at the type's computed members,
+  then its methods, then the value's entries. §3.5 says a field
+  first. The order differs only where a method has a field's name;
+  slice T3, which adds methods, refuses that spec.
+- **Equal and shown.** Two values are equal where they are of one
+  type and each field is equal. A value shows as `Point(3, 4)`.
+- **Patterns.** `is Point(a, b)` and `is Point{y}` both work with
+  what was built before: `invert` gives the fields' values in order.
+- **The name.** Allegretto's own binding line is kept, and its tree
+  is reworked: where the value bound is `Type.define(…)` written
+  directly, the type is given the binding's name. A type defined
+  anywhere else is named by its fields: `{a: String}`. A type keeps
+  its name under a second binding.
+- **Where `define` is.** `Type` of `standard.alg` is `Type` of
+  `types.alg` with one entry more, `define`. A type's entries are
+  read as a module's are, so a function a type holds beside `new`
+  is an entry too (§8, ruling 5).
+- **The rest parameter.** `(x, ...rest) => e`, in a function
+  written with or without a name. The function carries `rest`, the
+  number of parameters before the last, as the first entry of its
+  type, where `defaults` is for a function with defaults. So no
+  function has both: a default beside a rest parameter is refused.
+  A rest parameter that is not the last is refused.
+- **Bundles.** `Type.define(spec, Int)` refuses: "Type.define draws
+  no bundle yet". Slice T3 lifts it. A spec's entry that is no type
+  refuses, so a method in a spec waits for T3 too.
+- **Not settled.** Two types are equal where they have one name
+  (§9.1). Two definitions bound to one name in two modules are
+  therefore one type to every comparison. Nothing in this slice
+  mends it.
+- **Cost.** A call of a function with types takes 284 steps where
+  it took 281, and 40 specialized as before: a call now asks
+  whether the function has a rest parameter.

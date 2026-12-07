@@ -41,6 +41,10 @@
 //                          function. `then` and `claim` are this
 //                          module's `in_turn` and `claim_that`, the
 //                          kernel's, whatever the text binds.
+//   (x, ...rest) => e      function_rest([[], []], [], [[], []], (x, rest) => e): the last parameter takes
+//                          the arguments left, as an array
+//   T(a, b), T a type      applied(T, [a, b]): the type's method `new`, handed T and then the arguments
+//   N = Type.define(s)     the binding gives type_named(`N, …): the type is named N
 //   (x, y = d): R => e     function_with([[], []], R, [[], x => d], (x, y) => ...): a parameter with a
 //                          default (ruled 2026-12-06). A default is an expression of the parameters before
 //                          it. Only the last parameters may have one. A function with a default is not
