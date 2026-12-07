@@ -181,7 +181,18 @@ export Bool = {name: "Bool", methods: {
 // A function that carries nothing has no default. One that has defaults carries them as the first entry of its
 // type, so a call finds them, or finds none, with no search.
 export called(f, args) => apply(f, completed(carried(f, `type, []), args))
-completed(t, args) => if count(t) > 0 && key(t, 0) == `defaults && count(args) < count(t.defaults) then completed_from(t.defaults, args) else args
+completed(t, args) =>
+  if count(t) == 0 then args
+  else if key(t, 0) == `defaults then (if count(args) < count(t.defaults) then completed_from(t.defaults, args) else args)
+  else if key(t, 0) == `rest then gathered(t.rest, args)
+  else args
+// A function whose last parameter takes the rest (ruled 2026-12-06, docs/records/book-pass/type-define.md section 8):
+// it carries `rest` as the first entry of its type, the number of parameters before the last. The arguments
+// after those are handed as one array, which is empty where none is written.
+gathered(n, args) =>
+  if count(args) < n then refuse("argument " ++ shown_int(count(args) + 1) ++ " of " ++ shown_int(n) ++ " before the rest is not written")
+  else put(items_range(args, 0, n, []), [], typed(items_range(args, n, count(args), []), Array))
+export with_rest(f, n) => typed(f, {rest: n, name: "Function", methods: {}, computed: {}})
 completed_from(defaults, args) =>
   if count(args) == count(defaults) then args
   else if kind(defaults[count(args)]) != `function then refuse("argument " ++ shown_int(count(args) + 1) ++ " of " ++ shown_int(count(defaults)) ++ " is not written and has no default")
