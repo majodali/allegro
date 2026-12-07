@@ -129,6 +129,7 @@ export Function = types.Function
 export None = types.None
 export Error = types.Error
 export Type = put(types.Type, `define, define)
+export Interface = {name: "Interface", members: {}, define: interface_define}
 // What `none` gives: the one value of the type `None`.
 export none = typed([], None)
 
@@ -204,7 +205,10 @@ defined(spec, bundles) =>
 named_by(name, spec, bundles) => built(name, with_records(spec, name, own_members(spec, name, 0, drawn_members(bundles, 0, {}))))
 // The members are counted first: an argument is worked out only where it is read, and a refusal among them
 // must not wait for the first value made.
-built(name, members) => if count(members) < 0 then refuse("no members") else {name: name, members: members}
+built(name, members) =>
+  if undefined_at(members, 0) >= 0 then refuse("Type.define draws " ++ spelling(key(members, undefined_at(members, 0))) ++ " from " ++ members[undefined_at(members, 0)].from ++ " and does not define it")
+  else {name: name, members: members}
+undefined_at(ms, i) => if i == count(ms) then -1 else if ms[i].kind == `declared then i else undefined_at(ms, i + 1)
 each_a_type(items, i) => i == count(items) || has_type(items[i], Type) && each_a_type(items, i + 1)
 each_a_member(spec, i) => i == count(spec) || (kind(spec[i]) == `function || has_type(spec[i], Type)) && each_a_member(spec, i + 1)
 spec_text(spec, i, out) => if i == count(spec) then out else spec_text(spec, i + 1, out ++ (if i == 0 then "" else ", ") ++ spelling(key(spec, i)) ++ ": " ++ (if kind(spec[i]) == `function then "Function" else spec[i].name))
@@ -218,26 +222,27 @@ spec_text(spec, i, out) => if i == count(spec) then out else spec_text(spec, i +
 drawn_members(bundles, i, out) => if i == count(bundles) then out else drawn_members(bundles, i + 1, members_in(bundles[i].members, 0, out))
 members_in(ms, i, out) => if i == count(ms) then out else members_in(ms, i + 1, drawn_in(key(ms, i), ms[i], out))
 drawn_in(name, e, out) =>
-  if e.kind == `field then field_in(name, e.type, out)
-  else if e.kind == `method && e.given then method_in_members(name, e, out)
+  if e.kind == `field || e.kind == `declared || e.kind == `method && e.given then drawn_member(name, e, out)
   else out
-field_in(name, t, out) =>
-  if !has_key(out, name, 0) then put(out, name, {kind: `field, type: t})
-  else if get(out, name).kind != `field then refuse(spelling(name) ++ " is a field and a method of one type")
-  else if get(out, name).type.name == t.name then out
-  else refuse("Type.define draws the field " ++ spelling(name) ++ " as " ++ get(out, name).type.name ++ " and as " ++ t.name)
-method_in_members(name, e, out) =>
+// One name drawn twice is one member where both are from one type, and a refusal otherwise.
+drawn_member(name, e, out) =>
   if !has_key(out, name, 0) then put(out, name, e)
-  else if get(out, name).kind == `field then refuse(spelling(name) ++ " is a field and a method of one type")
   else if get(out, name).from == e.from then out
   else refuse("Type.define draws " ++ spelling(name) ++ " from " ++ get(out, name).from ++ " and from " ++ e.from)
-// A method the spec writes is from this type; under a name it draws, it takes the drawn definition's place and keeps its `from`.
+// What the spec writes is from this type. Under a name it draws, a function takes a drawn method's place and
+// keeps its `from`; a field must be the field drawn, of the same type; and either defines a member that an
+// interface asks for, where it is of the type asked: a function where `Function` is asked.
 own_members(spec, from, i, out) => if i == count(spec) then out else own_members(spec, from, i + 1, own_in(key(spec, i), spec[i], from, out))
 own_in(name, e, from, out) =>
-  if kind(e) != `function then field_in(name, e, out)
-  else if !has_key(out, name, 0) then put(out, name, types.method_of(from, e))
-  else if get(out, name).kind == `field then refuse(spelling(name) ++ " is a field and a method of one type")
-  else put(out, name, types.method_of(get(out, name).from, e))
+  if !has_key(out, name, 0) then put(out, name, if kind(e) == `function then types.method_of(from, e) else {kind: `field, type: e, from: from})
+  else own_over(name, e, get(out, name), out)
+own_over(name, e, drawn, out) =>
+  if drawn.kind == `declared && kind(e) == `function then (if drawn.type.name == "Function" then put(out, name, types.method_of(drawn.from, e)) else refuse(spelling(name) ++ " is asked for as " ++ drawn.type.name ++ " by " ++ drawn.from ++ " and written as a function"))
+  else if drawn.kind == `declared then (if fits(e, drawn.type) then put(out, name, {kind: `field, type: e, from: drawn.from}) else refuse(spelling(name) ++ " is asked for as " ++ drawn.type.name ++ " by " ++ drawn.from ++ " and written as " ++ e.name))
+  else if (drawn.kind == `field) != (kind(e) != `function) then refuse(spelling(name) ++ " is a field and a method of one type")
+  else if kind(e) == `function then put(out, name, types.method_of(drawn.from, e))
+  else if drawn.type.name == e.name then out
+  else refuse("Type.define draws the field " ++ spelling(name) ++ " as " ++ drawn.type.name ++ " and as " ++ e.name)
 with_records(spec, from, members) => kept_or(spec, from, `shown, kept_or(spec, from, `eq, written_in(`invert, from, written_in(`new, from, members))))
 kept_or(spec, from, name, members) => if has_key(spec, name, 0) && kind(get(spec, name)) == `function then members else written_in(name, from, members)
 written_in(name, from, members) => if has_key(members, name, 0) && get(members, name).kind == `field then refuse(spelling(name) ++ " is a field and a method of one type") else put(members, name, {kind: `method, f: get(record_methods, name), from: from, given: false})
@@ -260,15 +265,43 @@ each_equal(a, b, i) => i == count(a) || equal(a[i], b[i]) && each_equal(a, b, i 
 shown_each(a, i, out) => if i == count(a) then out else shown_each(a, i + 1, out ++ (if i == 0 then "" else ", ") ++ shown(a[i]))
 // The binding form hands a type its name: `Point = Type.define(…)` names the type `Point`.
 // A method that was from the type under its first name is then from it under the new one.
-export type_named(name, t) => if has_type(t, Type) then {name: spelling(name), members: renamed(t.members, t.name, spelling(name), 0, t.members)} else t
-renamed(ms, old, new, i, out) => if i == count(ms) then out else renamed(ms, old, new, i + 1, if ms[i].kind == `method && ms[i].from == old then put(out, key(ms, i), {kind: `method, f: ms[i].f, from: new, given: ms[i].given}) else out)
+export type_named(name, t) => if has_type(t, Type) then put(put(t, `name, spelling(name)), `members, renamed(t.members, t.name, spelling(name), 0, t.members)) else t
+renamed(ms, old, new, i, out) => if i == count(ms) then out else renamed(ms, old, new, i + 1, if ms[i].kind != `computed && ms[i].from == old then put(out, key(ms, i), put(ms[i], `from, new)) else out)
+
+// `Interface.define(spec, ...interfaces)`: an interface. It is a type whose members are asked for and not
+// defined: each entry of the spec is a name and the type asked. A type conforms to it by drawing it and
+// defining each member (ruled 2026-12-06, sections 8.1 and 8.2): `v instanceof I` holds where the type of `v`
+// holds each member of `I` from where `I` has it. `~I` asks for the names and their types and not for the drawing.
+interface_define = types.with_rest((spec, bundles) => interface_defined(spec, bundles), 1)
+interface_defined(spec, bundles) =>
+  if !has_type(spec, Object) then refuse("the spec of Interface.define is no Object")
+  else if !each_an_interface(bundles, 0) then refuse("an interface draws interfaces only")
+  else if !each_a_type(spec, 0) then refuse("an entry of the spec of Interface.define is no type")
+  else interface_of(open_brace ++ spec_text(spec, 0, "") ++ one_byte(125), spec, bundles)
+interface_of(name, spec, bundles) => asked_for(name, asked_members(spec, name, 0, drawn_members(bundles, 0, {})))
+asked_for(name, members) => if count(members) < 0 then refuse("no members") else {name: name, members: members, interface: true}
+each_an_interface(items, i) => i == count(items) || has_type(items[i], Type) && is_interface(items[i]) && each_an_interface(items, i + 1)
+is_interface(t) => count(t) > 2 && has_key(t, `interface, 0)
+asked_members(spec, from, i, out) => if i == count(spec) then out else asked_members(spec, from, i + 1, drawn_member(key(spec, i), {kind: `declared, type: spec[i], from: from}, out))
 
 // ---- What the forms that add a rule call ----
 
 // Whether a value is of a type. A loose type asks for its methods by name and not for the type itself.
 export conforms(v, t) => truth(fits(type_of(v), t))
-fits(vt, t) => if has_key(t, `loose, 0) then has_each(vt.members, t.members, 0) else vt.name == t.name
-has_each(have, asked, i) => i == count(asked) || has_key(have, key(asked, i), 0) && has_each(have, asked, i + 1)
+// A type of two entries, its name and its members, is conformed to by name. Only a loose type and an interface hold more.
+fits(vt, t) => if count(t) == 2 then vt.name == t.name else fits_more(vt, t)
+fits_more(vt, t) =>
+  if has_key(t, `loose, 0) then has_each(vt.members, t.members, 0)
+  else if has_key(t, `interface, 0) then holds_each(vt.members, t.members, 0)
+  else vt.name == t.name
+// A loose type asks for each name and its type (ruled 2026-12-06, section 8.2, for now): a method's type is
+// `Function`, a field's is its own, and a computed member has none written, so its name is enough. The type
+// asked is conformed to as it is written: an interface by drawing it, a loose one by names and types again.
+has_each(have, asked, i) => i == count(asked) || has_key(have, key(asked, i), 0) && of_one_type(get(have, key(asked, i)), asked[i]) && has_each(have, asked, i + 1)
+of_one_type(e, a) => e.kind == `computed || a.kind == `computed || fits(type_in(e), type_in(a))
+type_in(e) => if e.kind == `method then Function else e.type
+// An interface asks that each member is held from where the interface has it.
+holds_each(have, asked, i) => i == count(asked) || has_key(have, key(asked, i), 0) && get(have, key(asked, i)).kind != `computed && get(have, key(asked, i)).from == asked[i].from && holds_each(have, asked, i + 1)
 // The kernel's `then` and `claim`, as this module has them. A form's meaning names them through the module,
 // as it names every function it supplies: a supplied name is resolved where the form is defined, so a text
 // that binds `then` or `claim` changes nothing of a function with types.
@@ -297,7 +330,7 @@ defaults_last(defaults, i, seen) => i == count(defaults) || (if kind(defaults[i]
 // writing the type changes nothing a program can ask; a function specialized then knows the type where the value is
 // not known, and finds its methods. Not for a loose type, since the value keeps its own type, and not for `Function`,
 // since a function's type says more than its name. A stand-in until the types extension.
-export narrowed(v, t) => if has_key(t, `loose, 0) || t.name == "Function" then v else typed(v, t)
+export narrowed(v, t) => if count(t) > 2 && (has_key(t, `loose, 0) || has_key(t, `interface, 0)) || t.name == "Function" then v else typed(v, t)
 // Here a type is under itself and under no other.
 export subtype(a, b) => truth(a.name == b.name)
 export loose(t) => {name: "~" ++ t.name, members: t.members, loose: true}
@@ -637,7 +670,7 @@ line_forms = [
 // A type's definition under a name: the binding hands the name to the type. The binding is Allegretto's own
 // line; where what it binds is `Type.define(…)` written directly, the value is given the name.
 is_member_of(v, object, name) => is_calling(v) && v.fn.name == "member" && v.args[0].k == `name && v.args[0].name == object && v.args[1].name == name
-is_definition(v) => is_calling(v) && v.fn.name == "applied" && is_member_of(v.args[0], "Type", "define")
+is_definition(v) => is_calling(v) && v.fn.name == "applied" && (is_member_of(v.args[0], "Type", "define") || is_member_of(v.args[0], "Interface", "define"))
 naming(v, at) => if v.k == `binding && is_definition(v.value) then {header: false, k: `binding, name: v.name, value: calling("type_named", [datum(v.name.name, v.name.at), v.value], at), exported: v.exported, at: v.at} else v
 
 with_forms(form, more) => grammar.alt(with_each(more, 0, [form]))
