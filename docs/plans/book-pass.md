@@ -3892,6 +3892,16 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-07 — a fifth harness-decided trial, ruled** (the
+  maintainer, in conversation: "I agree with your two
+  recommendations"). It launches when slice T4 of
+  `docs/records/book-pass/type-define.md` merges. Its work is the
+  pinned programs of `tests/*.alg` beyond the five that trial D
+  scored, run as written against the standard language. The review
+  session writes it as an amendment of
+  `docs/plans/harness-decided-trials.md`, after a census of which
+  programs are read today and how many pins each holds. Slices T3
+  and T4 stay with the review session.
 - **2026-12-07 — slice T2: a type a program defines, with fields**
   (the review session). `docs/records/book-pass/type-define.md`
   §9.2. `Type.define(spec)` gives a type; applied, it makes a
