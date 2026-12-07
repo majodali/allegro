@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-07 — Types and conformance, proposed (B-174 (the book
+  pass)).** `docs/records/book-pass/types-and-conformance.md`: one
+  rule of conformance for interfaces, mixins, abstract and concrete
+  types, members named by symbols, overriding, and one base name
+  drawn from two types. A proposal with eight asks; nothing is
+  built.
 - **2026-12-07 — Interfaces (B-174 (the book pass)).** Slice T4 of
   `docs/records/book-pass/type-define.md` (§9.5).
   `Interface.define({x: Int})` gives an interface; a type conforms
