@@ -5,19 +5,21 @@
 // 12), which builds the members of `Int`, `Float`, `String`, `Bool`,
 // `Object` and `Array` here.
 //
-// A type is {name, methods, computed}. A member of a value is one of
-// three kinds, and `member` of next/ext/standard/lib/standard.alg looks
-// for them in this order:
+// A type is {name, members} (ruled 2026-12-07, docs/records/book-pass/type-define.md section 8.3): one
+// collection, and a name in it is one member. An entry is one of:
 //
-//   a field             an entry of the value itself
-//   a computed member   `computed.name`, a function of the value, applied
-//                       when the member is read: `"hello".length`
-//   a method            `methods.name`, a function of the value and then
-//                       its arguments, given bound: `"hello".trim()`
+//   a type              a field: the value holds an entry of that name, of that type
+//   a function          a method this type defines: a function of the value and then its
+//                       arguments, given bound: `"hello".trim()`
+//   {f, from}           a method drawn from the type named `from`
+//   {f}                 a method written in for a record (`new`, `invert`, `eq`, `shown`), which a
+//                       type that draws this one does not receive
+//   {computed}          a computed member: a function of the value, applied when the member
+//                       is read: `"hello".length`
 //
-// A sign is a method of its first operand's type: `a + b` is
-// `methods.add` of the type of `a`. A type with no such method refuses.
-// `shown` is the method that gives a value's text, as `print` writes it.
+// A sign is a method of its first operand's type: `a + b` is the member `add` of the type of
+// `a`. A type with no such method refuses. `shown` is the method that gives a value's text, as
+// `print` writes it.
 //
 // A computed member is a function of the value alone (`length: a => typed(count(a), Int)`).
 // Two arrays cannot be compared with `==` here, so a claim about an array compares its length and its elements.
@@ -99,26 +101,25 @@ text_codes(a, i, out) => if i == text_size(a) then out else text_codes(a, i + 1,
 // A method whose last arguments need not be written (ruled 2026-12-06). `defaults` holds one entry for each
 // parameter: nothing, or a function of the arguments before it that gives the argument where none is written.
 // The first argument of a method is the value itself. `applied` of standard.alg fills them in.
-with_defaults(f, defaults) => typed(f, {defaults: defaults, name: "Function", methods: {}, computed: {}})
+with_defaults(f, defaults) => typed(f, {defaults: defaults, name: "Function", members: {}})
 
 // A type is a value, and its type is `Type` (ruled 2026-12-06, docs/records/book-pass/type-define.md
 // section 8). `Type` is its own type. Two types are equal where they are one type, and a type is known by its name.
 // A type carries no field: a field on it is handed to every primitive that reads it, which a call pays for
 // (measured: 361 steps a call for 281). It is known by its shape: a structure with no type whose first entries
-// are `name` and `methods`. `type_of` here is `type_of` of value.alg with that one case more, looked at last.
+// are `name` and `members`. `type_of` here is `type_of` of value.alg with that one case more, looked at last.
 export type_of(v) => type_or(v, carried(v, `type, []))
 type_or(v, t) =>
   if count(t) > 0 then t
   else if kind(v) == `function then Function
-  else if kind(v) == `structure && count(v) > 1 && key(v, 0) == `name && key(v, 1) == `methods then Type
+  else if kind(v) == `structure && count(v) > 1 && key(v, 0) == `name && key(v, 1) == `members then Type
   else refuse("a value with no type: no function of the standard language made it")
 export has_type(v, t) => type_of(v).name == t.name
-export Type = {name: "Type", methods: {
+export Type = {name: "Type", members: {
   eq: (a, b) => truth(type_of(b).name == "Type" && a.name == b.name),
-  shown: a => typed(a.name, String)},
-  computed: {}}
+  shown: a => typed(a.name, String)}}
 
-export Int = {name: "Int", methods: {
+export Int = {name: "Int", members: {
   add: (a, b) => typed(a + other(Int, "+", b), Int),
   sub: (a, b) => typed(a - other(Int, "-", b), Int),
   mul: (a, b) => typed(a * other(Int, "*", b), Int),
@@ -131,9 +132,8 @@ export Int = {name: "Int", methods: {
   eq: equal(Int),
   neg: a => typed(-a, Int),
   shown: shown_int,
-  toString: shown_int},
-  computed: {}}
-export Float = {name: "Float", methods: {
+  toString: shown_int}}
+export Float = {name: "Float", members: {
   add: (a, b) => typed(float.add(a, other(Float, "+", b)), Float),
   sub: (a, b) => typed(float.sub(a, other(Float, "-", b)), Float),
   mul: (a, b) => typed(float.mul(a, other(Float, "*", b)), Float),
@@ -145,9 +145,8 @@ export Float = {name: "Float", methods: {
   eq: (a, b) => truth(has_type(b, Float) && float.eq(a, b)),
   neg: a => typed(float.neg(a), Float),
   shown: shown_float,
-  toString: shown_float},
-  computed: {}}
-export String = {name: "String", methods: {
+  toString: shown_float}}
+export String = {name: "String", members: {
   add: (a, b) => typed(a ++ other(String, "+", b), String),
   concat: (a, b) => typed(a ++ other(String, "++", b), String),
   eq: equal(String),
@@ -166,14 +165,13 @@ export String = {name: "String", methods: {
   repeat: (a, n) => typed(text_repeated(a, text_place("repeat", n), ""), String),
   split: (a, s) => typed(text_pieces(a, other(String, "split", s), 0, []), Array),
   toCharCodes: a => typed(text_codes(a, 0, []), Array),
-  shown: a => a},
-  computed: {length: a => typed(text_size(a), Int)}}
-export Bool = {name: "Bool", methods: {
+  shown: a => a,
+  length: {computed: a => typed(text_size(a), Int)}}}
+export Bool = {name: "Bool", members: {
   eq: equal(Bool),
   not: a => truth(!a),
   shown: shown_bool,
-  toString: shown_bool},
-  computed: {}}
+  toString: shown_bool}}
 // A function applied to the arguments written, and to its defaults for those that are not (ruled 2026-12-06).
 // What a function carries as its type may hold `defaults`: an entry for each parameter, nothing or a function
 // of the arguments before it. The last arguments may be left out where each has a default, and a default is
@@ -192,7 +190,7 @@ completed(t, args) =>
 gathered(n, args) =>
   if count(args) < n then refuse("argument " ++ shown_int(count(args) + 1) ++ " of " ++ shown_int(n) ++ " before the rest is not written")
   else put(items_range(args, 0, n, []), [], typed(items_range(args, n, count(args), []), Array))
-export with_rest(f, n) => typed(f, {rest: n, name: "Function", methods: {}, computed: {}})
+export with_rest(f, n) => typed(f, {rest: n, name: "Function", members: {}})
 completed_from(defaults, args) =>
   if count(args) == count(defaults) then args
   else if kind(defaults[count(args)]) != `function then refuse("argument " ++ shown_int(count(args) + 1) ++ " of " ++ shown_int(count(defaults)) ++ " is not written and has no default")
@@ -206,18 +204,18 @@ items_mapped(a, f, i, out) => if i == count(a) then out else items_mapped(a, f, 
 items_kept(a, f, i, out) => if i == count(a) then out else items_kept(a, f, i + 1, if called(f, [a[i]]) then put(out, [], a[i]) else out)
 items_folded(a, f, i, acc) => if i == count(a) then acc else items_folded(a, f, i + 1, called(f, [acc, a[i]]))
 items_joined(a, b) => items_range(b, 0, count(b), items_range(a, 0, count(a), []))
-export Array = {name: "Array", methods: {
+export Array = {name: "Array", members: {
   slice: with_defaults((a, start, end) => typed(items_range(a, text_upto(text_place("slice", start), count(a)), text_upto(text_place("slice", end), count(a)), []), Array),
     [[], [], (a, start) => typed(count(a), Int)]),
   concat: (a, b) => typed(items_joined(a, other(Array, "concat", b)), Array),
   map: (a, f) => typed(items_mapped(a, f, 0, []), Array),
   filter: (a, f) => typed(items_kept(a, f, 0, []), Array),
-  reduce: (a, f, first) => items_folded(a, f, 0, first)},
-  computed: {length: a => typed(count(a), Int)}}
+  reduce: (a, f, first) => items_folded(a, f, 0, first),
+  length: {computed: a => typed(count(a), Int)}}}
 // Helper of `Object.keys`: the names of an object's entries, in the order written; each is the symbol that names it, as `key` gives it.
 // One `put` per entry, and the kernel's `put` copies the structure each time: the work grows with the square of the entries.
 names(o, i, out) => if i == count(o) then out else names(o, i + 1, put(out, [], key(o, i)))
-export Object = {name: "Object", methods: {keys: o => typed(names(o, 0, []), Array)}, computed: {}}
+export Object = {name: "Object", members: {keys: o => typed(names(o, 0, []), Array)}}
 export Function = value.Function
-export None = {name: "None", methods: {eq: (a, b) => truth(type_of(b).name == "None"), shown: a => typed("none", String)}, computed: {}}
-export Error = {name: "Error", methods: {}, computed: {}}
+export None = {name: "None", members: {eq: (a, b) => truth(type_of(b).name == "None"), shown: a => typed("none", String)}}
+export Error = {name: "Error", members: {}}
