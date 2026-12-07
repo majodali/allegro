@@ -3892,6 +3892,12 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-07 — a type holds one collection of members** (the
+  review session). Ruled on pull request #460;
+  `docs/records/book-pass/type-define.md` §8.3 and §9.4. A type is
+  `{name, members}`, the nine types of the module among them; an
+  entry is a record that says its kind: field, method or computed
+  (§8.4). A call takes 250 steps for 284. Slice T4 is next.
 - **2026-12-07 — slice T3: methods of a spec, and bundles** (the
   review session). `docs/records/book-pass/type-define.md` §9.3.
   A spec's function is a method; a type drawn gives its fields and

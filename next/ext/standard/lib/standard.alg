@@ -149,33 +149,35 @@ export applied(f, args) =>
   if kind(f) == `symbol then called(method(type_of(args[0]), f), args)
   else if kind(f) == `function then called(f, args)
   else if kind(f) == `structure && has_key(f, `bound, 0) then called(f.bound, with_self(f.self, args, 0, [f.self]))
-  else if kind(f) == `structure && has_key(f, `methods, 0) then called(method(f, `new), with_self(f, args, 0, [f]))
+  else if kind(f) == `structure && has_key(f, `members, 0) then called(method(f, `new), with_self(f, args, 0, [f]))
   else refuse("what is applied is no function")
 called = types.called
 // The arguments of a bound method: the value it is bound to, and then those written.
 with_self(self, args, i, out) => if i == count(args) then out else with_self(self, args, i + 1, put(out, [], args[i]))
 method(t, sign) => method_at(t, sign, 0)
 method_at(t, sign, i) =>
-  if i == count(t.methods) then refuse("no " ++ spelling(sign) ++ " on " ++ t.name)
-  else if key(t.methods, i) == sign then t.methods[i]
+  if i == count(t.members) then refuse("no " ++ spelling(sign) ++ " on " ++ t.name)
+  else if key(t.members, i) == sign then (if t.members[i].kind == `method then t.members[i].f else refuse("no " ++ spelling(sign) ++ " on " ++ t.name))
   else method_at(t, sign, i + 1)
 
 // The second operand is an argument, and an argument is evaluated only where it is needed.
 export both(a, b) => if a then b else a
 export either(a, b) => if a then a else b
 
-// A member of a value, by its name. A type holds three kinds, looked for in this order: a field, which is an
-// entry of the value; a computed member, worked out from the value when it is read; and a method, given bound
-// to the value. A structure with no type is a module or a capability, and its entry is read.
+// A member of a value, by its name. A type holds one collection of members, and the entry under the name says
+// what it is: a method, given bound to the value; a computed member, worked out from the value when it is
+// read; or a field, which is an entry of the value. An entry of an object is read before its type is asked. A structure with no type is a module or a capability, and its entry is read.
 export member(p, name) =>
   if is_plain(p) then get(p, name)
   else if has_type(p, Object) && has_key(p, name, 0) then get(p, name)
   else member_of(p, type_of(p), name)
-member_of(p, t, name) =>
-  if has_key(t, `computed, 0) && has_key(t.computed, name, 0) then apply(get(t.computed, name), [p])
-  else if has_key(t.methods, name, 0) then typed({bound: get(t.methods, name), self: p}, Function)
-  else if has_key(t, `fields, 0) && has_key(p, name, 0) then get(p, name)
-  else refuse("no member " ++ spelling(name) ++ " on " ++ t.name)
+member_of(p, t, name) => member_at(p, t, name, 0)
+member_at(p, t, name, i) =>
+  if i == count(t.members) then refuse("no member " ++ spelling(name) ++ " on " ++ t.name)
+  else if key(t.members, i) != name then member_at(p, t, name, i + 1)
+  else if t.members[i].kind == `method then typed({bound: t.members[i].f, self: p}, Function)
+  else if t.members[i].kind == `computed then apply(t.members[i].f, [p])
+  else get(p, name)
 is_plain(p) => kind(p) == `structure && count(carried(p, `type, [])) == 0
 // An entry of an array by its place, or of an object by its name: the name is a text, or the symbol `keys` gives.
 export at(p, i) =>
@@ -187,76 +189,85 @@ named(p, name) => if has_key(p, name, 0) then get(p, name) else refuse("no entry
 
 // ---- A type a program defines (docs/records/book-pass/type-define.md) ----
 
-// `Type.define(spec)`: a type whose values hold the spec's entries, each of the type the spec names for it.
-// The type holds `fields`, the spec; and four methods: `new`, which `Point(3, 4)` asks; `invert`, which the
-// pattern `Point(a, b)` asks; `eq` and `shown`. A type is named by the binding that holds its definition
-// (`type_named`), and by its fields where no binding does.
+// `Type.define(spec, ...bundles)`: a type. It holds its name and one collection of members, each a record
+// that says its kind (ruled 2026-12-07, sections 8.3 and 8.4; the kinds are listed in
+// next/ext/standard/lib/types.alg). A type in the spec is a field and a function is a method this type
+// defines. Four methods are written in: `new`, which `Point(3, 4)` asks; `invert`, which the pattern
+// `Point(a, b)` asks; `eq` and `shown`, where the spec writes none.
+// A type is named by the binding that holds its definition (`type_named`), and by its spec where none does.
 define = types.with_rest((spec, bundles) => defined(spec, bundles), 1)
 defined(spec, bundles) =>
   if !has_type(spec, Object) then refuse("the spec of Type.define is no Object")
   else if !each_a_type(bundles, 0) then refuse("a bundle of Type.define is no type")
   else if !each_a_member(spec, 0) then refuse("an entry of the spec of Type.define is no type and no function")
-  else built(spec, open_brace ++ spec_text(spec, 0, "") ++ one_byte(125), bundles)
-built(spec, name, bundles) => checked({name: name, computed: {}, fields: own_fields(spec, 0, drawn_fields(bundles, 0, {})), given: own_given(spec, name, 0, drawn_given(bundles, 0, {}))}, spec)
-// The methods: those given, with `new` and `invert` of a record always, and its `eq` and `shown` where the spec writes none.
-// The fields and what is given are counted first: an argument is worked out only where it is read, and a
-// refusal among them must not wait for the first value made.
-checked(t, spec) =>
-  if count(t.fields) + count(t.given) < 0 then t
-  else if clash(t.fields, t.given, 0) >= 0 then refuse(spelling(key(t.fields, clash(t.fields, t.given, 0))) ++ " is a field and a method of one type")
-  else {name: t.name, methods: with_records(spec, methods_given(t.given, 0, {})), computed: {}, fields: t.fields, given: t.given}
-clash(fields, given, i) => if i == count(fields) then -1 else if has_key(given, key(fields, i), 0) then i else clash(fields, given, i + 1)
-with_records(spec, methods) => kept_or(spec, `shown, kept_or(spec, `eq, put(put(methods, `new, record_methods.new), `invert, record_methods.invert)))
-kept_or(spec, name, methods) => if has_key(spec, name, 0) && kind(get(spec, name)) == `function then methods else put(methods, name, get(record_methods, name))
-methods_given(given, i, out) => if i == count(given) then out else methods_given(given, i + 1, put(out, key(given, i), given[i].f))
+  else named_by(open_brace ++ spec_text(spec, 0, "") ++ one_byte(125), spec, bundles)
+named_by(name, spec, bundles) => built(name, with_records(spec, name, own_members(spec, name, 0, drawn_members(bundles, 0, {}))))
+// The members are counted first: an argument is worked out only where it is read, and a refusal among them
+// must not wait for the first value made.
+built(name, members) => if count(members) < 0 then refuse("no members") else {name: name, members: members}
 each_a_type(items, i) => i == count(items) || has_type(items[i], Type) && each_a_type(items, i + 1)
 each_a_member(spec, i) => i == count(spec) || (kind(spec[i]) == `function || has_type(spec[i], Type)) && each_a_member(spec, i + 1)
 spec_text(spec, i, out) => if i == count(spec) then out else spec_text(spec, i + 1, out ++ (if i == 0 then "" else ", ") ++ spelling(key(spec, i)) ++ ": " ++ (if kind(spec[i]) == `function then "Function" else spec[i].name))
-// Drawing a bundle copies its members in (ruled 2026-12-06, section 8.1): the fields of each bundle in the order
-// the bundles are written, then the spec's own. A field drawn twice, or drawn and written, is one field where
-// its type is one type, and a refusal otherwise.
-drawn_fields(bundles, i, out) => if i == count(bundles) then out else drawn_fields(bundles, i + 1, if has_key(bundles[i], `fields, 0) then fields_in(bundles[i].fields, 0, out) else out)
-fields_in(fields, i, out) => if i == count(fields) then out else fields_in(fields, i + 1, field_in(key(fields, i), fields[i], out))
+// Drawing a bundle copies its members in (ruled 2026-12-06, section 8.1), bundle by bundle in the order written,
+// and then the spec's own. So the fields of a type drawn come before the spec's.
+//   A field drawn twice, or drawn and written, is one field where its type is one type, and a refusal otherwise.
+//   A method keeps its `from`, the name of the type that defines it: a function cannot be compared with a
+//   function, so `from` and the member's name say which definition it is. One name from two types refuses.
+//   A method that is not given and a computed member are not drawn.
+//   A name is one member: a field and a method under one name refuse.
+drawn_members(bundles, i, out) => if i == count(bundles) then out else drawn_members(bundles, i + 1, members_in(bundles[i].members, 0, out))
+members_in(ms, i, out) => if i == count(ms) then out else members_in(ms, i + 1, drawn_in(key(ms, i), ms[i], out))
+drawn_in(name, e, out) =>
+  if e.kind == `field then field_in(name, e.type, out)
+  else if e.kind == `method && e.given then method_in_members(name, e, out)
+  else out
 field_in(name, t, out) =>
-  if !has_key(out, name, 0) then put(out, name, t)
-  else if get(out, name).name == t.name then out
-  else refuse("Type.define draws the field " ++ spelling(name) ++ " as " ++ get(out, name).name ++ " and as " ++ t.name)
-own_fields(spec, i, out) => if i == count(spec) then out else own_fields(spec, i + 1, if kind(spec[i]) == `function then out else field_in(key(spec, i), spec[i], out))
-// What a type gives a type that draws it: each method with the name of the type whose spec first wrote it, `from`.
-// A function cannot be compared with a function, so `from` and the method's name say which definition it is.
-// A type of the module gives every method it holds. A defined type gives what its spec wrote and what it drew,
-// not the `new`, `invert`, `eq` and `shown` written in for it. A name drawn from two types refuses; a method the
-// spec writes under a name it draws takes the drawn definition's place and keeps its `from`.
-drawn_given(bundles, i, out) => if i == count(bundles) then out else drawn_given(bundles, i + 1, if has_key(bundles[i], `given, 0) then given_in(bundles[i].given, 0, out) else methods_in(bundles[i].methods, bundles[i].name, 0, out))
-given_in(given, i, out) => if i == count(given) then out else given_in(given, i + 1, one_given(key(given, i), given[i], out))
-methods_in(methods, from, i, out) => if i == count(methods) then out else methods_in(methods, from, i + 1, one_given(key(methods, i), {f: methods[i], from: from}, out))
-one_given(name, g, out) =>
-  if !has_key(out, name, 0) then put(out, name, g)
-  else if get(out, name).from == g.from then out
-  else refuse("Type.define draws " ++ spelling(name) ++ " from " ++ get(out, name).from ++ " and from " ++ g.from)
-own_given(spec, from, i, out) => if i == count(spec) then out else own_given(spec, from, i + 1, if kind(spec[i]) != `function then out else put(out, key(spec, i), {f: spec[i], from: if has_key(out, key(spec, i), 0) then get(out, key(spec, i)).from else from}))
+  if !has_key(out, name, 0) then put(out, name, {kind: `field, type: t})
+  else if get(out, name).kind != `field then refuse(spelling(name) ++ " is a field and a method of one type")
+  else if get(out, name).type.name == t.name then out
+  else refuse("Type.define draws the field " ++ spelling(name) ++ " as " ++ get(out, name).type.name ++ " and as " ++ t.name)
+method_in_members(name, e, out) =>
+  if !has_key(out, name, 0) then put(out, name, e)
+  else if get(out, name).kind == `field then refuse(spelling(name) ++ " is a field and a method of one type")
+  else if get(out, name).from == e.from then out
+  else refuse("Type.define draws " ++ spelling(name) ++ " from " ++ get(out, name).from ++ " and from " ++ e.from)
+// A method the spec writes is from this type; under a name it draws, it takes the drawn definition's place and keeps its `from`.
+own_members(spec, from, i, out) => if i == count(spec) then out else own_members(spec, from, i + 1, own_in(key(spec, i), spec[i], from, out))
+own_in(name, e, from, out) =>
+  if kind(e) != `function then field_in(name, e, out)
+  else if !has_key(out, name, 0) then put(out, name, types.method_of(from, e))
+  else if get(out, name).kind == `field then refuse(spelling(name) ++ " is a field and a method of one type")
+  else put(out, name, types.method_of(get(out, name).from, e))
+with_records(spec, from, members) => kept_or(spec, from, `shown, kept_or(spec, from, `eq, written_in(`invert, from, written_in(`new, from, members))))
+kept_or(spec, from, name, members) => if has_key(spec, name, 0) && kind(get(spec, name)) == `function then members else written_in(name, from, members)
+written_in(name, from, members) => if has_key(members, name, 0) && get(members, name).kind == `field then refuse(spelling(name) ++ " is a field and a method of one type") else put(members, name, {kind: `method, f: get(record_methods, name), from: from, given: false})
 record_methods = {
   new: types.with_rest((t, args) => made(t, args), 1),
   invert: v => typed(values_of(v, 0, []), Array),
   eq: (a, b) => truth(type_of(b).name == type_of(a).name && each_equal(a, b, 0)),
   shown: a => typed(type_of(a).name ++ "(" ++ shown_each(a, 0, "") ++ ")", String)}
+// The fields are the members of the kind field, in their order.
 made(t, args) =>
-  if count(args) != count(t.fields) then refuse(t.name ++ " takes " ++ shown(typed(count(t.fields), Int)) ++ " argument(s), and " ++ shown(typed(count(args), Int)) ++ " are written")
-  else typed(entries_of(t.fields, args, 0, {}), t)
-entries_of(fields, args, i, out) => if i == count(args) then out else entries_of(fields, args, i + 1, put(out, key(fields, i), then(claim(conforms(args[i], fields[i])), args[i])))
+  if count(args) != fields_count(t.members, 0, 0) then refuse(t.name ++ " takes " ++ shown(typed(fields_count(t.members, 0, 0), Int)) ++ " argument(s), and " ++ shown(typed(count(args), Int)) ++ " are written")
+  else typed(entries_of(t.members, args, 0, 0, {}), t)
+fields_count(ms, i, n) => if i == count(ms) then n else fields_count(ms, i + 1, if ms[i].kind == `field then n + 1 else n)
+entries_of(ms, args, i, k, out) =>
+  if i == count(ms) then out
+  else if ms[i].kind != `field then entries_of(ms, args, i + 1, k, out)
+  else entries_of(ms, args, i + 1, k + 1, put(out, key(ms, i), then(claim(conforms(args[k], ms[i].type)), args[k])))
 values_of(v, i, out) => if i == count(v) then out else values_of(v, i + 1, put(out, [], v[i]))
 each_equal(a, b, i) => i == count(a) || equal(a[i], b[i]) && each_equal(a, b, i + 1)
 shown_each(a, i, out) => if i == count(a) then out else shown_each(a, i + 1, out ++ (if i == 0 then "" else ", ") ++ shown(a[i]))
 // The binding form hands a type its name: `Point = Type.define(…)` names the type `Point`.
-// What its spec wrote is then from the type under that name.
-export type_named(name, t) => if !has_type(t, Type) then t else if !has_key(t, `given, 0) then put(t, `name, spelling(name)) else put(put(t, `name, spelling(name)), `given, renamed(t.given, t.name, spelling(name), 0, t.given))
-renamed(given, old, new, i, out) => if i == count(given) then out else renamed(given, old, new, i + 1, if given[i].from == old then put(out, key(given, i), {f: given[i].f, from: new}) else out)
+// A method that was from the type under its first name is then from it under the new one.
+export type_named(name, t) => if has_type(t, Type) then {name: spelling(name), members: renamed(t.members, t.name, spelling(name), 0, t.members)} else t
+renamed(ms, old, new, i, out) => if i == count(ms) then out else renamed(ms, old, new, i + 1, if ms[i].kind == `method && ms[i].from == old then put(out, key(ms, i), {kind: `method, f: ms[i].f, from: new, given: ms[i].given}) else out)
 
 // ---- What the forms that add a rule call ----
 
 // Whether a value is of a type. A loose type asks for its methods by name and not for the type itself.
 export conforms(v, t) => truth(fits(type_of(v), t))
-fits(vt, t) => if has_key(t, `loose, 0) then has_each(vt.methods, t.methods, 0) else vt.name == t.name
+fits(vt, t) => if has_key(t, `loose, 0) then has_each(vt.members, t.members, 0) else vt.name == t.name
 has_each(have, asked, i) => i == count(asked) || has_key(have, key(asked, i), 0) && has_each(have, asked, i + 1)
 // The kernel's `then` and `claim`, as this module has them. A form's meaning names them through the module,
 // as it names every function it supplies: a supplied name is resolved where the form is defined, so a text
@@ -267,17 +278,17 @@ export claim_that = claim
 export conforming(v, t) => then(claim(conforms(v, t)), v)
 // What a function with types gives where the claim on it holds; and the function, carrying what was written of its types.
 export returning(t, v) => then(claim(conforms(v, t)), v)
-export function_of(params, returns, f) => typed(f, {name: "Function", params: params, returns: returns, methods: {}})
+export function_of(params, returns, f) => typed(f, {name: "Function", params: params, returns: returns, members: {}})
 // The same with a default for each parameter that has one, and nothing for each that has none. Only the last
 // parameters may have one.
 export function_with(params, returns, defaults, f) =>
   if !defaults_last(defaults, 0, false) then refuse("a parameter with no default follows one that has a default")
-  else typed(f, {defaults: defaults, name: "Function", params: params, returns: returns, methods: {}})
+  else typed(f, {defaults: defaults, name: "Function", params: params, returns: returns, members: {}})
 // The same for a function whose last parameter takes the rest. No parameter of it has a default.
 export function_rest(params, returns, defaults, f) =>
   if defaults_last(defaults, 0, true) && count(defaults) > 0 && !defaults_last(defaults, 0, false) then refuse("a parameter with no default follows one that has a default")
   else if any_function(defaults, 0) then refuse("a function whose last parameter takes the rest has a default")
-  else typed(f, {rest: count(params) - 1, name: "Function", params: params, returns: returns, methods: {}})
+  else typed(f, {rest: count(params) - 1, name: "Function", params: params, returns: returns, members: {}})
 any_function(items, i) => i < count(items) && (kind(items[i]) == `function || any_function(items, i + 1))
 export rest_misplaced() => refuse("a parameter that takes the rest is not the last")
 defaults_last(defaults, i, seen) => i == count(defaults) || (if kind(defaults[i]) == `function then defaults_last(defaults, i + 1, true) else !seen && defaults_last(defaults, i + 1, false))
@@ -289,7 +300,7 @@ defaults_last(defaults, i, seen) => i == count(defaults) || (if kind(defaults[i]
 export narrowed(v, t) => if has_key(t, `loose, 0) || t.name == "Function" then v else typed(v, t)
 // Here a type is under itself and under no other.
 export subtype(a, b) => truth(a.name == b.name)
-export loose(t) => {name: "~" ++ t.name, methods: t.methods, loose: true}
+export loose(t) => {name: "~" ++ t.name, members: t.members, loose: true}
 // A field of a value by its name: its type, or what was raised with it, and `none` where it carries no such field.
 raise = register(`error, rules.nothing)
 export field(name, v) => if name == `type then type_of(v) else if name == `error then carried(v, `error, none) else refuse("no field " ++ spelling(name))
@@ -364,7 +375,7 @@ fit_fields(v, fields, i, b) =>
   else fit_rest(v, fields, i, fit(get(v, key(fields, i)), fields[i], b))
 // `t` holds the methods of what makes the value; `asked` is false of a type the value is not of.
 fit_made(v, t, asked, places, b) =>
-  if !has_key(t.methods, `invert, 0) then refuse("no invert on " ++ t.name)
+  if !has_key(t.members, `invert, 0) then refuse("no invert on " ++ t.name)
   else if asked then fit_parts(apply(method(t, `invert), [v]), t, places, b)
   else []
 fit_parts(parts, t, places, b) =>

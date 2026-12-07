@@ -26,12 +26,13 @@ test("the claims about the types hold, on the modules as shipped built", () => {
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["held"]], told(r));
 });
 
-// A type made here, with one member of each kind under names of its own, and one name under two kinds.
+// A type made here, with a method and two computed members. Until 2026-12-07 a type held its methods and its
+// computed members apart, and `both` was a name under both; a type now holds one collection (ruled, type-define.md section 8.3).
 const PAIR = [
   "capability output",
   "import standard",
   "import value",
-  "Pair = {name: \"Pair\", methods: {plus: (p, n) => value.typed(p[0] + p[1] + n, standard.Int), both: p => value.typed(0, standard.Int)}, computed: {first: p => value.typed(p[0], standard.Int), both: p => value.typed(1, standard.Int)}}",
+  "Pair = {name: \"Pair\", members: {plus: {kind: \`method, f: (p, n) => value.typed(p[0] + p[1] + n, standard.Int), from: \"Pair\", given: true}, first: {kind: \`computed, f: p => value.typed(p[0], standard.Int)}, both: {kind: \`computed, f: p => value.typed(1, standard.Int)}}}",
   "pair = value.typed([3, 4], Pair)",
   "show(v) => output.write(standard.shown(v))",
 ].join("\n");
@@ -46,7 +47,7 @@ test("a method is given bound to the value: applied, it takes the value first an
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["17", "Function"]], told(r));
 });
 
-test("a computed member is found before a method of the same name, and a field of an object before both", () => {
+test("a computed member is read by its name, and a field of an object before a member of its type", () => {
   const r = inAllegretto(`${PAIR}\nshow(standard.member(pair, \`both))\n`);
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["1"]], told(r));
   const o = standard("o = {shown: 7}\nprint(o.shown)\n");
@@ -292,7 +293,7 @@ print(inside(50))
 // A pattern that names a type: by name in braces, by place in brackets (ruled 2026-12-06).
 const PAIR_TYPE = [
   MATCHING,
-  "Pair = {name: \"Pair\", methods: {invert: p => standard.array([p.a, p.b])}, computed: {}}",
+  "Pair = {name: \"Pair\", members: {invert: {kind: \`method, f: p => standard.array([p.a, p.b]), from: \"Pair\", given: true}}}",
   "pair = value.typed({a: n(3), b: n(4)}, Pair)",
 ].join("\n");
 
@@ -363,7 +364,7 @@ print(when obj is Object(width, _) then width else 0)
 
 test("by place, a function that carries `invert` is asked of every value: it gives the arguments that make the value, or `none` where there are none", () => {
   const r = inAllegretto(`${PAIR_TYPE}
-after = value.typed(k => standard.applied(\`add, [k, n(1)]), {name: "Function", params: [], returns: [], methods: {invert: v => if standard.applied(\`gt, [v, n(0)]) then standard.array([standard.applied(\`sub, [v, n(1)])]) else standard.none}})
+after = value.typed(k => standard.applied(\`add, [k, n(1)]), {name: "Function", params: [], returns: [], members: {invert: {kind: \`method, f: v => if standard.applied(\`gt, [v, n(0)]) then standard.array([standard.applied(\`sub, [v, n(1)])]) else standard.none, from: "Function", given: true}}})
 show(standard.matched(n(5), [standard.clause(standard.made_by(after, [standard.bound(\`k)]), [\`k], k => k)], n(0 - 1)))
 show(m(n(5), standard.made_by(after, [standard.exactly(n(4))])))
 show(m(n(5), standard.made_by(after, [standard.exactly(n(3))])))
@@ -688,4 +689,18 @@ test("drawing refuses a name drawn from two types, a field drawn as two types, a
   assert.equal(refusedBy("M = Type.define({m: (self) => 1})\nN = Type.define({m: (self) => 2})\nA = Type.define({}, M, N)\nprint(A)\n"), "Type.define draws m from M and from N");
   assert.equal(refusedBy("P = Type.define({x: Int})\nR = Type.define({x: String}, P)\nprint(R)\n"), "Type.define draws the field x as Int and as String");
   assert.equal(refusedBy("M = Type.define({x: (self) => 1})\nA = Type.define({x: Int}, M)\nprint(A)\n"), "x is a field and a method of one type");
+});
+
+// ---- One collection of members (ruled 2026-12-07, docs/records/book-pass/type-define.md section 8.3) ----
+
+test("a type holds one collection of members: a field's entry is its type, and a name is one member", () => {
+  const r = standard(`P = Type.define({x: Int, m: (self) => self.x})
+print(P.members.x.type)
+print(P.members.x.type == Int)
+print(P(4).m())
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Int", "true", "4"]], told(r));
+  assert.equal(refusedBy("P = Type.define({eq: Int})\nprint(P)\n"), "eq is a field and a method of one type");
+  assert.equal(refusedBy("M = Type.define({x: Int})\nA = Type.define({x: (self) => 1}, M)\nprint(A)\n"), "x is a field and a method of one type");
+  assert.equal(refusedBy("A = Type.define({}, String)\nprint(A().length)\n"), "no member length on A");
 });

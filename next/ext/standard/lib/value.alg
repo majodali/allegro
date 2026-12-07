@@ -18,4 +18,4 @@ type_or(v, t) =>
   else if kind(v) == `function then Function
   else refuse("a value with no type: no function of the standard language made it")
 export has_type(v, t) => type_of(v).name == t.name
-export Function = {name: "Function", methods: {}, computed: {}}
+export Function = {name: "Function", members: {}}

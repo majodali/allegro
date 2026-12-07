@@ -1,7 +1,7 @@
 # Types a program defines — proposal
 
 > **Status: ruled 2026-12-06 — §8 holds the rulings.** Written by
-> the review session. Slices T1 to T3 are built: §9.
+> the review session. Slices T1 to T3 and the one collection of members are built: §9.
 >
 > **Reader**: whoever builds a slice of §4; §8 is read before §3.
 
@@ -286,6 +286,19 @@ Slice T4 builds these.
   `from`. Slice T3 merges as built first. The slice that does this
   comes before T4 and reports the steps of a call.
 
+### 8.4 Ruled on pull request #461, 2026-12-07
+
+- **Every member is a record that says its kind.** The first build
+  of the one collection held a method a type defines as the bare
+  function, and told the kinds of entry apart by their shape. The
+  maintainer: "I was assuming all items in `members` would be
+  records that are subtypes of a type `Member` or similar, so they
+  could include modifiers and other information - I'm not a fan of
+  duck-typing in a formal model." So no entry is a bare function or
+  a bare type, and no reader asks what shape an entry has.
+- **The two changed test conditions and the changed claim of that
+  pull request are accepted** (§9.4).
+
 ## 9. Built
 
 ### 9.1 Slice T1, 2026-12-06
@@ -412,3 +425,52 @@ drawn. `tests/mixins.alg` prints its 8 pins as it is written.
   type of the module is not drawn.
 - **Cost.** Nothing in a call of a function: `applied` and `called`
   are not changed.
+
+### 9.4 One collection of members, 2026-12-07
+
+Ruled in §8.3 and §8.4. A type is `{name, members}`. This replaces
+§9.1 to §9.3 wherever they say `methods`, `computed`, `fields` or
+`given`.
+
+- **The entries.** Each is a record whose first entry is its kind:
+  - `{kind: field, type}`: the value holds an entry of that name,
+    of that type.
+  - `{kind: method, f, from, given}`: `f` is the function, `from`
+    names the type that defines it, and `given` is false of the
+    four written in for a record, which are not drawn.
+  - `{kind: computed, f}`: a function of the value, applied when
+    the member is read.
+- **Not a type `Member` yet.** The records are structures with no
+  type. A value that carries a type costs a step at every read
+  (§9.1), and a call reads its type's members. The three kinds are
+  the subtypes; making them values of a defined type waits for a
+  cheaper way to carry one.
+- **`from` is written in every method**, the type's own among
+  them. A type named by its binding has its own methods' `from`
+  rewritten to the new name, as slice T3 did.
+- **One lookup.** `p.x` finds the entry under the name and its kind
+  says what to do. The order of §9.2 is gone: a name is one member.
+- **A field and a method under one name refuse**, wherever the two
+  come from: the spec, a type drawn, or the four written in. So
+  `Type.define({eq: Int})` refuses.
+- **The fields of a type** are its members of the kind field, in
+  order. `new` counts them when it makes a value; nothing is kept
+  beside the members.
+- **The nine types of the module** have the same shape. Their text
+  writes a method as its function alone and `members_of` of
+  `next/ext/standard/lib/types.alg` makes the record, once, when
+  the module loads.
+- **A type's shape**, by which `type_of` knows it, is now a
+  structure with no type whose first entries are `name` and
+  `members`.
+- **Two test conditions change, and one claim** (accepted, §8.4). A
+  test pinned that a computed member is found before a method of
+  the same name; a type cannot hold both now, and the test pins
+  that a computed member is read by its name. The claim that
+  `Array` holds one computed member and five methods is now that it
+  holds six members, `length` of the kind computed and `slice` of
+  the kind method; and so for `Object`.
+- **Cost.** A call of a function with types takes 250 steps where
+  it took 284, and 40 specialized as before; narrowed by hand, 184
+  for 202, and 31 specialized. With a method held as a bare
+  function the figure was 249.
