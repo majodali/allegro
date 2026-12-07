@@ -199,8 +199,11 @@ defined(spec, bundles) =>
   else built(spec, open_brace ++ spec_text(spec, 0, "") ++ one_byte(125), bundles)
 built(spec, name, bundles) => checked({name: name, computed: {}, fields: own_fields(spec, 0, drawn_fields(bundles, 0, {})), given: own_given(spec, name, 0, drawn_given(bundles, 0, {}))}, spec)
 // The methods: those given, with `new` and `invert` of a record always, and its `eq` and `shown` where the spec writes none.
+// The fields and what is given are counted first: an argument is worked out only where it is read, and a
+// refusal among them must not wait for the first value made.
 checked(t, spec) =>
-  if clash(t.fields, t.given, 0) >= 0 then refuse(spelling(key(t.fields, clash(t.fields, t.given, 0))) ++ " is a field and a method of one type")
+  if count(t.fields) + count(t.given) < 0 then t
+  else if clash(t.fields, t.given, 0) >= 0 then refuse(spelling(key(t.fields, clash(t.fields, t.given, 0))) ++ " is a field and a method of one type")
   else {name: t.name, methods: with_records(spec, methods_given(t.given, 0, {})), computed: {}, fields: t.fields, given: t.given}
 clash(fields, given, i) => if i == count(fields) then -1 else if has_key(given, key(fields, i), 0) then i else clash(fields, given, i + 1)
 with_records(spec, methods) => kept_or(spec, `shown, kept_or(spec, `eq, put(put(methods, `new, record_methods.new), `invert, record_methods.invert)))
