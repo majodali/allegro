@@ -8,7 +8,8 @@
 // A type is {name, members} (ruled 2026-12-07, docs/records/book-pass/type-define.md sections 8.3 and 8.4):
 // one collection, and a name in it is one member. Every entry is a record that says its kind:
 //
-//   {kind: `field, type}                    the value holds an entry of that name, of that type
+//   {kind: `field, type, from}              the value holds an entry of that name, of that type
+//   {kind: `declared, type, from}           a member an interface asks for and does not define
 //   {kind: `method, f, from, given}         a function of the value and then its arguments, given
 //                                           bound: `"hello".trim()`. `from` names the type that
 //                                           defines it. `given` is false of a method written in
@@ -172,6 +173,7 @@ export String = {name: "String", members: members_of("String", {
   split: (a, s) => typed(text_pieces(a, other(String, "split", s), 0, []), Array),
   toCharCodes: a => typed(text_codes(a, 0, []), Array),
   shown: a => a,
+  toString: a => a,
   length: computed_of(a => typed(text_size(a), Int))})}
 export Bool = {name: "Bool", members: members_of("Bool", {
   eq: equal(Bool),
