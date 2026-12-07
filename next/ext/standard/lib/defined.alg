@@ -114,9 +114,10 @@ combined(ms, name, record, i, out, done) =>
   else if base_at(ms, i) != name then combined(ms, name, record, i + 1, put(out, key(ms, i), ms[i]), done)
   else if done then combined(ms, name, record, i + 1, out, true)
   else combined(ms, name, record, i + 1, put(out, name, record), true)
+// The four methods written in. One written under a base name a drawn method has is that member too, under its symbols.
 with_records(spec, from, members) => kept_or(spec, from, `shown, kept_or(spec, from, `eq, written_in(`invert, from, written_in(`new, from, members))))
 kept_or(spec, from, name, members) => if has_key(spec, name, 0) && kind(get(spec, name)) == `function then members else written_in(name, from, members)
-written_in(name, from, members) => if has_key(members, name, 0) && get(members, name).kind == `field then refuse(spelling(name) ++ " is a field and a method of one type") else put(members, name, {kind: `method, f: get(record_methods, name), symbols: [types.member_symbol(from, name)], given: false})
+written_in(name, from, members) => if has_key(members, name, 0) && get(members, name).kind == `field then refuse(spelling(name) ++ " is a field and a method of one type") else put(members, name, {kind: `method, f: get(record_methods, name), symbols: joined([types.member_symbol(from, name)], if has_key(members, name, 0) then get(members, name).symbols else [], 0), given: false})
 record_methods = {
   new: types.with_rest((t, args) => made(t, args), 1),
   invert: v => typed(values_of(v, 0, []), Array),
