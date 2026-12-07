@@ -1,7 +1,7 @@
 # Types a program defines — proposal
 
 > **Status: ruled 2026-12-06 — §8 holds the rulings.** Written by
-> the review session. Slices T1 to T3 are built: §9.
+> the review session. Slices T1 to T3 and the one collection of members are built: §9.
 >
 > **Reader**: whoever builds a slice of §4; §8 is read before §3.
 
@@ -412,3 +412,43 @@ drawn. `tests/mixins.alg` prints its 8 pins as it is written.
   type of the module is not drawn.
 - **Cost.** Nothing in a call of a function: `applied` and `called`
   are not changed.
+
+### 9.4 One collection of members, 2026-12-07
+
+Ruled in §8.3. A type is `{name, members}`. This replaces §9.1 to
+§9.3 wherever they say `methods`, `computed`, `fields` or `given`.
+
+- **The entries.** A type is a field. A function is a method this
+  type defines. `{f, from}` is a method drawn from the type named
+  `from`. `{f}` is a method written in for a record, which is not
+  drawn. `{computed}` is a computed member.
+- **A departure from the ruling's words.** The ruling has a method's
+  entry of two kinds, with `from` and without. There are three: a
+  method a type defines itself is the bare function, and its `from`
+  is the type that holds it. That keeps a sign's method of a type
+  of the module one read, and it means a type's name is not written
+  inside the type, so naming a type by its binding rewrites nothing.
+- **One lookup.** `p.x` finds the entry under the name and the
+  entry says what it is. The order of §9.2 is gone: a name is one
+  member.
+- **A field and a method under one name refuse**, wherever the two
+  come from: the spec, a type drawn, or the four written in. So
+  `Type.define({eq: Int})` refuses.
+- **The fields of a type** are its members that are types, in
+  order. `new` counts them when it makes a value; nothing is kept
+  beside the members.
+- **The nine types of the module** have the same shape. `length` of
+  `String` and of `Array` is `{computed}`.
+- **A type's shape**, by which `type_of` knows it, is now a
+  structure with no type whose first entries are `name` and
+  `members`.
+- **Two test conditions change, and one claim.** A test pinned that
+  a computed member is found before a method of the same name; a
+  type cannot hold both now, and the test pins that a computed
+  member is read by its name. The claim that `Array` holds one
+  computed member and five methods is now that it holds six
+  members, `length` an entry and `slice` a function; and so for
+  `Object`.
+- **Cost.** A call of a function with types takes 249 steps where
+  it took 284, and 40 specialized as before; narrowed by hand, 183
+  for 202, and 31 specialized.
