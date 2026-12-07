@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-06 — A type is a value of the type `Type` (B-174 (the
+  book pass)).** Slice T1 of
+  `docs/records/book-pass/type-define.md`, whose asks were ruled the
+  same day (§8). The nine types of the standard language are of the
+  type `Type`, and `Type` is its own type. A type carries no field:
+  it is known by its shape, so a call costs what it did. `Int instanceof Type`
+  holds, `Int == Int` is true, and `when v is Int` compares with
+  the type where it refused before. A program reads the name `Type`.
 - **2026-12-06 — Types a program defines, proposed (B-174 (the book
   pass)).** `docs/records/book-pass/type-define.md`: what is ruled
   already, what the build has to settle, a cut in four slices and

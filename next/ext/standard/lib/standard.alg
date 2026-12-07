@@ -112,8 +112,8 @@ import value
 // What a value carries is next/ext/standard/lib/value.alg; the types of values written out, their methods and
 // their computed members are next/ext/standard/lib/types.alg. The module gives each under its own name.
 typed = value.typed
-export type_of = value.type_of
-has_type = value.has_type
+export type_of = types.type_of
+has_type = types.has_type
 truth = types.truth
 export Int = types.Int
 export Float = types.Float
@@ -124,6 +124,7 @@ export Object = types.Object
 export Function = types.Function
 export None = types.None
 export Error = types.Error
+export Type = types.Type
 // What `none` gives: the one value of the type `None`.
 export none = typed([], None)
 

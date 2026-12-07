@@ -1,7 +1,7 @@
 # Types a program defines — proposal
 
 > **Status: ruled 2026-12-06 — §8 holds the rulings.** Written by
-> the review session. Nothing here is built.
+> the review session. Slice T1 is built: §9.
 >
 > **Reader**: whoever builds a slice of §4; §8 is read before §3.
 
@@ -219,3 +219,87 @@ The maintainer ruled the six asks of §6 and the terms of §7.
 6. **The four slices are ratified.** "Spec" means the structure
    passed first to `Type.define`.
 7. **The terms bundle and rest parameter are ratified.**
+
+### 8.1 What the arguments after the spec are for, 2026-12-06
+
+The maintainer's word, after the rulings above: the arguments after
+the spec are inheritance from other classes, interfaces and mixins.
+
+- All three use one mechanism: the member definitions are copied in.
+- More than one may be drawn.
+- A type does not store what it drew. The build may keep it to save
+  work, and nothing may read it as part of what the type is.
+
+This changes §3.2 and §3.7. A defined type has no `draws` entry.
+`v instanceof I` cannot ask what the type of `v` drew. It asks
+whether the type holds each member of `I` as the very definition
+`I` holds, which is what copying leaves. That is the present tree's
+rule too (`docs/CHANGELOG.md`, C5.2c: conformance is membership).
+
+### 8.2 Ruled, 2026-12-06: drawing any type is allowed
+
+- **Ruling 4 is reversed.** A type of the module may be drawn like
+  any other: `Type.define({x: Int, y: Int}, Int)` is accepted and
+  the record receives `Int`'s methods. What it was meant to
+  accomplish is still not known. Slice T3 builds it, runs the old
+  texts that write it, and reports what breaks.
+- **`v instanceof I` is confirmed** as §8.1 has it: the type of `v`
+  holds each member of `I` as the very definition `I` holds.
+
+Two questions the maintainer raised, with what each tree does
+today:
+
+- whether `~I` asks for names alone, or for names and types. Both
+  trees ask for names alone: `structuralSubtypeof` of
+  `src/types-std.ts` compares member names, and `fits` of
+  `next/ext/standard/lib/standard.alg` does the same.
+- whether a member's type must be the same type or may itself be
+  checked for conformance, and so on down. The present tree
+  compares no member's type on either path.
+
+**Ruled the same day, for now, to be reviewed against real uses:**
+
+- `~I` asks for names and types.
+- A member's type must be the same type, except where the type `I`
+  asks for is itself an interface. There the member's type is
+  checked against that interface as it was written: `J` asks that
+  the type drew `J`, and `~J` asks names and types again, one level
+  down.
+- `instanceof I` compares no member's type: holding the very
+  definition includes its type.
+
+Slice T4 builds these.
+
+## 9. Built
+
+### 9.1 Slice T1, 2026-12-06
+
+Each type of the standard language is a value of the type `Type`,
+and `Type` is its own type. §3.1 and ask 1 say six types. The module
+holds nine: `Int`, `Float`, `String`, `Bool`, `Array`, `Object`,
+`Function`, `None` and `Error`. All nine are of the type `Type`. The ruling
+against drawing "one of the six" (§8, ruling 4) is read as all nine.
+
+- **Where.** `next/ext/standard/lib/types.alg` holds `Type` and its
+  own `type_of`. A program reads the name `Type` as it reads `Int`.
+- **A type carries no field.** The first build wrote the type
+  `Type` on each type as a field. A call then took 361 steps for
+  281, and 46 for 40 specialized: a field on a value is handed to
+  every primitive that reads the value, and a call reads its types.
+  So a type stays a structure with no type, as it was, and
+  `type_of` knows it by its shape: its first entries are `name` and
+  `methods`. That case is looked at last, after a value that
+  carries a type and a function. `next/ext/standard/lib/value.alg`
+  is not changed.
+- **Not mended.** `Int.name` gives a text with no type, as before
+  this slice: `print(Int.name)` refuses. Slice T2 decides how a
+  type's entries are read.
+- **Equal.** Two types are equal where they have one name. That is
+  how every comparison of types in the module already works. Slice
+  T2 has to revisit it: two defined types can be given one name.
+- **What now holds.** `Int instanceof Type` and `Type instanceof
+  Type` are true, and `5 instanceof Type` is false. `Int == Int` is
+  true, and `Int == 5` is false where it was a refusal. `when v is
+  Int` fits the type `Int` alone, and `is Int{}` fits a number, as
+  ruled. `t: Type = String` is accepted.
+- **Cost.** Measured: the steps of a call stay 281 and 40.

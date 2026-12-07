@@ -43,8 +43,6 @@
 import value
 
 typed = value.typed
-type_of = value.type_of
-has_type = value.has_type
 
 // The other operand of a sign, where it is of the type the method takes; a refusal otherwise.
 other(t, sign, b) => if has_type(b, t) then b else refuse("no " ++ sign ++ " of " ++ t.name ++ " and " ++ type_of(b).name)
@@ -102,6 +100,23 @@ text_codes(a, i, out) => if i == text_size(a) then out else text_codes(a, i + 1,
 // parameter: nothing, or a function of the arguments before it that gives the argument where none is written.
 // The first argument of a method is the value itself. `applied` of standard.alg fills them in.
 with_defaults(f, defaults) => typed(f, {defaults: defaults, name: "Function", methods: {}, computed: {}})
+
+// A type is a value, and its type is `Type` (ruled 2026-12-06, docs/records/book-pass/type-define.md
+// section 8). `Type` is its own type. Two types are equal where they are one type, and a type is known by its name.
+// A type carries no field: a field on it is handed to every primitive that reads it, which a call pays for
+// (measured: 361 steps a call for 281). It is known by its shape: a structure with no type whose first entries
+// are `name` and `methods`. `type_of` here is `type_of` of value.alg with that one case more, looked at last.
+export type_of(v) => type_or(v, carried(v, `type, []))
+type_or(v, t) =>
+  if count(t) > 0 then t
+  else if kind(v) == `function then Function
+  else if kind(v) == `structure && count(v) > 1 && key(v, 0) == `name && key(v, 1) == `methods then Type
+  else refuse("a value with no type: no function of the standard language made it")
+export has_type(v, t) => type_of(v).name == t.name
+export Type = {name: "Type", methods: {
+  eq: (a, b) => truth(type_of(b).name == "Type" && a.name == b.name),
+  shown: a => typed(a.name, String)},
+  computed: {}}
 
 export Int = {name: "Int", methods: {
   add: (a, b) => typed(a + other(Int, "+", b), Int),
