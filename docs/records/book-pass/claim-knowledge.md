@@ -218,3 +218,21 @@ made.
   value's type is `T` itself.
 - **Conforming type**: what a path knows of a value when it knows
   only that the value's type conforms to `T`.
+
+## 8. Ruled, 2026-12-07
+
+The maintainer, in conversation, on the five asks of §6.
+
+- **The search is mended first.** One option the maintainer
+  names: specialize only where the types are exact.
+- **A constrained type must be able to override its base's
+  methods.** The recommendation of ask 2 is not accepted. So a
+  value that conforms to `Int` may have another `add`, and the
+  rule of §4.1 that would have kept the figure for the types of
+  bits falls: `Int`'s body is put in place only from an exact
+  type.
+- **Ask 3 is to be made clearer**; not ruled.
+- **No type is closed.** Allegro has no way to close a type, as
+  the `final` of a Java class does. None is added until there is
+  a use for one.
+- **Both terms of §7 are ratified.**
