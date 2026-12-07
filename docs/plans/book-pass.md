@@ -3900,8 +3900,11 @@ its approval.
   which type introduced it; an override that keeps the symbol and
   says who wrote it; one base name drawn from two types combined by
   the spec; a getter and a setter on a computed member. Eight asks.
-  Not ruled. The build, the module of its own for types and the
-  fifth trial follow the rulings.
+  Ruled in part the same day (its §14): members not combined are
+  held apart and read by `c[x]` with a symbol; the spec combines
+  by writing the base name; a setter gives a new value. The build,
+  the module of its own for types and the fifth trial follow the
+  rulings.
 - **2026-12-07 — slice T4: interfaces** (the review session).
   `docs/records/book-pass/type-define.md` §9.5.
   `Interface.define`, conformance by drawing, and a loose type that

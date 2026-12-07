@@ -1,6 +1,6 @@
 # Types and conformance — proposal
 
-Status: proposed 2026-12-07, not ruled. It answers the rulings of
+Status: proposed 2026-12-07; ruled in part the same day (§14). It answers the rulings of
 sections 8.5 and 8.6 of `docs/records/book-pass/type-define.md`: a
 document that defines types and conformance, with one rule of
 conformance for interfaces, mixins, abstract types and concrete
@@ -268,38 +268,33 @@ matching, and nobody has asked for a guard there.
 
 ### 8.2 Not combining
 
-Where the spec does not write `x`, `C` as first written holds
-`A::x`, `B::x` and `C::y`. Two ways to treat that:
+Ruled 2026-12-07 (§14). Where the spec does not write `x`, `C` as
+first written holds three fields: `A::x`, `B::x` and `C::y`.
 
-1. **Three fields.** `C(1, 2, 3)`. `c.x` refuses, since two
-   members have that base name. A program reads one by its full
-   name, and a value holds two entries that a base name cannot
-   tell apart. That needs a notation for a member symbol in a
-   read, and values keyed by member symbol. Neither build has
-   either.
-2. **Refuse the definition** until the spec combines them:
-   "Type.define draws x of A and x of B; write x to make them
-   one". The present build refuses here too.
+- `C(1, 2, 3)` makes a value. It holds two entries that a base
+  name cannot tell apart, so the entries of a value are held under
+  member symbols.
+- `c.x` refuses: two members of `C` have that base name.
+- `c[s]` reads one, where `s` is its member symbol. The case is
+  rare and has no notation of its own.
 
-Recommended: way 2 now, and way 1 when a notation for a member
-symbol exists. Way 2 forbids nothing that way 1 would later
-allow.
+How a program comes by the member symbol is not ruled. Proposed:
+`A.symbol("x")` gives the symbol under which `A` holds the member
+of that base name, so `c[A.symbol("x")]` reads `A`'s `x` of `c`.
+Writing the spelling out by hand would tie a program to how a
+symbol is spelled.
 
 ### 8.3 Reading a member by its base name
 
-`c.x` finds the member whose base name is `x`. Under way 2 of
-§8.2 a type never holds two, so the read is never in doubt.
+`c.x` finds the member whose base name is `x`, and refuses where
+the type holds two.
 
-How `members` is laid out is for the build to settle by measuring
-a call. Two layouts hold the same facts:
-
-- keyed by base name, each record listing its symbols; a read is
-  one lookup, as today, and conformance compares symbols;
-- keyed by member symbol, each record holding its base name; a
-  combined member appears once for each symbol.
-
-The first cannot hold two members of one base name, so it fits way
-2 of §8.2 and would be replaced under way 1.
+`members` is keyed by member symbol, since a type may hold two
+members of one base name. A combined member appears once for each
+of its symbols. A read by base name must then find a member by
+part of its key. How that is made cheap is for the build to settle
+by measuring a call: slice T4 finds a member in one comparison of
+symbols for each member passed.
 
 ### 8.4 Getters and setters
 
@@ -308,8 +303,9 @@ member is read as a field is. A setter is its other half. A value
 is not changed in place, so `set` is a function of the value and
 the new entry that gives a new value.
 
-Proposed: the record is `{kind, get, set}`, and `set` is absent
-where the member cannot be written. What notation calls `set` is
+Ruled 2026-12-07 (§14): a setter gives a new value. The record is
+`{kind, get, set}`, and `set` is absent where the member cannot be
+written. What notation calls `set` is
 not proposed here: the standard language has no notation yet that
 gives a value with one field changed, and a setter should be
 written the way a field is. That is one ruling, to be made for
@@ -376,12 +372,10 @@ its own, in the pull request after.
    reference to the overridden member.
 3. Rule on the built-in types (§7). Recommended: their methods are
    not drawn, so a type that draws `Int` does not conform to `Int`.
-4. Rule on combining (§8.1). Recommended: the spec combines by
-   writing the base name.
-5. Rule on not combining (§8.2). Recommended: refuse the
-   definition for now.
-6. Rule on the setter (§8.4). Recommended: `{kind, get, set}` now,
-   the notation ruled with the notation for writing a field.
+4. Combining (§8.1): ruled, §14.
+5. Not combining (§8.2): ruled, §14. One thing is left: how a
+   program comes by a member symbol. Recommended: `A.symbol("x")`.
+6. The setter (§8.4): ruled, §14.
 7. Rule on the `interface` entry (§9) and on abstract types (§4).
    Recommended: the entry goes, the spec of `Interface.define` may
    hold functions, and a type with a declared member may draw any
@@ -401,3 +395,21 @@ its own, in the pull request after.
 - **Abstract** — a type that holds a declared member.
 - **`by`** — on a method record, the name of the type whose spec
   wrote the definition.
+
+## 14. Ruled, 2026-12-07
+
+The maintainer, in conversation, on asks 4 to 6:
+
+- **Not combined, a type holds each member apart.** The read is
+  `c[x]` where `x` is a symbol; "since it's a rare case, it
+  doesn't have a special syntax". `c.x` is refused where the
+  members are not combined.
+- **The spec combines by writing the base name.** "The simplest
+  approach. We'll see how it holds up with use."
+- **A setter produces a new value.** Programs are written without
+  changing a value in place, and that is the right path now. A
+  plan is wanted, for later, on how Allegro supports styles of
+  programming that change values in place. It is not part of this
+  proposal.
+
+Asks 1, 2, 3, 7 and 8 are open, and the one thing left of ask 5.
