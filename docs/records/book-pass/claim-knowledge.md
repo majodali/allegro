@@ -47,8 +47,7 @@ this is committed.
 - **A larger budget did not help in the time given.** At
   1,000,000 steps the same call had not come back after nine
   minutes, and at 5,000,000 not after eight. A run of 600,000
-  steps takes seconds. So the time is not bounded by the count of
-  steps, or the count is not kept everywhere. Not diagnosed.
+  steps takes seconds. The table below shows why.
 - **The shape that runs away is the form's own.** Written by hand
   with no function in place, `k(a) => then(claim(conforms(a,
   Int)), a + 1)` specializes, and the function made answers 2 for
@@ -58,6 +57,35 @@ this is committed.
   a function written in place, specialized where it is made, that
   searches the members of a type that is not known.
 - **What the search costs where it does end was not measured.**
+
+**The same in seven lines of Allegretto**, with no standard
+language loaded:
+
+    named(ms, name, i) =>
+      if i == count(ms) then []
+      else if key(ms, i) == name then ms[i]
+      else named(ms, name, i + 1)
+    mem(p, name) =>
+      from(p, named(carried(p, `type, []).members, name, 0))
+    from(p, e) => if count(e) == 0 then refuse("no") else e.f
+    direct(a) => mem(a, `shown)
+    in_place(a) => (x => mem(x, `shown))(a)
+
+`specialize(direct, 2000)` gives a function. `specialize(in_place,
+…)` gives its limit at each budget tried, and the time it takes
+grows faster than the budget:
+
+| budget, steps | answer | time |
+|---|---|---|
+| 2,000 | limit | 3.3 s |
+| 20,000 | limit | 6.6 s |
+| 60,000 | limit | 45 s |
+
+About 3 s of each is loading. So there are two faults, not one:
+the search is unfolded with no end where the function is written
+in place, though it ends where it is called directly; and the
+work done for a step grows with the steps already taken. The
+second is why a budget of 1,000,000 did not come back.
 
 So narrowing does two things today. It tells the specializer the
 type. And it keeps the specializer away from a search it cannot
