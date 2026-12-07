@@ -23,6 +23,9 @@
 // from several types into one. A member is found under its base name. Where a type holds two members of one
 // base name, not combined, each is found under its own member symbol and says its base name in `base`.
 //
+// A type whose values are not structures says what they are in a third entry, `values`: the four types of
+// bits do. A value conforms to such a type only where its own type says the same.
+//
 // The types below write a method as its function alone, and `members_of` makes the record.
 //
 // A sign is a method of its first operand's type: `a + b` is the member `add` of the type of
@@ -152,7 +155,7 @@ export Int = {name: "Int", members: members_of("Int", {
   eq: equal(Int),
   neg: a => typed(-a, Int),
   shown: shown_int,
-  toString: shown_int})}
+  toString: shown_int}), values: `bits}
 export Float = {name: "Float", members: members_of("Float", {
   add: (a, b) => typed(float.add(a, other(Float, "+", b)), Float),
   sub: (a, b) => typed(float.sub(a, other(Float, "-", b)), Float),
@@ -165,7 +168,7 @@ export Float = {name: "Float", members: members_of("Float", {
   eq: (a, b) => truth(has_type(b, Float) && float.eq(a, b)),
   neg: a => typed(float.neg(a), Float),
   shown: shown_float,
-  toString: shown_float})}
+  toString: shown_float}), values: `bits}
 export String = {name: "String", members: members_of("String", {
   add: (a, b) => typed(a ++ other(String, "+", b), String),
   concat: (a, b) => typed(a ++ other(String, "++", b), String),
@@ -187,12 +190,12 @@ export String = {name: "String", members: members_of("String", {
   toCharCodes: a => typed(text_codes(a, 0, []), Array),
   shown: a => a,
   toString: a => a,
-  length: computed_of(a => typed(text_size(a), Int))})}
+  length: computed_of(a => typed(text_size(a), Int))}), values: `bits}
 export Bool = {name: "Bool", members: members_of("Bool", {
   eq: equal(Bool),
   not: a => truth(!a),
   shown: shown_bool,
-  toString: shown_bool})}
+  toString: shown_bool}), values: `bits}
 // A function applied to the arguments written, and to its defaults for those that are not (ruled 2026-12-06).
 // What a function carries as its type may hold `defaults`: an entry for each parameter, nothing or a function
 // of the arguments before it. The last arguments may be left out where each has a default, and a default is

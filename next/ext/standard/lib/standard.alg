@@ -236,11 +236,11 @@ any_function(items, i) => i < count(items) && (kind(items[i]) == `function || an
 export rest_misplaced() => refuse("a parameter that takes the rest is not the last")
 defaults_last(defaults, i, seen) => i == count(defaults) || (if kind(defaults[i]) == `function then defaults_last(defaults, i + 1, true) else !seen && defaults_last(defaults, i + 1, false))
 // A value that conforms to a type, with the type written on it: narrowing (ruled 2026-12-04, record
-// docs/records/book-pass/one-evaluation-proposal.md section 9). After the claim the type's name is the value's own, so
-// writing the type changes nothing a program can ask; a function specialized then knows the type where the value is
-// not known, and finds its methods. Not for a loose type, since the value keeps its own type, and not for `Function`,
-// since a function's type says more than its name. A stand-in until the types extension.
-export narrowed(v, t) => if count(t) > 2 && (has_key(t, `loose, 0) || has_key(t, `interface, 0)) || t.name == "Function" then v else if type_of(v).name == t.name then typed(v, t) else v
+// docs/records/book-pass/one-evaluation-proposal.md section 9). A function specialized then knows the type where the
+// value is not known, and finds its methods. Only for a type whose values are not structures: no other type
+// conforms to it but by its name, so writing the type changes nothing a program can ask. A value of any other
+// type keeps its own, which may be a type that drew the one asked.
+export narrowed(v, t) => if count(t) > 2 && has_key(t, `values, 0) then typed(v, t) else v
 // Here a type is under itself and under no other.
 export subtype(a, b) => truth(a.name == b.name)
 export loose = conformance.loose
