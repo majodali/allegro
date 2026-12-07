@@ -169,22 +169,34 @@ export either(a, b) => if a then a else b
 // what it is: a method, given bound to the value; a computed member, worked out from the value when it is
 // read; or a field, which is an entry of the value. An entry of an object is read before its type is asked. A structure with no type is a module or a capability, and its entry is read.
 export member(p, name) =>
-  if is_plain(p) then get(p, name)
+  if is_plain(p) then (if is_type(p) && !has_key(p, name, 0) then member_of(p, Type, name) else get(p, name))
   else if has_type(p, Object) && has_key(p, name, 0) then get(p, name)
   else member_of(p, type_of(p), name)
 member_of(p, t, name) => member_at(p, t, name, 0)
 member_at(p, t, name, i) =>
-  if i == count(t.members) then refuse("no member " ++ spelling(name) ++ " on " ++ t.name)
+  if i == count(t.members) then refuse(if apart_at(t.members, name, 0) then spelling(name) ++ " names more than one member of " ++ t.name else "no member " ++ spelling(name) ++ " on " ++ t.name)
   else if key(t.members, i) != name then member_at(p, t, name, i + 1)
   else if t.members[i].kind == `method then typed({bound: t.members[i].f, self: p}, Function)
   else if t.members[i].kind == `computed then apply(t.members[i].f, [p])
   else get(p, name)
 is_plain(p) => kind(p) == `structure && count(carried(p, `type, [])) == 0
+// A type is known by its shape: a structure with no type whose first entries are its name and its members.
+is_type(p) => count(p) > 1 && key(p, 0) == `name && key(p, 1) == `members
+// Whether a type holds members of a base name apart: two drawn and not combined, each under its own symbol.
+apart_at(ms, name, i) => i < count(ms) && (has_key(ms[i], `base, 0) && ms[i].base == name || apart_at(ms, name, i + 1))
+// A member of a value by its symbol, which `A.symbol("x")` gives: the way to one of two members held apart.
+by_symbol(p, t, s, i) =>
+  if i == count(t.members) then refuse("no member under that symbol on " ++ t.name)
+  else if t.members[i].kind == `computed || !is_among(s, t.members[i].symbols, 0) then by_symbol(p, t, s, i + 1)
+  else if t.members[i].kind == `method then typed({bound: t.members[i].f, self: p}, Function)
+  else get(p, key(t.members, i))
+is_among(s, list, i) => i < count(list) && (list[i] == s || is_among(s, list, i + 1))
 // An entry of an array by its place, or of an object by its name: the name is a text, or the symbol `keys` gives.
 export at(p, i) =>
   if has_type(p, Array) then get(p, i)
   else if has_type(p, Object) && kind(i) == `symbol then named(p, i)
   else if has_type(p, Object) && has_type(i, String) then named(p, symbol(i))
+  else if kind(i) == `symbol then by_symbol(p, type_of(p), i, 0)
   else refuse("no entry by place on " ++ type_of(p).name)
 named(p, name) => if has_key(p, name, 0) then get(p, name) else refuse("no entry " ++ spelling(name) ++ " on Object")
 
@@ -228,7 +240,7 @@ defaults_last(defaults, i, seen) => i == count(defaults) || (if kind(defaults[i]
 // writing the type changes nothing a program can ask; a function specialized then knows the type where the value is
 // not known, and finds its methods. Not for a loose type, since the value keeps its own type, and not for `Function`,
 // since a function's type says more than its name. A stand-in until the types extension.
-export narrowed(v, t) => if count(t) > 2 && (has_key(t, `loose, 0) || has_key(t, `interface, 0)) || t.name == "Function" then v else typed(v, t)
+export narrowed(v, t) => if count(t) > 2 && (has_key(t, `loose, 0) || has_key(t, `interface, 0)) || t.name == "Function" then v else if type_of(v).name == t.name then typed(v, t) else v
 // Here a type is under itself and under no other.
 export subtype(a, b) => truth(a.name == b.name)
 export loose = conformance.loose

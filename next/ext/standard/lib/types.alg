@@ -8,15 +8,20 @@
 // A type is {name, members} (ruled 2026-12-07, docs/records/book-pass/type-define.md sections 8.3 and 8.4):
 // one collection, and a name in it is one member. Every entry is a record that says its kind:
 //
-//   {kind: `field, type, from}              the value holds an entry of that name, of that type
-//   {kind: `declared, type, from}           a member an interface asks for and does not define
-//   {kind: `method, f, from, given}         a function of the value and then its arguments, given
-//                                           bound: `"hello".trim()`. `from` names the type that
-//                                           defines it. `given` is false of a method written in
-//                                           for a record (`new`, `invert`, `eq`, `shown`), which a
-//                                           type that draws this one does not receive
+//   {kind: `field, type, symbols}           the value holds an entry of that name, of that type
+//   {kind: `declared, type, symbols}        a member an interface asks for and does not define
+//   {kind: `method, f, symbols, given}      a function of the value and then its arguments, given
+//                                           bound: `"hello".trim()`. `given` is false of a method
+//                                           written in for a record (`new`, `invert`, `eq`,
+//                                           `shown`), which a type that draws this one does not
+//                                           receive
 //   {kind: `computed, f}                    a function of the value, applied when the member is
 //                                           read: `"hello".length`
+//
+// `symbols` holds the member's symbols (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md):
+// one for the type that introduced it under its base name, and more where a type combined members drawn
+// from several types into one. A member is found under its base name. Where a type holds two members of one
+// base name, not combined, each is found under its own member symbol and says its base name in `base`.
 //
 // The types below write a method as its function alone, and `members_of` makes the record.
 //
@@ -118,13 +123,21 @@ type_or(v, t) =>
   else if kind(v) == `structure && count(v) > 1 && key(v, 0) == `name && key(v, 1) == `members then Type
   else refuse("a value with no type: no function of the standard language made it")
 export has_type(v, t) => type_of(v).name == t.name
-export method_of(from, f) => {kind: `method, f: f, from: from, given: true}
+// The symbol of the member a type introduces under a base name. No program writes its spelling.
+export member_symbol(from, name) => symbol(from ++ "::" ++ spelling(name))
+export method_of(from, name, f) => {kind: `method, f: f, symbols: [member_symbol(from, name)], given: true}
 export computed_of(f) => {kind: `computed, f: f}
 members_of(from, written) => listed(from, written, 0, {})
-listed(from, written, i, out) => if i == count(written) then out else listed(from, written, i + 1, put(out, key(written, i), if kind(written[i]) == `function then method_of(from, written[i]) else written[i]))
+listed(from, written, i, out) => if i == count(written) then out else listed(from, written, i + 1, put(out, key(written, i), if kind(written[i]) == `function then method_of(from, key(written, i), written[i]) else written[i]))
 export Type = {name: "Type", members: members_of("Type", {
   eq: (a, b) => truth(type_of(b).name == "Type" && a.name == b.name),
-  shown: a => typed(a.name, String)})}
+  shown: a => typed(a.name, String),
+  symbol: (t, text) => symbol_of(t, symbol(text), 0)})}
+// The member symbol under which a type holds the member of a base name: `A.symbol("x")`.
+symbol_of(t, name, i) =>
+  if i == count(t.members) then refuse("no member " ++ spelling(name) ++ " on " ++ t.name ++ " has a symbol")
+  else if key(t.members, i) == name && t.members[i].kind != `computed then t.members[i].symbols[0]
+  else symbol_of(t, name, i + 1)
 
 export Int = {name: "Int", members: members_of("Int", {
   add: (a, b) => typed(a + other(Int, "+", b), Int),

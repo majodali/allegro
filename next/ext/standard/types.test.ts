@@ -34,7 +34,7 @@ const PAIR = [
   "capability output",
   "import standard",
   "import value",
-  "Pair = {name: \"Pair\", members: {plus: {kind: \`method, f: (p, n) => value.typed(p[0] + p[1] + n, standard.Int), from: \"Pair\", given: true}, first: {kind: \`computed, f: p => value.typed(p[0], standard.Int)}, both: {kind: \`computed, f: p => value.typed(1, standard.Int)}}}",
+  "Pair = {name: \"Pair\", members: {plus: {kind: \`method, f: (p, n) => value.typed(p[0] + p[1] + n, standard.Int), symbols: [symbol(\"Pair::plus\")], given: true}, first: {kind: \`computed, f: p => value.typed(p[0], standard.Int)}, both: {kind: \`computed, f: p => value.typed(1, standard.Int)}}}",
   "pair = value.typed([3, 4], Pair)",
   "show(v) => output.write(standard.shown(v))",
 ].join("\n");
@@ -295,7 +295,7 @@ print(inside(50))
 // A pattern that names a type: by name in braces, by place in brackets (ruled 2026-12-06).
 const PAIR_TYPE = [
   MATCHING,
-  "Pair = {name: \"Pair\", members: {invert: {kind: \`method, f: p => standard.array([p.a, p.b]), from: \"Pair\", given: true}}}",
+  "Pair = {name: \"Pair\", members: {invert: {kind: \`method, f: p => standard.array([p.a, p.b]), symbols: [symbol(\"Pair::invert\")], given: true}}}",
   "pair = value.typed({a: n(3), b: n(4)}, Pair)",
 ].join("\n");
 
@@ -366,7 +366,7 @@ print(when obj is Object(width, _) then width else 0)
 
 test("by place, a function that carries `invert` is asked of every value: it gives the arguments that make the value, or `none` where there are none", () => {
   const r = inAllegretto(`${PAIR_TYPE}
-after = value.typed(k => standard.applied(\`add, [k, n(1)]), {name: "Function", params: [], returns: [], members: {invert: {kind: \`method, f: v => if standard.applied(\`gt, [v, n(0)]) then standard.array([standard.applied(\`sub, [v, n(1)])]) else standard.none, from: "Function", given: true}}})
+after = value.typed(k => standard.applied(\`add, [k, n(1)]), {name: "Function", params: [], returns: [], members: {invert: {kind: \`method, f: v => if standard.applied(\`gt, [v, n(0)]) then standard.array([standard.applied(\`sub, [v, n(1)])]) else standard.none, symbols: [symbol("Function::invert")], given: true}}})
 show(standard.matched(n(5), [standard.clause(standard.made_by(after, [standard.bound(\`k)]), [\`k], k => k)], n(0 - 1)))
 show(m(n(5), standard.made_by(after, [standard.exactly(n(4))])))
 show(m(n(5), standard.made_by(after, [standard.exactly(n(3))])))
