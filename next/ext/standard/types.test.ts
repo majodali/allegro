@@ -704,3 +704,84 @@ print(P(4).m())
   assert.equal(refusedBy("M = Type.define({x: Int})\nA = Type.define({x: (self) => 1}, M)\nprint(A)\n"), "x is a field and a method of one type");
   assert.equal(refusedBy("A = Type.define({}, String)\nprint(A().length)\n"), "no member length on A");
 });
+
+// ---- Interfaces: slice T4 of docs/records/book-pass/type-define.md ----
+
+for (const [file, count] of [["tests/typed-types.alg", 9], ["tests/interfaces.alg", 8]] as const) {
+  test(`${file}, as it is written, prints what it pins`, () => {
+    const { text, pins } = pinned(file);
+    const r = standard(text);
+    assert.equal(pins.length, count);
+    assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, pins], told(r));
+  });
+}
+
+const AB = `A = Interface.define({x: Int})
+B = Interface.define({y: Int}, A)
+P = Type.define({x: Int, y: Int}, B)
+Q = Type.define({x: Int, y: Int})
+p = P(1, 2)
+q = Q(1, 2)
+`;
+
+test("a value conforms to an interface where its type drew it and defined its members; the same names written without drawing do not conform", () => {
+  const r = standard(`${AB}print(p instanceof A)
+print(p instanceof B)
+print(q instanceof A)
+print(q instanceof B)
+print(B)
+print(B instanceof Type)
+print(5 instanceof A)
+sum(v: A) => v.x + 1
+print(sum(p))
+same(v: B) => v
+print(same(p))
+print(same(p) instanceof P)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "true", "false", "false", "B", "true", "false", "2", "P(1, 2)", "true"]], told(r));
+  assert.equal(refusedBy(`${AB}sum(v: A) => v.x\nprint(sum(q))\n`), "a claim that is not true");
+});
+
+test("a loose interface asks for the names and their types and not for the drawing", () => {
+  const r = standard(`${AB}print(q instanceof ~A)
+print(q instanceof ~B)
+R = Type.define({x: String})
+print(R("a") instanceof ~A)
+print(5 instanceof ~A)
+Printable = Interface.define({toString: Function})
+print(42 instanceof ~Printable)
+print("hello" instanceof ~Printable)
+F = Type.define({toString: Int})
+print(F(1) instanceof ~Printable)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "true", "false", "false", "true", "true", "false"]], told(r));
+});
+
+test("where an interface asks for a member of an interface, the member's type conforms as that one is written: drawn, or loose", () => {
+  const r = standard(`S = Interface.define({show: Function})
+N = Interface.define({inner: S})
+M = Interface.define({inner: ~S})
+T = Type.define({show: (self) => "t"}, S)
+U = Type.define({show: (self) => "u"})
+W = Type.define({inner: T})
+X = Type.define({inner: U})
+print(W(T()) instanceof ~N)
+print(X(U()) instanceof ~N)
+print(X(U()) instanceof ~M)
+D = Type.define({inner: T}, N)
+print(D(T()) instanceof N)
+print(D(T()).inner.show())
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "false", "true", "true", "t"]], told(r));
+  assert.equal(refusedBy('S = Interface.define({show: Function})\nN = Interface.define({inner: S})\nU = Type.define({show: (self) => "u"})\nD = Type.define({inner: U}, N)\nprint(D)\n'), "inner is asked for as S by N and written as U");
+});
+
+test("a type that draws an interface defines each member it asks for, of the type asked; an interface's spec holds types and it draws interfaces only", () => {
+  assert.equal(refusedBy("H = Interface.define({x: Int, show: Function})\nP = Type.define({y: Int}, H)\nprint(P)\n"), "Type.define draws x from H and does not define it");
+  assert.equal(refusedBy("H = Interface.define({x: Int})\nP = Type.define({x: String}, H)\nprint(P)\n"), "x is asked for as Int by H and written as String");
+  assert.equal(refusedBy("H = Interface.define({show: Function})\nP = Type.define({show: Int}, H)\nprint(P)\n"), "show is asked for as Function by H and written as Int");
+  assert.equal(refusedBy("H = Interface.define({x: Int})\nP = Type.define({x: (self) => 1}, H)\nprint(P)\n"), "x is asked for as Int by H and written as a function");
+  assert.equal(refusedBy("H = Interface.define({x: 5})\nprint(H)\n"), "an entry of the spec of Interface.define is no type");
+  assert.equal(refusedBy("H = Interface.define({x: Int}, Int)\nprint(H)\n"), "an interface draws interfaces only");
+  assert.equal(refusedBy("A = Interface.define({x: Int})\nB = Interface.define({x: Int})\nP = Type.define({x: Int}, A, B)\nprint(P)\n"), "Type.define draws x from A and from B");
+});
