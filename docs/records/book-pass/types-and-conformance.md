@@ -1,7 +1,7 @@
 # Types and conformance — proposal
 
-Status: proposed 2026-12-07; ruled in part the same day (§14);
-revised the same day for those rulings. It answers the rulings of
+Status: proposed 2026-12-07 and ruled the same day (§14). The
+terms of §13 are left to ratify. It answers the rulings of
 sections 8.5 and 8.6 of `docs/records/book-pass/type-define.md`: a
 document that defines types and conformance, with one rule of
 conformance for every sort of type; an answer on how a member that
@@ -119,15 +119,15 @@ of that function's signature; its body is not used. `Function`
 asks for any function. Functions stand in for signatures here
 until a signature can be written with no body (§7).
 
-How a program writes an abstract type that is no interface is
-open. Proposed: in the spec of `Type.define`, an entry that is a
+Ruled (§14): an abstract type that is no interface is written
+with `Type.define`. In the spec of `Type.define`, an entry that is a
 signature declares a method. The type is then abstract, and
 `Type.define` no longer refuses a declared member left undefined.
 It refuses instead where a value is made: "Shape holds area asked
 for and not defined".
 
 Slice T4 gives an interface a third entry, `interface`. With the
-above nothing reads it. §9 asks whether it goes.
+above nothing reads it, and it goes (ruled, §14).
 
 ## 5. Drawing
 
@@ -179,7 +179,7 @@ anything. Taking each:
   build can refuse and ask the spec to choose. Without it, the
   order drawn decides.
 
-I now recommend no `by`. With signatures, each of the two
+Ruled (§14): no `by`. With signatures, each of the two
 definitions is a lawful `area`, so either choice conforms. A rule
 of order is enough: **the member drawn last stands**, as the
 spec's stands over all that is drawn. If a real program is hurt by
@@ -196,7 +196,7 @@ holds `params`, the type of each parameter in order, and
 `returns`. That is its **signature**. A place with no type written
 accepts every value.
 
-**When a signature conforms.** The signature `Over` conforms to
+**When a signature conforms** (ruled, §14). The signature `Over` conforms to
 the signature `Base` where
 
 - they take the same number of arguments, a rest parameter
@@ -212,7 +212,7 @@ type, and everything conforms to it.
 Here a type conforms to a type (§8, "Type to type"), since there
 is no value to ask.
 
-**Writing one with no body.** Proposed: `Function.of([Int, Int],
+**Writing one with no body** (ruled, §14). `Function.of([Int, Int],
 Bool)` gives the signature of a function of two `Int`s that gives
 a `Bool`. It is a call, not a notation; a notation waits for use.
 The plain `Function` stays the signature every function conforms
@@ -267,13 +267,13 @@ that is the common case and costs one comparison.
 | `PositiveInt = Int & _ > 0`; `5 instanceof PositiveInt` | true | not read |
 | `0 instanceof PositiveInt` | false | not read |
 | `n: PositiveInt`; `n instanceof Int` | true | not read |
-| `Point = Type.define({x: Int, y: Int}, Int)`; `p instanceof Int` | false | false |
+| `Point = Type.define({x: Int, y: Int}, Int)` | refuses | accepted |
 
 I ran rows 2 and 8 in the present tree; it answers as the
 "Result" column does. Its design says the same of rows 1 to 7, by
 D44 (declared inheritance dissolves into conformance); I have not
 run the others there. The last row differs from the present tree,
-as below.
+as §8.1 says.
 
 - **Conformance goes one way.** `Q` conforms to `P`; `P` does not
   conform to `Q` unless `Q` added nothing that can be drawn.
@@ -309,20 +309,28 @@ constraint more, under a symbol the new type introduces. So:
 - making a value that fails the constraint refuses, as the old
   text `tests/invariant-demo.alg` pins of `SmallPos(0)`.
 
-Whether a constrained type may add methods of its own is open.
-Proposed: `Type.define(spec, PositiveInt)` with no field in the
-spec draws the base and its constraint and adds the spec's
-methods. Its values are still bits.
+**A constrained type may add methods** (ruled, §14).
+`Type.define(spec, PositiveInt)` with no field in the spec draws
+the base and its constraint and adds the spec's methods. Its
+values are still bits.
 
-**A type with fields that draws `Int`.** `Point =
-Type.define({x: Int, y: Int}, Int)` is in `tests/mixins.alg` and
-`tests/typed-types.alg`. It copies the methods of `Int` in. By
-clause 1 a `Point` does not conform to `Int`: it is a structure
-and `Int` types bits. In the present tree it does conform: a
-parameter `n: Int` accepts `p`, and `n + 1` then fails inside with
-"Int.add: expected Bits, got Structure". Clause 1 ends that. The
-definition is still accepted, since the old texts pin it. What it
-is for is still not known.
+**A type with fields does not draw a type whose values are not
+structures** (ruled, §14). `Point = Type.define({x: Int, y: Int},
+Int)` refuses: "Type.define draws Int, whose values are no
+structures, into a type with fields". Slice T3 accepts it and
+copies the methods of `Int` in. The present tree accepts it too,
+and there a `Point` conforms to `Int`: a parameter `n: Int`
+accepts `p`, and `n + 1` then fails inside with "Int.add: expected
+Bits, got Structure".
+
+Six lines of two old texts write it: five in `tests/mixins.alg`
+and one in `tests/typed-types.alg`. Their pins do not rest on what
+was drawn from `Int`: with the `, Int` taken out, the present tree
+prints both texts' pins as written (run 2026-12-07). The maintainer's word: "If we need to change
+old tests let's arrange it." The old texts are the present tree's,
+and copies of them are in the acceptance stream's corpus, so the
+change is neither stream's to make alone. §11 says how it is
+arranged.
 
 ## 9. One base name from two types
 
@@ -411,8 +419,8 @@ is for data that arrives with no declaration. It is not a second
 rule of conformance.
 
 Nothing in this proposal reads the `interface` entry of an
-interface. "No implementation" can be read off the members.
-Recommended: the entry goes.
+interface. "No implementation" can be read off the members. The
+entry goes (ruled, §14).
 
 ## 10. Limits this leaves
 
@@ -446,13 +454,21 @@ Slice T4 as merged differs from this proposal in these ways:
 Test conditions that change: `q instanceof P` false becomes true
 where `Q` drew `P`; the refusal "draws x from A and from B" goes;
 the refusal "draws add from Int and from String" goes, as two
-members held apart. Each is stated on the pull request that builds
-it.
+members held apart; the three tests of slice T3 that draw `Int` or
+`String` into a type with fields now meet a refusal. Each is
+stated on the pull request that builds it.
+
+**The old texts.** Step 4 below refuses six lines of
+`tests/mixins.alg` and `tests/typed-types.alg`. Before it, the
+`, Int` is taken out of those lines in the present tree, by a pull
+request the maintainer merges, as the freeze has it; the
+acceptance stream's corpus follows from its own side. The pins of
+both texts stay as written.
 
 The cost in a call is not known. Slice T4 takes 165 steps. The
 build measures before a layout of `members` is kept.
 
-**The order proposed**, each its own pull request:
+**The order** (ruled, §14), each its own pull request:
 
 1. The module of its own for types (ruled, section 8.5 of
    `type-define.md`). No behaviour changes.
@@ -465,34 +481,18 @@ build measures before a layout of `members` is kept.
 
 ## 12. Asks
 
-Ruled already, and not asked again: combining, not combining,
-`A.symbol("x")`, the setter, signatures on overrides.
+The nine asks of this proposal were ruled on 2026-12-07 (§14).
+Two are left:
 
-1. **The rule of §8**, as revised for constraints and for values
-   that are not structures. Ratify, or say what is missing.
-2. **No `by` and no reference** on a member record (§6); in a
-   diamond the member drawn last stands.
-3. **When a signature conforms** (§7): the same number of
-   arguments, parameters accepted at least as widely, the result
-   at least as narrow, the first parameter of a method not
-   compared. The alternative is that every type must be the same
-   type.
-4. **`Function.of([Int, Int], Bool)`** as the way to write a
-   signature with no body, for now (§7).
-5. **A constrained type** holds its base's members and a
-   constraint drawn like any member (§8.1). Whether
-   `Type.define(spec, PositiveInt)` may add methods to it.
-6. **A type with fields that draws `Int`** stays accepted and does
-   not conform to `Int` (§8.1).
-7. **An abstract type** is one that holds a declared member, and
-   is written by a signature in the spec of `Type.define` (§4).
-8. **The `interface` entry goes** (§9.5).
-9. **The order of the build** (§11).
+1. Ratify or strike the terms of §13.
+2. Say who takes the `, Int` out of the six lines of the old texts
+   (§8.1, §11). Recommended: the review session opens that pull
+   request against the present tree, and the maintainer merges it.
 
 ## 13. Terms introduced
 
-Not put for ratifying yet, by the maintainer's word: the questions
-are settled first. Listed so a reader can find each.
+Put for ratifying now that the questions are settled (ask 1 of
+§12).
 
 - **Member symbol** — the name of a member: a symbol that says
   which type introduced it and under which base name.
@@ -561,3 +561,23 @@ Then, on the proposal as first opened:
 - **Whether a type carries no field of its own** is not settled.
   Static members, if supported, may be members of the type object.
   It needs a use and is not a priority.
+
+Last, on the nine asks of the revised proposal: "I agree with all
+nine recommendations", with two words more.
+
+- **The rule of §8** is ratified: kind, members, constraints.
+- **No `by` and no reference** on a member record. In a diamond
+  the member drawn last stands.
+- **A signature conforms** as §7 has it.
+- **`Function.of([Int, Int], Bool)`** writes a signature with no
+  body, for now.
+- **A constrained type** holds its base's members and a constraint
+  drawn like any member. `Type.define(spec, PositiveInt)` may add
+  methods.
+- **`Type.define(spec, Int)` where the spec adds fields is not
+  accepted.** This differs from the recommendation, which kept it.
+  "If we need to change old tests let's arrange it."
+- **An abstract type** holds a declared member and is written by a
+  signature in the spec of `Type.define`.
+- **The `interface` entry goes.**
+- **The order of the build** is that of §11.

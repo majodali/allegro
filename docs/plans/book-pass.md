@@ -3904,8 +3904,9 @@ its approval.
   held apart and read by `c[x]` with a symbol; the spec combines
   by writing the base name; a setter gives a new value; the rule
   covers constraints and values that are not structures; an
-  override conforms to a signature. Revised for those, with nine
-  asks left. B-221 (styles of programming that change values in place)
+  override conforms to a signature. Revised for those, and its
+  nine asks ruled: all as recommended, but that a type with
+  fields does not draw `Int`. Its terms are left to ratify. B-221 (styles of programming that change values in place)
   and B-222 (a type's name is a symbol of its module) are filed.
   The build and the fifth trial follow the rulings.
 - **2026-12-07 — slice T4: interfaces** (the review session).
