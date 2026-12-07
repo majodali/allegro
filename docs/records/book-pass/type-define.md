@@ -317,6 +317,19 @@ Slice T4 builds these.
 - Ask 3 of that pull request, a field drawn from two types, is not
   ruled: the maintainer asked for an example.
 
+### 8.6 Ruled on pull request #462, 2026-12-07
+
+- **Slice T4 merges as built.** Its two rules of conformance are
+  accepted as wrong for now. The document on types and conformance
+  settles them.
+- **A name drawn from two types is to be supported.** `A =
+  Type.define({x: Int})`, `B = Type.define({x: Int})`, `C =
+  Type.define({y: Int}, A, B)` refuses in this slice. That exact
+  case of drawing from more than one type must work. The document
+  says how.
+- **Whether `from` is worth having on a field is open**, and the
+  same is to be asked of a method. The document decides both.
+
 ## 9. Built
 
 ### 9.1 Slice T1, 2026-12-06
