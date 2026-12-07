@@ -1,7 +1,7 @@
 # Types a program defines — proposal
 
 > **Status: ruled 2026-12-06 — §8 holds the rulings.** Written by
-> the review session. Slices T1 to T3 and the one collection of members are built: §9.
+> the review session. Slices T1 to T4 and the one collection of members are built: §9.
 >
 > **Reader**: whoever builds a slice of §4; §8 is read before §3.
 
@@ -474,3 +474,52 @@ Ruled in §8.3 and §8.4. A type is `{name, members}`. This replaces
   it took 284, and 40 specialized as before; narrowed by hand, 184
   for 202, and 31 specialized. With a method held as a bare
   function the figure was 249.
+
+### 9.5 Slice T4, 2026-12-07
+
+`Interface.define(spec)` gives an interface. `tests/typed-types.alg`
+prints its 9 pins and `tests/interfaces.alg` its 8, each as it is
+written.
+
+- **An interface is a type** that holds a third entry,
+  `interface`, beside its name and its members. Each member is
+  `{kind: declared, type, from}`: asked for, and not defined. So
+  `Printable instanceof Type` holds. A program reads the name
+  `Interface`.
+- **A field has `from` too**, as a method has: every member that
+  can be drawn says which type defines it.
+- **Drawing an interface.** Its members are copied in as asked for.
+  The spec then defines each: a function where `Function` is asked,
+  or a field whose type conforms to the type asked. The member
+  keeps the interface's `from`. A member left asked for refuses:
+  "Type.define draws x from H and does not define it". Only the
+  spec defines a member asked for; a field of the same name drawn
+  from another type is a name from two types, and refuses.
+- **`v instanceof I`** holds where the type of `v` holds each
+  member of `I` with the `from` that `I` has for it (§8.2). The
+  same names written without drawing do not conform: `42
+  instanceof Printable` is false.
+- **An interface draws interfaces only.** `B =
+  Interface.define({y: Int}, A)` holds `x` from `A`, so a type that
+  draws `B` conforms to `A` as well.
+- **`~I` asks names and types** (§8.2, for now). A method's type is
+  `Function`, a field's is its own, and a computed member has no
+  type written, so its name is enough. The type asked is conformed
+  to as it is written: `J` by drawing, `~J` by names and types
+  again.
+- **A parameter typed with an interface** keeps the value's own
+  type, as one typed with a loose type does.
+- **A change to slice T3.** A field drawn from two types was one
+  field where the two types of it were one. With `from` on a field
+  it is a name drawn from two types, and refuses, as a method does.
+  No test pinned the earlier behaviour.
+- **`String` has `toString`**, which `tests/interfaces.alg` asks of
+  `"hello"`; it gives the text, as `shown` does.
+- **Not built.** Conformance to a type that is no interface is by
+  name, so `q instanceof P` is false where `Q` drew `P`. The
+  present tree has one rule for both. It is asked on the pull
+  request.
+- **Cost.** A call of a function with types takes 165 steps where
+  it took 250, and 40 specialized as before; narrowed by hand, 133
+  for 184. A type of two entries is conformed to by name with no
+  search for what else it holds.

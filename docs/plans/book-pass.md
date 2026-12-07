@@ -3892,6 +3892,13 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-07 — slice T4: interfaces** (the review session).
+  `docs/records/book-pass/type-define.md` §9.5.
+  `Interface.define`, conformance by drawing, and a loose type that
+  asks names and types. `tests/typed-types.alg` and
+  `tests/interfaces.alg` print their 17 pins as written. A call
+  takes 165 steps for 250. The four slices are done; the fifth
+  harness-decided trial is next, after its census.
 - **2026-12-07 — a type holds one collection of members** (the
   review session). Ruled on pull request #460;
   `docs/records/book-pass/type-define.md` §8.3 and §9.4. A type is

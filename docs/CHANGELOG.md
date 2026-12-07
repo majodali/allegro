@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-07 — Interfaces (B-174 (the book pass)).** Slice T4 of
+  `docs/records/book-pass/type-define.md` (§9.5).
+  `Interface.define({x: Int})` gives an interface; a type conforms
+  by drawing it and defining its members, so `42 instanceof
+  Printable` is false; `~I` asks for names and types.
+  `tests/typed-types.alg` and `tests/interfaces.alg` print their 17
+  pins as written. A call of a function with types takes 165 steps
+  for 250.
 - **2026-12-07 — A type holds one collection of members (B-174 (the
   book pass)).** `docs/records/book-pass/type-define.md` §9.4. A
   type of the standard language is `{name, members}` where it was
