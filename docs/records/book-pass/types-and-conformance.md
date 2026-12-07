@@ -593,6 +593,26 @@ Then, on the asks of pull request #466 (step 2 of §11):
   reading and listing structures." Built on the same pull
   request: §15.2.
 - **The changed test conditions are approved.**
+- **Narrowing is a stopgap.** A parameter's form already claims
+  that the value conforms; the fault is the operation that then
+  rewrites the value's type. The specializer is to carry what the
+  claim says along the path instead, in two sorts: the value's
+  type is exactly `T`, where a method's body may be expanded in
+  place; or the value's type conforms to `T`, where only the
+  signatures of `T`'s members may be used, to derive and check
+  types. Until that is built, narrowing stands for the four types
+  of bits. It is built before step 4 of §11, in a chunk of its
+  own, and what a call costs where a parameter's type is a type a
+  program defines is measured there.
+- **The terms exact type and conforming type** name those two
+  sorts; asked on the pull request, and not yet ratified.
+- **What to watch.** The maintainer: every expression has its
+  type declarations resolved to an exact type at some point of
+  the check phase; whether specializing must unfold so many
+  functions and branches to get there that the program's size
+  explodes is not known. The code as written, the code
+  specialized and a solution written by hand are to be compared
+  at each step.
 
 ## 15. Built
 
@@ -688,7 +708,8 @@ asked on the pull request.**
    which no other type conforms to but by name. The kind clause of
    the rule is built for the same four. So a type with fields that
    draws `Int` does not conform to `Int` already; the definition
-   itself is still accepted until step 4.
+   itself is still accepted until step 4. Ruled a stopgap (§14):
+   it goes when the specializer carries the claim.
 3. **A type of bits is three entries**, not `{name, members}`.
 
 **Cost.** A call of a function with types takes 157 steps where
