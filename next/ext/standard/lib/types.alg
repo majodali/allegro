@@ -5,18 +5,12 @@
 // 12), which builds the members of `Int`, `Float`, `String`, `Bool`,
 // `Object` and `Array` here.
 //
-// A type is {name, members} (ruled 2026-12-07, docs/records/book-pass/type-define.md sections 8.3 and 8.4):
-// one collection, and a name in it is one member. Every entry is a record that says its kind:
+// A type is {name, members} (ruled 2026-12-07, docs/records/book-pass/type-define.md sections 8.3 and 8.4).
+// The members are one collection, which next/ext/standard/lib/members.alg holds and reads; its header lists
+// the kinds of member.
 //
-//   {kind: `field, type, from}              the value holds an entry of that name, of that type
-//   {kind: `declared, type, from}           a member an interface asks for and does not define
-//   {kind: `method, f, from, given}         a function of the value and then its arguments, given
-//                                           bound: `"hello".trim()`. `from` names the type that
-//                                           defines it. `given` is false of a method written in
-//                                           for a record (`new`, `invert`, `eq`, `shown`), which a
-//                                           type that draws this one does not receive
-//   {kind: `computed, f}                    a function of the value, applied when the member is
-//                                           read: `"hello".length`
+// A type whose values are not structures says what they are in a third entry, `values`: the four types of
+// bits do. A value conforms to such a type only where its own type says the same.
 //
 // The types below write a method as its function alone, and `members_of` makes the record.
 //
@@ -45,6 +39,7 @@
 //
 // Written in Allegretto: here `+` is the integer operation and a text
 // written out carries no type. `typed` gives a value its type.
+import members
 import value
 
 typed = value.typed
@@ -118,13 +113,18 @@ type_or(v, t) =>
   else if kind(v) == `structure && count(v) > 1 && key(v, 0) == `name && key(v, 1) == `members then Type
   else refuse("a value with no type: no function of the standard language made it")
 export has_type(v, t) => type_of(v).name == t.name
-export method_of(from, f) => {kind: `method, f: f, from: from, given: true}
-export computed_of(f) => {kind: `computed, f: f}
-members_of(from, written) => listed(from, written, 0, {})
-listed(from, written, i, out) => if i == count(written) then out else listed(from, written, i + 1, put(out, key(written, i), if kind(written[i]) == `function then method_of(from, written[i]) else written[i]))
+export member_symbol = members.member_symbol
+export method_of(from, name, f) => members.method_of(f, [members.member_symbol(from, name)], true)
+export computed_of = members.computed_of
+members_of(from, written) => listed(from, written, 0, members.empty)
+listed(from, written, i, out) => if i == count(written) then out else listed(from, written, i + 1, members.put_named(out, key(written, i), if kind(written[i]) == `function then method_of(from, key(written, i), written[i]) else written[i]))
 export Type = {name: "Type", members: members_of("Type", {
   eq: (a, b) => truth(type_of(b).name == "Type" && a.name == b.name),
-  shown: a => typed(a.name, String)})}
+  shown: a => typed(a.name, String),
+  symbol: (t, text) => symbol_of(t, symbol(text))})}
+// The member symbol under which a type holds the member of a base name: `A.symbol("x")`.
+symbol_of(t, name) => symbol_in(t, name, members.named(t.members, name, 0))
+symbol_in(t, name, e) => if count(e) == 0 || e.kind == `computed then refuse("no member " ++ spelling(name) ++ " on " ++ t.name ++ " has a symbol") else e.symbols[0]
 
 export Int = {name: "Int", members: members_of("Int", {
   add: (a, b) => typed(a + other(Int, "+", b), Int),
@@ -139,7 +139,7 @@ export Int = {name: "Int", members: members_of("Int", {
   eq: equal(Int),
   neg: a => typed(-a, Int),
   shown: shown_int,
-  toString: shown_int})}
+  toString: shown_int}), values: `bits}
 export Float = {name: "Float", members: members_of("Float", {
   add: (a, b) => typed(float.add(a, other(Float, "+", b)), Float),
   sub: (a, b) => typed(float.sub(a, other(Float, "-", b)), Float),
@@ -152,7 +152,7 @@ export Float = {name: "Float", members: members_of("Float", {
   eq: (a, b) => truth(has_type(b, Float) && float.eq(a, b)),
   neg: a => typed(float.neg(a), Float),
   shown: shown_float,
-  toString: shown_float})}
+  toString: shown_float}), values: `bits}
 export String = {name: "String", members: members_of("String", {
   add: (a, b) => typed(a ++ other(String, "+", b), String),
   concat: (a, b) => typed(a ++ other(String, "++", b), String),
@@ -174,12 +174,12 @@ export String = {name: "String", members: members_of("String", {
   toCharCodes: a => typed(text_codes(a, 0, []), Array),
   shown: a => a,
   toString: a => a,
-  length: computed_of(a => typed(text_size(a), Int))})}
+  length: computed_of(a => typed(text_size(a), Int))}), values: `bits}
 export Bool = {name: "Bool", members: members_of("Bool", {
   eq: equal(Bool),
   not: a => truth(!a),
   shown: shown_bool,
-  toString: shown_bool})}
+  toString: shown_bool}), values: `bits}
 // A function applied to the arguments written, and to its defaults for those that are not (ruled 2026-12-06).
 // What a function carries as its type may hold `defaults`: an entry for each parameter, nothing or a function
 // of the arguments before it. The last arguments may be left out where each has a default, and a default is

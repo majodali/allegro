@@ -19,8 +19,8 @@ const standard = (text: string): Ran => runStandard("members/main.alg", (file) =
 
 // Three modules until 2026-12-07; the maintainer ruled then that a module is as small as it can be with no
 // dependency that goes round (docs/records/book-pass/type-define.md section 8.5).
-test("the standard language is six modules: what a value carries, the types, a method by its sign, conformance, a type a program defines, and the notation", () => {
-  assert.deepEqual(standardNames(), ["conformance", "defined", "methods", "standard", "types", "value"]);
+test("the standard language is seven modules: what a value carries, the members of a type, the types, a method by its sign, conformance, a type a program defines, and the notation", () => {
+  assert.deepEqual(standardNames(), ["conformance", "defined", "members", "methods", "standard", "types", "value"]);
 });
 
 test("the claims about the types hold, on the modules as shipped built", () => {
@@ -34,7 +34,7 @@ const PAIR = [
   "capability output",
   "import standard",
   "import value",
-  "Pair = {name: \"Pair\", members: {plus: {kind: \`method, f: (p, n) => value.typed(p[0] + p[1] + n, standard.Int), from: \"Pair\", given: true}, first: {kind: \`computed, f: p => value.typed(p[0], standard.Int)}, both: {kind: \`computed, f: p => value.typed(1, standard.Int)}}}",
+  "Pair = {name: \"Pair\", members: {plus: {kind: \`method, f: (p, n) => value.typed(p[0] + p[1] + n, standard.Int), symbols: [symbol(\"Pair::plus\")], given: true}, first: {kind: \`computed, f: p => value.typed(p[0], standard.Int)}, both: {kind: \`computed, f: p => value.typed(1, standard.Int)}}}",
   "pair = value.typed([3, 4], Pair)",
   "show(v) => output.write(standard.shown(v))",
 ].join("\n");
@@ -295,7 +295,7 @@ print(inside(50))
 // A pattern that names a type: by name in braces, by place in brackets (ruled 2026-12-06).
 const PAIR_TYPE = [
   MATCHING,
-  "Pair = {name: \"Pair\", members: {invert: {kind: \`method, f: p => standard.array([p.a, p.b]), from: \"Pair\", given: true}}}",
+  "Pair = {name: \"Pair\", members: {invert: {kind: \`method, f: p => standard.array([p.a, p.b]), symbols: [symbol(\"Pair::invert\")], given: true}}}",
   "pair = value.typed({a: n(3), b: n(4)}, Pair)",
 ].join("\n");
 
@@ -366,7 +366,7 @@ print(when obj is Object(width, _) then width else 0)
 
 test("by place, a function that carries `invert` is asked of every value: it gives the arguments that make the value, or `none` where there are none", () => {
   const r = inAllegretto(`${PAIR_TYPE}
-after = value.typed(k => standard.applied(\`add, [k, n(1)]), {name: "Function", params: [], returns: [], members: {invert: {kind: \`method, f: v => if standard.applied(\`gt, [v, n(0)]) then standard.array([standard.applied(\`sub, [v, n(1)])]) else standard.none, from: "Function", given: true}}})
+after = value.typed(k => standard.applied(\`add, [k, n(1)]), {name: "Function", params: [], returns: [], members: {invert: {kind: \`method, f: v => if standard.applied(\`gt, [v, n(0)]) then standard.array([standard.applied(\`sub, [v, n(1)])]) else standard.none, symbols: [symbol("Function::invert")], given: true}}})
 show(standard.matched(n(5), [standard.clause(standard.made_by(after, [standard.bound(\`k)]), [\`k], k => k)], n(0 - 1)))
 show(m(n(5), standard.made_by(after, [standard.exactly(n(4))])))
 show(m(n(5), standard.made_by(after, [standard.exactly(n(3))])))
@@ -686,9 +686,9 @@ test("a record that draws `Int` is made, shown and compared as a record; a metho
   assert.equal(refusedBy(`${point}print(p.toString())\n`), "int.text takes an integer of 64 bits");
 });
 
-test("drawing refuses a name drawn from two types, a field drawn as two types, and a name that is a field and a method", () => {
-  assert.equal(refusedBy("A = Type.define({x: Int}, Int, String)\nprint(A)\n"), "Type.define draws add from Int and from String");
-  assert.equal(refusedBy("M = Type.define({m: (self) => 1})\nN = Type.define({m: (self) => 2})\nA = Type.define({}, M, N)\nprint(A)\n"), "Type.define draws m from M and from N");
+// Until 2026-12-07 this test also held that one name drawn from two types refuses ("draws add from Int and from
+// String", "draws m from M and from N"). Ruled then: the two are held apart (types-and-conformance.md section 9.2).
+test("drawing refuses a field drawn as two types, and a name that is a field and a method", () => {
   assert.equal(refusedBy("P = Type.define({x: Int})\nR = Type.define({x: String}, P)\nprint(R)\n"), "Type.define draws the field x as Int and as String");
   assert.equal(refusedBy("M = Type.define({x: (self) => 1})\nA = Type.define({x: Int}, M)\nprint(A)\n"), "x is a field and a method of one type");
 });
@@ -785,5 +785,110 @@ test("a type that draws an interface defines each member it asks for, of the typ
   assert.equal(refusedBy("H = Interface.define({x: Int})\nP = Type.define({x: (self) => 1}, H)\nprint(P)\n"), "x is asked for as Int by H and written as a function");
   assert.equal(refusedBy("H = Interface.define({x: 5})\nprint(H)\n"), "an entry of the spec of Interface.define is no type");
   assert.equal(refusedBy("H = Interface.define({x: Int}, Int)\nprint(H)\n"), "an interface draws interfaces only");
-  assert.equal(refusedBy("A = Interface.define({x: Int})\nB = Interface.define({x: Int})\nP = Type.define({x: Int}, A, B)\nprint(P)\n"), "Type.define draws x from A and from B");
+  // Until 2026-12-07 a name two interfaces ask refused here ("draws x from A and from B"); the spec now combines them.
+});
+
+// ---- Member symbols and one rule of conformance (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md) ----
+
+test("a value conforms to each type its type drew, by one rule for concrete types, mixins and interfaces; and keeps its own type", () => {
+  const r = standard(`P = Type.define({x: Int, area: (self) => 1})
+Q = Type.define({y: Int, area: (self) => 2}, P)
+M = Type.define({twice: (self) => self.x * 2})
+R = Type.define({z: Int}, Q, M)
+Lookalike = Type.define({x: Int, area: (self) => 1})
+Empty = Type.define({})
+q = Q(1, 2)
+r = R(1, 2, 3)
+print(q instanceof P)
+print(P(1) instanceof Q)
+print(r instanceof P)
+print(r instanceof Q)
+print(r instanceof M)
+print(Lookalike(1) instanceof P)
+print(q instanceof Empty)
+area(p: P): Int => p.area()
+print(area(q))
+own(p: P) => p.y
+print(own(q))
+describe(v) => when v is P{x} then "a P" else "no P"
+print(describe(r))
+print(describe(Lookalike(1)))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "false", "true", "true", "true", "false", "false", "2", "2", "a P", "no P"]], told(r));
+});
+
+test("two members of one base name drawn from two types are held apart, and read by the symbol `A.symbol` gives", () => {
+  const apart = "A = Type.define({x: Int})\nB = Type.define({x: Int})\nC = Type.define({y: Int}, A, B)\nc = C(1, 2, 3)\n";
+  const r = standard(`${apart}print(c[A.symbol("x")])
+print(c[B.symbol("x")])
+print(c.y)
+print(c instanceof A)
+print(c instanceof B)
+print(c)
+M = Type.define({m: (self) => 1})
+N = Type.define({m: (self) => 2})
+K = Type.define({}, M, N)
+k = K()
+print(k[M.symbol("m")]())
+print(k[N.symbol("m")]())
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["1", "2", "3", "true", "true", "C(1, 2, 3)", "1", "2"]], told(r));
+  assert.equal(refusedBy(`${apart}print(c.x)\n`), "x names more than one member of C");
+  assert.equal(refusedBy(`${apart}print(A.symbol("z"))\n`), "no member z on A has a symbol");
+  assert.equal(refusedBy(`${apart}print(c[C.symbol("x")])\n`), "no member x on C has a symbol");
+});
+
+test("the spec combines the members of a base name it writes: one member, under the symbols of each, that conforms to each", () => {
+  const r = standard(`A = Type.define({x: Int})
+B = Type.define({x: Int})
+D = Type.define({x: Int, y: Int}, A, B)
+d = D(7, 8)
+print(d)
+print(d.x)
+print(d[A.symbol("x")])
+print(d[B.symbol("x")])
+print(d instanceof A)
+print(d instanceof B)
+Shown = Interface.define({toString: Function})
+Named = Interface.define({toString: Function})
+T = Type.define({toString: (self) => "t"}, Shown, Named)
+t = T()
+print(t.toString())
+print(t instanceof Shown)
+print(t instanceof Named)
+M = Type.define({m: (self) => 1})
+N = Type.define({m: (self) => 2})
+K = Type.define({m: (self) => 3}, M, N)
+print(K().m())
+print(K() instanceof M)
+print(K() instanceof N)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["D(7, 8)", "7", "7", "7", "true", "true", "t", "true", "true", "3", "true", "true"]], told(r));
+  assert.equal(refusedBy("A = Type.define({x: Int})\nB = Type.define({x: String})\nD = Type.define({x: Int}, A, B)\nprint(D)\n"), "Type.define draws the field x as String and as Int");
+});
+
+test("a member drawn twice under one symbol is one member, and the one drawn last stands", () => {
+  const r = standard(`A = Type.define({x: Int, area: (self) => 1})
+B = Type.define({area: (self) => 2}, A)
+C = Type.define({}, A)
+D = Type.define({}, C, B)
+E = Type.define({}, B, C)
+print(D(5))
+print(D(5).area())
+print(E(5).area())
+print(D(5) instanceof A)
+print(D(5) instanceof B)
+H = Interface.define({show: Function})
+P = Type.define({show: (self) => "p"}, H)
+S = Type.define({}, P, H)
+print(S().show())
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["D(5)", "2", "1", "true", "true", "p"]], told(r));
+});
+
+test("a type with fields that draws `Int` does not conform to `Int`: its values are structures", () => {
+  const point = "Point = Type.define({x: Int, y: Int}, Int)\np = Point(3, 4)\n";
+  const r = standard(`${point}print(p instanceof Int)\nprint(3 instanceof Int)\nprint(3 instanceof String)\n`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["false", "true", "false"]], told(r));
+  assert.equal(standard(`${point}f(n: Int): Int => n\nprint(f(p))\n`).refuted, "a claim that is not true");
 });

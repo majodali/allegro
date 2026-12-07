@@ -108,6 +108,7 @@ import conformance
 import defined
 import grammar
 import levels
+import members
 import methods
 import names
 import rules
@@ -169,22 +170,30 @@ export either(a, b) => if a then a else b
 // what it is: a method, given bound to the value; a computed member, worked out from the value when it is
 // read; or a field, which is an entry of the value. An entry of an object is read before its type is asked. A structure with no type is a module or a capability, and its entry is read.
 export member(p, name) =>
-  if is_plain(p) then get(p, name)
+  if is_plain(p) then (if is_type(p) && !has_key(p, name, 0) then member_of(p, Type, name) else get(p, name))
   else if has_type(p, Object) && has_key(p, name, 0) then get(p, name)
   else member_of(p, type_of(p), name)
-member_of(p, t, name) => member_at(p, t, name, 0)
-member_at(p, t, name, i) =>
-  if i == count(t.members) then refuse("no member " ++ spelling(name) ++ " on " ++ t.name)
-  else if key(t.members, i) != name then member_at(p, t, name, i + 1)
-  else if t.members[i].kind == `method then typed({bound: t.members[i].f, self: p}, Function)
-  else if t.members[i].kind == `computed then apply(t.members[i].f, [p])
+member_of(p, t, name) => member_from(p, t, name, members.named(t.members, name, 0))
+member_from(p, t, name, e) =>
+  if count(e) == 0 then refuse(if members.shared(t.members, name, 0) then spelling(name) ++ " names more than one member of " ++ t.name else "no member " ++ spelling(name) ++ " on " ++ t.name)
+  else if e.kind == `method then typed({bound: e.f, self: p}, Function)
+  else if e.kind == `computed then apply(e.f, [p])
   else get(p, name)
 is_plain(p) => kind(p) == `structure && count(carried(p, `type, [])) == 0
+// A type is known by its shape: a structure with no type whose first entries are its name and its members.
+is_type(p) => count(p) > 1 && key(p, 0) == `name && key(p, 1) == `members
+// A member of a value by its symbol, which `A.symbol("x")` gives: the way to one of two members held apart.
+by_symbol(p, t, s) => symbol_from(p, t, members.under(t.members, s, 0))
+symbol_from(p, t, i) =>
+  if i < 0 then refuse("no member under that symbol on " ++ t.name)
+  else if members.nth(t.members, i).kind == `method then typed({bound: members.nth(t.members, i).f, self: p}, Function)
+  else get(p, members.entry(t.members, i))
 // An entry of an array by its place, or of an object by its name: the name is a text, or the symbol `keys` gives.
 export at(p, i) =>
   if has_type(p, Array) then get(p, i)
   else if has_type(p, Object) && kind(i) == `symbol then named(p, i)
   else if has_type(p, Object) && has_type(i, String) then named(p, symbol(i))
+  else if kind(i) == `symbol then by_symbol(p, type_of(p), i)
   else refuse("no entry by place on " ++ type_of(p).name)
 named(p, name) => if has_key(p, name, 0) then get(p, name) else refuse("no entry " ++ spelling(name) ++ " on Object")
 
@@ -224,11 +233,11 @@ any_function(items, i) => i < count(items) && (kind(items[i]) == `function || an
 export rest_misplaced() => refuse("a parameter that takes the rest is not the last")
 defaults_last(defaults, i, seen) => i == count(defaults) || (if kind(defaults[i]) == `function then defaults_last(defaults, i + 1, true) else !seen && defaults_last(defaults, i + 1, false))
 // A value that conforms to a type, with the type written on it: narrowing (ruled 2026-12-04, record
-// docs/records/book-pass/one-evaluation-proposal.md section 9). After the claim the type's name is the value's own, so
-// writing the type changes nothing a program can ask; a function specialized then knows the type where the value is
-// not known, and finds its methods. Not for a loose type, since the value keeps its own type, and not for `Function`,
-// since a function's type says more than its name. A stand-in until the types extension.
-export narrowed(v, t) => if count(t) > 2 && (has_key(t, `loose, 0) || has_key(t, `interface, 0)) || t.name == "Function" then v else typed(v, t)
+// docs/records/book-pass/one-evaluation-proposal.md section 9). A function specialized then knows the type where the
+// value is not known, and finds its methods. Only for a type whose values are not structures: no other type
+// conforms to it but by its name, so writing the type changes nothing a program can ask. A value of any other
+// type keeps its own, which may be a type that drew the one asked.
+export narrowed(v, t) => if count(t) == 3 && key(t, 2) == `values then typed(v, t) else v
 // Here a type is under itself and under no other.
 export subtype(a, b) => truth(a.name == b.name)
 export loose = conformance.loose
@@ -306,7 +315,7 @@ fit_fields(v, fields, i, b) =>
   else fit_rest(v, fields, i, fit(get(v, key(fields, i)), fields[i], b))
 // `t` holds the methods of what makes the value; `asked` is false of a type the value is not of.
 fit_made(v, t, asked, places, b) =>
-  if !has_key(t.members, `invert, 0) then refuse("no invert on " ++ t.name)
+  if count(members.named(t.members, `invert, 0)) == 0 then refuse("no invert on " ++ t.name)
   else if asked then fit_parts(apply(method(t, `invert), [v]), t, places, b)
   else []
 fit_parts(parts, t, places, b) =>

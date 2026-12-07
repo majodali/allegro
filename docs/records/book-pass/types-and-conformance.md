@@ -584,6 +584,36 @@ And on the two asks left:
   "Yes go ahead with those edits". A pull request against the
   present tree, which the maintainer merges.
 
+Then, on the asks of pull request #466 (step 2 of §11):
+
+- **The members of a type are a structure of their own.** A member
+  is found by its base name where that is unambiguous, and by a
+  symbol; a listing gives no member twice. "I'd rather build a
+  custom data structure type for `members` than have separate
+  reading and listing structures." Built on the same pull
+  request: §15.2.
+- **The changed test conditions are approved.**
+- **Narrowing is a stopgap.** A parameter's form already claims
+  that the value conforms; the fault is the operation that then
+  rewrites the value's type. The specializer is to carry what the
+  claim says along the path instead, in two sorts: the value's
+  type is exactly `T`, where a method's body may be expanded in
+  place; or the value's type conforms to `T`, where only the
+  signatures of `T`'s members may be used, to derive and check
+  types. Until that is built, narrowing stands for the four types
+  of bits. It is built before step 4 of §11, in a chunk of its
+  own, and what a call costs where a parameter's type is a type a
+  program defines is measured there.
+- **The terms exact type and conforming type** name those two
+  sorts; asked on the pull request, and not yet ratified.
+- **What to watch.** The maintainer: every expression has its
+  type declarations resolved to an exact type at some point of
+  the check phase; whether specializing must unfold so many
+  functions and branches to get there that the program's size
+  explodes is not known. The code as written, the code
+  specialized and a solution written by hand are to be compared
+  at each step.
+
 ## 15. Built
 
 ### 15.1 Modules of their own, 2026-12-07
@@ -611,4 +641,111 @@ It is 41,364 bytes where it was 52,048.
 - **Not moved.** Reading a member of a value (`member`, `applied`)
   stays in `standard.alg`: step 2 rewrites it for member symbols
   and moves it then. `narrowed` stays for the same reason.
+
+### 15.2 Member symbols and the one rule, 2026-12-07
+
+Step 2 of §11. Built in `next/ext/standard/lib/`: `members.alg`,
+`types.alg`, `methods.alg`, `conformance.alg`, `defined.alg` and
+`standard.alg`.
+
+- **The members are one collection, of a module of its own**
+  (`members.alg`, by the ruling of §14 on the pull request). It
+  gives three reads: the member under a base name, where one
+  member has it; the member under a symbol; and the members by
+  place, each once. And it gives the writes: a member under a
+  name, one in the place of another, one beside others of its
+  base name, several combined into one, and every symbol
+  respelled. The other five modules use these and do not read how
+  the collection is laid out. The standard language is seven
+  modules.
+- **A member has symbols.** Each record of a field, a method or a
+  declared member holds `symbols`, a list: the symbol of the type
+  that introduced it under its base name, and more where a spec
+  combined members. `from` is gone. `A.symbol("x")` gives the
+  first.
+- **One rule** (`fits` of `conformance.alg`). The two types have
+  one name; or their kinds of value agree, the type asked holds a
+  member that can be drawn, and the value's type holds a member
+  under each symbol of each. The branch for interfaces is gone. So
+  `q instanceof P` holds where `Q` drew `P`, for a concrete type,
+  a mixin and an interface alike, and through what those drew.
+- **A value keeps its own type.** A parameter `p: P` handed a `Q`
+  binds a `Q`: `p.y` reads `Q`'s field and `p.area()` calls `Q`'s
+  override.
+- **Held apart.** `C = Type.define({y: Int}, A, B)` holds `A`'s
+  `x` and `B`'s `x`. `C(1, 2, 3)` makes a value. `c.x` refuses: "x
+  names more than one member of C". `c[A.symbol("x")]` reads one.
+  Two methods are held apart the same way.
+- **Combined.** `D = Type.define({x: Int, y: Int}, A, B)` holds
+  one `x` under both symbols and conforms to both. One function
+  defines a member two interfaces ask. One function stands for two
+  drawn methods.
+- **Drawn twice, the last stands.** A member asked for does not
+  take the place of one defined.
+- **A method written in** (`new`, `invert`, `eq`, `shown`) under a
+  base name a drawn method has keeps that method's symbols too.
+
+**Three things differ from what §3, §9.3 and §11 say. Each is
+asked on the pull request.**
+
+1. **How the collection is laid out.** §9.3 proposed keying by
+   member symbol and left the layout to the build. Inside
+   `members.alg` each member is held once: under its base name
+   where it alone has that name, and under its own first symbol,
+   saying its base name in `base`, where a type holds several
+   apart. So a read by base name is one search of the names, a
+   read by symbol passes each member once, and a listing is the
+   entries in their order. Only `members.alg` knows this; it can
+   change with no other module changed.
+2. **The kind of value is brought forward from step 4**, for the
+   four types of bits. `Int`, `Float`, `String` and `Bool` hold a
+   third entry, `values`. Narrowing needed it: a function's form
+   writes the declared type on a parameter so that a specialized
+   function knows it. That is wrong for a `Q` handed as a `P`, and
+   asking the value's own type undoes the specializing (the two
+   tests of `next/ext/standard/specialized.test.ts` refused). So
+   narrowing now writes the type only where it is a type of bits,
+   which no other type conforms to but by name. The kind clause of
+   the rule is built for the same four. So a type with fields that
+   draws `Int` does not conform to `Int` already; the definition
+   itself is still accepted until step 4. Ruled a stopgap (§14):
+   it goes when the specializer carries the claim.
+3. **A type of bits is three entries**, not `{name, members}`.
+
+**Cost.** A call of a function with types takes 157 steps where
+it took 165 (156 before the members had a module of their own). Specialized it takes 44 where it took 40, and
+narrowed by hand 34 where it took 31. What a call costs where a
+parameter's type is a type a program defines was not measured: no
+test has one, and such a parameter is no longer narrowed.
+
+**Left for later steps.**
+
+- A declared member left undefined still refuses in
+  `Type.define`, an interface still holds its `interface` entry,
+  and "an interface draws interfaces only" still stands: step 3.
+- No signature is compared: step 3.
+- Constrained types, and the refusal of a type with fields that
+  draws `Int`: step 4.
+- `A.symbol("x")` gives a bare symbol, which has no type of the
+  standard language: it can be handed to `c[…]` and not printed.
+- Two types written with one spec and no name of their own have
+  one name, and so the same symbols.
+
+**Changed test conditions.**
+
+- Removed: the refusals "Type.define draws add from Int and from
+  String", "Type.define draws m from M and from N" and
+  "Type.define draws x from A and from B". The first two are now
+  members held apart; the third is combined by the spec.
+- Three records written out in tests say `symbols` where they
+  said `from`.
+- The test of the list of modules says seven where it said six.
+
+Those three records still write the layout out by hand, in the
+texts of tests: a type made with no `Type.define`.
+
+**Tests.** Five new in `next/ext/standard/types.test.ts`: the one
+rule; members held apart and read by symbol; combining; the last
+drawn stands; a type with fields that draws `Int`. Each was run
+with its mend taken out and seen to fail.
 
