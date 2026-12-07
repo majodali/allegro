@@ -584,6 +584,16 @@ And on the two asks left:
   "Yes go ahead with those edits". A pull request against the
   present tree, which the maintainer merges.
 
+Then, on the asks of pull request #466 (step 2 of §11):
+
+- **The members of a type are a structure of their own.** A member
+  is found by its base name where that is unambiguous, and by a
+  symbol; a listing gives no member twice. "I'd rather build a
+  custom data structure type for `members` than have separate
+  reading and listing structures." Built on the same pull
+  request: §15.2.
+- **The changed test conditions are approved.**
+
 ## 15. Built
 
 ### 15.1 Modules of their own, 2026-12-07
@@ -614,9 +624,20 @@ It is 41,364 bytes where it was 52,048.
 
 ### 15.2 Member symbols and the one rule, 2026-12-07
 
-Step 2 of §11. Built in `next/ext/standard/lib/`: `types.alg`,
-`conformance.alg`, `defined.alg` and `standard.alg`.
+Step 2 of §11. Built in `next/ext/standard/lib/`: `members.alg`,
+`types.alg`, `methods.alg`, `conformance.alg`, `defined.alg` and
+`standard.alg`.
 
+- **The members are one collection, of a module of its own**
+  (`members.alg`, by the ruling of §14 on the pull request). It
+  gives three reads: the member under a base name, where one
+  member has it; the member under a symbol; and the members by
+  place, each once. And it gives the writes: a member under a
+  name, one in the place of another, one beside others of its
+  base name, several combined into one, and every symbol
+  respelled. The other five modules use these and do not read how
+  the collection is laid out. The standard language is seven
+  modules.
 - **A member has symbols.** Each record of a field, a method or a
   declared member holds `symbols`, a list: the symbol of the type
   that introduced it under its base name, and more where a spec
@@ -647,13 +668,15 @@ Step 2 of §11. Built in `next/ext/standard/lib/`: `types.alg`,
 **Three things differ from what §3, §9.3 and §11 say. Each is
 asked on the pull request.**
 
-1. **`members` is keyed by base name**, and a record holds its
-   symbols. §9.3 proposed keying by member symbol and left the
-   layout to the build. Under the base name, a read is one
-   comparison of symbols for each member passed, as it was. Only
-   members held apart are keyed by their member symbol; each says
-   its base name in `base`. The other layout was not built or
-   measured.
+1. **How the collection is laid out.** §9.3 proposed keying by
+   member symbol and left the layout to the build. Inside
+   `members.alg` each member is held once: under its base name
+   where it alone has that name, and under its own first symbol,
+   saying its base name in `base`, where a type holds several
+   apart. So a read by base name is one search of the names, a
+   read by symbol passes each member once, and a listing is the
+   entries in their order. Only `members.alg` knows this; it can
+   change with no other module changed.
 2. **The kind of value is brought forward from step 4**, for the
    four types of bits. `Int`, `Float`, `String` and `Bool` hold a
    third entry, `values`. Narrowing needed it: a function's form
@@ -668,8 +691,8 @@ asked on the pull request.**
    itself is still accepted until step 4.
 3. **A type of bits is three entries**, not `{name, members}`.
 
-**Cost.** A call of a function with types takes 156 steps where
-it took 165. Specialized it takes 44 where it took 40, and
+**Cost.** A call of a function with types takes 157 steps where
+it took 165 (156 before the members had a module of their own). Specialized it takes 44 where it took 40, and
 narrowed by hand 34 where it took 31. What a call costs where a
 parameter's type is a type a program defines was not measured: no
 test has one, and such a parameter is no longer narrowed.
@@ -695,6 +718,10 @@ test has one, and such a parameter is no longer narrowed.
   members held apart; the third is combined by the spec.
 - Three records written out in tests say `symbols` where they
   said `from`.
+- The test of the list of modules says seven where it said six.
+
+Those three records still write the layout out by hand, in the
+texts of tests: a type made with no `Type.define`.
 
 **Tests.** Five new in `next/ext/standard/types.test.ts`: the one
 rule; members held apart and read by symbol; combining; the last

@@ -3897,10 +3897,11 @@ its approval.
   `docs/records/book-pass/types-and-conformance.md`, built: §15.2.
   A member has symbols; a value conforms to each type its type
   drew; two members of one base name are held apart and read by
-  `c[A.symbol("x")]`, or combined by the spec. A call takes 156
-  steps for 165, and 44 specialized for 40. Three things differ
-  from the proposal and are asked on the pull request. Step 3,
-  signatures, is next.
+  `c[A.symbol("x")]`, or combined by the spec. By the ruling on
+  the pull request the members are one collection of a module of
+  its own, `members.alg`: seven modules. A call takes 157 steps
+  for 165, and 44 specialized for 40. Two asks on the pull
+  request are open. Step 3, signatures, is next.
 - **2026-12-07 — the types code in modules of its own** (the
   review session). Step 1 of §11 of
   `docs/records/book-pass/types-and-conformance.md`, built: §15.1.
