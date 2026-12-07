@@ -299,6 +299,24 @@ Slice T4 builds these.
 - **The two changed test conditions and the changed claim of that
   pull request are accepted** (§9.4).
 
+### 8.5 Ruled on pull request #462, 2026-12-07
+
+- **One rule of conformance.** `instanceof` works the same for
+  interfaces, mixins, abstract types and concrete types, by one
+  logic. Slice T4 has two: an interface by membership, any other
+  type by name. That is to be mended.
+- **A document that defines types and conformance** is to be
+  written first, since the type system rests on it. It is to
+  settle how a member that overrides another is defined, stored and
+  compared: whether it keeps a reference to what it overrides, or
+  the rules of conformance carry that alone.
+- **The types get a module of their own.** In general a module is
+  as small as it can be with no dependency that goes round, as the
+  units of the present tree are. The code of defined types and
+  interfaces leaves `next/ext/standard/lib/standard.alg`.
+- Ask 3 of that pull request, a field drawn from two types, is not
+  ruled: the maintainer asked for an example.
+
 ## 9. Built
 
 ### 9.1 Slice T1, 2026-12-06
