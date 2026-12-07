@@ -1,7 +1,7 @@
 # Types and conformance — proposal
 
-Status: proposed 2026-12-07 and ruled the same day (§14). The
-terms of §13 are left to ratify. It answers the rulings of
+Status: proposed 2026-12-07 and ruled the same day (§14), its
+terms ratified. It answers the rulings of
 sections 8.5 and 8.6 of `docs/records/book-pass/type-define.md`: a
 document that defines types and conformance, with one rule of
 conformance for every sort of type; an answer on how a member that
@@ -481,18 +481,12 @@ build measures before a layout of `members` is kept.
 
 ## 12. Asks
 
-The nine asks of this proposal were ruled on 2026-12-07 (§14).
-Two are left:
-
-1. Ratify or strike the terms of §13.
-2. Say who takes the `, Int` out of the six lines of the old texts
-   (§8.1, §11). Recommended: the review session opens that pull
-   request against the present tree, and the maintainer merges it.
+No asks are open. Every ask of this proposal was ruled on
+2026-12-07 (§14).
 
 ## 13. Terms introduced
 
-Put for ratifying now that the questions are settled (ask 1 of
-§12).
+Ratified 2026-12-07 (§14).
 
 - **Member symbol** — the name of a member: a symbol that says
   which type introduced it and under which base name.
@@ -581,3 +575,11 @@ nine recommendations", with two words more.
   signature in the spec of `Type.define`.
 - **The `interface` entry goes.**
 - **The order of the build** is that of §11.
+
+And on the two asks left:
+
+- **The terms of §13 are ratified**, all nine. The maintainer's
+  word was "All 13 ratified", read here as the terms of §13.
+- **The review session takes the `, Int` out of the old texts**:
+  "Yes go ahead with those edits". A pull request against the
+  present tree, which the maintainer merges.

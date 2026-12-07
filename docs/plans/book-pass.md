@@ -3906,7 +3906,7 @@ its approval.
   covers constraints and values that are not structures; an
   override conforms to a signature. Revised for those, and its
   nine asks ruled: all as recommended, but that a type with
-  fields does not draw `Int`. Its terms are left to ratify. B-221 (styles of programming that change values in place)
+  fields does not draw `Int`. Its terms are ratified. B-221 (styles of programming that change values in place)
   and B-222 (a type's name is a symbol of its module) are filed.
   The build and the fifth trial follow the rulings.
 - **2026-12-07 — slice T4: interfaces** (the review session).
