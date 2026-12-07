@@ -574,6 +574,13 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-07 — Member symbols and one rule of conformance (B-174
+  (the book pass)).** A member of a type is named by symbols that
+  say which type introduced it; `q instanceof P` holds where `Q`
+  drew `P`, for every sort of type; two members of one base name
+  are held apart and read by `c[A.symbol("x")]`, or combined where
+  the spec writes the name
+  (`docs/records/book-pass/types-and-conformance.md` §15.2).
 - **2026-12-07 — The types code in modules of its own (B-174 (the
   book pass)).** `next/ext/standard/lib/` gains `methods.alg`,
   `conformance.alg` and `defined.alg`, moved out of `standard.alg`
