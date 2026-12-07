@@ -17,8 +17,10 @@ const under = (file: string): string | undefined => (fs.existsSync(file) ? fs.re
 const inAllegretto = (text: string): Ran => runFile("members/main.alg", (file) => (file === "members/main.alg" ? text : undefined));
 const standard = (text: string): Ran => runStandard("members/main.alg", (file) => (file === "members/main.alg" ? text : undefined));
 
-test("the standard language is three modules: what a value carries, the types, and the notation", () => {
-  assert.deepEqual(standardNames(), ["standard", "types", "value"]);
+// Three modules until 2026-12-07; the maintainer ruled then that a module is as small as it can be with no
+// dependency that goes round (docs/records/book-pass/type-define.md section 8.5).
+test("the standard language is six modules: what a value carries, the types, a method by its sign, conformance, a type a program defines, and the notation", () => {
+  assert.deepEqual(standardNames(), ["conformance", "defined", "methods", "standard", "types", "value"]);
 });
 
 test("the claims about the types hold, on the modules as shipped built", () => {
