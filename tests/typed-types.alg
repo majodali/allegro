@@ -9,7 +9,7 @@ print(Bool instanceof Type) // expect: true
 print(Type instanceof Type) // expect: true
 
 // User-defined types are typed
-Point = Type.define({x: Int, y: Int}, Int)
+Point = Type.define({x: Int, y: Int})
 print(Point instanceof Type) // expect: true
 
 // Interfaces are structural (Type)

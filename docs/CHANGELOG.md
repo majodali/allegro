@@ -3556,6 +3556,18 @@ this line.
 Work outside any stream: per-chunk gated lanes and one-off chunks.
 Entries newest first, directly below this line.
 
+### 2026-12-07 — Two old texts no longer draw `Int` into a type with fields
+
+By the maintainer's ruling on the proposal
+`docs/records/book-pass/types-and-conformance.md` (§14): a type
+with fields does not draw a type whose values are not structures.
+`tests/mixins.alg` (five lines) and `tests/typed-types.alg` (one)
+wrote `Type.define({x: Int, y: Int}, Int)`; the `, Int` is taken
+out. No pin changes: both texts print their pins as written, in
+the present tree and in the standard language of `next/`. The
+present tree still accepts the form, and its own tests in
+`src/test/` that write it are left as they are.
+
 ### 2026-11 — Allow rules for the sessions' routine tool calls
 
 `.claude/settings.json` is new: a `permissions.allow` list read by
