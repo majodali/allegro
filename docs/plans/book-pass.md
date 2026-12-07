@@ -3896,7 +3896,7 @@ its approval.
   (the review session). The proposal's six asks were ruled the same
   day, on pull request #457; `docs/records/book-pass/type-define.md`
   §8 holds the rulings and §9.1 what is built. The nine types of
-  `next/ext/standard/lib/types.alg` carry `Type`, `Type` is its own
+  `next/ext/standard/lib/types.alg` are of the type `Type`, `Type` is its own
   type, and two types are equal where they are one. Four tests in
   `next/ext/standard/types.test.ts`. Slices T2 to T4 are next.
 - **2026-12-06 — types a program defines, proposed** (the review

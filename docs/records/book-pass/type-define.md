@@ -246,16 +246,29 @@ rule too (`docs/CHANGELOG.md`, C5.2c: conformance is membership).
 - **`v instanceof I` is confirmed** as §8.1 has it: the type of `v`
   holds each member of `I` as the very definition `I` holds.
 
-Two questions the maintainer raised are open, and slice T4 proposes
-on them before it builds:
+Two questions the maintainer raised, with what each tree does
+today:
 
 - whether `~I` asks for names alone, or for names and types. Both
-  trees ask for names alone today: `structuralSubtypeof` of
+  trees ask for names alone: `structuralSubtypeof` of
   `src/types-std.ts` compares member names, and `fits` of
   `next/ext/standard/lib/standard.alg` does the same.
 - whether a member's type must be the same type or may itself be
   checked for conformance, and so on down. The present tree
   compares no member's type on either path.
+
+**Ruled the same day, for now, to be reviewed against real uses:**
+
+- `~I` asks for names and types.
+- A member's type must be the same type, except where the type `I`
+  asks for is itself an interface. There the member's type is
+  checked against that interface as it was written: `J` asks that
+  the type drew `J`, and `~J` asks names and types again, one level
+  down.
+- `instanceof I` compares no member's type: holding the very
+  definition includes its type.
+
+Slice T4 builds these.
 
 ## 9. Built
 
@@ -264,7 +277,7 @@ on them before it builds:
 Each type of the standard language is a value of the type `Type`,
 and `Type` is its own type. §3.1 and ask 1 say six types. The module
 holds nine: `Int`, `Float`, `String`, `Bool`, `Array`, `Object`,
-`Function`, `None` and `Error`. All nine carry `Type`. The ruling
+`Function`, `None` and `Error`. All nine are of the type `Type`. The ruling
 against drawing "one of the six" (§8, ruling 4) is read as all nine.
 
 - **Where.** `next/ext/standard/lib/types.alg` holds `Type` and its
