@@ -32,7 +32,7 @@ const PAIR = [
   "capability output",
   "import standard",
   "import value",
-  "Pair = {name: \"Pair\", members: {plus: (p, n) => value.typed(p[0] + p[1] + n, standard.Int), first: {computed: p => value.typed(p[0], standard.Int)}, both: {computed: p => value.typed(1, standard.Int)}}}",
+  "Pair = {name: \"Pair\", members: {plus: {kind: \`method, f: (p, n) => value.typed(p[0] + p[1] + n, standard.Int), from: \"Pair\", given: true}, first: {kind: \`computed, f: p => value.typed(p[0], standard.Int)}, both: {kind: \`computed, f: p => value.typed(1, standard.Int)}}}",
   "pair = value.typed([3, 4], Pair)",
   "show(v) => output.write(standard.shown(v))",
 ].join("\n");
@@ -293,7 +293,7 @@ print(inside(50))
 // A pattern that names a type: by name in braces, by place in brackets (ruled 2026-12-06).
 const PAIR_TYPE = [
   MATCHING,
-  "Pair = {name: \"Pair\", members: {invert: p => standard.array([p.a, p.b])}}",
+  "Pair = {name: \"Pair\", members: {invert: {kind: \`method, f: p => standard.array([p.a, p.b]), from: \"Pair\", given: true}}}",
   "pair = value.typed({a: n(3), b: n(4)}, Pair)",
 ].join("\n");
 
@@ -364,7 +364,7 @@ print(when obj is Object(width, _) then width else 0)
 
 test("by place, a function that carries `invert` is asked of every value: it gives the arguments that make the value, or `none` where there are none", () => {
   const r = inAllegretto(`${PAIR_TYPE}
-after = value.typed(k => standard.applied(\`add, [k, n(1)]), {name: "Function", params: [], returns: [], members: {invert: v => if standard.applied(\`gt, [v, n(0)]) then standard.array([standard.applied(\`sub, [v, n(1)])]) else standard.none}})
+after = value.typed(k => standard.applied(\`add, [k, n(1)]), {name: "Function", params: [], returns: [], members: {invert: {kind: \`method, f: v => if standard.applied(\`gt, [v, n(0)]) then standard.array([standard.applied(\`sub, [v, n(1)])]) else standard.none, from: "Function", given: true}}})
 show(standard.matched(n(5), [standard.clause(standard.made_by(after, [standard.bound(\`k)]), [\`k], k => k)], n(0 - 1)))
 show(m(n(5), standard.made_by(after, [standard.exactly(n(4))])))
 show(m(n(5), standard.made_by(after, [standard.exactly(n(3))])))
@@ -695,8 +695,8 @@ test("drawing refuses a name drawn from two types, a field drawn as two types, a
 
 test("a type holds one collection of members: a field's entry is its type, and a name is one member", () => {
   const r = standard(`P = Type.define({x: Int, m: (self) => self.x})
-print(P.members.x)
-print(P.members.x == Int)
+print(P.members.x.type)
+print(P.members.x.type == Int)
 print(P(4).m())
 `);
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Int", "true", "4"]], told(r));

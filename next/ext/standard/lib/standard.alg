@@ -157,11 +157,9 @@ with_self(self, args, i, out) => if i == count(args) then out else with_self(sel
 method(t, sign) => method_at(t, sign, 0)
 method_at(t, sign, i) =>
   if i == count(t.members) then refuse("no " ++ spelling(sign) ++ " on " ++ t.name)
-  else if key(t.members, i) == sign then (if kind(t.members[i]) == `function then t.members[i] else method_in(t, sign, t.members[i]))
+  else if key(t.members, i) == sign then (if t.members[i].kind == `method then t.members[i].f else refuse("no " ++ spelling(sign) ++ " on " ++ t.name))
   else method_at(t, sign, i + 1)
 
-// A method that is no function written in the type: one drawn or written in holds its function as `f`.
-method_in(t, sign, e) => if key(e, 0) == `f then e.f else refuse("no " ++ spelling(sign) ++ " on " ++ t.name)
 // The second operand is an argument, and an argument is evaluated only where it is needed.
 export both(a, b) => if a then b else a
 export either(a, b) => if a then a else b
@@ -177,9 +175,8 @@ member_of(p, t, name) => member_at(p, t, name, 0)
 member_at(p, t, name, i) =>
   if i == count(t.members) then refuse("no member " ++ spelling(name) ++ " on " ++ t.name)
   else if key(t.members, i) != name then member_at(p, t, name, i + 1)
-  else if kind(t.members[i]) == `function then typed({bound: t.members[i], self: p}, Function)
-  else if key(t.members[i], 0) == `f then typed({bound: t.members[i].f, self: p}, Function)
-  else if key(t.members[i], 0) == `computed then apply(t.members[i].computed, [p])
+  else if t.members[i].kind == `method then typed({bound: t.members[i].f, self: p}, Function)
+  else if t.members[i].kind == `computed then apply(t.members[i].f, [p])
   else get(p, name)
 is_plain(p) => kind(p) == `structure && count(carried(p, `type, [])) == 0
 // An entry of an array by its place, or of an object by its name: the name is a text, or the symbol `keys` gives.
@@ -192,77 +189,79 @@ named(p, name) => if has_key(p, name, 0) then get(p, name) else refuse("no entry
 
 // ---- A type a program defines (docs/records/book-pass/type-define.md) ----
 
-// `Type.define(spec, ...bundles)`: a type. It holds its name and one collection of members (ruled 2026-12-07,
-// section 8.3; the kinds of entry are listed in next/ext/standard/lib/types.alg). A type in the spec is a
-// field and a function is a method this type defines. Four methods are written in: `new`, which `Point(3, 4)`
-// asks; `invert`, which the pattern `Point(a, b)` asks; `eq` and `shown`, where the spec writes none.
+// `Type.define(spec, ...bundles)`: a type. It holds its name and one collection of members, each a record
+// that says its kind (ruled 2026-12-07, sections 8.3 and 8.4; the kinds are listed in
+// next/ext/standard/lib/types.alg). A type in the spec is a field and a function is a method this type
+// defines. Four methods are written in: `new`, which `Point(3, 4)` asks; `invert`, which the pattern
+// `Point(a, b)` asks; `eq` and `shown`, where the spec writes none.
 // A type is named by the binding that holds its definition (`type_named`), and by its spec where none does.
 define = types.with_rest((spec, bundles) => defined(spec, bundles), 1)
 defined(spec, bundles) =>
   if !has_type(spec, Object) then refuse("the spec of Type.define is no Object")
   else if !each_a_type(bundles, 0) then refuse("a bundle of Type.define is no type")
   else if !each_a_member(spec, 0) then refuse("an entry of the spec of Type.define is no type and no function")
-  else built(open_brace ++ spec_text(spec, 0, "") ++ one_byte(125), with_records(spec, own_members(spec, 0, drawn_members(bundles, 0, {}))))
+  else named_by(open_brace ++ spec_text(spec, 0, "") ++ one_byte(125), spec, bundles)
+named_by(name, spec, bundles) => built(name, with_records(spec, name, own_members(spec, name, 0, drawn_members(bundles, 0, {}))))
 // The members are counted first: an argument is worked out only where it is read, and a refusal among them
 // must not wait for the first value made.
 built(name, members) => if count(members) < 0 then refuse("no members") else {name: name, members: members}
-a_type(e) => kind(e) == `structure && count(e) > 1 && key(e, 0) == `name && key(e, 1) == `members
 each_a_type(items, i) => i == count(items) || has_type(items[i], Type) && each_a_type(items, i + 1)
 each_a_member(spec, i) => i == count(spec) || (kind(spec[i]) == `function || has_type(spec[i], Type)) && each_a_member(spec, i + 1)
 spec_text(spec, i, out) => if i == count(spec) then out else spec_text(spec, i + 1, out ++ (if i == 0 then "" else ", ") ++ spelling(key(spec, i)) ++ ": " ++ (if kind(spec[i]) == `function then "Function" else spec[i].name))
 // Drawing a bundle copies its members in (ruled 2026-12-06, section 8.1), bundle by bundle in the order written,
 // and then the spec's own. So the fields of a type drawn come before the spec's.
 //   A field drawn twice, or drawn and written, is one field where its type is one type, and a refusal otherwise.
-//   A method is drawn with `from`, the name of the type that defines it: a function cannot be compared with a
+//   A method keeps its `from`, the name of the type that defines it: a function cannot be compared with a
 //   function, so `from` and the member's name say which definition it is. One name from two types refuses.
-//   A method written in for a record and a computed member are not drawn.
+//   A method that is not given and a computed member are not drawn.
 //   A name is one member: a field and a method under one name refuse.
-drawn_members(bundles, i, out) => if i == count(bundles) then out else drawn_members(bundles, i + 1, members_in(bundles[i].members, bundles[i].name, 0, out))
-members_in(ms, from, i, out) => if i == count(ms) then out else members_in(ms, from, i + 1, drawn_in(key(ms, i), ms[i], from, out))
-drawn_in(name, e, from, out) =>
-  if kind(e) == `function then method_in_members(name, {f: e, from: from}, out)
-  else if a_type(e) then field_in(name, e, out)
-  else if key(e, 0) == `f && count(e) == 2 then method_in_members(name, e, out)
+drawn_members(bundles, i, out) => if i == count(bundles) then out else drawn_members(bundles, i + 1, members_in(bundles[i].members, 0, out))
+members_in(ms, i, out) => if i == count(ms) then out else members_in(ms, i + 1, drawn_in(key(ms, i), ms[i], out))
+drawn_in(name, e, out) =>
+  if e.kind == `field then field_in(name, e.type, out)
+  else if e.kind == `method && e.given then method_in_members(name, e, out)
   else out
 field_in(name, t, out) =>
-  if !has_key(out, name, 0) then put(out, name, t)
-  else if !a_type(get(out, name)) then refuse(spelling(name) ++ " is a field and a method of one type")
-  else if get(out, name).name == t.name then out
-  else refuse("Type.define draws the field " ++ spelling(name) ++ " as " ++ get(out, name).name ++ " and as " ++ t.name)
-method_in_members(name, g, out) =>
-  if !has_key(out, name, 0) then put(out, name, g)
-  else if a_type(get(out, name)) then refuse(spelling(name) ++ " is a field and a method of one type")
-  else if get(out, name).from == g.from then out
-  else refuse("Type.define draws " ++ spelling(name) ++ " from " ++ get(out, name).from ++ " and from " ++ g.from)
-// A method the spec writes under a name it draws takes the drawn definition's place and keeps its `from`.
-own_members(spec, i, out) => if i == count(spec) then out else own_members(spec, i + 1, own_in(key(spec, i), spec[i], out))
-own_in(name, e, out) =>
+  if !has_key(out, name, 0) then put(out, name, {kind: `field, type: t})
+  else if get(out, name).kind != `field then refuse(spelling(name) ++ " is a field and a method of one type")
+  else if get(out, name).type.name == t.name then out
+  else refuse("Type.define draws the field " ++ spelling(name) ++ " as " ++ get(out, name).type.name ++ " and as " ++ t.name)
+method_in_members(name, e, out) =>
+  if !has_key(out, name, 0) then put(out, name, e)
+  else if get(out, name).kind == `field then refuse(spelling(name) ++ " is a field and a method of one type")
+  else if get(out, name).from == e.from then out
+  else refuse("Type.define draws " ++ spelling(name) ++ " from " ++ get(out, name).from ++ " and from " ++ e.from)
+// A method the spec writes is from this type; under a name it draws, it takes the drawn definition's place and keeps its `from`.
+own_members(spec, from, i, out) => if i == count(spec) then out else own_members(spec, from, i + 1, own_in(key(spec, i), spec[i], from, out))
+own_in(name, e, from, out) =>
   if kind(e) != `function then field_in(name, e, out)
-  else if !has_key(out, name, 0) then put(out, name, e)
-  else if a_type(get(out, name)) then refuse(spelling(name) ++ " is a field and a method of one type")
-  else put(out, name, {f: e, from: get(out, name).from})
-with_records(spec, members) => kept_or(spec, `shown, kept_or(spec, `eq, written_in(`invert, written_in(`new, members))))
-kept_or(spec, name, members) => if has_key(spec, name, 0) && kind(get(spec, name)) == `function then members else written_in(name, members)
-written_in(name, members) => if has_key(members, name, 0) && a_type(get(members, name)) then refuse(spelling(name) ++ " is a field and a method of one type") else put(members, name, {f: get(record_methods, name)})
+  else if !has_key(out, name, 0) then put(out, name, types.method_of(from, e))
+  else if get(out, name).kind == `field then refuse(spelling(name) ++ " is a field and a method of one type")
+  else put(out, name, types.method_of(get(out, name).from, e))
+with_records(spec, from, members) => kept_or(spec, from, `shown, kept_or(spec, from, `eq, written_in(`invert, from, written_in(`new, from, members))))
+kept_or(spec, from, name, members) => if has_key(spec, name, 0) && kind(get(spec, name)) == `function then members else written_in(name, from, members)
+written_in(name, from, members) => if has_key(members, name, 0) && get(members, name).kind == `field then refuse(spelling(name) ++ " is a field and a method of one type") else put(members, name, {kind: `method, f: get(record_methods, name), from: from, given: false})
 record_methods = {
   new: types.with_rest((t, args) => made(t, args), 1),
   invert: v => typed(values_of(v, 0, []), Array),
   eq: (a, b) => truth(type_of(b).name == type_of(a).name && each_equal(a, b, 0)),
   shown: a => typed(type_of(a).name ++ "(" ++ shown_each(a, 0, "") ++ ")", String)}
-// The fields are the members that are types, in their order.
+// The fields are the members of the kind field, in their order.
 made(t, args) =>
-  if count(args) != fields_in(t.members, 0, 0) then refuse(t.name ++ " takes " ++ shown(typed(fields_in(t.members, 0, 0), Int)) ++ " argument(s), and " ++ shown(typed(count(args), Int)) ++ " are written")
+  if count(args) != fields_count(t.members, 0, 0) then refuse(t.name ++ " takes " ++ shown(typed(fields_count(t.members, 0, 0), Int)) ++ " argument(s), and " ++ shown(typed(count(args), Int)) ++ " are written")
   else typed(entries_of(t.members, args, 0, 0, {}), t)
-fields_in(ms, i, n) => if i == count(ms) then n else fields_in(ms, i + 1, if a_type(ms[i]) then n + 1 else n)
+fields_count(ms, i, n) => if i == count(ms) then n else fields_count(ms, i + 1, if ms[i].kind == `field then n + 1 else n)
 entries_of(ms, args, i, k, out) =>
   if i == count(ms) then out
-  else if !a_type(ms[i]) then entries_of(ms, args, i + 1, k, out)
-  else entries_of(ms, args, i + 1, k + 1, put(out, key(ms, i), then(claim(conforms(args[k], ms[i])), args[k])))
+  else if ms[i].kind != `field then entries_of(ms, args, i + 1, k, out)
+  else entries_of(ms, args, i + 1, k + 1, put(out, key(ms, i), then(claim(conforms(args[k], ms[i].type)), args[k])))
 values_of(v, i, out) => if i == count(v) then out else values_of(v, i + 1, put(out, [], v[i]))
 each_equal(a, b, i) => i == count(a) || equal(a[i], b[i]) && each_equal(a, b, i + 1)
 shown_each(a, i, out) => if i == count(a) then out else shown_each(a, i + 1, out ++ (if i == 0 then "" else ", ") ++ shown(a[i]))
 // The binding form hands a type its name: `Point = Type.define(…)` names the type `Point`.
-export type_named(name, t) => if has_type(t, Type) then put(t, `name, spelling(name)) else t
+// A method that was from the type under its first name is then from it under the new one.
+export type_named(name, t) => if has_type(t, Type) then {name: spelling(name), members: renamed(t.members, t.name, spelling(name), 0, t.members)} else t
+renamed(ms, old, new, i, out) => if i == count(ms) then out else renamed(ms, old, new, i + 1, if ms[i].kind == `method && ms[i].from == old then put(out, key(ms, i), {kind: `method, f: ms[i].f, from: new, given: ms[i].given}) else out)
 
 // ---- What the forms that add a rule call ----
 

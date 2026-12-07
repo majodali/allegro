@@ -579,8 +579,8 @@ name.
   type of the standard language is `{name, members}` where it was
   `{name, methods, computed}`, with `fields` and `given` beside
   them on a defined type. One lookup finds a member, and a name is
-  one member. A call of a function with types takes 249 steps for
-  284.
+  one member. Each member is a record that says its kind. A call
+  of a function with types takes 250 steps for 284.
 - **2026-12-07 — Methods of a spec, and types drawn (B-174 (the book
   pass)).** Slice T3 of `docs/records/book-pass/type-define.md`
   (§9.3). `Type.define({x: Int, sum: (self) => …}, Int, MagMixin)`:
