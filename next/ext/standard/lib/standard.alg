@@ -41,6 +41,10 @@
 //                          function. `then` and `claim` are this
 //                          module's `in_turn` and `claim_that`, the
 //                          kernel's, whatever the text binds.
+//   (x, ...rest) => e      function_rest([[], []], [], [[], []], (x, rest) => e): the last parameter takes
+//                          the arguments left, as an array
+//   T(a, b), T a type      applied(T, [a, b]): the type's method `new`, handed T and then the arguments
+//   N = Type.define(s)     the binding gives type_named(`N, …): the type is named N
 //   (x, y = d): R => e     function_with([[], []], R, [[], x => d], (x, y) => ...): a parameter with a
 //                          default (ruled 2026-12-06). A default is an expression of the parameters before
 //                          it. Only the last parameters may have one. A function with a default is not
@@ -124,7 +128,7 @@ export Object = types.Object
 export Function = types.Function
 export None = types.None
 export Error = types.Error
-export Type = types.Type
+export Type = put(types.Type, `define, define)
 // What `none` gives: the one value of the type `None`.
 export none = typed([], None)
 
@@ -139,11 +143,13 @@ export array(items) => typed(items, Array)
 export object(entries) => typed(entries, Object)
 
 // One function behind every application and every sign. What is applied is a function, or a symbol: the
-// method of that name on the first argument's type. A type with no such method refuses.
+// method of that name on the first argument's type. A type with no such method refuses. A type applied is its
+// method `new`, handed the type and then the arguments: `Point(3, 4)` makes a value of `Point`.
 export applied(f, args) =>
   if kind(f) == `symbol then called(method(type_of(args[0]), f), args)
   else if kind(f) == `function then called(f, args)
   else if kind(f) == `structure && has_key(f, `bound, 0) then called(f.bound, with_self(f.self, args, 0, [f.self]))
+  else if kind(f) == `structure && has_key(f, `methods, 0) then called(method(f, `new), with_self(f, args, 0, [f]))
   else refuse("what is applied is no function")
 called = types.called
 // The arguments of a bound method: the value it is bound to, and then those written.
@@ -168,6 +174,7 @@ export member(p, name) =>
 member_of(p, t, name) =>
   if has_key(t, `computed, 0) && has_key(t.computed, name, 0) then apply(get(t.computed, name), [p])
   else if has_key(t.methods, name, 0) then typed({bound: get(t.methods, name), self: p}, Function)
+  else if has_key(t, `fields, 0) && has_key(p, name, 0) then get(p, name)
   else refuse("no member " ++ spelling(name) ++ " on " ++ t.name)
 is_plain(p) => kind(p) == `structure && count(carried(p, `type, [])) == 0
 // An entry of an array by its place, or of an object by its name: the name is a text, or the symbol `keys` gives.
@@ -177,6 +184,35 @@ export at(p, i) =>
   else if has_type(p, Object) && has_type(i, String) then named(p, symbol(i))
   else refuse("no entry by place on " ++ type_of(p).name)
 named(p, name) => if has_key(p, name, 0) then get(p, name) else refuse("no entry " ++ spelling(name) ++ " on Object")
+
+// ---- A type a program defines (docs/records/book-pass/type-define.md) ----
+
+// `Type.define(spec)`: a type whose values hold the spec's entries, each of the type the spec names for it.
+// The type holds `fields`, the spec; and four methods: `new`, which `Point(3, 4)` asks; `invert`, which the
+// pattern `Point(a, b)` asks; `eq` and `shown`. A type is named by the binding that holds its definition
+// (`type_named`), and by its fields where no binding does.
+define = types.with_rest((spec, bundles) => defined(spec, bundles), 1)
+defined(spec, bundles) =>
+  if !has_type(spec, Object) then refuse("the spec of Type.define is no Object")
+  else if count(bundles) > 0 then refuse("Type.define draws no bundle yet")
+  else if !each_a_type(spec, 0) then refuse("an entry of the spec of Type.define is no type")
+  else {name: open_brace ++ spec_text(spec, 0, "") ++ one_byte(125), methods: record_methods, computed: {}, fields: spec}
+each_a_type(spec, i) => i == count(spec) || has_type(spec[i], Type) && each_a_type(spec, i + 1)
+spec_text(spec, i, out) => if i == count(spec) then out else spec_text(spec, i + 1, out ++ (if i == 0 then "" else ", ") ++ spelling(key(spec, i)) ++ ": " ++ spec[i].name)
+record_methods = {
+  new: types.with_rest((t, args) => made(t, args), 1),
+  invert: v => typed(values_of(v, 0, []), Array),
+  eq: (a, b) => truth(type_of(b).name == type_of(a).name && each_equal(a, b, 0)),
+  shown: a => typed(type_of(a).name ++ "(" ++ shown_each(a, 0, "") ++ ")", String)}
+made(t, args) =>
+  if count(args) != count(t.fields) then refuse(t.name ++ " takes " ++ shown(typed(count(t.fields), Int)) ++ " argument(s), and " ++ shown(typed(count(args), Int)) ++ " are written")
+  else typed(entries_of(t.fields, args, 0, {}), t)
+entries_of(fields, args, i, out) => if i == count(args) then out else entries_of(fields, args, i + 1, put(out, key(fields, i), then(claim(conforms(args[i], fields[i])), args[i])))
+values_of(v, i, out) => if i == count(v) then out else values_of(v, i + 1, put(out, [], v[i]))
+each_equal(a, b, i) => i == count(a) || equal(a[i], b[i]) && each_equal(a, b, i + 1)
+shown_each(a, i, out) => if i == count(a) then out else shown_each(a, i + 1, out ++ (if i == 0 then "" else ", ") ++ shown(a[i]))
+// The binding form hands a type its name: `Point = Type.define(…)` names the type `Point`.
+export type_named(name, t) => if has_type(t, Type) then put(t, `name, spelling(name)) else t
 
 // ---- What the forms that add a rule call ----
 
@@ -199,6 +235,13 @@ export function_of(params, returns, f) => typed(f, {name: "Function", params: pa
 export function_with(params, returns, defaults, f) =>
   if !defaults_last(defaults, 0, false) then refuse("a parameter with no default follows one that has a default")
   else typed(f, {defaults: defaults, name: "Function", params: params, returns: returns, methods: {}})
+// The same for a function whose last parameter takes the rest. No parameter of it has a default.
+export function_rest(params, returns, defaults, f) =>
+  if defaults_last(defaults, 0, true) && count(defaults) > 0 && !defaults_last(defaults, 0, false) then refuse("a parameter with no default follows one that has a default")
+  else if any_function(defaults, 0) then refuse("a function whose last parameter takes the rest has a default")
+  else typed(f, {rest: count(params) - 1, name: "Function", params: params, returns: returns, methods: {}})
+any_function(items, i) => i < count(items) && (kind(items[i]) == `function || any_function(items, i + 1))
+export rest_misplaced() => refuse("a parameter that takes the rest is not the last")
 defaults_last(defaults, i, seen) => i == count(defaults) || (if kind(defaults[i]) == `function then defaults_last(defaults, i + 1, true) else !seen && defaults_last(defaults, i + 1, false))
 // A value that conforms to a type, with the type written on it: narrowing (ruled 2026-12-04, record
 // docs/records/book-pass/one-evaluation-proposal.md section 9). After the claim the type's name is the value's own, so
@@ -406,7 +449,10 @@ parts_from(more, i, out) => if i == count(more) then out else parts_from(more, i
 operand_forms = [text_of_parts, giving(word("none"), (v, at) => {k: `from, module: "standard", name: "none", at: at})]
 
 // A function with types. A parameter is a name, with a type or without one; R may follow the brackets.
-parameter = giving(seq([name, opt(seq([sign(":"), grammar.ref(`operators)])), opt(seq([sign("="), grammar.ref(`expression)]))]), (v, at) => {name: v[0], type: v[1], default: v[2]})
+// Three dots before the last parameter's name: it takes every argument left, as an array.
+parameter = grammar.alt([
+  giving(seq([sign("..."), name]), (v, at) => {name: v[1], type: [], default: [], rest: true}),
+  giving(seq([name, opt(seq([sign(":"), grammar.ref(`operators)])), opt(seq([sign("="), grammar.ref(`expression)]))]), (v, at) => {name: v[0], type: v[1], default: v[2], rest: false})])
 typed_head = seq([allegretto.between("(", allegretto.listed(parameter), ")"), opt(seq([sign(":"), grammar.ref(`operators)]))])
 // Not Allegretto's function, which writes no type.
 not_plain = grammar.guard(seq([allegretto.parameters, grammar.lit("=>")]), false)
@@ -424,8 +470,15 @@ returned(r, body, at) => if count(r) == 0 then body else calling("returning", [r
 any_default(ps, i) => i < count(ps) && (count(ps[i].default) == 1 || any_default(ps, i + 1))
 defaults_of(ps, i, out, at) => if i == count(ps) then out else defaults_of(ps, i + 1, put(out, [], if count(ps[i].default) == 0 then nothing(at) else {k: `lambda, params: names_before(ps, i, 0, []), body: ps[i].default[0][1], at: at}), at)
 names_before(ps, n, i, out) => if i == n then out else names_before(ps, n, i + 1, put(out, [], ps[i].name))
+rest_at(ps, i) => if i == count(ps) then -1 else if ps[i].rest then i else rest_at(ps, i + 1)
 function_with_types(ps, r, body, at) =>
-  if any_default(ps, 0) then calling("function_with", [
+  if rest_at(ps, 0) >= 0 && rest_at(ps, 0) != count(ps) - 1 then calling("rest_misplaced", [], at)
+  else if rest_at(ps, 0) >= 0 then calling("function_rest", [
+    {k: `list, items: types_of(ps, 0, [], at), at: at},
+    if count(r) == 0 then nothing(at) else r[0][1],
+    {k: `list, items: defaults_of(ps, 0, [], at), at: at},
+    {k: `lambda, params: names_of(ps, 0, []), body: returned(r, claimed(ps, 0, body, at), at), at: at}], at)
+  else if any_default(ps, 0) then calling("function_with", [
     {k: `list, items: types_of(ps, 0, [], at), at: at},
     if count(r) == 0 then nothing(at) else r[0][1],
     {k: `list, items: defaults_of(ps, 0, [], at), at: at},
@@ -532,6 +585,11 @@ line_forms = [
     {header: false, k: `binding, name: v[1], value: calling("conforming", [v[5], v[3]], at), exported: count(v[0]) == 1, at: at}),
   giving(seq([opt(word("export")), grammar.guard(seq([allegretto.plain_name, allegretto.parameters, grammar.lit("=>")]), false), allegretto.plain_name, typed_head, grammar.lit("=>"), grammar.ref(`body)]), (v, at) =>
     {header: false, k: `binding, name: v[2], value: function_with_types(v[3][0].v, v[3][1], v[5], at), exported: count(v[0]) == 1, at: at})]
+// A type's definition under a name: the binding hands the name to the type. The binding is Allegretto's own
+// line; where what it binds is `Type.define(…)` written directly, the value is given the name.
+is_member_of(v, object, name) => is_calling(v) && v.fn.name == "member" && v.args[0].k == `name && v.args[0].name == object && v.args[1].name == name
+is_definition(v) => is_calling(v) && v.fn.name == "applied" && is_member_of(v.args[0], "Type", "define")
+naming(v, at) => if v.k == `binding && is_definition(v.value) then {header: false, k: `binding, name: v.name, value: calling("type_named", [datum(v.name.name, v.name.at), v.value], at), exported: v.exported, at: v.at} else v
 
 with_forms(form, more) => grammar.alt(with_each(more, 0, [form]))
 
@@ -545,5 +603,4 @@ export language = [
   change.wrap(`prefixed, form => with_forms(grammar.giving(form, before_operand), before_forms)),
   change.wrap(`taking, form => with_forms(grammar.giving(form, before_operand), taking_forms)),
   change.wrap(`operators, form => with_type_signs(levels.with_signs(form, `ordered, type_signs).row)),
-  change.append(`line, line_forms[0]),
-  change.append(`line, line_forms[1])]
+  change.wrap(`line, form => grammar.alt([grammar.giving(form, naming), line_forms[0], line_forms[1]]))]

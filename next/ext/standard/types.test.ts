@@ -554,3 +554,83 @@ output.write(standard.shown(standard.conforms(of(of(standard.Type)), standard.Ty
 `);
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Type", "true"]], told(r));
 });
+
+// ---- A type a program defines: slice T2 of docs/records/book-pass/type-define.md ----
+
+const POINT = "Point = Type.define({x: Int, y: Int})\n";
+const refusedBy = (text: string): string | undefined => standard(text).refuted;
+
+test("`Type.define` gives a type named by its binding; applied, it makes a value whose fields are read by name", () => {
+  const r = standard(`${POINT}p = Point(3, 4)
+print(p.x)
+print(p.y)
+print(p)
+print(Point)
+print(Point instanceof Type)
+print(p instanceof Point)
+print(p instanceof Object)
+print(type of p)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["3", "4", "Point(3, 4)", "Point", "true", "true", "false", "Point"]], told(r));
+});
+
+test("a value of a defined type is refused where the arguments are not the fields: their number, their types, a field that is not there", () => {
+  assert.equal(refusedBy(`${POINT}print(Point(1))\n`), "Point takes 2 argument(s), and 1 are written");
+  assert.equal(refusedBy(`${POINT}print(Point(1, "a"))\n`), "a claim that is not true");
+  assert.equal(refusedBy(`${POINT}print(Point(1, 2).z)\n`), "no member z on Point");
+  assert.equal(refusedBy("print(Int(3))\n"), "no new on Int");
+});
+
+test("`Type.define` refuses a spec that is no object, an entry that is no type, and a bundle", () => {
+  assert.equal(refusedBy("P = Type.define(5)\nprint(P)\n"), "the spec of Type.define is no Object");
+  assert.equal(refusedBy("P = Type.define({x: 5})\nprint(P)\n"), "an entry of the spec of Type.define is no type");
+  assert.equal(refusedBy("P = Type.define({x: Int}, Int)\nprint(P)\n"), "Type.define draws no bundle yet");
+});
+
+test("two values of a defined type are equal where each field is; a pattern takes one apart by place and by name", () => {
+  const r = standard(`${POINT}p = Point(3, 4)
+print(p == Point(3, 4))
+print(p == Point(3, 5))
+print(p == 3)
+print(when p is Point(a, b) then a + b else 0)
+print(when p is Point{y} then y else 0)
+print(when p is Point(3, b) then b else 0)
+print(when 5 is Point(a, b) then 1 else 0)
+Line = Type.define({from: Point, tag: String})
+l = Line(p, "a")
+print(l)
+print(when l is Line(Point(a, b), t) then a * b else 0)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "false", "false", "7", "4", "4", "0", "Line(Point(3, 4), a)", "12"]], told(r));
+});
+
+test("a type is named by its fields where no binding holds its definition, and keeps its name under another binding; a type with no field has one value", () => {
+  const r = standard(`${POINT}print(Type.define({a: String}))
+Other = Point
+print(Other)
+make(t: Type, a, b) => t(a, b)
+print(make(Other, 1, 2))
+export Empty = Type.define({})
+print(Empty())
+print(Empty() == Empty())
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["{a: String}", "Point", "Point(1, 2)", "Empty()", "true"]], told(r));
+});
+
+test("a last parameter written after three dots takes the arguments left, as an array; it is the last and no parameter beside it has a default", () => {
+  const r = standard(`all(first, ...more) => more.length
+print(all(1))
+print(all(1, 2, 3))
+g = (...xs) => xs
+print(g().length)
+print(g(7, 8)[1])
+print(g(7) instanceof Array)
+print([1, 2].map((x, ...r) => x + r.length)[1])
+typed(a: Int, ...more): Int => a + more.length
+print(typed(1, 1, 1))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["0", "2", "0", "8", "true", "2", "3"]], told(r));
+  assert.equal(refusedBy("f(...a, b) => 1\nprint(f(1))\n"), "a parameter that takes the rest is not the last");
+  assert.equal(refusedBy("f(a = 1, ...b) => 1\nprint(f(1))\n"), "a function whose last parameter takes the rest has a default");
+  assert.equal(refusedBy("f(a, b, ...c) => c.length\nprint(f(1))\n"), "argument 2 of 2 before the rest is not written");
+});

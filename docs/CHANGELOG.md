@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-07 — A type a program defines, with fields (B-174 (the
+  book pass)).** Slice T2 of
+  `docs/records/book-pass/type-define.md` (§9.2). `Point =
+  Type.define({x: Int, y: Int})` gives a type named `Point`;
+  `Point(3, 4)` makes a value, `p.x` reads a field, and `is
+  Point(a, b)` takes it apart. A last parameter written `...rest`
+  takes the arguments left, as an array. Drawing a bundle is slice
+  T3.
 - **2026-12-06 — A type is a value of the type `Type` (B-174 (the
   book pass)).** Slice T1 of
   `docs/records/book-pass/type-define.md`, whose asks were ruled the
