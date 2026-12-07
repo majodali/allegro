@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-07 — The types code in modules of its own (B-174 (the
+  book pass)).** `next/ext/standard/lib/` gains `methods.alg`,
+  `conformance.alg` and `defined.alg`, moved out of `standard.alg`
+  with nothing changed
+  (`docs/records/book-pass/types-and-conformance.md` §15.1). The
+  standard language is six modules where it was three.
 - **2026-12-07 — Types and conformance, proposed (B-174 (the book
   pass)).** `docs/records/book-pass/types-and-conformance.md`: one
   rule of conformance for interfaces, mixins, abstract and concrete

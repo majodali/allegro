@@ -583,3 +583,32 @@ And on the two asks left:
 - **The review session takes the `, Int` out of the old texts**:
   "Yes go ahead with those edits". A pull request against the
   present tree, which the maintainer merges.
+
+## 15. Built
+
+### 15.1 Modules of their own, 2026-12-07
+
+Step 1 of §11. The standard language is six modules where it was
+three. Three are new, each moved out of
+`next/ext/standard/lib/standard.alg` with nothing changed:
+
+| Module | Holds | Imports |
+|---|---|---|
+| `methods.alg` | a method of a type by its sign; `shown`; `equal` | `types` |
+| `conformance.alg` | `conforms`, `fits`, `loose` | `types` |
+| `defined.alg` | `Type.define`, `Interface.define`, `type_named` | `conformance`, `methods`, `types`, `value` |
+
+`standard.alg` imports the three and gives each function under
+the name it had, so the notation's forms call what they called.
+It is 41,364 bytes where it was 52,048.
+
+- **Nothing a program can ask changes.** Every test passes as it
+  was, but one: the test that the standard language is three
+  modules now says six, and names them.
+- **A call takes the steps it took**: 165, and 40 specialized.
+- **`has_key` is written in each module that uses it**, one line,
+  as the modules of `next/ext/lib/` each write their own.
+- **Not moved.** Reading a member of a value (`member`, `applied`)
+  stays in `standard.alg`: step 2 rewrites it for member symbols
+  and moves it then. `narrowed` stays for the same reason.
+

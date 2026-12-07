@@ -3892,6 +3892,14 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-07 — the types code in modules of its own** (the
+  review session). Step 1 of §11 of
+  `docs/records/book-pass/types-and-conformance.md`, built: §15.1.
+  `methods.alg`, `conformance.alg` and `defined.alg` leave
+  `next/ext/standard/lib/standard.alg`. Nothing a program can ask
+  changes; a call takes 165 steps as before. One test condition
+  changes: three modules are six. Step 2, member symbols and the
+  one rule, is next.
 - **2026-12-07 — types and conformance, proposed** (the review
   session). `docs/records/book-pass/types-and-conformance.md`, by
   the rulings of §8.5 and §8.6 of
