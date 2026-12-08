@@ -22,6 +22,8 @@ const MORE = [
   "spec(f) => specialize(f, 100000)",
   "import value",
   "narrowed(a, b) => then(claim(standard.conforms(a, Int)), then(claim(standard.conforms(b, Int)), standard.returning(Int, standard.applied(`add, [value.typed(a, Int), value.typed(b, Int)]))))",
+  // The shape a parameter's form writes, with no type written on the value: the claim, and the body as a function written in place.
+  "unnarrowed(a, b) => then(claim(standard.conforms(a, Int)), (x => standard.applied(`add, [x, b]))(a))",
   "",
 ].join("\n");
 const TEXT = ["add(a: Int, b: Int): Int => a + b", "first(a, b) => a", "turns(f, n, acc) => if n == 0 then acc else turns(f, n - 1, f(acc, 1))", ""].join("\n");
@@ -37,6 +39,18 @@ const aCall = (before: string, f: string): { steps: number; printed: string } =>
   const [, few, many] = [100, 100, 600].map((n) => ran(`${before}print(turns(${f}, ${n}, 0))\n`));
   return { steps: (many.steps - few.steps) / 500, printed: said(few) };
 };
+
+// This test is first: what it holds shows only where the specialization is the first thing in the process to
+// read the members of a type.
+test("a function specialized with no type written on its parameter ends, and leaves a later run as it was", () => {
+  // Two mends of 2026-12-08 (docs/records/book-pass/claim-knowledge.md section 10). Before the first, `specialize`
+  // did not end in its budget here: the search of a type's members, in a function written in place, went on without
+  // end. Before the second, the later run printed nothing and refused nothing: a function in a value of the program,
+  // first read during the specialization, had been taken for one written in the body, and the program kept that.
+  assert.equal(said(ran("fast = spec(unnarrowed)\nprint(fast(1, 2))\nprint(fast(fast(1, 2), 4))\n")), '[["3","7"],[],null]');
+  assert.equal(ran('print(add("a", 1))\n').refuted, "a claim that is not true");
+  assert.equal(said(ran("print(add(2, 1))\n")), '[["3"],[],null]');
+});
 
 test("a function with types, specialized, answers as it did and refuses what it refused", () => {
   assert.equal(said(ran("fast = spec(add)\nprint(fast(1, 2))\nprint(fast(fast(1, 2), 4))\n")), said(ran("print(add(1, 2))\nprint(add(add(1, 2), 4))\n")));
