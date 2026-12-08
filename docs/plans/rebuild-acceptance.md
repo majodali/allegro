@@ -4456,9 +4456,10 @@ PR #283 on 2026-11-20, for the work after milestone 3.
      stderr after the end, in that order. `--summary` under `check` adds
      nothing.
   6. **Reserved words: none is reserved here.** The chunk first
-     reserved `capability` in the bootstrap's reader, by the maintainer's
-     confirmation of 2026-12-01, and held `input` and `use` back because
-     texts under `next/` bound them. The maintainer's ruling of
+     reserved `capability` and `input` in the bootstrap's reader, by the
+     maintainer's confirmation of 2026-12-01. It renamed the speed
+     test's binding of `input` for that, and held `use` back because a
+     text of the kernel stream bound it. The maintainer's ruling of
      2026-12-04 in the kernel stream's session came after it and stands:
      a language reserves only the words its own forms need, and
      `next/ext/allegretto/forms.md` gives Allegretto seven, `if`, `else`,
