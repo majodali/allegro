@@ -9,7 +9,7 @@
 // Each text is read in the usual configuration with three lines more
 // handed: `spec`, which specializes; `narrowed`, a function with types
 // written out by hand that writes each parameter's type on it after
-// claiming it; and `turns`, which calls a function of two arguments a
+// claiming it, as the form of a parameter did until 2026-12-08; and `turns`, which calls a function of two arguments a
 // number of times. Steps for one call are the difference between 600
 // turns and 100, over 500.
 
@@ -26,7 +26,21 @@ const MORE = [
   "unnarrowed(a, b) => then(claim(standard.conforms(a, Int)), (x => standard.applied(`add, [x, b]))(a))",
   "",
 ].join("\n");
-const TEXT = ["add(a: Int, b: Int): Int => a + b", "first(a, b) => a", "turns(f, n, acc) => if n == 0 then acc else turns(f, n - 1, f(acc, 1))", ""].join("\n");
+const TEXT = [
+  "add(a: Int, b: Int): Int => a + b",
+  "first(a, b) => a",
+  "turns(f, n, acc) => if n == 0 then acc else turns(f, n - 1, f(acc, 1))",
+  // Calls that know more of their arguments than a parameter's claim says (claim-knowledge.md section 4, part 2).
+  "twice(a: Int, b: Int): Int => add(a, b)",
+  "seen(a, b) => add(1, 2)",
+  "three(a, b) => 3",
+  "known(a, b) => add(a, 1)",
+  "Sq = Type.define({side: Int})",
+  "side_of(s: Sq): Int => s.side",
+  "boxed(a, b) => side_of(Sq(a))",
+  "claimed(a, b) => then(claim(standard.conforms(a, Int)), a)",
+  "",
+].join("\n");
 const ran = (lines: string): Ran => runFile("specialized/main.alg", (f) => (f === "specialized/main.alg" ? TEXT + lines : undefined), {}, undefined, LANGUAGE, HANDED + MORE);
 const said = (r: Ran): string => JSON.stringify([r.lines, r.findings, r.refuted]);
 // What is loaded or worked out once for a process is counted in the run that first needs it: the first run of a
@@ -59,7 +73,9 @@ test("a function with types, specialized, answers as it did and refuses what it 
   assert.equal(made.refuted, written.refuted);
 });
 
-test("narrowing leaves a loose type and a function's type as the value has them", () => {
+// Named "narrowing leaves a loose type and a function's type as the value has them" until 2026-12-08, when
+// narrowing went (docs/records/book-pass/claim-knowledge.md section 11). What it holds is as it was.
+test("a parameter keeps the type its value has: a loose type and a function's type among them", () => {
   // A loose parameter keeps its own type: an Int taken as ~Float shows as an Int does, by its own method. A function handed in is still applied.
   const r = ran("shows(a: ~Float) => a.shown()\nprint(shows(2))\ncalls(f: Function, a: Int): Int => f(a, 1)\nprint(calls(add, 2))\nprint(calls(add, 2) instanceof Int)\n");
   assert.equal(said(r), '[["2","3","true"],[],null]');
@@ -83,6 +99,37 @@ test("a field written on a value that is not known is known: the method is found
   // specialized: the one narrowed by hand under 0.6 of the form's. Since the form narrows (ruled the same day) the
   // form's own is held instead, against the figure it had without narrowing. Measured with it: 271 and 40; 195 and 31.
   assert.ok(made.steps - none.steps < 45, `the narrowed function specialized takes ${made.steps - none.steps} steps a call`);
-  assert.ok(typed.steps - none.steps < 0.7 * 68, `a function with types specialized takes ${typed.steps - none.steps} steps a call; 68 before its form narrowed`);
-  assert.ok(written.steps - none.steps < 300, `a function with types as written takes ${written.steps - none.steps} steps a call`);
+  // Until 2026-12-08 the form narrowed, and the form's own specialized was held under 0.7 of 68 (measured: 157 as
+  // written and 44). Narrowing went that day by the ruling of 2026-12-07 (claim-knowledge.md sections 8 and 11):
+  // with nothing known of its arguments a function with types searches for its method at each call, which the
+  // maintainer accepted. Measured without narrowing: 133 as written and 80. Both are held where they are.
+  assert.ok(typed.steps - none.steps < 90, `a function with types specialized takes ${typed.steps - none.steps} steps a call; 80 when narrowing went`);
+  assert.ok(written.steps - none.steps < 150, `a function with types as written takes ${written.steps - none.steps} steps a call; 133 when narrowing went`);
+});
+
+test("a call that knows the exact type of an argument finds the method while specializing, with no type written on the value", (t) => {
+  const none = aCall("", "first");
+  const over = (before: string, f: string): { steps: number; printed: string } => {
+    const r = aCall(before, f);
+    return { steps: r.steps - none.steps, printed: r.printed };
+  };
+  // Both arguments written out: nothing is left but the answer.
+  const [seen, three] = [over("fast = spec(seen)\n", "fast"), over("", "three")];
+  // An argument made in view, of a type the program defines: the member is read with no search. `claimed` is the
+  // claim on the field alone, as written.
+  const [boxedWritten, boxed, claimed] = [over("", "boxed"), over("fast = spec(boxed)\n", "fast"), over("", "claimed")];
+  // One argument written out and one not known.
+  const [knownWritten, known] = [over("", "known"), over("fast = spec(known)\n", "fast")];
+  // Called from a function whose own parameters have types: what the caller claimed is not claimed again.
+  const [twiceWritten, twice, alone] = [over("", "twice"), over("fast = spec(twice)\n", "fast"), over("fast = spec(add)\n", "fast")];
+  t.diagnostic(`steps for one call, as written and specialized: both arguments written out ${three.steps} by hand, ${seen.steps}; an argument made in view ${boxedWritten.steps}, ${boxed.steps} (its claim alone as written ${claimed.steps}); one argument written out ${knownWritten.steps}, ${known.steps}; from a function with types ${twiceWritten.steps}, ${twice.steps} (the function called, alone, ${alone.steps})`);
+  assert.equal(seen.printed, three.printed);
+  assert.equal(boxed.printed, boxedWritten.printed);
+  assert.equal(known.printed, knownWritten.printed);
+  assert.equal(twice.printed, twiceWritten.printed);
+  // Measured 2026-12-08: -17 and -17; 456, 22 and 86; 150 and 64; 219, 106 and 80.
+  assert.ok(seen.steps <= three.steps + 2, `both arguments written out: ${seen.steps} steps a call, ${three.steps} by hand`);
+  assert.ok(boxed.steps < 30 && boxed.steps < claimed.steps, `an argument made in view: ${boxed.steps} steps a call`);
+  assert.ok(known.steps < alone.steps, `one argument written out: ${known.steps} steps a call, ${alone.steps} with neither known`);
+  assert.ok(twice.steps < 0.6 * twiceWritten.steps, `from a function with types: ${twice.steps} steps a call, ${twiceWritten.steps} as written`);
 });

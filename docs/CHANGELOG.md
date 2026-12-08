@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — Narrowing goes (B-174 (the book pass)).** Part 2
+  of `docs/records/book-pass/claim-knowledge.md` §4, built: §11.
+  The form of a parameter keeps its claim and writes no type on
+  the value. A call that knows an argument's exact type finds the
+  method while specializing; with nothing known a function with
+  types takes 80 steps specialized where it took 44.
 - **2026-12-08 — Signatures and abstract types (B-174 (the book
   pass)).** Step 3 of §11 of
   `docs/records/book-pass/types-and-conformance.md`, built: §15.3.

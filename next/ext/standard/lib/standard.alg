@@ -32,7 +32,7 @@
 //
 //   x: T = v               x = conforming(v, T)
 //   (x: T, y): R => e      function_of([T, []], R, (x, y) =>
-//                            returning(R, then(claim(conforms(x, T)), (x => e)(narrowed(x, T)))))
+//                            returning(R, then(claim(conforms(x, T)), e)))
 //                          and so a line `f(x: T): R => e`. A part not
 //                          written is []: a parameter with no type is
 //                          not claimed, and with no R nothing is
@@ -232,12 +232,6 @@ export function_rest(params, returns, defaults, f) =>
 any_function(items, i) => i < count(items) && (kind(items[i]) == `function || any_function(items, i + 1))
 export rest_misplaced() => refuse("a parameter that takes the rest is not the last")
 defaults_last(defaults, i, seen) => i == count(defaults) || (if kind(defaults[i]) == `function then defaults_last(defaults, i + 1, true) else !seen && defaults_last(defaults, i + 1, false))
-// A value that conforms to a type, with the type written on it: narrowing (ruled 2026-12-04, record
-// docs/records/book-pass/one-evaluation-proposal.md section 9). A function specialized then knows the type where the
-// value is not known, and finds its methods. Only for a type whose values are not structures: no other type
-// conforms to it but by its name, so writing the type changes nothing a program can ask. A value of any other
-// type keeps its own, which may be a type that drew the one asked.
-export narrowed(v, t) => if count(t) == 3 && key(t, 2) == `values then typed(v, t) else v
 // Here a type is under itself and under no other.
 export subtype(a, b) => truth(a.name == b.name)
 export loose = conformance.loose
@@ -451,9 +445,9 @@ types_of(ps, i, out, at) => if i == count(ps) then out else types_of(ps, i + 1, 
 claimed(ps, i, body, at) =>
   if i == count(ps) then body
   else if count(ps[i].type) == 0 then claimed(ps, i + 1, body, at)
-  else calling("in_turn", [calling("claim_that", [calling("conforms", [read(ps[i].name.name, ps[i].name.at), ps[i].type[0][1]], at)], at), narrowing(ps[i], claimed(ps, i + 1, body, at), at)], at)
-// What follows a parameter's claim reads the parameter narrowed: the name is bound again, to the value with its declared type written on it.
-narrowing(p, rest, at) => {k: `apply, fn: {k: `lambda, params: [p.name], body: rest, at: at}, args: [calling("narrowed", [read(p.name.name, p.name.at), p.type[0][1]], at)], at: at}
+  else calling("in_turn", [calling("claim_that", [calling("conforms", [read(ps[i].name.name, ps[i].name.at), ps[i].type[0][1]], at)], at), claimed(ps, i + 1, body, at)], at)
+// The body reads the parameter as it was handed (ruled 2026-12-07, docs/records/book-pass/claim-knowledge.md
+// section 4, part 2): the claim is what a path knows of it, and nothing writes a type on the value.
 returned(r, body, at) => if count(r) == 0 then body else calling("returning", [r[0][1], body], at)
 // A parameter's default is a function of the parameters before it.
 any_default(ps, i) => i < count(ps) && (count(ps[i].default) == 1 || any_default(ps, i + 1))

@@ -158,3 +158,35 @@ Not terms of the project; given here so the sources can be read.
 - Not examined: constraint propagation in later online partial
   evaluators, set-theoretic occurrence typing, the trait solvers
   of Rust, and conditional elimination in Graal.
+
+## 9. The maintainer's reading, 2026-12-08
+
+Direction given while reading the review; not rulings.
+
+- **Controls and facts an author can see sit badly with a purely
+  declarative language.** They exist to help the machinery, and
+  ask the author to know it. The answer is the one the pair of an
+  implementation and its proof already gives: such controls and
+  facts are written, for the most part, by an assistant, in the
+  code it authors or as annotations added while working with a
+  person. A claim left undischarged in exported code starts a
+  round that looks for the simplest fact or declaration that
+  removes it.
+- **Specialization also happens at deployment and at launch.**
+  Some parts of a system are known only then, as a class loaded
+  into a running Java machine is; that machine keeps the code as
+  written for the case. So deployment and launch are steps that
+  compile and check, and each needs a way to report what it
+  finds.
+
+What follows for the design, to be taken up in part 3 of
+`docs/records/book-pass/claim-knowledge.md`:
+
+- A control or a fact may change what a program costs and what is
+  discharged, and never what it answers. A fact is a claim, and
+  is checked.
+- What is specialized on the ground that no type overrides a
+  member holds only while the set of types is complete. It says
+  what it assumed, and a later step that adds a type specializes
+  it again from the code as written, which is kept. What is
+  specialized behind a test for the exact type needs neither.

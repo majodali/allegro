@@ -263,6 +263,45 @@ Then, 2026-12-08, after the review of prior work
   early makes it simple enough that the round over the whole
   program is faster.
 
+Then, the same day, the maintainer's hypothesis, to be tested and
+not ruled:
+
+- **Every exact type is found on a path from an entry point**:
+  the program's main entry, and each entry an effect gives, such
+  as input and output. If so, specializing a function or a module
+  early adds nothing to the result, and partial evaluation from
+  those entries is all that is needed. The maintainer suspects
+  early specialization does not improve the whole.
+- **It may shape what is done where a capability is missing**:
+  the effect is not performed, and partial evaluation goes on
+  after it.
+- **How it is tested.** One program is specialized three ways:
+  early only, from its entries only, and both. Each reports the
+  steps `specialize` took, the steps of the run, and the size of
+  what was made.
+- **Where it may fail**, to be looked for: a value that is one of
+  several types by a choice on data not known; a collection of
+  several types; an effect whose answer is declared of a type
+  others conform to; a recursive call where a type is among what
+  is treated as unknown to keep the instances finitely many.
+
+The maintainer's answers on where it may fail, the same day:
+
+- **Several exact types at one place** are specialized case by
+  case. A program has a small number of exact types, in the
+  hundreds, and far fewer for any one parameter.
+- **An effect may declare a conforming type; the code under it
+  cannot.** That code is Allegretto data from which exact Allegro
+  types are made, or host code that makes a typed value. Whether
+  the second is to be allowed is not settled.
+- **A recursive call should not forget what is known of types.**
+  A program carries little of it, and types that grow across a
+  recursion are very uncommon.
+- **A program that defines types as it runs** is dealt with when
+  one arises.
+- **A library with no entry** has nothing specialized early, by
+  this approach.
+
 ## 9. The cause of the search that does not end, 2026-12-07
 
 Found by printing each instance the specializer makes, on the
@@ -363,3 +402,77 @@ by hand for it was not measured.
 
 **Left.** Narrowing is still in place. Taking it out is part 2
 of §4.
+
+## 11. Built: narrowing goes, 2026-12-08
+
+Part 2 of §4. In `next/ext/standard/lib/standard.alg` the form of
+a parameter keeps its claim and binds nothing again: `f(n: Int) =>
+e` reads as `then(claim(conforms(n, Int)), e)`. `narrowed` is
+gone. Nothing in the kernel changed: the exact type reaches a body
+through the call, by the instances the specializer already makes.
+
+**Figures**, steps for one call over a function that hands back
+its first argument, measured 2026-12-08:
+
+| The function | as written | specialized | by hand |
+|---|---|---|---|
+| `add(a: Int, b: Int): Int => a + b`, with narrowing | 157 | 44 | 34 |
+| the same, narrowing gone | 133 | 80 | 34 |
+| `seen(a, b) => add(1, 2)` | −17 | −17 | −17 |
+| `known(a, b) => add(a, 1)` | 150 | 64 | |
+| `boxed(a, b) => side_of(Sq(a))` | 456 | 22 | |
+| `twice(a: Int, b: Int): Int => add(a, b)` | 219 | 106 | 80 |
+
+A figure below nothing is a call that costs less than handing back
+an argument. "By hand" for `add` is the function with each type
+written on its value by hand, specialized; for `twice` it is `add`
+specialized, which says the same.
+
+- **With nothing known of the arguments** a function with types
+  costs 80 steps specialized where it cost 44. The method is
+  searched for at each call, as §4.1 expected and §8 accepts. As
+  written it costs 24 steps fewer, since nothing writes a type.
+- **Both arguments written out**: nothing is left but the answer.
+- **An argument made in view**, of a type a program defines: the
+  claim on the parameter is decided, the member is read with no
+  search, and what is left is the claim on the field. 456 steps
+  become 22.
+- **From a function whose own parameters have types**: what the
+  caller claimed is not claimed again by the function called. 106
+  steps is 26 more than the function called costs alone. What the
+  26 are is not examined.
+
+**What this says of the maintainer's hypothesis** (§8). Where a
+value is made on the path, its exact type is known and the search
+goes: the rows of `seen` and `boxed`. Where a function is
+specialized with an unknown of a declared type, the search stays:
+the rows of `add`, `known` and `twice`. By the hypothesis that
+second case does not arise from an entry: what an effect hands in
+is made into a typed value by code on the path, so its type is
+exact though its value is not known. That is the row of `boxed`.
+For a number it is the "by hand" figure of `add`: the code that
+makes the typed value writes `Int` on an unknown, and the call
+then takes 34 steps specialized, with no search.
+
+**Changed test conditions**, in
+`next/ext/standard/specialized.test.ts`:
+
+- Removed: a function with types specialized takes under 0.7 of
+  68 steps. Held instead: under 90, and as written under 150 where
+  it was under 300.
+- One test is named again, since its name said narrowing. What it
+  holds is as it was.
+
+Approved by the maintainer, 2026-12-08. The same day: a proposal
+for generic types is written before part 3.
+
+**Tests.** One new: a call that knows the exact type of an
+argument finds the method while specializing, over the four
+functions of the table. No mend is behind it, so nothing was taken
+out to see it fail; each figure is held against the same function
+as written.
+
+**Left.** A proposal for generic types, then part 3, the
+conforming type. The 26 steps of `twice`.
+The three-way measure of early specialization against
+specialization from the entries (§8).
