@@ -574,6 +574,17 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — A field fact of one value across a call (B-174
+  (the book pass)).** Step 2 of
+  `docs/records/book-pass/conforming-type.md` §8, in part: §13. A
+  specialized instance knows a field its argument carried in view:
+  the argument itself, or an entry of the structure the arguments
+  are handed over in. The recursive program of the measure takes
+  267 steps a call from its entry where it took 345. The gain is
+  small because every operation of the standard language is a call
+  of `applied`, which goes to an instance inside any body, and
+  nothing is known of what an instance gives back. A trace of the
+  specializer and a standard test of it are proposed in §14.
 - **2026-12-08 — The specializer's measuring tests made cheaper
   (B-174 (the book pass)).** `next/ext/standard/entries.test.ts`
   and `next/ext/standard/specialized.test.ts` take 6 minutes 9
