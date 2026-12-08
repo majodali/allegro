@@ -2704,7 +2704,7 @@ project's phases, and `allegro run`, `allegro check` and `allegro test`
 name one. `allegro check` shows one line for each module: its word, its
 file and the count of its claims. `--claims`, `--untouched`, `--summary`
 and `--result <file>` show the rest of a result, and `--result` writes
-it whole as JSON. `npm run allegretto` is another name for it. The
+it whole as JSON. `npm run allegretto` is another name for it.
 The prompt is the next chunk.
 
 ### 2026-11 — The emitter writes the kernel primitive `made` (B-196)
