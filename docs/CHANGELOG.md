@@ -2704,6 +2704,7 @@ tree, because it says how the present tree's host code is organised.
 The maintainer confirmed the word on 2026-12-08, after the kernel
 stream's audit of Part II found eight such decisions. A row at that
 state names no unit. No row is moved here.
+
 ### 2026-12 — Ten corpus cases follow the present tree and the inventory (B-196)
 
 B-196 (the rebuild's acceptance side). The kernel stream's PR #464 took
