@@ -1137,3 +1137,53 @@ print(F)
   assert.equal(refusedBy("print([].nope)\n"), "no member nope on Array");
   assert.equal(refusedBy("print([1, 2].concat(5))\n"), "no concat of Array and Int");
 });
+
+// ---- `Type.generic`: a generic type of a program's own (docs/records/book-pass/generic-types.md section 13) ----
+
+test("Type.generic gives a generic type, which the binding names: applied to a type it gives a type named by both, and the same type each time", () => {
+  const r = standard(`Box = Type.generic(T => {item: T, get: (b) => b.item})
+print(Box)
+print(Box[Int])
+b = Box[Int](3)
+print(b)
+print(b.item)
+print(b.get())
+print(b instanceof Box[Int])
+print(b instanceof Box[String])
+print(Box[Box[Int]](b).item.item)
+open(x: Box[Int]): Int => x.item
+print(open(b))
+print(Box[Int] instanceof Type)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Box", "Box[Int]", "Box[Int](3)", "3", "3", "true", "false", "3", "3", "true"]], told(r));
+  assert.equal(standard('Box = Type.generic(T => {item: T})\nprint(Box[Int]("a"))\n').refuted, "a claim that is not true");
+  assert.equal(standard('Box = Type.generic(T => {item: T})\nopen(x: Box[Int]): Int => x.item\nprint(open(Box[String]("a")))\n').refuted, "a claim that is not true");
+  assert.equal(refusedBy("Box = Type.generic(T => {item: T})\nprint(Box[3])\n"), "what Box is applied to is no type");
+  assert.equal(refusedBy("Box = Type.generic(T => 3)\nprint(Box[Int])\n"), "the function of Box gives no spec and no type");
+  assert.equal(refusedBy("Box = Type.generic(T => {item: 3})\nprint(Box[Int])\n"), "an entry of the spec of Box is no type and no function");
+  assert.equal(refusedBy("Box = Type.generic(T => {item: T})\nprint(Box(3))\n"), "no new on Box");
+  assert.equal(refusedBy("print(Type.generic(3))\n"), "what Type.generic is handed is no function");
+});
+
+test("the types a generic type gives hold one set of member symbols: one conforms to another where its members do, and a generic type may give a type of bits", () => {
+  const r = standard(`Box = Type.generic(T => {item: T})
+Pos = Int.where(n => n > 0)
+b = Box[Int](3)
+print(b instanceof Box[Any])
+print(Box[Int] subtypeof Box[Any])
+print(Box[Any] subtypeof Box[Int])
+print(Box[Pos] subtypeof Box[Int])
+print(Box[Int] subtypeof Box[Pos])
+print(Box[Pos](Pos(2)) instanceof Box[Int])
+print(Box[Int] subtypeof Box[String])
+wide(x: Box[Any]): Int => 1
+print(wide(b) + wide(Box[String]("a")))
+Small = Type.generic(T => T.where(v => true))
+print(Small[Int])
+print(Small[Int](4) + 1)
+print(Small[Int](4) instanceof Int)
+print(Small[Int](4) instanceof Small[Int])
+print(4 instanceof Small[Int])
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "true", "false", "true", "false", "true", "false", "2", "Small[Int]", "5", "true", "true", "true"]], told(r));
+});
