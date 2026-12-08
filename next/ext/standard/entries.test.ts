@@ -1,0 +1,99 @@
+// One program specialized three ways: early, from its entry, and both.
+//
+// Whose: the kernel stream (lane R). The first step of the order of
+// docs/records/book-pass/conforming-type.md section 8, ruled 2026-12-08:
+// the counts, and the measure of the maintainer's hypothesis that every
+// exact type is found on a path from an entry, so that specializing a
+// function early adds nothing (docs/records/book-pass/claim-knowledge.md
+// section 8).
+//
+// A harness for measuring, and no feature of a build. A program is a list
+// of lines and the name of the function that is its entry. Four texts are
+// made of it:
+//
+//   written   the lines as they are
+//   early     each function specialized by itself, knowing nothing of its
+//             arguments, and bound to its name; a function that calls
+//             another calls the one specialized
+//   entry     the lines as they are, and the entry specialized
+//   both      early, and then the entry specialized
+//
+// The entry stands for the code under an effect: it is handed two values
+// nothing is known of, writes the type `Int` on each, and calls the
+// program. So an exact type is known from the entry on, and of nothing
+// before it. Steps for one call are measured as
+// next/ext/standard/specialized.test.ts measures them.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { runFile, type Ran } from "../run.js";
+import { HANDED, LANGUAGE } from "./configuration.js";
+
+const MORE = ["spec(f) => specialize(f, 100000)", "import value", ""].join("\n");
+const COMMON = ["first(a, b) => a", "turns(f, n, acc) => if n == 0 then acc else turns(f, n - 1, f(acc, 1))", ""].join("\n");
+const ENTRY = "entry(a, b) => main(value.typed(a, Int), value.typed(b, Int))";
+
+interface Program {
+  readonly name: string;
+  readonly lines: readonly string[];
+}
+
+/** Each function of the lines specialized by itself and bound to its name. A function's calls of itself stay calls of the function as written. */
+const early = (lines: readonly string[]): string[] =>
+  lines.flatMap((line) => {
+    const name = /^([a-z_][a-z_0-9]*)\(/.exec(line)?.[1];
+    if (name === undefined) return [line];
+    return [line.replace(new RegExp(`\\b${name}\\b`, "g"), `${name}__w`), `${name} = spec(${name}__w)`];
+  });
+
+const ran = (text: string): Ran => runFile("entries/main.alg", (f) => (f === "entries/main.alg" ? text : undefined), {}, undefined, LANGUAGE, HANDED + MORE);
+const said = (r: Ran): string => JSON.stringify([r.lines, r.findings, r.refuted]);
+
+interface Measured {
+  readonly steps: number;
+  readonly printed: string;
+  readonly specializing: NonNullable<Ran["specializing"]> | undefined;
+}
+/** The steps one call of `f` adds to a turn; what 100 turns printed; and what the run's specializations took. The text is run once before the two runs measured, as in specialized.test.ts. */
+const aCall = (lines: readonly string[], f: string): Measured => {
+  const text = (n: number): string => `${COMMON}${lines.join("\n")}\nprint(turns(${f}, ${n}, 0))\n`;
+  const [, few, many] = [100, 100, 600].map((n) => ran(text(n)));
+  return { steps: (many.steps - few.steps) / 500, printed: said(few), specializing: few.specializing };
+};
+
+const fourWays = (p: Program): Record<"written" | "early" | "entry" | "both", Measured> => ({
+  written: aCall([...p.lines, ENTRY], "entry"),
+  early: aCall([...early([...p.lines, ENTRY])], "entry"),
+  entry: aCall([...p.lines, ENTRY, "fast = spec(entry)"], "fast"),
+  both: aCall([...early([...p.lines, ENTRY]), "fast = spec(entry)"], "fast"),
+});
+
+const PROGRAMS: readonly Program[] = [
+  // Numbers: a function with types that calls another.
+  { name: "numbers", lines: ["add(a: Int, b: Int): Int => a + b", "twice(a: Int, b: Int): Int => add(add(a, b), b)", "main(a: Int, b: Int): Int => twice(a, b) - b"] },
+  // A type the program defines: a value made in the body and read in a function that claims it.
+  { name: "shapes", lines: ["Sq = Type.define({side: Int})", "area(s: Sq): Int => s.side * s.side", "grow(s: Sq, n: Int): Sq => Sq(s.side + n)", "main(a: Int, b: Int): Int => a + area(grow(Sq(b), 0))"] },
+  // An array written out with items that are not known, handed to a function that claims its elements.
+  { name: "arrays", lines: ["total(xs: Array[Int]): Int => xs.reduce((s, x) => s + x, 0)", "main(a: Int, b: Int): Int => total([a, b, 0])"] },
+];
+
+const none = { steps: 0 };
+test("a function that hands back its first argument is the measure's floor", () => {
+  none.steps = aCall([], "first").steps;
+  assert.ok(none.steps > 0);
+});
+
+for (const p of PROGRAMS) {
+  test(`${p.name}: specialized early, from its entry and both, the program answers as written`, (t) => {
+    const m = fourWays(p);
+    const row = (k: keyof typeof m): string => {
+      const s = m[k].specializing;
+      return `${k} ${m[k].steps - none.steps} steps a call${s === undefined ? "" : ` (specialize: ${s.calls} calls, ${s.steps} steps, ${s.instances} instances, ${s.parts} parts)`}`;
+    };
+    t.diagnostic(`${p.name}: ${(["written", "early", "entry", "both"] as const).map(row).join("; ")}`);
+    assert.equal(m.written.printed, '[["100"],[],null]');
+    for (const k of ["early", "entry", "both"] as const) assert.equal(m[k].printed, m.written.printed, k);
+    assert.equal(m.written.specializing, undefined);
+    for (const k of ["early", "entry", "both"] as const) assert.ok((m[k].specializing?.calls ?? 0) > 0, `${k} specialized nothing`);
+  });
+}
