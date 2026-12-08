@@ -133,7 +133,8 @@ export Object = types.Object
 export Function = put(types.Function, `of, defined.signature_of)
 export None = types.None
 export Error = types.Error
-export Type = put(types.Type, `define, define)
+// `T.where(f)` is a method of every type: next/ext/standard/lib/defined.alg, which the module of the types cannot import.
+export Type = put(put(types.Type, `members, members.put_named(types.Type.members, `where, types.method_of("Type", `where, defined.constrained))), `define, define)
 export Interface = {name: "Interface", members: {}, define: interface_define}
 // What `none` gives: the one value of the type `None`.
 export none = typed([], None)
@@ -203,6 +204,7 @@ named(p, name) => if has_key(p, name, 0) then get(p, name) else refuse("no entry
 define = defined.define
 interface_define = defined.interface_define
 export type_named = defined.type_named
+export where_named(name, t) => if kind(t) == `structure && is_plain(t) && is_type(t) then type_named(name, t) else t
 
 // ---- What the forms that add a rule call ----
 
@@ -572,7 +574,12 @@ line_forms = [
 // line; where what it binds is `Type.define(…)` written directly, the value is given the name.
 is_member_of(v, object, name) => is_calling(v) && v.fn.name == "member" && v.args[0].k == `name && v.args[0].name == object && v.args[1].name == name
 is_definition(v) => is_calling(v) && v.fn.name == "applied" && (is_member_of(v.args[0], "Type", "define") || is_member_of(v.args[0], "Interface", "define"))
-naming(v, at) => if v.k == `binding && is_definition(v.value) then {header: false, k: `binding, name: v.name, value: calling("type_named", [datum(v.name.name, v.name.at), v.value], at), exported: v.exported, at: v.at} else v
+// `N = T.where(f)` names the constrained type N too. `where` may be a method of another value: `where_named`
+// gives back what is no type as it is.
+is_where(v) => is_calling(v) && v.fn.name == "applied" && is_calling(v.args[0]) && v.args[0].fn.name == "member" && v.args[0].args[1].name == "where"
+naming(v, at) =>
+  if v.k == `binding && is_where(v.value) then {header: false, k: `binding, name: v.name, value: calling("where_named", [datum(v.name.name, v.name.at), v.value], at), exported: v.exported, at: v.at}
+  else if v.k == `binding && is_definition(v.value) then {header: false, k: `binding, name: v.name, value: calling("type_named", [datum(v.name.name, v.name.at), v.value], at), exported: v.exported, at: v.at} else v
 
 with_forms(form, more) => grammar.alt(with_each(more, 0, [form]))
 
