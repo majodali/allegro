@@ -3892,6 +3892,11 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-08 — the conforming type, proposed** (the review
+  session). `docs/records/book-pass/conforming-type.md`, with eight
+  asks and an order of building in its §8. Nothing is built. The
+  counts and the three-way measure are next, where the asks are
+  ruled so.
 - **2026-12-08 — `Type.generic`** (the review session). The third
   step of `docs/records/book-pass/generic-types.md` §8, built:
   §13, with the figures and two asks. Part 3 of

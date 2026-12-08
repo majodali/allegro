@@ -476,3 +476,8 @@ as written.
 conforming type. The 26 steps of `twice`.
 The three-way measure of early specialization against
 specialization from the entries (§8).
+
+## 12. Part 3, proposed, 2026-12-08
+
+The conforming type is proposed in a record of its own:
+`docs/records/book-pass/conforming-type.md`.
