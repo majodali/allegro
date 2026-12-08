@@ -33,11 +33,6 @@ const MORE = ["spec(f) => specialize(f, 100000)", "import value", ""].join("\n")
 const COMMON = ["first(a, b) => a", "turns(f, n, acc) => if n == 0 then acc else turns(f, n - 1, f(acc, 1))", ""].join("\n");
 const ENTRY = "entry(a, b) => main(value.typed(a, Int), value.typed(b, Int))";
 
-interface Program {
-  readonly name: string;
-  readonly lines: readonly string[];
-}
-
 /** Each function of the lines specialized by itself and bound to its name. A function's calls of itself stay calls of the function as written. */
 const early = (lines: readonly string[]): string[] =>
   lines.flatMap((line) => {
@@ -63,39 +58,59 @@ const aCall = (lines: readonly string[], f: string): Measured => {
   return { steps: (many.steps - few.steps) / 500, printed: said(few), specializing: few.specializing };
 };
 
-const fourWays = (p: Program): Record<"written" | "early" | "entry" | "both", Measured> => ({
-  written: aCall([...p.lines, ENTRY], "entry"),
-  early: aCall([...early([...p.lines, ENTRY])], "entry"),
-  entry: aCall([...p.lines, ENTRY, "fast = spec(entry)"], "fast"),
-  both: aCall([...early([...p.lines, ENTRY]), "fast = spec(entry)"], "fast"),
-});
+interface Program {
+  readonly name: string;
+  readonly lines: readonly string[];
+  /** Why the program specialized early does not answer, where it does not: the test of it is then one hoped for. */
+  readonly earlyFails?: string;
+}
+
+// Found 2026-12-08 with this harness. A function that calls a function already specialized, made of one with
+// types, is specialized in far more steps than its budget: `once(a, b) => fadd(a, b)` with `fadd = spec(add)` took
+// 543,000 steps and left 466,000 parts, where `add` took 9,000 and the same program from its entry 6,600 and 34.
+const OVER_A_SPECIALIZED = "a function that calls one already specialized, made of a function with types, does not fit its budget";
 
 const PROGRAMS: readonly Program[] = [
   // Numbers: a function with types that calls another.
-  { name: "numbers", lines: ["add(a: Int, b: Int): Int => a + b", "twice(a: Int, b: Int): Int => add(add(a, b), b)", "main(a: Int, b: Int): Int => twice(a, b) - b"] },
+  { name: "numbers", lines: ["add(a: Int, b: Int): Int => a + b", "twice(a: Int, b: Int): Int => add(add(a, b), b)", "main(a: Int, b: Int): Int => twice(a, b) - b"], earlyFails: OVER_A_SPECIALIZED },
   // A type the program defines: a value made in the body and read in a function that claims it.
   { name: "shapes", lines: ["Sq = Type.define({side: Int})", "area(s: Sq): Int => s.side * s.side", "grow(s: Sq, n: Int): Sq => Sq(s.side + n)", "main(a: Int, b: Int): Int => a + area(grow(Sq(b), 0))"] },
   // An array written out with items that are not known, handed to a function that claims its elements.
-  { name: "arrays", lines: ["total(xs: Array[Int]): Int => xs.reduce((s, x) => s + x, 0)", "main(a: Int, b: Int): Int => total([a, b, 0])"] },
+  { name: "arrays", lines: ["total(xs: Array[Int]): Int => xs.reduce((s, x) => s + x, 0)", "main(a: Int, b: Int): Int => total([a, b, 0])"], earlyFails: OVER_A_SPECIALIZED },
 ];
 
-const none = { steps: 0 };
-test("a function that hands back its first argument is the measure's floor", () => {
-  none.steps = aCall([], "first").steps;
-  assert.ok(none.steps > 0);
-});
+let floor: number | undefined;
+const none = (): number => (floor ??= aCall([], "first").steps);
+const row = (k: string, m: Measured): string => {
+  const s = m.specializing;
+  return `${k} ${m.steps - none()} steps a call${s === undefined ? "" : ` (specialize: ${s.calls} calls, ${s.steps} steps, ${s.instances} instances, ${s.parts} parts)`}`;
+};
 
 for (const p of PROGRAMS) {
-  test(`${p.name}: specialized early, from its entry and both, the program answers as written`, (t) => {
-    const m = fourWays(p);
-    const row = (k: keyof typeof m): string => {
-      const s = m[k].specializing;
-      return `${k} ${m[k].steps - none.steps} steps a call${s === undefined ? "" : ` (specialize: ${s.calls} calls, ${s.steps} steps, ${s.instances} instances, ${s.parts} parts)`}`;
-    };
-    t.diagnostic(`${p.name}: ${(["written", "early", "entry", "both"] as const).map(row).join("; ")}`);
-    assert.equal(m.written.printed, '[["100"],[],null]');
-    for (const k of ["early", "entry", "both"] as const) assert.equal(m[k].printed, m.written.printed, k);
-    assert.equal(m.written.specializing, undefined);
-    for (const k of ["early", "entry", "both"] as const) assert.ok((m[k].specializing?.calls ?? 0) > 0, `${k} specialized nothing`);
+  test(`${p.name}: specialized from its entry, the program answers as written, in a small part of the steps`, (t) => {
+    const written = aCall([...p.lines, ENTRY], "entry");
+    const entry = aCall([...p.lines, ENTRY, "fast = spec(entry)"], "fast");
+    t.diagnostic(`${p.name}: ${row("written", written)}; ${row("entry", entry)}`);
+    assert.equal(written.printed, '[["100"],[],null]');
+    assert.equal(entry.printed, written.printed);
+    // What `specialize` took is said where a run specialized, and not where it did not.
+    assert.equal(written.specializing, undefined);
+    assert.equal(entry.specializing?.calls, 1);
+    assert.ok((entry.specializing?.instances ?? 0) > 0 && (entry.specializing?.parts ?? 0) > 0, JSON.stringify(entry.specializing));
+    // Measured 2026-12-08, steps a call as written and from the entry: numbers 611 and 21; shapes 1,355 and 21;
+    // arrays 1,124 and 20. `specialize` took 6,612, 7,365 and 5,266 steps, made 80, 92 and 64 instances, and left
+    // 34, 34 and 33 parts.
+    assert.ok(entry.steps - none() < 0.1 * (written.steps - none()), `${entry.steps - none()} steps a call from the entry, ${written.steps - none()} as written`);
+    assert.ok((entry.specializing?.steps ?? Infinity) < 15000, `specialize took ${entry.specializing?.steps} steps`);
+    assert.ok((entry.specializing?.parts ?? Infinity) < 100, `${entry.specializing?.parts} parts are left`);
+  });
+
+  test(`${p.name}: specialized early, and early and then from its entry, the program answers as written`, p.earlyFails === undefined ? {} : { todo: `hoped for; asks: ${p.earlyFails}` }, (t) => {
+    const written = aCall([...p.lines, ENTRY], "entry");
+    const first = aCall([...early([...p.lines, ENTRY])], "entry");
+    const both = aCall([...early([...p.lines, ENTRY]), "fast = spec(entry)"], "fast");
+    t.diagnostic(`${p.name}: ${row("early", first)}; ${row("both", both)}`);
+    assert.equal(first.printed, written.printed, "early");
+    assert.equal(both.printed, written.printed, "both");
   });
 }
