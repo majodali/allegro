@@ -14,19 +14,32 @@ has_key(v, k, i) => i < count(v) && (key(v, i) == k || has_key(v, k, i + 1))
 // One rule for every sort of type: the two have one name, or the type asked holds at least one member that
 // can be drawn and the value's type holds a member under each symbol of each. The name is asked first: a
 // type holds its own members. A loose type asks for names and types and reads no symbol.
-export conforms(v, t) => truth(fits(type_of(v), t))
+// A constraint of the type asked that the value's type holds under its symbol is known to hold; any other is
+// handed the value (section 8, clause 3). Type to type there is no value, and each must be held.
+export conforms(v, t) => truth(fits_value(v, type_of(v), t))
+fits_value(v, vt, t) =>
+  if vt.name == t.name then true
+  else if count(t) > 2 && has_key(t, `loose, 0) then has_each(vt.members, t.members, 0)
+  else if is_signature(t) then signature_fits(vt, t, 0)
+  else same_values(vt, t) && holds_each(vt.members, t.members, 0, false) && constraints_hold(v, vt.members, t.members, 0)
 export fits(vt, t) =>
   if vt.name == t.name then true
   else if count(t) > 2 && has_key(t, `loose, 0) then has_each(vt.members, t.members, 0)
   else if is_signature(t) then signature_fits(vt, t, 0)
-  else same_values(vt, t) && holds_each(vt.members, t.members, 0, false)
+  else same_values(vt, t) && holds_each(vt.members, t.members, 0, false) && constraints_held(vt.members, t.members, 0)
+constraints_hold(v, have, asked, i) =>
+  if i == members.size(asked) then true
+  else if members.nth(asked, i).kind != `constraint then constraints_hold(v, have, asked, i + 1)
+  else (members.under(have, members.nth(asked, i).symbols[0], 0) >= 0 || apply(members.nth(asked, i).f, [v])) && constraints_hold(v, have, asked, i + 1)
+constraints_held(have, asked, i) =>
+  i == members.size(asked) || (members.nth(asked, i).kind != `constraint || members.under(have, members.nth(asked, i).symbols[0], 0) >= 0) && constraints_held(have, asked, i + 1)
 // The kind of value: a type whose values are not structures says so in `values`, and both say the same or neither says.
 same_values(vt, t) => if says_values(t) then says_values(vt) && vt.values == t.values else !says_values(vt)
 says_values(t) => count(t) == 3 && key(t, 2) == `values
 // `any` is whether a member that can be drawn was met.
 holds_each(have, asked, i, any) =>
   if i == members.size(asked) then any
-  else if !members.drawable(members.nth(asked, i)) then holds_each(have, asked, i + 1, any)
+  else if !members.drawable(members.nth(asked, i)) || members.nth(asked, i).kind == `constraint then holds_each(have, asked, i + 1, any)
   else holds_all(have, members.nth(asked, i), 0) && holds_each(have, asked, i + 1, true)
 // The member held under each symbol of the one asked agrees with it: a field's type conforms to the type
 // asked, and a method's signature to the signature asked (section 7 of the same record).
