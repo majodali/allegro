@@ -536,6 +536,27 @@ and 8,000 parts.
 
 ### 12.6 Asks
 
+Both were approved by the maintainer on 2026-12-08, in
+conversation ("I agree, merge, then step 2, then we'll take
+another look at this program"). Three things were said with the
+ruling, and are held for after step 2:
+
+- **Instances of a function that calls itself.** The maintainer's
+  view: more than one specialized instance of one function should
+  be made only when a call is devirtualized and unfolded where it
+  is written. Today an instance that knows nothing is made first,
+  and one more for each knowledge. A rule is proposed with the
+  figures of step 2: an instance is made for the knowledge at the
+  call that enters the function from outside, and a call from
+  inside goes to it where its knowledge is the same.
+- **What an instance gives back.** The maintainer has a simple
+  rule in mind for the answer's claim, not complete, that serves
+  most practical cases. It is discussed after step 2.
+- **A standard way to describe a test of the specializer, and a
+  trace.** The maintainer wants to review what the specializer
+  does step by step: each test it makes, each action and each
+  result, logged while it specializes. A proposal is owed.
+
 1. **Is the recursive program's result from its entry left as a
    finding for steps 2 to 4 of §8**, and not mended before them?
    Recommended. What is missing there is knowledge of a value
