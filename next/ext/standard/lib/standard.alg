@@ -253,7 +253,7 @@ any_function(items, i) => i < count(items) && (kind(items[i]) == `function || an
 export rest_misplaced() => refuse("a parameter that takes the rest is not the last")
 defaults_last(defaults, i, seen) => i == count(defaults) || (if kind(defaults[i]) == `function then defaults_last(defaults, i + 1, true) else !seen && defaults_last(defaults, i + 1, false))
 // Here a type is under itself and under no other.
-export subtype(a, b) => truth(a.name == b.name)
+export subtype(a, b) => truth(fits(a, b))
 export loose = conformance.loose
 // A field of a value by its name: its type, or what was raised with it, and `none` where it carries no such field.
 raise = register(`error, rules.nothing)
