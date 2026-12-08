@@ -13,6 +13,7 @@
 //                                           of a method written in for a record (`new`, `invert`, `eq`,
 //                                           `shown`), which a type that draws this one does not receive
 //   {kind: `computed, f}                    a function of the value, applied when the member is read
+//   {kind: `constraint, f, symbols}         a function that holds of every value of the type
 //
 // `symbols` holds the member's symbols: one for the type that introduced it under its base name, and more
 // where a type combined members drawn from several types into one. A computed member has none.
@@ -31,10 +32,11 @@ export field_of(t, symbols) => {kind: `field, type: t, symbols: symbols}
 export declared_of(t, symbols) => {kind: `declared, type: t, symbols: symbols}
 export method_of(f, symbols, given) => {kind: `method, f: f, symbols: symbols, given: given}
 export computed_of(f) => {kind: `computed, f: f}
+export constraint_of(f, symbols) => {kind: `constraint, f: f, symbols: symbols}
 // Whether a type that draws the member's type receives it.
-export drawable(e) => e.kind == `field || e.kind == `declared || e.kind == `method && e.given
+export drawable(e) => e.kind == `field || e.kind == `declared || e.kind == `constraint || e.kind == `method && e.given
 // The record with other symbols.
-export with_symbols(e, symbols) => if e.kind == `method then method_of(e.f, symbols, e.given) else {kind: e.kind, type: e.type, symbols: symbols}
+export with_symbols(e, symbols) => if e.kind == `method then method_of(e.f, symbols, e.given) else if e.kind == `constraint then constraint_of(e.f, symbols) else {kind: e.kind, type: e.type, symbols: symbols}
 
 // ---- Reading ----
 export empty = {}

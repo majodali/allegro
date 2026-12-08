@@ -842,3 +842,66 @@ written again; an interface that asks for signatures; an abstract
 type. Each was run with its check taken out and seen to fail. The
 reading of `Function.of` failed before the rule for a member's name
 changed ("no reading").
+
+### 15.4 Constrained types, 2026-12-08
+
+Step 4 of §11, and step 1 of the order of
+`docs/records/book-pass/generic-types.md` §8. Built in
+`next/ext/standard/lib/`: `members.alg`, `conformance.alg`,
+`defined.alg` and `standard.alg`.
+
+- **A constraint is a member** of a kind of its own: `{kind:
+  constraint, f, symbols}`. It is drawn like any member, and held
+  under a symbol the type that wrote it introduces.
+- **`T.where(f)`** gives a constrained type: each member `T`
+  holds, and one constraint more. Its values are of the kind `T`'s
+  are. A binding names it, as it names a type `Type.define` gives.
+- **Conformance runs clause 3** of §8. A constraint the value's
+  type holds under its symbol is known to hold. Any other is
+  handed the value. So `5 instanceof PositiveInt` holds, `0
+  instanceof PositiveInt` does not, and a parameter `n:
+  PositiveInt` refuses 0. Type to type, each constraint must be
+  held.
+- **A constrained type makes a value of its own type.**
+  `PositiveInt(7)` is a `PositiveInt`: it is made as the base
+  makes a value, and the constraint is claimed of it. A type with
+  no `new`, as `Int`, takes one value that conforms to it. Making
+  a value the constraint does not hold of refuses.
+- **A constrained structure**: `Range = Type.define({lo: Int, hi:
+  Int}).where(r => r.lo <= r.hi)`.
+- **A type that draws a type of bits, with no field in the spec**,
+  is a type of bits: `Loud = Type.define({shout: …, add: …},
+  PositiveInt)`. It holds the base's members and constraints, adds
+  the spec's methods, and may override the base's. No method is
+  written in for a record.
+- **A value keeps its own type, and its own methods.** With `Loud`
+  overriding `add`, a function `takes(n: Int): Int => n + 1`
+  handed a `Loud` answers by `Loud`'s `add`. This is the ruling
+  that a constrained type may override its base's methods
+  (`docs/records/book-pass/claim-knowledge.md` §8), seen in a
+  program. It is the case part 3 must specialize.
+
+**The notation is not built.** `Int & _ > 0` is the form the old
+texts write. It is a form of the standard notation that reads as
+`Int.where(_ => _ > 0)`, and is left for a chunk of the notation.
+`where` is this record's name for the function behind it, and is
+asked on the pull request.
+
+**The refusal is not built.** `Type.define(spec with fields,
+Int)` is still accepted and still copies the methods of `Int` in.
+Ten cases of the acceptance stream's corpus write it, counted
+2026-12-08. It is refused when those have changed.
+
+**Left.**
+
+- Two constrained types with no name of their own and one base
+  have one name, and so are one type. A binding names each.
+- Type to type, one constraint is never found to follow from
+  another (§10).
+- A failed constraint refuses with "a claim that is not true", as
+  every claim does. It does not say which constraint.
+
+**Tests.** Three new in `next/ext/standard/types.test.ts`: a
+value of the base conforms where the constraint holds; a
+constrained type makes values of its own type; a type that draws
+a constrained type of bits.

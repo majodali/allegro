@@ -986,3 +986,68 @@ print(T(1) instanceof I)
   assert.equal(refusedBy(`${Shape}Sq = Type.define({side: Int, area: (s): String => "a"}, Shape)\nprint(Sq)\n`), "area is asked for as Function.of([Object], Int) by Shape and written as Function.of([_], String)");
   assert.equal(refusedBy(`${Shape}J = Interface.define({more: Int}, Shape)\nprint(J)\n`), "an interface draws interfaces only");
 });
+
+// Constrained types (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md sections 8 and 8.1).
+test("a constrained type holds its base's members and a constraint: a value of the base conforms where the constraint holds of it", () => {
+  const r = standard(`PositiveInt = Int.where(n => n > 0)
+print(PositiveInt)
+print(5 instanceof PositiveInt)
+print(0 instanceof PositiveInt)
+print("a" instanceof PositiveInt)
+half(n: PositiveInt): Int => n / 2
+print(half(8))
+Small = PositiveInt.where(n => n < 10)
+print(Small)
+print(5 instanceof Small)
+print(50 instanceof Small)
+Even = Int.where(n => n % 2 == 0)
+print(3 instanceof Even)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["PositiveInt", "true", "false", "false", "4", "Small", "true", "false", "false"]], told(r));
+  assert.equal(standard("PositiveInt = Int.where(n => n > 0)\nhalf(n: PositiveInt): Int => n / 2\nprint(half(0))\n").refuted, "a claim that is not true");
+  assert.equal(refusedBy("P = Int.where(5)\nprint(P)\n"), "the constraint of where is no function");
+});
+
+test("a constrained type makes a value of its own type, which conforms to its base; a constraint it holds is known, and another is asked of the value", () => {
+  const r = standard(`PositiveInt = Int.where(n => n > 0)
+Small = PositiveInt.where(n => n < 10)
+Even = Int.where(n => n % 2 == 0)
+p = PositiveInt(7)
+print(p)
+print(p + 1)
+print(p instanceof Int)
+print(p instanceof PositiveInt)
+print(Small(3) instanceof PositiveInt)
+print(PositiveInt(3) instanceof Small)
+print(PositiveInt(30) instanceof Small)
+print(PositiveInt(3) instanceof Even)
+print(PositiveInt(4) instanceof Even)
+Range = Type.define({lo: Int, hi: Int}).where(r => r.lo <= r.hi)
+print(Range(1, 2))
+print(Range(1, 2).hi)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["7", "8", "true", "true", "true", "true", "false", "false", "true", "Range(1, 2)", "2"]], told(r));
+  assert.equal(standard("PositiveInt = Int.where(n => n > 0)\nprint(PositiveInt(0))\n").refuted, "a claim that is not true");
+  assert.equal(standard('PositiveInt = Int.where(n => n > 0)\nprint(PositiveInt("a"))\n').refuted, "a claim that is not true");
+  assert.equal(standard("Small = Int.where(n => n > 0).where(n => n < 10)\nprint(Small(50))\n").refuted, "a claim that is not true");
+  assert.equal(standard("Range = Type.define({lo: Int, hi: Int}).where(r => r.lo <= r.hi)\nprint(Range(2, 1))\n").refuted, "a claim that is not true");
+  assert.equal(refusedBy("PositiveInt = Int.where(n => n > 0)\nprint(PositiveInt(1, 2))\n"), "PositiveInt takes 1 argument(s), and 2 are written");
+});
+
+test("a type that draws a constrained type of bits, with no field, adds methods and may override the base's; its values are bits still", () => {
+  const r = standard(`PositiveInt = Int.where(n => n > 0)
+Loud = Type.define({shout: (n) => n * 100, add: (a, b) => 0 - 1}, PositiveInt)
+l = Loud(2)
+print(l)
+print(l.shout())
+print(l + 1)
+print(2 + 1)
+print(l instanceof PositiveInt)
+print(l instanceof Int)
+print(2 instanceof Loud)
+takes(n: Int): Int => n + 1
+print(takes(l))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["2", "200", "-1", "3", "true", "true", "false", "-1"]], told(r));
+  assert.equal(standard("PositiveInt = Int.where(n => n > 0)\nLoud = Type.define({shout: (n) => n}, PositiveInt)\nprint(Loud(0))\n").refuted, "a claim that is not true");
+});
