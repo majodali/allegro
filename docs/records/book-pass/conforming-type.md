@@ -3,8 +3,8 @@
 Whose: the kernel stream (lane R). Opened 2026-12-08. This is part
 3 of `docs/records/book-pass/claim-knowledge.md` §4, and step 4 of
 the order of `docs/records/book-pass/generic-types.md` §8. A
-proposal, ruled the same day (§9): nothing here is built, and
-nothing here was tried in code. What it says of the kernel was read in
+proposal, ruled the same day (§9). The first step of its order is
+built: §11. What it says of the kernel was read in
 `next/kernel/machine.ts` on 2026-12-08.
 
 ## 1. The outcome wanted
@@ -297,3 +297,110 @@ the four terms of §10 are ratified.
 - **Case split** — a choice the specializer writes that the
   source did not: a test of a field against each value of a list,
   and the body specialized for each.
+
+## 11. Built, 2026-12-08: the counts, and the three-way measure
+
+The first step of §8.
+
+**The counts.** An evaluation that specialized says what every
+`specialize` in it took together (`Result.specializing` in
+`next/kernel/interface.ts`, and the same on what a run gives in
+`next/ext/run.ts`):
+
+- `calls`: the specializations asked for, not counting one begun
+  inside another;
+- `steps`: what they spent;
+- `instances`: the specialized instances made;
+- `parts`: the expressions left in the functions made, each
+  counted once. A value held in what is left is walked too, so a
+  type held there adds the functions of its members.
+
+**The harness** is `next/ext/standard/entries.test.ts`. A program
+is a list of lines and an entry. The entry stands for the code
+under an effect: it is handed two values nothing is known of,
+writes the type `Int` on each, and calls the program. Four texts
+are made:
+
+- *written*: the lines as they are;
+- *early*: each function specialized by itself where it is bound,
+  knowing nothing, before any that calls it;
+- *entry*: the lines as they are, and the entry specialized;
+- *both*: early, and then the entry specialized.
+
+### 11.1 Measured
+
+Three programs: numbers (a function with types that calls
+another), shapes (a type defined, a value made and read), arrays
+(an array written out with items not known, handed to a function
+that claims its elements).
+
+Steps for one call, over a function that hands back its argument:
+
+| | written | early | entry | both |
+|---|---|---|---|---|
+| numbers | 611 | no answer | 21 | no answer |
+| shapes | 1,355 | 21 | 21 | 21 |
+| arrays | 1,124 | no answer | 20 | no answer |
+
+What `specialize` took:
+
+| | steps | instances | parts |
+|---|---|---|---|
+| numbers, entry | 6,612 | 80 | 34 |
+| shapes, entry | 7,365 | 92 | 34 |
+| arrays, entry | 5,266 | 64 | 33 |
+| shapes, early | 32,395 | 299 | 22,026 |
+| shapes, both | 32,434 | 299 | 22,099 |
+| numbers, early | over 109,000, and no function | | |
+| arrays, early | over 110,000, and no function | | |
+
+### 11.2 What it shows
+
+- **From the entry alone, each program is specialized whole.**
+  About 21 steps a call, which is a thirtieth to a sixtieth of the
+  code as written, for 5,000 to 7,400 steps of `specialize`.
+- **Early added nothing where it worked.** Shapes took the same 21
+  steps a call each way. Early cost four times the steps of
+  `specialize` and left 650 times the parts.
+- **Early broke two of three.** See the fault below.
+
+For these three programs the maintainer's hypothesis holds: every
+exact type was found on the path from the entry, and specializing
+early improved nothing. Three small programs do not settle it.
+None has a value of several types, a collection of several, or a
+recursive function: those are where it was said it may fail
+(`claim-knowledge.md` §8).
+
+### 11.3 A fault found
+
+**A function that calls a function already specialized, made of
+one with types, does not fit its budget.** The smallest case:
+
+    add(a: Int, b: Int): Int => a + b
+    fadd = spec(add)
+    once(a, b) => fadd(a, b)
+    f = spec(once)
+
+`spec(add)` takes about 9,000 steps. `spec(once)` does not end in
+100,000. Given 3,000,000 it ends, in 543,000 steps, and leaves
+466,000 parts. With `add` written with no types it takes 9,500. So
+it is growth, and not a search without end.
+
+It is not mended here. The cause is not looked for yet. Two tests
+of the harness hold what is hoped for, as tests to do.
+
+It matters for the phases after the first: code specialized once
+and specialized again at deployment or at launch (§4) is this
+case.
+
+### 11.4 Asks
+
+1. **Is the fault of §11.3 mended next**, before step 2 of §8?
+   Recommended. A later phase that specializes again what was
+   specialized needs it, and the cause may bear on how a field
+   fact crosses a call.
+2. **More programs for the measure**: one with a value of two
+   types by a choice, one with an array of two types, one with a
+   recursive function. Proposed to be added with the steps that
+   build what each needs (steps 3 and 4), and the recursive one
+   with the mend.
