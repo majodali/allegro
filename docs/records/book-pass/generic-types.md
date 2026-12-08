@@ -4,7 +4,7 @@ Whose: the kernel stream (lane R). Opened 2026-12-08, on the
 maintainer's word that generic types are the biggest challenge to
 specialization by type, and are proposed before part 3 of
 `docs/records/book-pass/claim-knowledge.md`. A proposal, ruled the
-same day (§11): nothing here is built.
+same day (§11). The second step of its order is built: §12.
 
 ## 1. The outcome wanted
 
@@ -225,3 +225,108 @@ The maintainer, in conversation.
 - **The four terms of §10 are ratified.**
 - **`at` on a type exists only for the notation** `Array[Int]`.
   It stays for now and may be reconsidered.
+
+## 12. Built, 2026-12-08: `Any`, and `Array` applied to a type
+
+The second step of §8.
+
+**`Any`.** A type that asks for no member, by name or by symbol.
+Every value conforms to it, and every type. It conforms to no type
+but itself. A program is handed it by name, as it is handed `Int`.
+
+**`Array[Int]`.** The notation `p[i]` reads as `at(p, i)`, as it
+did. `at` handed a type asks the type's entry `at`, and `Array`
+holds one. A type with none refuses: "Int is no generic type".
+
+- The type is named `Array[Int]`, so two uses give one type.
+- It holds the members of `Array` under the symbols `Array` has
+  them, and one constraint: each element conforms to `Int`.
+- It says `generic`, the name `Array`, and `args`, the type it is
+  applied to. An array is a value whose type is `Array` or says
+  `generic` is `Array`: indexing, `concat` and `Function.of` ask
+  that.
+- `Array[Any]` is `Array`.
+- What is applied to is one type. `Array[3]` refuses.
+
+**Conformance of two array types** reads no member. The types
+applied to are compared: `Array[PositiveInt]` conforms to
+`Array[Int]`, and each conforms to `Array`. A value typed `Array`
+asked for `Array[Int]` has each element asked.
+
+**An array written out** is typed by its items: `Array[Int]` where
+each item's type is named `Int`, and `Array` where the items are
+of several types, where there is none, or where an item carries no
+type, as a capability does. An array a method gives is `Array`.
+
+**`subtypeof`** asks whether one type conforms to another. Until
+this step it compared two names. See the asks.
+
+### 12.1 Measured
+
+Steps for one call, over a call of a function with no types. The
+array has 8 items and is bound once. `next/ext/standard/` was read
+with the texts in the session's scratch directory; the method is
+that of `next/ext/standard/specialized.test.ts`, the difference
+between 110 turns and 10, over 100.
+
+| The parameter | The array | Before | Now |
+|---|---|---|---|
+| `Array` | written out | 30 | 55 |
+| `Array[Int]` | written out | | 120 |
+| `Array[Int]` | given by `map`, no item | | 154 |
+| `Array[Int]` | given by `map`, 8 items | | 324 |
+| `Array[Int]` | given by `map`, 16 items | | 492 |
+| none, `xs[3]` read | written out | 71 | 81 |
+
+- **The pass is 21 steps an element**, over 154 for the call.
+- **Typing an array where it is written out costs nothing until
+  the type is asked.** A value's type is worked out where it is
+  first read: making the array and handing it to a function with no
+  types took 382 steps before and 382 now.
+- **A plain `Array` parameter costs 25 steps more**, since the name
+  of the value's type is no longer `Array`.
+- **The 120** of an `Array[Int]` parameter is mostly the type made
+  anew at each call: the name spelled and compared. Specialized,
+  the type is written out once.
+- The first cut compared two array types by their members, as any
+  two types are: 1,169 steps for the plain `Array` parameter, and
+  858 before the first element of a pass. So two array types are
+  compared by what they are applied to.
+
+**Specialized** (`specialized.test.ts`, the last test). A call
+whose array is written out whole, or given by `map` from one
+written out, leaves nothing but the answer; so does the same call
+as written, which is worked out once. With one item not known:
+675 steps as written, 333 specialized, and 518 for the same array
+with no claim.
+
+**Not measured:** the three figures of §7. The number of types a
+program makes has no counter. The loop over an array of one exact
+type and of two waits for the list of exact types (step 4 of §8):
+until then the specializer knows nothing of an element it did not
+see.
+
+### 12.2 Held back
+
+- **`Array.where(f)` and `Array[Int].where(f)`** give a type whose
+  values cannot be read by place: a constrained type says nothing
+  of `generic`. The first was so before this step.
+- **`Function[…]`** is not built: `Function.of` writes a signature.
+- **A value with no type**, as a capability, is refused by a
+  parameter of type `Any`, as by every typed parameter: it has no
+  type to ask.
+- **An array of functions** is typed `Array[Function]` whatever
+  their signatures: the items are compared by the name of their
+  type.
+
+### 12.3 Asks
+
+1. **Keep the layout**: an array written out is typed by its
+   items. Recommended. It costs nothing where the type is not
+   asked, 25 steps where a plain `Array` is asked, and saves the
+   pass where `Array[Int]` is asked.
+2. **`subtypeof` asks conformance**, where it compared names. No
+   test held the old meaning. Recommended: it is what `instanceof`
+   asks of a value, asked of a type.
+3. **An empty array written out is `Array`**, and conforms to
+   every `Array[T]` by the pass, which asks nothing.

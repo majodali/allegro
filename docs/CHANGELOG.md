@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — `Any`, and `Array` applied to a type (B-174 (the
+  book pass)).** The second step of
+  `docs/records/book-pass/generic-types.md` §8, built: §12. `Any`
+  is the type every value conforms to. `Array[Int]` is a type named
+  by what it is applied to; an array written out is typed by its
+  items; two array types are compared by what they are applied to,
+  and an array typed `Array` has each element asked. `subtypeof`
+  asks conformance. Measured: the pass is 21 steps an element.
 - **2026-12-08 — Constrained types (B-174 (the book pass)).** Step
   4 of §11 of `docs/records/book-pass/types-and-conformance.md`,
   built: §15.4. A constraint is a member; `T.where(f)` gives a
