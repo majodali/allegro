@@ -4553,11 +4553,23 @@ PR #283 on 2026-11-20, for the work after milestone 3.
   The job of that name runs whatever the others did and passes only
   where each passed, so a failed, cancelled or skipped job fails it and
   the ruleset needs no change.
-  Measured here, with the records present: the 56 test files take 2,001
-  seconds of test time and 681 seconds on the clock as one command. One
-  file is 532 seconds, `next/ext/standard.test.ts`, and one is 401,
-  `next/ext/reading-score.test.ts`. A share cannot end before its
-  longest file does, so four shares end in about the time of the first
-  of those two, and a split finer than two gains nothing until those
-  files are smaller. They are the kernel stream's. Making the standard
-  language's records took 95 seconds here with the platform's present.
+  Measured in CI, on this change's own pull request. The last eight
+  runs on main took 14 to 22 minutes, and the latest, at the merge of
+  PR #484, took 21. The first run of the new workflow made the records
+  and took 10 minutes 13 seconds: the records 2:19, the four shares 3:02,
+  3:38, 7:13 and 5:08. The second took the records kept by the first, in
+  15 seconds, and took 5 minutes 45 seconds: the shares 4:28, 4:11, 5:17
+  and 3:05. The four shares ran 1,670 tests, 1,661 passing and 9 marked
+  to do, none failing; run here one after another they gave the same
+  counts.
+  The measure. It was first taken on a development container, where one
+  file took 532 seconds and seemed to set the floor. In CI that file
+  takes 240. A measure of one machine does not hold on another, so a
+  share now prints the seconds of each of its files after its tests, and
+  `next/tools/test-times.json` is the four logs of the second CI run put
+  together: 1,560 seconds over 56 files. Three files take about four
+  minutes each there, `next/ext/standard/specialized.test.ts` (251
+  seconds), `next/ext/standard.test.ts` (240) and
+  `next/ext/reading-score.test.ts` (235). A share cannot end before its
+  longest file does, so a run with the records kept takes five to six
+  minutes until those files are smaller. They are the kernel stream's.
