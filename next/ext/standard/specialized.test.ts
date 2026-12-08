@@ -156,4 +156,9 @@ test("an array made in view of a function that claims its elements: the claim is
   assert.equal(listed.printed, listedWritten.printed);
   assert.equal(mapped.printed, mappedWritten.printed);
   assert.equal(partly.printed, partlyWritten.printed);
+  // Measured 2026-12-08: -17, -17 and -17 by hand; -17 and -17; 675, 333 and 518. A call whose arguments are all
+  // written out is worked out once as written too, so the first two show nothing left and no gain.
+  assert.ok(listed.steps <= three.steps + 2, `an array written out: ${listed.steps} steps a call, ${three.steps} by hand`);
+  assert.ok(mapped.steps <= three.steps + 2, `an array a method gives: ${mapped.steps} steps a call, ${three.steps} by hand`);
+  assert.ok(partly.steps < 0.6 * partlyWritten.steps && partly.steps < plainly.steps, `an array with an item not known: ${partly.steps} steps a call, ${partlyWritten.steps} as written and ${plainly.steps} with no claim`);
 });
