@@ -180,7 +180,8 @@ test("--untouched with no check in the phases is a finding: one line, exit 1, no
  * target and checks.
  */
 async function launchedHere(file: string, phases?: readonly string[]): Promise<LaunchOutcome> {
-  const resolved = resolveOnTerminal({ kernel: usedVariant(), ...(phases === undefined ? {} : { phases }) });
+  // The entry reads a text, so its sources name the language (chunk Q11 (a text in the standard language, read by the engine)).
+  const resolved = resolveOnTerminal({ kernel: usedVariant(), ...(phases === undefined ? {} : { phases }) }, undefined, undefined, true);
   const r = drive(fs.readFileSync(file, "utf8"), file, projectReader(file), kernelOf(resolved.kernel));
   assert.ok(r.ok);
   const records = r.records.map((x) => JSON.parse(encode(x.program)) as unknown);
@@ -283,4 +284,73 @@ test("npm run allegretto is another name for it: the same text runs alike under 
     const none = spawnSync(process.execPath, ["--import", "tsx", path.join(here, "allegretto.ts")], { cwd: ROOT, encoding: "utf8", timeout: 30000 });
     assert.equal(none.status, 2);
     assert.match(none.stderr, /^usage: npm run allegretto -- /);
+  }));
+
+// ── The setting language (chunk Q11 (a text in the standard language, read by the engine)) ──
+//
+// `--language standard` has the engine read the text (next/launch/engine-reader.ts). A process starts
+// its reading kernel once, which takes seconds, so these spawns are given more time than the others. No
+// text here is named standard.alg: a text beside a program hides the shipped module of its name.
+
+/** Runs the entry with these arguments and then `--kernel` with the variant in use, from the repository's root. */
+const entry = (args: readonly string[]) =>
+  spawnSync(process.execPath, ["--import", TSX, path.join(here, "allegro.ts"), ...args, "--kernel", usedVariant()], { cwd: ROOT, encoding: "utf8", timeout: 180000 });
+
+const STANDARD = 'print(1 + 2)\nprint("a")\nimport helper\nprint(helper.twice(4))\n';
+const HELPER = "export twice(x) => x + x\n";
+
+test("allegro --language standard <file> prints what the program prints, the text it imports beside it read too", () =>
+  withTexts({ program: STANDARD, helper: HELPER }, (file) => {
+    assert.deepEqual(seen(entry(["--language", "standard", file("program")])), ["3\na\n8\n", "", 0]);
+    assert.deepEqual(seen(entry(["run", file("program"), "--language", "standard"])), ["3\na\n8\n", "", 0]);
+  }));
+
+test("allegro check --language standard shows the modules' lines: the program's among them", () =>
+  withTexts({ program: STANDARD, helper: HELPER }, (file) => {
+    // The shipped checks' settings are the command line's: with every function gone into the check reaches the
+    // standard language's own functions (docs/plans/rebuild-acceptance.md §7, the entry of 2026-12-08 on Q11).
+    const r = entry(["check", "--language", "standard", file("program"), "--check", "uncalled=off", "--check", "arguments=off"]);
+    const lines = r.stdout.split("\n").slice(0, -1);
+    assert.ok(lines.some((l) => new RegExp(`^[a-z]+   ${file("program").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}   \\d+ claims?`).test(l)), JSON.stringify([r.stdout, r.stderr]));
+  }));
+
+test("a language that is no language is refused before anything is read: one line, exit 1; --language with no name is a usage error", () =>
+  withTexts({ unread: "capability output\noutput.write(\n" }, (file) => {
+    assert.deepEqual(seen(entry(["--language", "klingon", file("unread")])), ["", 'the setting language is "klingon", which names no language: the languages are allegretto and standard\n', 1]);
+    const none = spawnSync(process.execPath, ["--import", TSX, path.join(here, "allegro.ts"), file("unread"), "--language"], { cwd: ROOT, encoding: "utf8", timeout: 30000 });
+    assert.equal(none.status, 1);
+    assert.match(none.stderr, /^--language takes the name of a language: allegretto or standard\nusage: npm run allegro -- /);
+  }));
+
+test("the project's file sets the language and the command line overrides it; the result names the source of each", () =>
+  withTexts({ program: "print(1 + 2)\n", prints: PRINTS }, (file, dir) => {
+    const out = path.join(dir, "result.json");
+    const sourceOf = (): string | undefined =>
+      (JSON.parse(fs.readFileSync(out, "utf8")) as LaunchOutcome).result?.restsOn.configuration?.find((s) => s.setting === "language")?.source;
+    // With no file the launcher's default, Allegretto: a text of the standard language is refused by the driver.
+    const allegretto = entry([file("program"), "--result", out]);
+    assert.equal(allegretto.status, 1);
+    assert.deepEqual(seen(entry([file("prints"), "--result", out])), ["hello\n", "", 0]);
+    assert.equal(sourceOf(), "launcher");
+    fs.writeFileSync(path.join(dir, "allegro.json"), JSON.stringify({ language: "standard" }));
+    assert.deepEqual(seen(entry([file("program"), "--result", out])), ["3\n", "", 0]);
+    assert.equal(sourceOf(), "file");
+    assert.deepEqual(seen(entry([file("prints"), "--language", "allegretto", "--result", out])), ["hello\n", "", 0]);
+    assert.equal(sourceOf(), "command line");
+    // The project's file's name that is no language is refused, as the command line's is.
+    fs.writeFileSync(path.join(dir, "allegro.json"), JSON.stringify({ language: "klingon" }));
+    assert.deepEqual(seen(entry([file("prints")])), ["", 'the setting language is "klingon", which names no language: the languages are allegretto and standard\n', 1]);
+  }));
+
+test("a text of the standard language the engine refuses: its findings with the file, exit 1, nothing launched", () =>
+  withTexts({ free: "print(zork)\n" }, (file) => {
+    const r = entry(["--language", "standard", file("free")]);
+    assert.equal(r.stdout, "");
+    assert.match(r.stderr, new RegExp(`^${file("free").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}:1:7: .*zork`));
+    assert.equal(r.status, 1);
+  }));
+
+test("a program handed capability output declares it: a ceiling without output refuses it", () =>
+  withTexts({ program: "print(1 + 2)\n" }, (file) => {
+    assert.deepEqual(seen(entry(["--language", "standard", file("program"), "--ceiling", "timer"])), ["", "refused: the module declares the capability output, which the ceiling does not grant\n", 1]);
   }));

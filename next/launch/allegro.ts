@@ -40,11 +40,30 @@
 //
 // The flags of `npm run allegretto` work as they did there: `--steps`,
 // `--ceiling`, `--phases`, `--check`, `--input`, `--later` and `--kernel`.
-// The text is read as Allegretto, by the bootstrap's driver
-// (next/bootstrap/driver.ts), with the texts it imports. The project's
-// file, `allegro.json` beside the text, is read as before
-// (`readProjectFile` of next/tools/configuration.ts). Four flags are this
-// entry's:
+// The project's file, `allegro.json` beside the text, is read as before
+// (`readProjectFile` of next/tools/configuration.ts).
+//
+// The language (chunk Q11 (a text in the standard language, read by the
+// engine)). The setting `language` (next/launch/language.ts) says what
+// reads the text: the command line's `--language <name>`, else the
+// project's file's `"language"`, else the launcher's default, `allegretto`.
+// The result's sources name it as they name the others. A name that is no
+// language is refused before anything is read, as `--kernel` refuses one.
+//   allegretto  the text is read as Allegretto, by the bootstrap's driver
+//               (next/bootstrap/driver.ts), with the texts it imports, as
+//               before the setting existed;
+//   standard    the text is read in the standard language by the kernel
+//               stream's engine and loader (`readByEngine` of
+//               next/launch/engine-reader.ts), through the same reader of
+//               texts, and handed `capability output`, `import standard`,
+//               `print` and the types by name. The records it gives are
+//               launched as the driver's are. The reading is on a kernel of
+//               its own, the default variant; `--kernel` names the kernel of
+//               the launch, and `--steps` bounds the launch, not the
+//               reading. A refusal of the loader is written as
+//               `file: message`, one line for each finding, and exits 1.
+//
+// Four flags are this entry's:
 //   --claims          one line for each claim of the launch's result
 //                     (`claimLines` of next/launch/present.ts);
 //   --untouched       one line for each thing the check told and did not
@@ -109,7 +128,7 @@ export const COMMANDS = ["run", "check", "test"] as const;
 export type Command = (typeof COMMANDS)[number];
 
 /** The flags every form takes, as the usage lists them. */
-const FLAGS = "[--steps <n>] [--ceiling <a,b>] [--check <name>=<value>]... [--input name=<literal>]... [--later name=<literal>]... [--kernel <reference|machine>] [--claims] [--untouched] [--summary] [--result <file>]";
+const FLAGS = "[--steps <n>] [--ceiling <a,b>] [--check <name>=<value>]... [--input name=<literal>]... [--later name=<literal>]... [--kernel <reference|machine>] [--language <allegretto|standard>] [--claims] [--untouched] [--summary] [--result <file>]";
 
 /** The usage of the entry, run as `name`, such as `npm run allegro`. */
 export function usage(name: string): string {
@@ -155,6 +174,20 @@ export function inputArguments(argv: readonly string[], name: string): { rest: s
     } else rest.push(argv[i]);
   }
   return { rest, inputs, later };
+}
+
+/** Takes `--language <name>` out of the arguments, where it is given. Whether the name is a language is the resolver's to say. */
+function languageArgument(argv: readonly string[], name: string): { rest: string[]; language?: string } {
+  const rest: string[] = [];
+  let language: string | undefined;
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] !== "--language") rest.push(argv[i]);
+    else {
+      language = argv[++i];
+      if (language === undefined) usageError("--language takes the name of a language: allegretto or standard", name);
+    }
+  }
+  return language === undefined ? { rest } : { rest, language };
 }
 
 /** What this entry's own flags ask to be shown. */
@@ -221,7 +254,8 @@ export async function main(argv: readonly string[], name: string): Promise<void>
   if (command !== undefined && unshown.includes("--phases"))
     refuse([`the command ${command} names the phases, so it takes no --phases: give --phases to the form with no command`]);
 
-  const { rest, inputs, later } = inputArguments(unshown, name);
+  const { rest: unread, language } = languageArgument(unshown, name);
+  const { rest, inputs, later } = inputArguments(unread, name);
   const { file, commandLine } = terminalArguments(rest, usage(name));
   // A command sets the phases on the command line. A source that sets no input, or no later phase, leaves it to the sources below.
   const resolved = resolveOnTerminal(
@@ -230,9 +264,11 @@ export async function main(argv: readonly string[], name: string): Promise<void>
       ...(command === undefined ? {} : { phases: [command] }),
       ...(Object.keys(inputs).length === 0 ? {} : { inputs }),
       ...(later.length === 0 ? {} : { later }),
+      ...(language === undefined ? {} : { language }),
     },
     projectSettings(file, refuse),
     refuse,
+    true,
   );
   const checking = resolved.configuration.phases?.some((p) => p.check === true) === true;
   if (shown.untouched && !checking) refuse(["--untouched lists what a check did not go into, and the phases include no check"]);
@@ -243,10 +279,7 @@ export async function main(argv: readonly string[], name: string): Promise<void>
     refuse([`cannot read ${file}: ${e instanceof Error ? e.message : String(e)}`]);
   }
   // The imported texts are read in the project's directory and nowhere else.
-  const r = drive(text, file, projectReader(file), kernelOf(resolved.kernel));
-  if (!r.ok) refuse(r.findings.map(describeDriveFinding));
-  // Each record goes to the launcher as the saved program's JSON, as `npm run launch` reads it.
-  const records = r.records.map((x) => JSON.parse(encode(x.program)) as unknown);
+  const records = resolved.language === "standard" ? await readStandard(file, refuse) : readAllegretto(text, file, resolved.kernel, refuse);
   const { outcome, code, endLine } = await launchOnTerminal(records[records.length - 1], resolved, records.slice(0, -1));
 
   // What the command shows of the result, made from the result alone.
@@ -273,6 +306,26 @@ export async function main(argv: readonly string[], name: string): Promise<void>
   // As `npm run launch` ends: at once where the end is written, else when the host has nothing left to do.
   if (endLine !== undefined) process.exit(code);
   process.exitCode = code;
+}
+
+/** The records of an Allegretto text and the texts it imports, by the bootstrap's driver, as the saved programs' JSON, as `npm run launch` reads them. */
+function readAllegretto(text: string, file: string, kernel: string, refuse: (findings: readonly string[]) => never): unknown[] {
+  const r = drive(text, file, projectReader(file), kernelOf(kernel));
+  if (!r.ok) refuse(r.findings.map(describeDriveFinding));
+  return r.records.map((x) => JSON.parse(encode(x.program)) as unknown);
+}
+
+/**
+ * The records of a text of the standard language, read by the engine, and
+ * of the modules it imports, as the saved programs' JSON. The engine's
+ * reader is imported here alone, so a text read as Allegretto does not
+ * load it.
+ */
+async function readStandard(file: string, refuse: (findings: readonly string[]) => never): Promise<unknown[]> {
+  const { describeEngineFinding, readByEngine } = await import("./engine-reader.js");
+  const r = readByEngine(file, projectReader(file));
+  if (!r.ok) refuse(r.findings.map(describeEngineFinding));
+  return r.records.map((x) => JSON.parse(encode(x.program)) as unknown);
 }
 
 /** The settings of the project's file beside the text, where there is one; a finding of it is refused. */
