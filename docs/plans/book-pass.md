@@ -3895,9 +3895,8 @@ its approval.
 - **2026-12-08 — the counts and the three-way measure** (the
   review session). The first step of
   `docs/records/book-pass/conforming-type.md` §8, built: §11, with
-  a fault found (§11.3) and two asks. Which is next waits for the
-  first ask: the mend of that fault, or a field fact across a
-  call.
+  a fault found (§11.3) and two asks, both approved. The mend of
+  that fault is next, before a field fact across a call.
 - **2026-12-08 — the conforming type, proposed** (the review
   session). `docs/records/book-pass/conforming-type.md`, with eight
   asks and an order of building in its §8. Nothing is built. The

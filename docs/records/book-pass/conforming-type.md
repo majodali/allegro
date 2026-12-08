@@ -398,6 +398,10 @@ case.
 
 ### 11.4 Asks
 
+Both were approved by the maintainer on 2026-12-08, in
+conversation ("Both approved"). The fault of §11.3 is mended
+next, before step 2 of §8.
+
 1. **Is the fault of §11.3 mended next**, before step 2 of §8?
    Recommended. A later phase that specializes again what was
    specialized needs it, and the cause may bear on how a field
