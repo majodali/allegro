@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — The conforming type, proposed (B-174 (the book
+  pass)).** `docs/records/book-pass/conforming-type.md`: part 3 of
+  `docs/records/book-pass/claim-knowledge.md` §4. One mechanism in
+  the kernel, a field fact: of a value not known, that a field it
+  carries is one of a list of values; and the same of each element
+  of a collection. A list longer than one is specialized case by
+  case. A conforming type becomes a list from the program's exact
+  types. A proposal; nothing is built.
 - **2026-12-08 — `Type.generic` (B-174 (the book pass)).** The
   third step of `docs/records/book-pass/generic-types.md` §8,
   built: §13. `Box = Type.generic(T => {item: T})` gives a generic

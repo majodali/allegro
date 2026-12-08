@@ -1,0 +1,299 @@
+# The conforming type, and the list of exact types — a proposal
+
+Whose: the kernel stream (lane R). Opened 2026-12-08. This is part
+3 of `docs/records/book-pass/claim-knowledge.md` §4, and step 4 of
+the order of `docs/records/book-pass/generic-types.md` §8. A
+proposal, ruled the same day (§9): nothing here is built, and
+nothing here was tried in code. What it says of the kernel was read in
+`next/kernel/machine.ts` on 2026-12-08.
+
+## 1. The outcome wanted
+
+A function with types, specialized, finds its methods without a
+search wherever the path can know the type, and says what it
+assumed wherever it could not.
+
+Three cases are not served today:
+
+- a value whose type the path knows only to conform to `T`;
+- a value that is one of several exact types, by a choice on data
+  not known;
+- a collection whose elements are of one exact type, or of a few.
+
+The maintainer's direction, which this proposal takes as given
+(`claim-knowledge.md` §8, `generic-types.md` §4 and §8):
+
+- one mechanism in the kernel for a value that is one of several
+  exact types and for a collection whose elements are;
+- several exact types at one place are specialized case by case;
+- a test for the exact type and a record of overrides are
+  combined, and each is measured;
+- the hypothesis: every exact type is found on a path from an
+  entry, so early specialization may add nothing;
+- the facts of a path are bounded, the bound set by tests, and
+  what is dropped is a strategy to define;
+- a recursive call does not forget what is known of types;
+- controls and facts are an annotation layer that never changes
+  an answer;
+- code specialized on "no other type" says what it assumed, and
+  is specialized again from kept source at a later phase.
+
+## 2. What is there
+
+**How an exact type is known today.** Only by its shape. A value
+with a type written on it in view is the expression "the writer
+applied to a value and a type". `carried` of that expression reads
+the type back. Nothing else is known of a field: a value that is
+not known, and is not that expression, has no fact about what it
+carries.
+
+**What a path learns.** A fact is an expression's key and a
+value. The path learns:
+
+- that a whole condition is true, or false;
+- that an expression equals a value written out, from `same` on
+  the true side. This rule is off wherever a field is registered,
+  so it is off in the standard language;
+- nothing from "this or that". An `||` is a choice whose second
+  branch is not a truth, so only the whole is learned.
+
+**A choice on a condition not known** specializes both branches,
+each knowing the condition its way. A read pushed onto a choice
+whose branches are known goes into both. So a value that is one of
+two types by an `if` in view is already handled, by shape.
+
+**An instance of a function** is made for what is known of its
+arguments, and for the facts its body looked up. A recursive call
+keeps a value made during the specialization only where it equals
+what the open call was given.
+
+**Not there:**
+
+- a fact about a field of a value that is not known;
+- a fact that a value is one of several;
+- anything known of the elements of a structure that is not
+  present entry by entry;
+- a choice the specializer writes that the source did not;
+- a count of the instances made, reported: the kernel keeps it and
+  does not say it;
+- a program specialized from its entry. Only the primitive
+  `specialize` and a function made inside a body begin one
+  (`docs/records/book-pass/one-evaluation-proposal.md` §14 to
+  §17).
+
+## 3. The mechanism: a field fact
+
+**One new sort of fact.** Of an expression that is not known, the
+path may hold: *its field `f` is one of these values*. The list is
+short. A list of one is an exact type.
+
+**One more for a collection.** Of an expression that is not known,
+the path may hold: *the field `f` of each of its elements is one
+of these values*.
+
+That is the whole of what the kernel learns to carry. The kernel
+does not know what a type is: it knows a registered field and a
+list of values.
+
+**Two values of a field are told apart as the field says.** A type
+is known by its name, and `Box[Int]` written twice is two
+structures of one name (`generic-types.md` §13). So the kernel
+cannot compare two types by what they hold. The registration of a
+field gives the function that says whether two of its values are
+one: for `type`, that their names are equal. See the asks.
+
+### 3.1 Where a field fact comes from
+
+| Where | What is learned |
+|---|---|
+| a value made in view | its type, as today |
+| an argument at a call | the instance's parameter has the fact the argument had |
+| a choice whose branches each know the field | the two lists as one |
+| a read by place from a collection with an element fact | that list |
+| an array written out | an element fact: the types of its items |
+| a test for the type, on its true side | a list of one |
+| the same test, on its false side | the list without that one |
+| a claim that the value conforms to `T` | see §4 |
+
+**Not learned, until type variables** (step 5 of the order): what
+`map` gives. Its function's answer has a type the method cannot
+say.
+
+**An effect's answer** has no field fact. The maintainer's reading
+is that the code under an effect makes values of exact types from
+plain data; then the fact comes from that code, where it is in
+view. Where it is host code, nothing is known.
+
+### 3.2 What a field fact is used for
+
+**A read of the field.** Where the path holds a list of one, the
+read is that value. The search for a method then runs while
+specializing, as it does today for a value made in view.
+
+**Case by case.** Where the list is longer, the specializer writes
+a choice the source did not: a test of the field against each
+value but the last, and the rest of the body specialized once for
+each. The last case has no test.
+
+- The split is made where the field is first read, and covers
+  what follows in that function's body.
+- It is made only for a list no longer than a bound. Over the
+  bound, nothing is split and the search stays.
+- A loop over a collection with an element fact is the same split
+  inside the function the loop applies. For one type there is one
+  case and no test.
+
+**The size.** A function that reads the fields of `k` values, each
+one of `n` types, has `n` to the `k` cases at worst. The bound on
+a list, and the budget `specialize` has, are what holds it. It is
+the first thing to measure.
+
+## 4. A conforming type
+
+A claim that a value conforms to `T` gives no list by itself. Two
+ways give one, and the maintainer ruled they are combined.
+
+**The exact types of a program.** While specializing from the
+entries, the specializer records each value a field was written
+with. For `type` that is every type a value was made of. Call it
+the program's exact types.
+
+- A value that conforms to `T` is then one of the program's exact
+  types that conform to `T`. That is a list, and §3.2 applies.
+- The list is complete only where every entry was specialized to
+  its end, and no value's type came from where the specializer
+  could not see.
+
+**The record of overrides.** Of that list, the types that hold
+their own method under one symbol are few: most hold the one they
+drew. Cases with one method are one case. So where no type of the
+list overrides `add`, there is one case and no test, however long
+the list.
+
+**The test for the exact type.** Where the list is not complete,
+or is over the bound, the specializer may still write one test,
+for the type the claim names, with the search as the other case.
+
+**What is assumed is said.** Code specialized on a list taken from
+the program's exact types carries that list as what it assumed. A
+later phase that brings a type the list does not hold, at
+deployment or at launch, finds the assumption broken, and
+specializes that function again from its source, which is kept.
+
+Building the later phases is the acceptance stream's, in
+`next/launch/`. This proposal builds the record of what was
+assumed, and a function that checks it against a list of types.
+
+## 5. Bounds, and what is dropped
+
+- **A list has a bound.** Proposed to start at 4 and be set by
+  tests.
+- **Field facts do not make the instances endless.** Every list
+  is drawn from the program's exact types, which are finitely
+  many. So a recursive call may keep them, as the maintainer
+  prefers.
+- **The facts of a path have a bound**, set by tests. Proposed
+  order of what goes first where it is reached:
+  1. a fact about an expression the rest of the body cannot read;
+  2. a truth of a whole condition, the oldest first;
+  3. the longest list, which becomes "not known";
+  4. a list of one, last.
+- Each drop is counted, so a test can say what a bound cost.
+
+## 6. An annotation layer
+
+A control or a fact written beside the code never changes an
+answer. It may only let the specializer decide sooner. Three are
+in view:
+
+- a fact that a value is of an exact type, which the specializer
+  checks where it can and tests where it cannot;
+- a bound for one function's lists;
+- a mark that a function is to be specialized at an entry.
+
+A claim left undecided in what is exported is reported, so that an
+assistant can look for the smallest fact that decides it. None of
+this is built by this proposal: it says only that the mechanism
+leaves room for it.
+
+## 7. What to measure
+
+For each step: the steps of a call as written, specialized and by
+hand; the steps `specialize` took; the parts of what was made; the
+instances made.
+
+**The hypothesis, three ways.** One program is specialized early
+only, from its entries only, and both. Each reports the steps
+`specialize` took, the steps of the run, and the size of what was
+made.
+
+This needs a program specialized from its entry, which is not
+built and was ruled to belong to a later build. Proposed: a
+harness in the tests of `next/ext/`, which specializes the
+function a program's text binds as its entry. It is a measuring
+tool and no feature of a build.
+
+**The three figures of `generic-types.md` §7**, which wait on
+this: the types a program makes; the instances of a function over
+a collection; a loop over an array of one exact type and of two.
+
+## 8. The order of building
+
+Each its own pull request.
+
+1. **The counts.** `specialize` reports the instances it made.
+   The harness of §7, and the three-way measure on programs as
+   they are today. This tests the hypothesis before anything is
+   added.
+2. **A field fact of one value, across a call.** The exact type
+   of a parameter, from its argument. The registration says when
+   two values of a field are one.
+3. **Lists.** The choice with a field known in each branch; the
+   split, with its bound; the test's two sides.
+4. **Element facts.** An array written out; a read by place; the
+   function a loop applies.
+5. **The program's exact types, and overrides.** The conforming
+   type as a list; one case where no type overrides; what was
+   assumed, recorded and checked.
+6. **The bound on a path's facts**, and the order of dropping,
+   by tests.
+
+Step 1 may show that specializing from the entries finds every
+exact type in the programs there are. Then steps 5 and 6 shrink:
+a conforming type is met only at an effect.
+
+## 9. Asks
+
+All eight were approved by the maintainer on 2026-12-08, in
+conversation ("All eight approved"). They stand as written, and
+the four terms of §10 are ratified.
+
+1. **One mechanism: the field fact of §3**, a list of values for
+   a field of a value not known, and the same for each element.
+   Recommended.
+2. **The registration of a field says when two of its values are
+   one.** For `type`: equal names. Recommended. The other course
+   is that the standard language keeps one structure for each
+   type name, which `Array[Int]` and `Box[Int]` do not do today.
+3. **The bound on a list starts at 4**, and tests set it.
+4. **The order of dropping of §5.**
+5. **The record of what was assumed is built here; the phases
+   that check it later are the acceptance stream's.**
+6. **A harness in the tests of `next/ext/` that specializes a
+   program from its entry**, to measure with. It is no feature of
+   a build.
+7. **The order of §8**, with the counts and the three-way measure
+   first.
+8. **Ratify or strike the terms of §10.**
+
+## 10. Terms introduced
+
+- **Field fact** — what a path knows of a value that is not
+  known: that a field it carries is one of a list of values.
+- **Element fact** — the same, of each element of a collection
+  that is not known.
+- **Exact types of a program** — the types a value was made of on
+  the paths from the program's entries.
+- **Case split** — a choice the specializer writes that the
+  source did not: a test of a field against each value of a list,
+  and the body specialized for each.
