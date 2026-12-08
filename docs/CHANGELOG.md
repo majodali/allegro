@@ -2704,6 +2704,15 @@ tree, because it says how the present tree's host code is organised.
 The maintainer confirmed the word on 2026-12-08, after the kernel
 stream's audit of Part II found eight such decisions. A row at that
 state names no unit. No row is moved here.
+### 2026-12 — Ten corpus cases follow the present tree and the inventory (B-196)
+
+B-196 (the rebuild's acceptance side). The kernel stream's PR #464 took
+`, Int` out of two present-tree texts: a type with fields draws no
+`Int`. The eight pins of `tests/mixins.alg` say so in their notes, and
+the restated test "member descriptors: record type has Field
+descriptors" no longer writes it. The restated test of field ownership
+says the kernel registers three fields, as the inventory does. No case
+changes class, decision or milestone.
 
 ### 2026-12 — The entry `allegro`: run, check and test (B-196, chunk Q14 (the commands), part 1)
 
