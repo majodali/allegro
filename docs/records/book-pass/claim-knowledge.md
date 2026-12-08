@@ -273,3 +273,43 @@ So this is a fault in how a function made is kept, and not a
 search that must be unfolded: the facts that grow are about
 another turn's unknowns and decide nothing in the function. The
 mend is part 1 of §4.
+
+## 10. Built: a specialized instance written out is not specialized again, 2026-12-08
+
+The first mend of part 1 of §4, in `next/kernel/machine.ts`.
+
+A specialized instance, as it is written out in the block around
+a function made, is noted. Where that block is evaluated again,
+in the specialization around the one that wrote it, such a
+function is not specialized where it is made: a specialization
+made it already. That is the whole mend; it is one condition.
+
+**What it does.** The seven lines of §2 written over a structure
+(`member_direct` and `member_in_place` of
+`next/ext/specialize.test.ts`) both specialize in a budget of
+2,000 steps and answer as written:
+
+| | `specialize` took | parts left | a run, made | a run, as written |
+|---|---|---|---|---|
+| called directly | 28 steps | 80 | 74 steps | 82 steps |
+| in a function written in place | 62 steps | 102 | 70 steps | 86 steps |
+
+With narrowing taken out by hand, `add(a: Int, b: Int): Int => a +
+b` now specializes in its budget of 100,000 steps, and the
+function made answers 3 and 7 as the one written does. What a
+call of it costs was not measured.
+
+**Test.** One new test in `next/ext/specialize.test.ts`. Run with
+the condition taken out, it fails: the second case does not end.
+
+**A second fault, found and not mended.** With narrowing taken
+out, after one function with types has been specialized, a later
+run in the same process whose claim on a parameter fails prints
+nothing and refuses nothing. A new process refuses as it should:
+"a claim that is not true". In the later run the claim is handed
+a value that is not known, in a run that specializes nothing, so
+something the first specialization left is read by the later
+run. With narrowing as it is on main, the tests of
+`next/ext/standard/specialized.test.ts` make that same sequence
+and pass. So main is not known to be affected; narrowing cannot
+be taken out until this is found.

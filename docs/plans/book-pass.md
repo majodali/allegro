@@ -3892,6 +3892,12 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-08 — a specialized instance written out is not
+  specialized again** (the review session). The first mend of
+  part 1 of `docs/records/book-pass/claim-knowledge.md` §4: §10.
+  The proposal's asks are all ruled (§8). A second fault keeps
+  narrowing in place: a later run in one process reads what a
+  specialization left. It is next.
 - **2026-12-07 — what a claim teaches the specializer, proposed**
   (the review session).
   `docs/records/book-pass/claim-knowledge.md`. Narrowing is ruled

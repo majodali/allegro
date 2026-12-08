@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — A specialized instance written out is not
+  specialized again (B-174 (the book pass)).** A fault in
+  `next/kernel/machine.ts`: a search of a structure that is not
+  known, called from a function written in place, did not end
+  (`docs/records/book-pass/claim-knowledge.md` §9 and §10). A
+  second fault is found there and not mended.
 - **2026-12-07 — What a claim teaches the specializer, proposed
   (B-174 (the book pass)).**
   `docs/records/book-pass/claim-knowledge.md`: narrowing goes; a
