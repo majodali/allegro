@@ -3892,6 +3892,12 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-07 — what a claim teaches the specializer, proposed**
+  (the review session).
+  `docs/records/book-pass/claim-knowledge.md`. Narrowing is ruled
+  a stopgap; this proposes what takes its place, in three parts,
+  the first of which is a search in the specializer that does not
+  end. Five asks. Step 3 of the types order waits on ask 1.
 - **2026-12-07 — member symbols and the one rule of conformance**
   (the review session). Step 2 of §11 of
   `docs/records/book-pass/types-and-conformance.md`, built: §15.2.

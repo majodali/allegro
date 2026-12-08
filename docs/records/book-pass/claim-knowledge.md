@@ -1,0 +1,275 @@
+# What a claim teaches the specializer — a proposal
+
+Whose: the kernel stream (lane R). Opened 2026-12-07. A proposal:
+nothing here is built. It follows the ruling of 2026-12-07 in
+`docs/records/book-pass/types-and-conformance.md` §14: narrowing
+is a stopgap, and the specializer is to carry what a parameter's
+claim says. It is built before step 4 of that record's §11.
+
+## 1. What is there today
+
+A parameter with a type, `f(n: Int) => e`, is read as
+
+    then(claim(conforms(n, Int)), (n => e)(narrowed(n, Int)))
+
+The claim is checked at each call. `narrowed` then writes the type
+`Int` on the value, whatever type it had, and the body reads `n`
+bound again to that. It does so for `Int`, `Float`, `String` and
+`Bool` only, since the pull request of member symbols; for any
+other type it gives the value back as it is.
+
+The specializer does carry a claim along the path. What follows
+a claim is evaluated knowing that the claim's expression is true
+(`learnt` in `next/kernel/machine.ts`). That is all it learns. The
+claim here is the expression "the type of `n` fits `Int`". The
+search for a method asks another expression: "the members of the
+type of `n`". Nothing connects the two, so the claim decides
+nothing in the body.
+
+Narrowing got round that. A field written on a value that is not
+known is known in that field while specializing: `type_of` of
+`narrowed(n, Int)` is `Int`, the method is found, and its body is
+put in place. That is where the 44 steps of a specialized call
+come from.
+
+## 2. What was found with narrowing taken out
+
+Measured 2026-12-07 on main after pull request #466, with
+`narrowed` made to give its value back for every type. None of
+this is committed.
+
+- **`specialize` gives no function.** For `k(a: Int) => a + 1`
+  and for `add(a: Int, b: Int): Int => a + b`, a budget of 100,000
+  steps does not cover the work. `specialize` answers with its
+  limit, which is no function, and calling that refuses: "what is
+  applied is no function". Two tests of
+  `next/ext/standard/specialized.test.ts` fail so.
+- **A larger budget did not help in the time given.** At
+  1,000,000 steps the same call had not come back after nine
+  minutes, and at 5,000,000 not after eight. A run of 600,000
+  steps takes seconds. The table below shows why.
+- **The shape that runs away is the form's own.** Written by hand
+  with no function in place, `k(a) => then(claim(conforms(a,
+  Int)), a + 1)` specializes, and the function made answers 2 for
+  1. With the function in place and nothing else, `k(a) => (x =>
+  member(x, shown))(a)`, it does not end in the budget. With no
+  search of members in that function, `(x => 7)(a)`, it ends. So:
+  a function written in place, specialized where it is made, that
+  searches the members of a type that is not known.
+- **What the search costs where it does end was not measured.**
+
+**The same in seven lines of Allegretto**, with no standard
+language loaded:
+
+    named(ms, name, i) =>
+      if i == count(ms) then []
+      else if key(ms, i) == name then ms[i]
+      else named(ms, name, i + 1)
+    mem(p, name) =>
+      from(p, named(carried(p, `type, []).members, name, 0))
+    from(p, e) => if count(e) == 0 then refuse("no") else e.f
+    direct(a) => mem(a, `shown)
+    in_place(a) => (x => mem(x, `shown))(a)
+
+`specialize(direct, 2000)` gives a function. `specialize(in_place,
+…)` gives its limit at each budget tried, and the time it takes
+grows faster than the budget:
+
+| budget, steps | answer | time |
+|---|---|---|
+| 2,000 | limit | 3.3 s |
+| 20,000 | limit | 6.6 s |
+| 60,000 | limit | 45 s |
+
+About 3 s of each is loading. So there are two faults, not one:
+the search is unfolded with no end where the function is written
+in place, though it ends where it is called directly; and the
+work done for a step grows with the steps already taken. The
+second is why a budget of 1,000,000 did not come back.
+
+So narrowing does two things today. It tells the specializer the
+type. And it keeps the specializer away from a search it cannot
+finish. Taking it out needs the second mended first.
+
+## 3. Two sorts of knowledge
+
+The maintainer's statement, 2026-12-07, which this proposal takes
+as its rule:
+
+- **An exact type.** The path knows the value's type is `T`
+  itself. A method of `T` may be put in place: its body is
+  expanded in the expression being specialized.
+- **A conforming type.** The path knows only that the value's type
+  conforms to `T`. Only the signatures of `T`'s members may be
+  used: the types of the expression are derived and checked, and
+  no body is expanded.
+
+### 3.1 Where each comes from
+
+An exact type is known:
+
+- of a value made in view: a number or a text written out, and
+  `P(3, 4)`. This works today, by the field written on the value.
+- of a parameter at a call whose argument's type is exact. The
+  specializer already makes an instance of a function for what is
+  known of its arguments at a call, and an instance's unknown
+  stands for what it was given there. So this is to work with no
+  new rule; it is not tested for types.
+- of a parameter whose declared type nothing else can conform to.
+  Whether any type is so is asked below.
+
+A conforming type is known of a parameter from its claim, and of
+the answer of a method from the method's signature.
+
+### 3.2 What each allows
+
+| | exact | conforming |
+|---|---|---|
+| a method's body put in place | yes | no |
+| the type of `n.m(…)` known | yes | yes, from the signature |
+| a claim on that answer decided | yes | yes, where the signature says it |
+| a member that is not there refused while checking | yes | yes |
+| the search for the method at each call | gone | stays |
+
+The right column needs signatures, which are step 3 of
+`docs/records/book-pass/types-and-conformance.md` §11. So the
+conforming half is built after step 3.
+
+## 4. What is proposed
+
+Three parts, in this order.
+
+1. **The search that does not end.** Diagnose it and mend it in
+   the kernel, with tests on small programs in
+   `next/ext/specialize.test.ts`. The aim is that every function
+   of §2 specializes with narrowing taken out, in a budget of the
+   size it has today, and answers as written. Then the three
+   codes are measured for each: as written, specialized, and
+   written by hand. This part needs no ruling on types and can
+   start now.
+2. **Narrowing goes.** The parameter form keeps its claim and
+   binds nothing again. The exact type reaches a function's body
+   through the call, by the instances of §3.1. New tests hold a
+   function with types called with an argument made in view, and
+   one called from a function whose own parameter has a type.
+   Measured the same way.
+3. **The conforming type**, after step 3. The claim on a
+   parameter gives the path the fact that its type conforms to
+   `T`; a method called on it has the answer's type from the
+   signature. How the fact reaches the search for a member is not
+   designed here. Two ways are in view: the kernel learns it as a
+   fact about the field read, or the standard language's own
+   search asks a question the fact answers. Part 1 will show
+   which the kernel can carry. A proposal of its own follows
+   part 2.
+
+### 4.1 What this is expected to cost
+
+A function with types specialized by itself, with nothing known
+of its arguments, knows only conforming types. Its methods are
+then searched for at each call, as in the code as written. So the
+figure of 44 steps for `add` specialized alone is expected to
+rise, toward what the search costs. It is expected to be kept, or
+bettered, where the function is specialized at a call that knows
+the exact types. Neither figure is known until parts 1 and 2 are
+built.
+
+One rule would keep the figure for the types of bits, and is
+asked below: a constrained type may add methods and may not
+override a method of its base. Then a value that conforms to
+`Int` has `Int`'s own `add`, and that body may be put in place
+from a conforming type alone.
+
+## 5. What to watch
+
+The maintainer, 2026-12-07: every expression has its types
+resolved to exact types at some point of the check phase; whether
+specializing must unfold so many functions and branches to get
+there that the program's size explodes is not known. §2 is the
+first sight of it: one search of an unknown type's members,
+inside one function written in place, did not end.
+
+So each part reports, for each function it holds: the steps of a
+call as written, specialized and written by hand; the steps
+`specialize` itself took; and the parts left in the function
+made.
+
+## 6. Asks
+
+1. **The order**: part 1 now; then step 3 (signatures); then parts
+   2 and 3; then step 4. Recommended. The other order is parts 1
+   and 2 now and step 3 after, which removes narrowing sooner and
+   leaves the conforming half for later.
+2. **May a constrained type override a method of its base?**
+   Recommended: no. It may add methods. That keeps a method of
+   `Int` known from a conforming type.
+3. **May a function with types, specialized with nothing known of
+   its arguments, cost what the search costs?** Recommended: yes,
+   where the figures of part 1 show it; the figure that matters is
+   the one at a call that knows the types.
+4. **Is any type closed**, so that conforming to it is being of
+   it? Recommended: none by rule for now; ask again with the
+   figures of part 2.
+5. **Ratify or strike the terms of §7.**
+
+## 7. Terms introduced
+
+- **Exact type**: what a path knows of a value when it knows the
+  value's type is `T` itself.
+- **Conforming type**: what a path knows of a value when it knows
+  only that the value's type conforms to `T`.
+
+## 8. Ruled, 2026-12-07
+
+The maintainer, in conversation, on the five asks of §6.
+
+- **The search is mended first.** One option the maintainer
+  names: specialize only where the types are exact.
+- **A constrained type must be able to override its base's
+  methods.** The recommendation of ask 2 is not accepted. So a
+  value that conforms to `Int` may have another `add`, and the
+  rule of §4.1 that would have kept the figure for the types of
+  bits falls: `Int`'s body is put in place only from an exact
+  type.
+- **Ask 3 is to be made clearer**; not ruled.
+- **No type is closed.** Allegro has no way to close a type, as
+  the `final` of a Java class does. None is added until there is
+  a use for one.
+- **Both terms of §7 are ratified.**
+
+Then, 2026-12-08, on ask 3 restated:
+
+- **It is accepted** that a function with types, specialized with
+  nothing known of its arguments, still searches for its methods
+  at each call. The maintainer: partial evaluation there still
+  uses `Int`'s `+` to work out or check the type of the answer,
+  "that's still something", but it is an evaluation and
+  specializes the function little, and in this case not at all.
+- **The mend of the search starts without waiting** for this
+  proposal's pull request to merge.
+
+## 9. The cause of the search that does not end, 2026-12-07
+
+Found by printing each instance the specializer makes, on the
+seven lines of §2. Not mended.
+
+Called directly, the search makes two instances of `named` and
+ends: one for the count known to be 0, one for a count that is
+not known, which then calls itself.
+
+Inside a function written in place, the instance for the count
+that is not known is treated as a function made during the
+specialization, and is specialized where it is made, knowing the
+facts in force there (`specializedWhereMade` in
+`next/kernel/machine.ts`). What is made is kept by its list of
+facts. Each turn of the search stands inside the two conditions
+of the turn before, so the list is two facts longer each time: 0,
+2, 4, 6 and on. No list is met twice, so the same function is
+specialized again at each turn, with no end. Each fact is also
+said again in the new specialization's terms at each turn, which
+is why the work of a step grows with the steps taken.
+
+So this is a fault in how a function made is kept, and not a
+search that must be unfolded: the facts that grow are about
+another turn's unknowns and decide nothing in the function. The
+mend is part 1 of §4.

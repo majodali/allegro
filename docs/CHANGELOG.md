@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-07 — What a claim teaches the specializer, proposed
+  (B-174 (the book pass)).**
+  `docs/records/book-pass/claim-knowledge.md`: narrowing goes; a
+  path knows an exact type or a conforming type. With narrowing
+  taken out, `specialize` gives no function for a function with
+  types. A proposal; nothing is built.
 - **2026-12-07 — Member symbols and one rule of conformance (B-174
   (the book pass)).** A member of a type is named by symbols that
   say which type introduced it; `q instanceof P` holds where `Q`
