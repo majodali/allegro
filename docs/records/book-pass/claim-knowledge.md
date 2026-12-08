@@ -263,6 +263,28 @@ Then, 2026-12-08, after the review of prior work
   early makes it simple enough that the round over the whole
   program is faster.
 
+Then, the same day, the maintainer's hypothesis, to be tested and
+not ruled:
+
+- **Every exact type is found on a path from an entry point**:
+  the program's main entry, and each entry an effect gives, such
+  as input and output. If so, specializing a function or a module
+  early adds nothing to the result, and partial evaluation from
+  those entries is all that is needed. The maintainer suspects
+  early specialization does not improve the whole.
+- **It may shape what is done where a capability is missing**:
+  the effect is not performed, and partial evaluation goes on
+  after it.
+- **How it is tested.** One program is specialized three ways:
+  early only, from its entries only, and both. Each reports the
+  steps `specialize` took, the steps of the run, and the size of
+  what was made.
+- **Where it may fail**, to be looked for: a value that is one of
+  several types by a choice on data not known; a collection of
+  several types; an effect whose answer is declared of a type
+  others conform to; a recursive call where a type is among what
+  is treated as unknown to keep the instances finitely many.
+
 ## 9. The cause of the search that does not end, 2026-12-07
 
 Found by printing each instance the specializer makes, on the
