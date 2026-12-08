@@ -4403,3 +4403,125 @@ PR #283 on 2026-11-20, for the work after milestone 3.
   is then: metadata fields and their rules, the type chapters of Part
   IV as extensions, and the standard language's notation as a notation
   the engine reads.
+- **2026-12-01 — Q14, part 1: the entry `allegro`, with run, check and test.**
+  What is built: `npm run allegro` (`next/launch/allegro.ts`), the
+  lines a result shows (`next/launch/present.ts`), `npm run allegretto`
+  as another name for the entry. The prompt is part 2. The seven points of the
+  brief, as built:
+  1. **The entry.** `allegro <file>` applies the phases as resolved
+     before: the command line's `--phases`, the project's file's, else
+     `run`. `allegro run`, `allegro check` and `allegro test` set the
+     setting `phases` on the command line, so the result names the
+     command line as its source. A first argument that is exactly one of
+     the three words is the command; `./check` is a text. A command with
+     `--phases` is refused before anything is evaluated, with one line,
+     exit 1. With no argument at all the entry writes the usage and the
+     line "the prompt, which allegro starts with no argument, is not
+     built yet" to stderr and exits 2. Flags with no file stay a usage
+     error with exit 1, as they were: an existing test holds that.
+  2. **Another name.** `next/launch/allegretto.ts` calls `main` of the
+     entry under the name `npm run allegretto`, which its usage names.
+     The usage's first line still begins `usage: npm run allegretto --
+     <file.alg>`, as the existing tests read it. `npm run launch` prints
+     as before: `next/launch/terminal.ts` gains `launchOnTerminal`, what
+     `runOnTerminal` did up to the end, and `resolveOnTerminal` an
+     optional refusal, so the entry can write `--result` before it exits.
+  3. **The modules' lines.** One line for each module with a claim with
+     a place: its word, its file and its count, and the counts by word
+     where not every claim is decided. A module is the claim's
+     `ClaimResult.module`, or the place's source where the kernel names
+     none. The module run comes first: the last of `restsOn.modules`.
+     A module's word is `summaryOf` of its claims. Each entry of one list
+     is a claim of its own; an entry of the broader analysis is the
+     claim as written with its key and place, as the shipped checks
+     match them, and counts with the weaker of its two words. Claims with
+     no place are counted in a last line. Columns are three spaces apart.
+  4. **The detail.** `--claims` writes `file:line:column: <word>`, and in
+     a check `(as written)`, `(broader)` or `(as written, broader)`; a
+     claim with no place is `(no place): <word>`. `--untouched` reads the
+     check phase's result, so it works under `check,run` too; a function
+     is `function, 2 parameters, called` or `not called`; those with no
+     place are counted as `(no place): <n> untouched`. `--result <file>`
+     writes the outcome with `JSON.stringify`; the tests compare it with
+     the outcome the launcher returns in the test's own process, for a
+     run, a check, a test phase, the bare form and the launcher's
+     refusal. A refusal before the launcher is called (a finding of the
+     configuration, of the text, or of the entry) writes the findings in
+     the form of the launcher's own refusal: no line, the end `refused`,
+     the first finding as its reason. A usage error writes no file. A
+     file that cannot be written is one line after everything else, and
+     the exit code is then at least 1.
+  5. **What each command prints.** As the brief says. Under any command
+     but `check`, `--summary`, `--claims` and `--untouched` write to
+     stderr after the end, in that order. `--summary` under `check` adds
+     nothing.
+  6. **Reserved words: none is reserved here.** The chunk first
+     reserved `capability` and `input` in the bootstrap's reader, by the
+     maintainer's confirmation of 2026-12-01. It renamed the speed
+     test's binding of `input` for that, and held `use` back because a
+     text of the kernel stream bound it. The maintainer's ruling of
+     2026-12-04 in the kernel stream's session came after it and stands:
+     a language reserves only the words its own forms need, and
+     `next/ext/allegretto/forms.md` gives Allegretto seven, `if`, `else`,
+     `import`, `export`, `true`, `false` and `use`. So `capability` and
+     `input` are names a text may bind. The four commits that reserved
+     them are reverted in this branch, the speed test's parser binds its
+     text as `input` as it did, and the reader reads as it did before the
+     chunk. `use` is reserved in a later chunk, once the kernel stream's
+     PR #474 has merged: a test text of theirs binds it as a name.
+  7. **`CLAUDE.md`.** The block "The new tree (`next/`)" gains the line
+     of `npm run allegro`, and the line of `npm run allegretto` says it
+     is another name for it.
+  What the launcher's result could not give: nothing. Every line is
+  made from `LaunchOutcome` as it is. Existing lines changed: in
+  `next/launch/terminal.ts`, `runOnTerminal`'s body moved into
+  `launchOnTerminal`, and `resolveOnTerminal` takes its refusal as a
+  parameter whose default is the one it called; `next/launch/allegretto.ts`
+  is now the call of the entry. No existing test assertion changed.
+  Measured at `7ca2a8e`, with main at the kernel stream's PR #471 and
+  before the revert: `npm run test:next` ran 1,649 tests, 1,640 passing
+  and 9 marked to do, none failing; `npm run test:next:reference` ran
+  561, 560 passing and 1 marked to do; the harness passed 145 programs
+  of 145. At the head 24 tests are new on each variant: 9 of the
+  modules' lines and 15 of the entry.
+  Two commits of the branch do not pass alone: the one that reserved
+  `use` fails 37 tests of `next/ext/specialize.test.ts`, and the commit
+  after it restores them. Both are reverted at the head.
+- **2026-12-08 — the kernel stream's 113 merges read, and five answers.**
+  The session read the kernel stream's PRs #354 to #471 and put five
+  asks to the maintainer. The answers, in the maintainer's words:
+  1. Take `capability` and `input` out of PR #345 and restore the speed
+     program's `input` binding: "Agreed as proposed".
+  2. A test text of the kernel stream binds `use`, which the forms
+     reserve: "Carried - those uses of `use` have been corrected to use
+     other identifiers." The correction is the kernel stream's PR #474.
+  3. Who builds the prompt, this stream or a harness-decided trial:
+     "Keep it in Q14's second chunk".
+  4. The decision map gains the state `not needed`, for a decision with
+     nothing to build in the new tree: "Confirmed".
+  5. Start Q11 after PR #345, in the order recommended: "Yes, go ahead
+     as recommended".
+  The order: PR #345 without its reserved words. Then three small
+  changes, each a PR of its own because each has another gate: nine
+  cases of the corpus stop drawing `Int` into a type with fields, and
+  one says the kernel registers three fields, as the inventory does;
+  the emitter writes the kernel names `register`, `carried` and
+  `apply`, which waits on one assertion of the kernel stream's
+  (`next/ext/modules.test.ts` holds that the bootstrap refuses
+  `next/ext/examples/units.alg`); the decision map gains its state.
+  Then Q11, in which `allegro` reads the standard language through the
+  kernel stream's engine and loader; the 13 held-over cases of
+  milestones 1 and 3, then Q12 for milestone 4 in parts; the prompt.
+  The bootstrap's reader reserves `use` once the kernel stream's PR
+  #474 has merged. Not decided: whether it also stops reserving the
+  eight words the standard notation alone reserves, `none`, `when`,
+  `is`, `of`, `and`, `error`, `instanceof` and `subtypeof`. No text
+  under `next/` reads differently for them, and the kernel stream's
+  plan retires the bootstrap.
+  Owed to the kernel stream besides: an estimate of this stream's
+  chunks for the road table of `docs/plans/book-pass.md` §11.1, an
+  answer on the state model that its §11.3 proposes for milestone 7,
+  and the three classifications their PR #354 found stale, listed for
+  the maintainer. Two rules their stream added to `CLAUDE.md` bind this
+  session: heavy jobs run one at a time, and a fault probe runs on a
+  copy of the tree.
