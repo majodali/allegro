@@ -449,9 +449,10 @@ specialized with an unknown of a declared type, the search stays:
 the rows of `add`, `known` and `twice`. By the hypothesis that
 second case does not arise from an entry: what an effect hands in
 is made into a typed value by code on the path, so its type is
-exact though its value is not known. That is the row of `boxed`,
-and it is the case to test next with a number in place of the
-structure.
+exact though its value is not known. That is the row of `boxed`.
+For a number it is the "by hand" figure of `add`: the code that
+makes the typed value writes `Int` on an unknown, and the call
+then takes 34 steps specialized, with no search.
 
 **Changed test conditions**, in
 `next/ext/standard/specialized.test.ts`:
