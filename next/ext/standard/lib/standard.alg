@@ -136,7 +136,7 @@ export Function = put(types.Function, `of, defined.signature_of)
 export None = types.None
 export Error = types.Error
 // `T.where(f)` is a method of every type: next/ext/standard/lib/defined.alg, which the module of the types cannot import.
-export Type = put(put(types.Type, `members, members.put_named(types.Type.members, `where, types.method_of("Type", `where, defined.constrained))), `define, define)
+export Type = put(put(put(types.Type, `members, members.put_named(types.Type.members, `where, types.method_of("Type", `where, defined.constrained))), `define, define), `generic, defined.generic)
 export Interface = {name: "Interface", members: {}, define: interface_define}
 // What `none` gives: the one value of the type `None`.
 export none = typed([], None)
@@ -206,7 +206,7 @@ symbol_from(p, t, i) =>
 export at(p, i) => at_in(p, i, carried(p, `type, []))
 at_in(p, i, t) =>
   if count(t) > 0 then at_of(p, i, t)
-  else if kind(p) == `structure && is_type(p) && kind(i) != `symbol then (if count(p) > 2 && has_key(p, `at, 0) then apply(p.at, [i]) else refuse(p.name ++ " is no generic type"))
+  else if kind(p) == `structure && is_type(p) && kind(i) != `symbol then (if count(p) > 2 && has_key(p, `at, 0) then apply(p.at, [p, i]) else refuse(p.name ++ " is no generic type"))
   else at_of(p, i, type_of(p))
 at_of(p, i, t) =>
   if types.is_array(t) then get(p, i)
@@ -591,7 +591,7 @@ line_forms = [
 // A type's definition under a name: the binding hands the name to the type. The binding is Allegretto's own
 // line; where what it binds is `Type.define(…)` written directly, the value is given the name.
 is_member_of(v, object, name) => is_calling(v) && v.fn.name == "member" && v.args[0].k == `name && v.args[0].name == object && v.args[1].name == name
-is_definition(v) => is_calling(v) && v.fn.name == "applied" && (is_member_of(v.args[0], "Type", "define") || is_member_of(v.args[0], "Interface", "define"))
+is_definition(v) => is_calling(v) && v.fn.name == "applied" && (is_member_of(v.args[0], "Type", "define") || is_member_of(v.args[0], "Type", "generic") || is_member_of(v.args[0], "Interface", "define"))
 // `N = T.where(f)` names the constrained type N too. `where` may be a method of another value: `where_named`
 // gives back what is no type as it is.
 is_where(v) => is_calling(v) && v.fn.name == "applied" && is_calling(v.args[0]) && v.args[0].fn.name == "member" && v.args[0].args[1].name == "where"
