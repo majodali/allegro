@@ -792,15 +792,29 @@ of `next/ext/lib/allegretto.alg`.
 - **A member's name after a dot may be a reserved word.** `of` is
   reserved by the standard notation, so `Function.of` was not
   read. Allegretto's rule for a member after a dot now reads any
-  word. This is a change to the base language's grammar, and is
-  asked on the pull request.
+  word. This is a change to the base language's grammar; approved
+  below.
 
 **A function written with no types has no signature.** It conforms
 to `Function` and to no signature, since the number of its
 parameters cannot be asked: no primitive gives it. So `(a, b) => a
 < b` does not conform to `Function.of([Int, Int], Bool)`, and it
 does not override a method written with types. `(a, b): Bool => a
-< b` does both. Asked on the pull request.
+< b` does both. Ruled below.
+
+**Ruled, 2026-12-08**, on the asks of the pull request:
+
+- **A reserved word may name a member after a dot.** "There is
+  value in allowing reserved words as member names, and I don't
+  see a potential ambiguity issue."
+- **A function with no types stays as built**: it has no
+  signature. The maintainer's thought: it could be recorded with
+  every parameter and what it returns of a type `Any`. That would
+  give the number of its parameters. It still would not override
+  a signature that says what it returns, since a place with no
+  type conforms only to a place with no type. Kept as it is until
+  a case asks for more.
+- **The two changed test conditions are approved.**
 
 **Left.**
 
