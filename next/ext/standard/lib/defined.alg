@@ -183,7 +183,18 @@ asked_as(name, t, from, out) =>
 // `Function.of([Int, Int], Bool)`: the signature of a function of two `Int`s that gives a `Bool`, with no body
 // (ruled 2026-12-07, types-and-conformance.md section 7). A call, not a notation.
 export signature_of = (params, returns) =>
-  if !has_type(params, Array) then refuse("the parameters of Function.of are no Array")
+  if !types.is_array(type_of(params)) then refuse("the parameters of Function.of are no Array")
   else if !each_a_type(params, 0) then refuse("a parameter of Function.of is no type")
   else if !has_type(returns, Type) then refuse("what Function.of returns is no type")
   else conformance.signature(params, returns)
+
+// `Array[Int]`: the type `Array` gives when it is applied to a type (ruled 2026-12-08,
+// docs/records/book-pass/generic-types.md section 11). It is named by what it is applied to, so two uses give
+// one type. It holds the members of `Array`, under the symbols `Array` has them, and one constraint: each
+// element conforms to the type. `Array[Any]` is `Array`.
+export applied_array = t =>
+  if !has_type(t, Type) then refuse("what Array is applied to is no type")
+  else if t.name == "Any" then Array
+  else array_of("Array[" ++ t.name ++ "]", t)
+array_of(name, t) => {name: name, members: with_constraint(Array.members, members.constraint_of(v => each_conforms(v, t, 0), [members.member_symbol(name, `constraint)])), generic: "Array", args: [t]}
+each_conforms(v, t, i) => i == count(v) || conforms(v[i], t) && each_conforms(v, t, i + 1)

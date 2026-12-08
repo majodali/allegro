@@ -16,17 +16,23 @@ has_key(v, k, i) => i < count(v) && (key(v, i) == k || has_key(v, k, i + 1))
 // type holds its own members. A loose type asks for names and types and reads no symbol.
 // A constraint of the type asked that the value's type holds under its symbol is known to hold; any other is
 // handed the value (section 8, clause 3). Type to type there is no value, and each must be held.
+// Two types of arrays hold the members of `Array` under the same symbols (generic-types.md section 3), and
+// differ in what they are applied to. So no member is searched: the two types applied to are compared, and
+// where the value's type says nothing of its elements each element is asked (measured, section 12 there).
 export conforms(v, t) => truth(fits_value(v, type_of(v), t))
 fits_value(v, vt, t) =>
   if vt.name == t.name then true
+  else if types.is_array(t) && types.is_array(vt) then t.name == "Array" || vt.name != "Array" && fits(vt.args[0], t.args[0]) || each_fits(v, t.args[0], 0)
   else if count(t) > 2 && has_key(t, `loose, 0) then has_each(vt.members, t.members, 0)
   else if is_signature(t) then signature_fits(vt, t, 0)
   else same_values(vt, t) && holds_each(vt.members, t.members, 0, false) && constraints_hold(v, vt.members, t.members, 0)
 export fits(vt, t) =>
   if vt.name == t.name then true
+  else if types.is_array(t) && types.is_array(vt) then t.name == "Array" || vt.name != "Array" && fits(vt.args[0], t.args[0])
   else if count(t) > 2 && has_key(t, `loose, 0) then has_each(vt.members, t.members, 0)
   else if is_signature(t) then signature_fits(vt, t, 0)
   else same_values(vt, t) && holds_each(vt.members, t.members, 0, false) && constraints_held(vt.members, t.members, 0)
+each_fits(v, t, i) => i == count(v) || fits_value(v[i], type_of(v[i]), t) && each_fits(v, t, i + 1)
 constraints_hold(v, have, asked, i) =>
   if i == members.size(asked) then true
   else if members.nth(asked, i).kind != `constraint then constraints_hold(v, have, asked, i + 1)
