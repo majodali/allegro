@@ -321,6 +321,9 @@ see.
 
 ### 12.3 Asks
 
+All four were approved by the maintainer on 2026-12-08, in
+conversation ("All four approved"). They stand as written.
+
 1. **Keep the layout**: an array written out is typed by its
    items. Recommended. It costs nothing where the type is not
    asked, 25 steps where a plain `Array` is asked, and saves the
