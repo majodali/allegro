@@ -99,7 +99,7 @@ for (const p of PROGRAMS) {
     assert.ok((entry.specializing?.instances ?? 0) > 0 && (entry.specializing?.parts ?? 0) > 0, JSON.stringify(entry.specializing));
     // Measured 2026-12-08, steps a call as written and from the entry: numbers 611 and 21; shapes 1,355 and 21;
     // arrays 1,124 and 20. `specialize` took 6,612, 7,365 and 5,266 steps, made 80, 92 and 64 instances, and left
-    // 34, 34 and 33 parts.
+    // 33 or 34 parts: the count of one program differed by one between two runs.
     assert.ok(entry.steps - none() < 0.1 * (written.steps - none()), `${entry.steps - none()} steps a call from the entry, ${written.steps - none()} as written`);
     assert.ok((entry.specializing?.steps ?? Infinity) < 15000, `specialize took ${entry.specializing?.steps} steps`);
     assert.ok((entry.specializing?.parts ?? Infinity) < 100, `${entry.specializing?.parts} parts are left`);

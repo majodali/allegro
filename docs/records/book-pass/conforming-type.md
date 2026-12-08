@@ -346,13 +346,16 @@ What `specialize` took:
 
 | | steps | instances | parts |
 |---|---|---|---|
-| numbers, entry | 6,612 | 80 | 34 |
+| numbers, entry | 6,612 | 80 | 33 or 34 |
 | shapes, entry | 7,365 | 92 | 34 |
-| arrays, entry | 5,266 | 64 | 33 |
+| arrays, entry | 5,266 | 64 | 33 or 34 |
 | shapes, early | 32,395 | 299 | 22,026 |
 | shapes, both | 32,434 | 299 | 22,099 |
 | numbers, early | over 109,000, and no function | | |
 | arrays, early | over 110,000, and no function | | |
+
+The parts of one program differed by one between two runs. The
+cause is not looked for.
 
 ### 11.2 What it shows
 
