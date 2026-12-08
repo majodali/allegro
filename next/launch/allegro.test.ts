@@ -296,6 +296,13 @@ test("npm run allegretto is another name for it: the same text runs alike under 
 const entry = (args: readonly string[]) =>
   spawnSync(process.execPath, ["--import", TSX, path.join(here, "allegro.ts"), ...args, "--kernel", usedVariant()], { cwd: ROOT, encoding: "utf8", timeout: 180000 });
 
+// The shipped records are made once, in this process, before a spawned command reads them: in a fresh
+// checkout the first `shipped()` builds them, which takes minutes, and a spawn's time limit would cut it.
+test("the shipped records are there before a command reads the standard language", async () => {
+  const { shipped } = await import("../ext/shipped.js");
+  assert.ok(shipped().modules.length > 0);
+});
+
 const STANDARD = 'print(1 + 2)\nprint("a")\nimport helper\nprint(helper.twice(4))\n';
 const HELPER = "export twice(x) => x + x\n";
 
