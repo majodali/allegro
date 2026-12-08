@@ -2650,9 +2650,9 @@ export const createMachine: CreateKernel = () => {
     const walk = function* (v: V): Walk<void> {
       if (!(v instanceof Lazy || v instanceof Expr || v instanceof Struct || v instanceof Fn) || seen.has(v)) return;
       seen.add(v);
-      if (v instanceof Lazy) {
-        if (v.done) yield walk(v.value);
-      } else if (v instanceof Expr) {
+      // A value evaluated ahead and left unfinished holds what is left of it, as one that is done does.
+      if (v instanceof Lazy) yield walk(v.value);
+      else if (v instanceof Expr) {
         n += 1;
         for (const x of [v.fn, ...v.args]) yield walk(x);
       } else if (v instanceof Struct) {
