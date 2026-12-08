@@ -4456,9 +4456,10 @@ PR #283 on 2026-11-20, for the work after milestone 3.
      stderr after the end, in that order. `--summary` under `check` adds
      nothing.
   6. **Reserved words: none is reserved here.** The chunk first
-     reserved `capability` in the bootstrap's reader, by the maintainer's
-     confirmation of 2026-12-01, and held `input` and `use` back because
-     texts under `next/` bound them. The maintainer's ruling of
+     reserved `capability` and `input` in the bootstrap's reader, by the
+     maintainer's confirmation of 2026-12-01. It renamed the speed
+     test's binding of `input` for that, and held `use` back because a
+     text of the kernel stream bound it. The maintainer's ruling of
      2026-12-04 in the kernel stream's session came after it and stands:
      a language reserves only the words its own forms need, and
      `next/ext/allegretto/forms.md` gives Allegretto seven, `if`, `else`,
@@ -4511,11 +4512,12 @@ PR #283 on 2026-11-20, for the work after milestone 3.
   Then Q11, in which `allegro` reads the standard language through the
   kernel stream's engine and loader; the 13 held-over cases of
   milestones 1 and 3, then Q12 for milestone 4 in parts; the prompt.
-  Not decided: whether the bootstrap's reader follows the ruling of
-  2026-12-04, by reserving `use` and no longer reserving the eight
-  words the standard notation alone reserves. No text under `next/`
-  reads differently for it, and the kernel stream's plan retires the
-  bootstrap.
+  The bootstrap's reader reserves `use` once the kernel stream's PR
+  #474 has merged. Not decided: whether it also stops reserving the
+  eight words the standard notation alone reserves, `none`, `when`,
+  `is`, `of`, `and`, `error`, `instanceof` and `subtypeof`. No text
+  under `next/` reads differently for them, and the kernel stream's
+  plan retires the bootstrap.
   Owed to the kernel stream besides: an estimate of this stream's
   chunks for the road table of `docs/plans/book-pass.md` §11.1, an
   answer on the state model that its §11.3 proposes for milestone 7,
