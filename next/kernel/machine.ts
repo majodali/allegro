@@ -318,6 +318,25 @@ export const createMachine: CreateKernel = () => {
   let scopesNumbered = 0;
   /** For each function being opened ahead, in step with `opening`: what its call was given, where a call opened it. */
   const openingWith: (readonly V[] | undefined)[] = [];
+  /**
+   * Notes that the values made between two counts are the program's: they were made while a value of the
+   * program was worked out. It is noted for the specialization at hand and for each one around it: a value
+   * of the program made while a function made is specialized is the program's still when the body around
+   * reads it. Before, only the one at hand knew, and the body around took a function in such a value for
+   * one written in it (docs/records/book-pass/claim-knowledge.md section 10). The ranges are kept apart
+   * and in order: one inside another is not kept beside it.
+   */
+  const notedOfProgram = (p: NonNullable<typeof programs>, from: number, to: number): void => {
+    for (let q: typeof programs = p; q !== undefined; q = q.outer) {
+      const r = q.ranges;
+      if (r.some(([a, b]) => a <= from && to <= b)) continue;
+      let i = r.length;
+      while (i > 0 && r[i - 1][0] >= from) i--;
+      let n = 0;
+      while (i + n < r.length && r[i + n][1] <= to) n++;
+      r.splice(i, n, [from, to]);
+    }
+  };
   const ofProgram = (p: NonNullable<typeof programs>, v: Lazy): boolean => {
     if (v.serial < p.before) return true;
     let [lo, hi] = [0, p.ranges.length - 1];
@@ -1256,6 +1275,7 @@ export const createMachine: CreateKernel = () => {
       const before = met.has(made);
       met.add(made);
       if (programs === undefined || programs.within !== 0) return made;
+      if (writtenInstances.has(v)) return made;
       if (captures(v, [])) programs.anew.add(made);
       // A function made is specialized where it is made: its body is evaluated now, with its
       // parameters unknown, under a budget of its own. One that does not fit stays as written.
@@ -1378,7 +1398,7 @@ export const createMachine: CreateKernel = () => {
       v.busy = false;
       if (counted) p.within--;
       if (outermost) unsure = unsureAround;
-      if (outermost && Lazy.made > from) p.ranges.push([from, Lazy.made]);
+      if (outermost && Lazy.made > from) notedOfProgram(p, from, Lazy.made);
       if (p !== undefined) p.using.splice(p.using.lastIndexOf(used), 1);
     }
     const born = madeKnowing.get(v);
@@ -2784,6 +2804,7 @@ export const createMachine: CreateKernel = () => {
       const bound = [...kept].map(([ref, c]) => {
         const instance = new Fn(c.params, substitute(c.body, names, memo));
         instance.owner = c.owner;
+        writtenInstances.add(instance);
         return [names.get(ref) as V, instance as V] as const;
       });
       whole = bound.length === 0 ? top : new Expr(kernelPrims.get("block") as V, [new Struct(bound), substitute(top, names, memo)]);
@@ -3049,6 +3070,15 @@ export const createMachine: CreateKernel = () => {
     }
     return p.facts;
   };
+  /**
+   * The specialized instances as they are written out, bound in the block around a function made. Each is what a
+   * specialization made already: its body was evaluated knowing what it was made to know. Where the block is
+   * evaluated again, in the specialization around the one that wrote it, such a function is not specialized
+   * where it is made. Before, it was: its call to itself, met under its own conditions, made a new instance
+   * there, which was written out and specialized in its turn, knowing two facts more each time, with no end
+   * (docs/records/book-pass/claim-knowledge.md section 9).
+   */
+  const writtenInstances = new WeakSet<Fn>();
   /** The functions being specialized where they were made, as written. */
   const making = new Set<Fn>();
   /**
