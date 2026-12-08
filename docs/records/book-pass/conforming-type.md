@@ -411,3 +411,155 @@ next, before step 2 of §8.
    recursive function. Proposed to be added with the steps that
    build what each needs (steps 3 and 4), and the recursive one
    with the mend.
+
+## 12. Mended, 2026-12-08: a function over one already specialized
+
+The fault of §11.3 is mended. A function that calls a function
+already specialized now fits its budget. The measure has a fourth
+program, with a function that calls itself.
+
+### 12.1 The cause
+
+A function that `specialize` makes is a block around a body. The
+block binds each specialized instance to a name. The body and the
+instances call the instances by those names.
+
+When another specialization opens that function, it evaluates the
+block. A call met while specializing is opened where it is met,
+unless its function is being opened already. An instance was not
+being opened, so each call of an instance opened the instance's
+body again. That happened under conditions not decided as well.
+The instances call one another, so one body was written in again
+along each way that leads to it. An instance that calls itself was
+then made anew: once knowing nothing, and once for each knowledge.
+
+Nothing new was known at any of those calls. The work was done
+again, and what it left was many times larger.
+
+### 12.2 The mend
+
+All of it is in `next/kernel/machine.ts`.
+
+1. **A call of a written instance, under a condition not decided,
+   is not opened where it is met.** It goes the way a call of a
+   function being opened goes (`specializedFor`). Under a decided
+   condition it is opened as before, as a run would open it.
+2. **The call stays a call where it knows nothing more.** That is:
+   it knows no argument, and no fact in force is about anything
+   the instance's body looks up that the instance was not made
+   knowing. Each written instance keeps that list (`writtenAsks`).
+   Where the call does know more, an instance is made for it, as
+   before.
+3. **The mark follows a copy.** A written instance is copied when
+   it is tied to its block, and when a second specialization
+   writes it out again under a name. A copy is still a written
+   instance (`isWrittenInstance`). Without this, the third
+   function over one that calls itself took 583,000 steps.
+4. **A block of written instances is the whole function's to
+   write out**, whichever body evaluated it. An instance holds
+   nothing of the body it is evaluated in. Without this, a call
+   that stays a call can be read from another body, and the kernel
+   faults: one test of `next/ext/specialize.test.ts` showed it. A
+   block with an instance that holds an unknown of a body around
+   it stays that body's.
+
+### 12.3 Measured
+
+The smallest case of §11.3, steps of `specialize` and parts left:
+
+| | Before | After |
+|---|---|---|
+| `spec(add)` | 9,235 steps, 6,620 parts | 9,068 steps, 6,455 parts |
+| `spec(once)`, over it | 545,000 steps, 459,000 parts | 3,511 steps, 2,623 parts |
+
+Four functions, each over the one before, the last an entry that
+gives its arguments their types: 9,068, 16,167, 13,939 and 338
+steps. Before, the second did not end in 100,000.
+
+A function that calls itself, a function over it, and an entry
+over that: 18,090 steps, then 12,734, then 3,128.
+
+The measure of §11.1, steps a call, and the steps all the
+specializations of the text took:
+
+| Program | Written | From its entry | Early | Early, steps to specialize |
+|---|---|---|---|---|
+| numbers | 611 | 21 | 21 | 45,207 |
+| shapes | 1,355 | 21 | 21 | 32,395 |
+| arrays | 1,124 | 20 | 20 | 52,181 |
+| counted | 771 | 345 | 199 | 37,780 |
+
+"Counted" is the new program:
+
+    count(n: Int, acc: Int): Int => if n == 0 then acc else count(n - 1, acc + 1)
+    main(a: Int, b: Int): Int => count(b, a)
+
+Early and then from the entry gives the same steps a call as early
+alone, for every program.
+
+From its entry, shapes and arrays now leave 47 parts where they
+left 33 or 34. Their steps a call are as they were. The cause was
+not looked for.
+
+### 12.4 What it shows
+
+- **Specializing early now answers for every program.** For three
+  of the four it reaches the steps a call that the entry reaches.
+  It takes five to ten times the steps to specialize: each level
+  does part of the work again.
+- **A function that calls itself is specialized poorly from its
+  entry.** 345 steps a call of 771, and 5,225 parts left. Each
+  turn checks the claims of its parameters again: the type of
+  `n - 1` is not known to the instance the turn calls. Specialized
+  early it takes 199. Why early does better was not looked for.
+  This is a case for steps 2 to 4 of §8, and is not mended here.
+- **Where a call does know more, the instance's body is evaluated
+  again**: once knowing nothing, then once for the knowledge. The
+  second of four levels takes 16,167 steps where the first took
+  9,068. It fits, and is not mended here.
+
+### 12.5 Tests
+
+Two new tests in `next/ext/standard/specialized.test.ts`: the
+smallest case, and the four levels. In
+`next/ext/standard/entries.test.ts` the two tests that were to do
+(numbers and arrays, specialized early) are tests now, and each
+test of a program specialized early also holds its measured steps.
+Run with the mend off, both new tests fail, and three of the four
+programs specialized early fail. Shapes passes with the mend off,
+as it did before.
+
+No condition was weakened. The bounds of a program from its entry
+are now said for each program. They are as they were for the three
+programs of §11, and wider for counted: half the steps as written,
+and 8,000 parts.
+
+### 12.6 Asks
+
+Both were approved by the maintainer on 2026-12-08, in
+conversation ("I agree, merge, then step 2, then we'll take
+another look at this program"). Three things were said with the
+ruling, and are held for after step 2:
+
+- **Instances of a function that calls itself.** The maintainer's
+  view: more than one specialized instance of one function should
+  be made only when a call is devirtualized and unfolded where it
+  is written. Today an instance that knows nothing is made first,
+  and one more for each knowledge. A rule is proposed with the
+  figures of step 2: an instance is made for the knowledge at the
+  call that enters the function from outside, and a call from
+  inside goes to it where its knowledge is the same.
+- **What an instance gives back.** The maintainer has a simple
+  rule in mind for the answer's claim, not complete, that serves
+  most practical cases. It is discussed after step 2.
+- **A standard way to describe a test of the specializer, and a
+  trace.** The maintainer wants to review what the specializer
+  does step by step: each test it makes, each action and each
+  result, logged while it specializes. A proposal is owed.
+
+1. **Is the recursive program's result from its entry left as a
+   finding for steps 2 to 4 of §8**, and not mended before them?
+   Recommended. What is missing there is knowledge of a value
+   across a call, which those steps build.
+2. **Is step 2 of §8 next?** Recommended: a field fact of one
+   value across a call.

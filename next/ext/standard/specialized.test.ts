@@ -179,3 +179,36 @@ test("a value of a type a generic type gives, made in view: the type is applied 
   // Measured 2026-12-08: 1,424 as written, where the type is applied anew at each call, and 22 specialized; 22 for a type defined.
   assert.ok(made.steps < 30 && made.steps <= boxed.steps + 2, `a value of Box[Int] made in view: ${made.steps} steps a call specialized, ${boxed.steps} for a type defined`);
 });
+
+test("a function that calls a function already specialized is specialized within its budget, and answers as written", (t) => {
+  // Until 2026-12-08 the second specialization did not end in 100,000 steps: given 3,000,000 it took 545,000 and left
+  // 459,000 parts, where `add` took 9,200 and left 6,600 (docs/records/book-pass/conforming-type.md section 11.3).
+  // Each instance written out for `add` was opened again at every call of it, and the instances call one another.
+  const calls = 'print(f(1, 2))\nprint(f(1, "a"))\n';
+  const written = ran(`once(a, b) => add(a, b)\nf = once\n${calls}`);
+  const one = ran("fadd = spec(add)\nprint(fadd(1, 2))\n");
+  const over = ran(`fadd = spec(add)\nprint(fadd(1, 2))\nonce(a, b) => fadd(a, b)\nf = spec(once)\n${calls}`);
+  const [first, second] = [one.specializing?.steps ?? NaN, (over.specializing?.steps ?? NaN) - (one.specializing?.steps ?? NaN)];
+  t.diagnostic(`specializing add took ${first} steps and left ${one.specializing?.parts} parts; the function over it took ${second} more and the two left ${over.specializing?.parts}`);
+  assert.equal(JSON.stringify([over.lines.slice(1), over.findings, over.refuted]), said(written));
+  assert.equal(over.specializing?.calls, 2);
+  // Measured 2026-12-08: 9,235 steps for add, 3,586 more for the function over it; 9,279 parts in all.
+  assert.ok(second < first, `the function over add took ${second} steps, add itself ${first}`);
+  assert.ok((over.specializing?.parts ?? Infinity) < 2 * (one.specializing?.parts ?? 0), `${over.specializing?.parts} parts are left, ${one.specializing?.parts} by add alone`);
+});
+
+test("functions specialized one over another, four deep, each fit the budget: the steps do not grow with the depth", (t) => {
+  const levels = [
+    "fadd = spec(add)\nprint(fadd(1, 2))\n",
+    "tw(a: Int, b: Int): Int => fadd(fadd(a, b), b)\nftw = spec(tw)\nprint(ftw(1, 2))\n",
+    "main(a: Int, b: Int): Int => ftw(a, b) - b\nfm = spec(main)\nprint(fm(1, 2))\n",
+    "entry(a, b) => fm(value.typed(a, Int), value.typed(b, Int))\nfe = spec(entry)\nprint(fe(1, 2))\n",
+  ];
+  const runs = levels.map((_, i) => ran(levels.slice(0, i + 1).join("")));
+  const steps = runs.map((r, i) => (r.specializing?.steps ?? NaN) - (i === 0 ? 0 : (runs[i - 1].specializing?.steps ?? NaN)));
+  t.diagnostic(`steps to specialize each level: ${steps.join(", ")}`);
+  assert.equal(said(runs[3]), '[["3","5","3","3"],[],null]');
+  assert.equal(runs[3].specializing?.calls, 4);
+  // Measured 2026-12-08: see the diagnostic. Before, the second level did not end in its 100,000 steps.
+  for (const s of steps) assert.ok(s < 25000, `a level took ${s} steps`);
+});

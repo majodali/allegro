@@ -574,6 +574,17 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — A function over one already specialized fits its
+  budget (B-174 (the book pass)).** The fault of
+  `docs/records/book-pass/conforming-type.md` §11.3, mended: §12. A
+  specialized instance written out was opened again at every call
+  of it when another specialization opened its function. Now such
+  a call stays a call where it knows nothing more. The smallest
+  case takes 3,511 steps where it took 545,000. All programs of
+  the measure answer when specialized early, in 20 or 21 steps a
+  call for three of them. A fourth program, whose function calls
+  itself, takes 345 steps a call from its entry of 771 as written:
+  a finding for the steps that follow.
 - **2026-12-08 — What `specialize` took, and one program
   specialized three ways (B-174 (the book pass)).** The first step
   of `docs/records/book-pass/conforming-type.md` §8, built: §11.
