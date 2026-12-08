@@ -3892,6 +3892,11 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-08 — narrowing goes** (the review session). Part 2 of
+  `docs/records/book-pass/claim-knowledge.md` §4, built: §11, with
+  the figures. The maintainer's hypothesis on entry points is
+  recorded in §8, to be tested. Part 3, the conforming type, is
+  next, as a proposal.
 - **2026-12-08 — signatures and abstract types** (the review
   session). Step 3 of §11 of
   `docs/records/book-pass/types-and-conformance.md`, built: §15.3.
