@@ -45,6 +45,10 @@ const TEXT = [
   "mapped(a, b) => count_of([1, 2, 3].map(x => x))",
   "partly(a, b) => count_of([a, 1, 2])",
   "plainly(a, b) => [a, 1, 2].length",
+  // A generic type of the program's own (generic-types.md section 13).
+  "Box = Type.generic(T => {item: T})",
+  "item_of(x: Box[Int]): Int => x.item",
+  "generic_boxed(a, b) => item_of(Box[Int](a))",
   "",
 ].join("\n");
 const ran = (lines: string): Ran => runFile("specialized/main.alg", (f) => (f === "specialized/main.alg" ? TEXT + lines : undefined), {}, undefined, LANGUAGE, HANDED + MORE);
@@ -161,4 +165,17 @@ test("an array made in view of a function that claims its elements: the claim is
   assert.ok(listed.steps <= three.steps + 2, `an array written out: ${listed.steps} steps a call, ${three.steps} by hand`);
   assert.ok(mapped.steps <= three.steps + 2, `an array a method gives: ${mapped.steps} steps a call, ${three.steps} by hand`);
   assert.ok(partly.steps < 0.6 * partlyWritten.steps && partly.steps < plainly.steps, `an array with an item not known: ${partly.steps} steps a call, ${partlyWritten.steps} as written and ${plainly.steps} with no claim`);
+});
+
+test("a value of a type a generic type gives, made in view: the type is applied while specializing and the member is read with no search", (t) => {
+  const none = aCall("", "first");
+  const over = (before: string, f: string): { steps: number; printed: string } => {
+    const r = aCall(before, f);
+    return { steps: r.steps - none.steps, printed: r.printed };
+  };
+  const [written, made, boxed] = [over("", "generic_boxed"), over("fast = spec(generic_boxed)\n", "fast"), over("fast = spec(boxed)\n", "fast")];
+  t.diagnostic(`steps for one call: a value of Box[Int] made in view ${written.steps} as written, ${made.steps} specialized; a value of a type defined, specialized, ${boxed.steps}`);
+  assert.equal(made.printed, written.printed);
+  // Measured 2026-12-08: 1,424 as written, where the type is applied anew at each call, and 22 specialized; 22 for a type defined.
+  assert.ok(made.steps < 30 && made.steps <= boxed.steps + 2, `a value of Box[Int] made in view: ${made.steps} steps a call specialized, ${boxed.steps} for a type defined`);
 });

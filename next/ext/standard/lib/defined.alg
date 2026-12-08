@@ -48,7 +48,7 @@ defined(spec, bundles) =>
 // the constraints among them, and the spec's methods. Its `new` takes a value its base makes and writes this
 // type on it. No method is written in for a record: the base's stand.
 of_values(bundles, i) => if i == count(bundles) then -1 else if says_values(bundles[i]) then i else of_values(bundles, i + 1)
-says_values(t) => count(t) == 3 && key(t, 2) == `values
+says_values(t) => count(t) > 2 && key(t, 2) == `values
 any_field(spec, i) => i < count(spec) && (kind(spec[i]) != `function && !is_signature(spec[i]) || any_field(spec, i + 1))
 values_type(name, spec, bundles, base) => built_of(name, with_base_new(name, base, own_members(spec, name, 0, drawn_members(bundles, 0, members.empty))), base.values)
 built_of(name, ms, values) => if members.size(ms) < 0 then refuse("no members") else {name: name, members: ms, values: values}
@@ -192,9 +192,28 @@ export signature_of = (params, returns) =>
 // docs/records/book-pass/generic-types.md section 11). It is named by what it is applied to, so two uses give
 // one type. It holds the members of `Array`, under the symbols `Array` has them, and one constraint: each
 // element conforms to the type. `Array[Any]` is `Array`.
-export applied_array = t =>
+export applied_array = (g, t) =>
   if !has_type(t, Type) then refuse("what Array is applied to is no type")
   else if t.name == "Any" then Array
   else array_of("Array[" ++ t.name ++ "]", t)
 array_of(name, t) => {name: name, members: with_constraint(Array.members, members.constraint_of(v => each_conforms(v, t, 0), [members.member_symbol(name, `constraint)])), generic: "Array", args: [t]}
 each_conforms(v, t, i) => i == count(v) || conforms(v[i], t) && each_conforms(v, t, i + 1)
+
+// `Type.generic(T => spec)`: a generic type of a program's own (ruled 2026-12-08, generic-types.md sections 3
+// and 11). It is a function that gives a type for a type, and the binding names it. `Box[Int]` applies it: the
+// function is handed `Int` and gives a spec, as `Type.define` takes one, or a type. The type made is named
+// `Box[Int]`, so two uses give one type. Its member symbols are spelled from the generic type's name, `Box::item`,
+// so every type it gives holds the same symbols, and conformance between two of them is conformance of their
+// members. It says `generic`, the name, and `args`, what it was applied to.
+export generic = f =>
+  if kind(f) != `function then refuse("what Type.generic is handed is no function")
+  else {name: "(generic)", members: members.empty, at: (g, arg) => applied_generic(g.name, f, arg)}
+applied_generic(gname, f, arg) =>
+  if !has_type(arg, Type) then refuse("what " ++ gname ++ " is applied to is no type")
+  else applied_as(gname, gname ++ "[" ++ arg.name ++ "]", arg, types.called(f, [arg]))
+applied_as(gname, name, arg, made) =>
+  if has_type(made, Object) then (if each_a_member(made, 0) then marked(gname, name, arg, named_by(gname, made, [])) else refuse("an entry of the spec of " ++ gname ++ " is no type and no function"))
+  else if has_type(made, Type) then marked(gname, name, arg, made)
+  else refuse("the function of " ++ gname ++ " gives no spec and no type")
+marked(gname, name, arg, t) => marked_as(gname, name, arg, t, if t.name == gname then t.members else renamed(t.members, t.name, gname))
+marked_as(gname, name, arg, t, ms) => if says_values(t) then {name: name, members: ms, values: t.values, generic: gname, args: [arg]} else {name: name, members: ms, generic: gname, args: [arg]}

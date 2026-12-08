@@ -41,7 +41,7 @@ constraints_held(have, asked, i) =>
   i == members.size(asked) || (members.nth(asked, i).kind != `constraint || members.under(have, members.nth(asked, i).symbols[0], 0) >= 0) && constraints_held(have, asked, i + 1)
 // The kind of value: a type whose values are not structures says so in `values`, and both say the same or neither says.
 same_values(vt, t) => if says_values(t) then says_values(vt) && vt.values == t.values else !says_values(vt)
-says_values(t) => count(t) == 3 && key(t, 2) == `values
+says_values(t) => count(t) > 2 && key(t, 2) == `values
 // `any` is whether a member that can be drawn was met.
 holds_each(have, asked, i, any) =>
   if i == members.size(asked) then any
