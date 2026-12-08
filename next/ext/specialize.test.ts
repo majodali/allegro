@@ -76,8 +76,8 @@ const HELPERS = [
   "tab(c, at) => if at >= c.len then [] else {h: byte(c.text, at), t: tab(c, at + 1)}",
   "spaces(c, r, n) => if count(r) == 0 then n + c.len else spaces(c, r.t, if r.h == 32 then n + 1 else n)",
   // A structure, every entry known, that holds a function written in a block and reading the block's names.
-  "held(t) =>\n  base = byte(t, 0)\n  step = at => if at < 3 && byte(t, at) == base then step(at + 1) else at\n  use({go: step}, 1)",
-  "use(h, from) => h.go(from)",
+  "held(t) =>\n  base = byte(t, 0)\n  step = at => if at < 3 && byte(t, at) == base then step(at + 1) else at\n  walked({go: step}, 1)",
+  "walked(h, from) => h.go(from)",
   // The same handed to a function that calls itself, so the structure is looked at when every entry of it is known.
   "held_far(t) =>\n  base = line_end(t, 0)\n  step = at => if at < base && byte(t, at) == 97 then step(at + 1) else at\n  use_far({go: step}, t, 0) + base - base",
   "use_far(h, t, at) => if byte(t, at) == 120 then h.go(at + 1) else if byte(t, at) == 0 - 1 then 0 - 1 else use_far(h, t, at + 1)",
@@ -158,7 +158,7 @@ const HELPERS = [
   "export knows_block(t) =>\n  g(x) => if byte(t, 0) == 32 then x + 1 else if x == 0 then 2 else g(x - 1)\n  if byte(t, 0) == 32 then g else g",
   "in_branch(t) =>\n  g(x) => if byte(t, 0) == 32 then x + 1 else x + count_to(1000)\n  g",
   "export knows_block_in_branch(t) => if byte(t, 0) == 32 then in_branch(t) else (x => x + 2)",
-  "export unread(t) =>\n  first = t\n  kept = {a: first}\n  loop(n) => if n == 0 then 0 else loop(n - 1)\n  pick(s, x) => if s.a == t then x else 0\n  use(x) => pick(kept, x)\n  x => if loop(2000) == 0 then use(x) else 0",
+  "export unread(t) =>\n  first = t\n  kept = {a: first}\n  loop(n) => if n == 0 then 0 else loop(n - 1)\n  pick(s, x) => if s.a == t then x else 0\n  picked(x) => pick(kept, x)\n  x => if loop(2000) == 0 then picked(x) else 0",
   // A use carried into the branches of what it uses, equal expressions joined, an instance written in where it is called (2026-12-05).
   "found_two(t) => if byte(t, 0) == 47 then {ok: true, at: 1} else {ok: false, at: 0}",
   "found_one(t) => if byte(t, 0) == 47 then {ok: true, at: 1} else {ok: false}",
@@ -907,8 +907,8 @@ test("a specialized instance may read a value of the body that calls a function 
 });
 
 test("a value of a block that nothing needed is written out with its names tied: a module is made of what is left", (t) => {
-  // The function made does not fit its budget and stays as written. It calls `use`, which nothing has
-  // opened, and `use` reads `kept`, which nothing has needed. So `kept` is still as the block wrote it:
+  // The function made does not fit its budget and stays as written. It calls `picked`, which nothing has
+  // opened, and `picked` reads `kept`, which nothing has needed. So `kept` is still as the block wrote it:
   // a structure that names `first`. Until this test it was written out so, with `first` a free name,
   // and the kernel made no module of the function.
   // Found by specializing the module of `next/ext/lib/analysis.alg`.
