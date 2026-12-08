@@ -3,8 +3,8 @@
 Whose: the kernel stream (lane R). Opened 2026-12-08. This is part
 3 of `docs/records/book-pass/claim-knowledge.md` §4, and step 4 of
 the order of `docs/records/book-pass/generic-types.md` §8. A
-proposal: nothing here is built, and nothing here was tried in
-code. What it says of the kernel was read in
+proposal, ruled the same day (§9): nothing here is built, and
+nothing here was tried in code. What it says of the kernel was read in
 `next/kernel/machine.ts` on 2026-12-08.
 
 ## 1. The outcome wanted
@@ -263,6 +263,10 @@ exact type in the programs there are. Then steps 5 and 6 shrink:
 a conforming type is met only at an effect.
 
 ## 9. Asks
+
+All eight were approved by the maintainer on 2026-12-08, in
+conversation ("All eight approved"). They stand as written, and
+the four terms of §10 are ratified.
 
 1. **One mechanism: the field fact of §3**, a list of values for
    a field of a value not known, and the same for each element.
