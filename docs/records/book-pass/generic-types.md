@@ -330,3 +330,9 @@ see.
    asks of a value, asked of a type.
 3. **An empty array written out is `Array`**, and conforms to
    every `Array[T]` by the pass, which asks nothing.
+4. **Two test conditions changed.** `next/ext/standard/forms.main.alg`
+   expected the type of `[10, 20, 30]` to be named `Array`, and
+   now expects `Array[Int]`. The test "each type handed by name is
+   bound" of `next/ext/standard/configuration.test.ts` expected 1
+   to be of `Int` alone among the types handed, and now of `Any`
+   too.
