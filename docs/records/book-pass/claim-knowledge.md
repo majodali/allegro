@@ -463,12 +463,16 @@ then takes 34 steps specialized, with no search.
 - One test is named again, since its name said narrowing. What it
   holds is as it was.
 
+Approved by the maintainer, 2026-12-08. The same day: a proposal
+for generic types is written before part 3.
+
 **Tests.** One new: a call that knows the exact type of an
 argument finds the method while specializing, over the four
 functions of the table. No mend is behind it, so nothing was taken
 out to see it fail; each figure is held against the same function
 as written.
 
-**Left.** Part 3, the conforming type. The 26 steps of `twice`.
+**Left.** A proposal for generic types, then part 3, the
+conforming type. The 26 steps of `twice`.
 The three-way measure of early specialization against
 specialization from the entries (§8).
