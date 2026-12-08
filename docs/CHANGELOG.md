@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — Constrained types (B-174 (the book pass)).** Step
+  4 of §11 of `docs/records/book-pass/types-and-conformance.md`,
+  built: §15.4. A constraint is a member; `T.where(f)` gives a
+  constrained type; conformance hands the value to each constraint
+  its type does not hold; a type that draws a constrained type of
+  bits adds methods and may override the base's. The notation
+  `Int & _ > 0` and the refusal of a type with fields that draws
+  `Int` are not built.
 - **2026-12-08 — Generic types, proposed and ruled (B-174 (the
   book pass)).** `docs/records/book-pass/generic-types.md`: a
   generic type is a function that gives a type; `Array[Int]` says
