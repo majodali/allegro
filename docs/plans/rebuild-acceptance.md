@@ -4525,3 +4525,39 @@ PR #283 on 2026-11-20, for the work after milestone 3.
   the maintainer. Two rules their stream added to `CLAUDE.md` bind this
   session: heavy jobs run one at a time, and a fault probe runs on a
   copy of the tree.
+- **2026-12-08 — CI: the new tree's tests in four jobs, and the records made once.**
+  Asked by the kernel stream in its PR #484, "by the maintainer's word
+  of 2026-12-08: speed up CI", and pointed to by the maintainer the same
+  day. Two changes were asked, both in this stream's files, and both are
+  built.
+  1. **The split.** `npm run test:next:shard -- <i>/<n>`
+     (`next/tools/test-shard.ts`) runs one share of the files that
+     `npm run test:next` runs. Every file is in exactly one share,
+     whatever n is; a test holds that against the pattern in
+     `package.json`. The shares are balanced by a measure of each file's
+     seconds, `next/tools/test-times.json`, taken with the reporter of
+     `next/tools/test-times-reporter.mjs`. The measure only balances: a
+     file it does not name counts as the median.
+  2. **The records once.** `npm run build:next`
+     (`next/tools/build-records.ts`) calls `shipped()` and so makes the
+     platform's records and the standard language's. In CI one job runs
+     it and hands `dist/next-built/` to the jobs that run tests. The
+     directory is kept between runs under a key that hashes what a
+     record's bytes come from: `next/kernel`, `next/prims`,
+     `next/bootstrap` and `next/ext`, without their tests, and the lock
+     file. There is no fallback key.
+  The jobs of `.github/workflows/ci.yml`: `present` (the present tree's
+  gate, as it was), `records`, `next` four times, `next-checks` (the new
+  tree's typecheck, its tests on the reference kernel, the decision map
+  and the corpus), and `test`. Main's ruleset requires the check `test`.
+  The job of that name runs whatever the others did and passes only
+  where each passed, so a failed, cancelled or skipped job fails it and
+  the ruleset needs no change.
+  Measured here, with the records present: the 56 test files take 2,001
+  seconds of test time and 681 seconds on the clock as one command. One
+  file is 532 seconds, `next/ext/standard.test.ts`, and one is 401,
+  `next/ext/reading-score.test.ts`. A share cannot end before its
+  longest file does, so four shares end in about the time of the first
+  of those two, and a split finer than two gains nothing until those
+  files are smaller. They are the kernel stream's. Making the standard
+  language's records took 95 seconds here with the platform's present.

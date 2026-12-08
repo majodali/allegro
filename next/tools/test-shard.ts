@@ -50,10 +50,12 @@ export function testFiles(root: string = ROOT): string[] {
   return found.sort();
 }
 
-/** The measured seconds of each file, or none where there is no measure. */
+/** The measured seconds of each file, or none where there is no measure or the file is empty. */
 export function readTimes(root: string = ROOT): Readonly<Record<string, number>> {
   const file = path.join(root, TIMES_PATH);
-  return fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, number>) : {};
+  // An empty file is no measure: the reporter empties the file while a measuring run is under way.
+  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  return text.trim() === "" ? {} : (JSON.parse(text) as Record<string, number>);
 }
 
 /** The seconds a file counts for: its measure, or the median of the measures of the files given where it has none. */
