@@ -54,8 +54,9 @@ interface Measured {
 /** The steps one call of `f` adds to a turn; what 100 turns printed; and what the run's specializations took. The text is run once before the two runs measured, as in specialized.test.ts. */
 const aCall = (lines: readonly string[], f: string): Measured => {
   const text = (n: number): string => `${COMMON}${lines.join("\n")}\nprint(turns(${f}, ${n}, 0))\n`;
-  const [, few, many] = [100, 100, 600].map((n) => ran(text(n)));
-  return { steps: (many.steps - few.steps) / 500, printed: said(few), specializing: few.specializing };
+  // The run before the two measured makes one turn: what is paid once in a process is paid whatever the number of turns.
+  const [, few, many] = [1, 100, 200].map((n) => ran(text(n)));
+  return { steps: (many.steps - few.steps) / 100, printed: said(few), specializing: few.specializing };
 };
 
 interface Program {

@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — The specializer's measuring tests made cheaper
+  (B-174 (the book pass)).** `next/ext/standard/entries.test.ts`
+  and `next/ext/standard/specialized.test.ts` take 6 minutes 9
+  seconds together where they took 8 minutes 28, with every figure
+  as it was. Steps a call are 200 turns less 100, where they were
+  600 less 100; the run before the two measured makes one turn;
+  a text measured in two tests is measured once. No condition is
+  changed.
 - **2026-12-08 — A function over one already specialized fits its
   budget (B-174 (the book pass)).** The fault of
   `docs/records/book-pass/conforming-type.md` §11.3, mended: §12. A
