@@ -2696,6 +2696,15 @@ Plan `docs/plans/rebuild-acceptance.md`; lane Q; merge on green where a
 chunk's row says so. Opened 2026-11-13 with the plan; entries newest
 first, directly below this line.
 
+### 2026-12 — The emitter writes `register`, `carried` and `apply` (B-196)
+
+B-196 (the rebuild's acceptance side). The kernel has the primitives
+`register` and `carried` since the kernel stream's metadata fields, and
+`apply` before them. The bootstrap's emitter binds the three names as
+it binds the other kernel names, in the block around a text's own, so a
+text that binds one of them has its own. `next/ext/examples/units.alg`
+is now a text both readers make the same module of.
+
 ### 2026-12 — The entry `allegro`: run, check and test (B-196, chunk Q14 (the commands), part 1)
 
 B-196 (the rebuild's acceptance side). `npm run allegro` is the new
