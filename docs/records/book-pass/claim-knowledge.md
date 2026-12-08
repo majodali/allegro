@@ -237,6 +237,17 @@ The maintainer, in conversation, on the five asks of §6.
   a use for one.
 - **Both terms of §7 are ratified.**
 
+Then, 2026-12-08, on ask 3 restated:
+
+- **It is accepted** that a function with types, specialized with
+  nothing known of its arguments, still searches for its methods
+  at each call. The maintainer: partial evaluation there still
+  uses `Int`'s `+` to work out or check the type of the answer,
+  "that's still something", but it is an evaluation and
+  specializes the function little, and in this case not at all.
+- **The mend of the search starts without waiting** for this
+  proposal's pull request to merge.
+
 ## 9. The cause of the search that does not end, 2026-12-07
 
 Found by printing each instance the specializer makes, on the
