@@ -154,7 +154,7 @@ export literal(what, value) =>
 export array(items) => typed(items, if count(items) == 0 then Array else of_items(items, item_type(items[0], carried(items[0], `type, [])), 1))
 of_items(items, t, i) =>
   if count(t) == 0 then Array
-  else if i == count(items) then defined.applied_array(t)
+  else if i == count(items) then defined.applied_array(Array, t)
   else if same_name(item_type(items[i], carried(items[i], `type, [])), t) then of_items(items, t, i + 1)
   else Array
 item_type(v, t) => if count(t) > 0 then t else if kind(v) == `function then Function else if kind(v) == `structure && is_type(v) then Type else []
