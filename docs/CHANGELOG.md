@@ -574,6 +574,13 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — Prior work on partial evaluation, reviewed (B-174
+  (the book pass)).**
+  `docs/records/book-pass/prior-work-review.md`: which of the
+  project's problems are solved elsewhere. A bounded set of
+  specialized instances, facts held on the value they describe and
+  the search for a method are; discharge by evaluation alone is
+  not. A record; nothing is built.
 - **2026-12-08 — A specialized instance written out is not
   specialized again (B-174 (the book pass)).** A fault in
   `next/kernel/machine.ts`: a search of a structure that is not
