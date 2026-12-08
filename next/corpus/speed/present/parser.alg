@@ -33,7 +33,7 @@
 //     `value`, the value, `nodes` and the count on four lines where
 //     parser.alg prints one.
 //
-// The bench (next/corpus/speed/bench.ts) replaces the line `given = ...`
+// The bench (next/corpus/speed/bench.ts) replaces the line `input = ...`
 // and leaves out the checks after the line that says so.
 
 // ---- The engine ----
@@ -140,8 +140,8 @@ runResult(text, r) =>
 report(tree) => [print("value"), print(0 + value(tree)), print("nodes"), print(0 + nodes(tree))]
 failed(r) => [print("failed at character"), print(0 + max(r.at, r.far) / 8)]
 
-given = "12 * (3 + 4) - 10 / 2"
-run(given)
+input = "12 * (3 + 4) - 10 / 2"
+run(input)
 // ---- Checks at the suite's size only: the bench leaves out what follows ----
 run("2 + 3 * 4 - (8 - 2) / 3")
 run("1 + * 2")

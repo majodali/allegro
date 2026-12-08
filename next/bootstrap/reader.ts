@@ -54,19 +54,6 @@
 // `with` expressions use. `use name` is refused here with a reason: its
 // notation needs the parser engine written in Allegretto, which is not
 // built.
-//
-// Reserved words (chunk Q14 (the commands), part 1; the maintainer's
-// confirmation of 2026-12-01). The words of `RESERVED_NAMES`,
-// `capability` and `input`, are no names: a text that binds one, as a binding,
-// a function's name, a parameter, `x <- e` or the name of a header line,
-// is refused at the word, with a finding of the form the parse gives the
-// grammar's reserved words (`not Allegretto: ...`). The header lines
-// `capability name` and `input name` read as before, and an entry, a
-// symbol or a name that is read may still be spelled so. `use`, also
-// ruled reserved, is not yet: the text next/ext/specialize.test.ts emits
-// binds a function `use`, and that file is the kernel stream's, which
-// the coordinating session has carried to them. `key` is no reserved
-// word: it is also the name Allegretto binds to a kernel primitive.
 
 import { LADDER_TAG, parseAllegretto, type ParseTree } from "./allegretto-grammar.js";
 
@@ -205,9 +192,6 @@ export function locationAt(starts: readonly number[], index: number): { readonly
   return { index, line: lo + 1, column: index - starts[lo] + 1 };
 }
 
-/** The words a text may not bind as a name (chunk Q14, part 1). */
-export const RESERVED_NAMES: readonly string[] = ["capability", "input"];
-
 class Refused extends Error {
   constructor(readonly finding: ReadFinding) {
     super(finding.message);
@@ -249,14 +233,8 @@ export function read(text: string): ReadResult {
     return refuse(at(t), "the parse tree has an unexpected shape here");
   };
   const nameOf = (t: ParseTree): Name => ({ name: leafText(t), at: at(t) });
-  /** A name where the text binds it: a reserved word is refused. */
-  const boundOf = (t: ParseTree): Name => {
-    const n = nameOf(t);
-    if (RESERVED_NAMES.includes(n.name)) return refuse(n.at, `not Allegretto: ${n.name} is a reserved word, and no name may be bound to it`);
-    return n;
-  };
   /** The ident children of a parameter list, or none. */
-  const paramsOf = (t: ParseTree | undefined): Name[] => (t === undefined || t.kind !== "branch" ? [] : branches(t).filter((c) => c.tag === "ident").map(boundOf));
+  const paramsOf = (t: ParseTree | undefined): Name[] => (t === undefined || t.kind !== "branch" ? [] : branches(t).filter((c) => c.tag === "ident").map(nameOf));
   /** The expression of a node whose last branch child is the expression (fn_body, a tail, parentheses). */
   const lastExpr = (t: ParseTree): Expr => {
     const bs = branches(t).filter((c) => !["ws", "ws_any", "ws_req", "hws"].includes(c.tag ?? ""));
@@ -372,7 +350,7 @@ export function read(text: string): ReadResult {
         return { k: "if", condition: expr(condition), then: bodies[0], else: bodies[1], at: at(t) };
       }
       case "lambda1":
-        return { k: "lambda", params: [boundOf(child(t, "ident"))], body: lastExpr(t), at: at(t) };
+        return { k: "lambda", params: [nameOf(child(t, "ident"))], body: lastExpr(t), at: at(t) };
       case "lambdaN":
         return { k: "lambda", params: paramsOf(t.children[2]), body: lastExpr(t), at: at(t) };
       case "array_lit": {
@@ -479,7 +457,7 @@ export function read(text: string): ReadResult {
         case "import_stmt": {
           const k = inner.tag === "capability_decl" ? "capability" : inner.tag === "input_decl" ? "input" : inner.tag === "key_decl" ? "key" : "import";
           if (!top) return refuse(where, `the header line ${k} belongs at the top level of the module, not in a block`);
-          const name = boundOf(child(inner, "ident"));
+          const name = nameOf(child(inner, "ident"));
           const lists = tagged(inner, ["with_clause", "without_clause"]);
           for (const word of ["with", "without"]) {
             const written = lists.filter((c) => c.tag === `${word}_clause`);
@@ -505,17 +483,17 @@ export function read(text: string): ReadResult {
         case "export_binding": {
           const exported = inner.tag === "export_binding";
           if (exported && !top) return refuse(where, "export marks a binding of the module, and this one is in a block inside it");
-          return { k: "binding", name: boundOf(child(inner, "ident")), value: bodyOf(inner), exported, at: where };
+          return { k: "binding", name: nameOf(child(inner, "ident")), value: bodyOf(inner), exported, at: where };
         }
         case "fn_decl":
         case "export_fn_decl": {
           const exported = inner.tag === "export_fn_decl";
           if (exported && !top) return refuse(where, "export marks a binding of the module, and this one is in a block inside it");
           const params = branches(inner).find((c) => c.tag === "param_list");
-          return { k: "function", name: boundOf(child(inner, "ident")), params: paramsOf(params), body: bodyOf(inner), exported, at: where };
+          return { k: "function", name: nameOf(child(inner, "ident")), params: paramsOf(params), body: bodyOf(inner), exported, at: where };
         }
         case "arrow_binding":
-          return { k: "arrow", name: boundOf(child(inner, "ident")), value: bodyOf(inner), at: where };
+          return { k: "arrow", name: nameOf(child(inner, "ident")), value: bodyOf(inner), at: where };
         default:
           return { k: "statement", expr: expr(inner), at: where };
       }

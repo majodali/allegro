@@ -28,12 +28,12 @@ const MARKER = /^\/\/ ---- Checks at the suite's size only.*$/m;
 
 export const read = (rel: string): string => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
-/** A parser program with its `given` line replaced and the suite's own checks left out. */
+/** A parser program with its `input` line replaced and the suite's own checks left out. */
 export function withInput(text: string, input: string): string {
-  if (!/^given = .*$/m.test(text)) throw new Error("the program has no line `given = ...`");
+  if (!/^input = .*$/m.test(text)) throw new Error("the program has no line `input = ...`");
   const m = MARKER.exec(text);
   const kept = m === null ? text : text.slice(0, m.index);
-  return kept.replace(/^given = .*$/m, () => `given = "${input}"`);
+  return kept.replace(/^input = .*$/m, () => `input = "${input}"`);
 }
 
 /** A typed program with its size lines replaced. */

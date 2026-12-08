@@ -4406,8 +4406,7 @@ PR #283 on 2026-11-20, for the work after milestone 3.
 - **2026-12-01 — Q14, part 1: the entry `allegro`, with run, check and test.**
   What is built: `npm run allegro` (`next/launch/allegro.ts`), the
   lines a result shows (`next/launch/present.ts`), `npm run allegretto`
-  as another name for the entry, and two reserved words in the
-  bootstrap's reader. The prompt is part 2. The seven points of the
+  as another name for the entry. The prompt is part 2. The seven points of the
   brief, as built:
   1. **The entry.** `allegro <file>` applies the phases as resolved
      before: the command line's `--phases`, the project's file's, else
@@ -4456,57 +4455,71 @@ PR #283 on 2026-11-20, for the work after milestone 3.
      but `check`, `--summary`, `--claims` and `--untouched` write to
      stderr after the end, in that order. `--summary` under `check` adds
      nothing.
-  6. **Reserved words.** `capability` and `input` are reserved
-     (`RESERVED_NAMES` of `next/bootstrap/reader.ts`): a binding, a
-     function's name, a parameter, `x <- e` or a header line's name is
-     refused at the word, `not Allegretto: input is a reserved word, and
-     no name may be bound to it`. The grammar's own reserved words are
-     refused by the parse with the engine's message, which also begins
-     `not Allegretto:`; the reader has no finding of its own for them,
-     so this is the nearest form. The header lines `capability name` and
-     `input name` read as before, and each word stays readable as a name
-     that is read, an entry and a symbol, so the grammar's tests stand.
-     The one text under `next/` that bound `input` was this stream's:
-     `next/corpus/speed/parser.alg` and its twin
-     `next/corpus/speed/present/parser.alg` bound the parser's text as
-     `input`, and `withInput` of `next/corpus/speed/programs.ts` replaced
-     that line. Both now bind it as `given`, which neither tree reserves
-     and neither text used (`source` was set aside: the present tree reads
-     `source of x`), and `withInput` replaces `given = ...`. The twin
-     prints the same 12 lines on the present tree's file runner, before
-     and after, and `parser.alg` its three pinned lines. **`use` is not
-     reserved:** the text `next/ext/specialize.test.ts` emits binds the
-     function `use(h, from) => h.go(from)`, and with `use` reserved 37
-     tests of that file fail. That file is the kernel stream's; the
-     coordinating session carries it to them. `key` is not reserved, and
-     a test holds that it still binds the kernel primitive.
+  6. **Reserved words: none is reserved here.** The chunk first
+     reserved `capability` in the bootstrap's reader, by the maintainer's
+     confirmation of 2026-12-01, and held `input` and `use` back because
+     texts under `next/` bound them. The maintainer's ruling of
+     2026-12-04 in the kernel stream's session came after it and stands:
+     a language reserves only the words its own forms need, and
+     `next/ext/allegretto/forms.md` gives Allegretto seven, `if`, `else`,
+     `import`, `export`, `true`, `false` and `use`. So `capability` and
+     `input` are names a text may bind. The four commits that reserved
+     them are reverted in this branch, the speed test's parser binds its
+     text as `input` as it did, and the reader reads as it did before the
+     chunk. `use` is reserved in a later chunk, once the kernel stream's
+     PR #474 has merged: a test text of theirs binds it as a name.
   7. **`CLAUDE.md`.** The block "The new tree (`next/`)" gains the line
      of `npm run allegro`, and the line of `npm run allegretto` says it
      is another name for it.
   What the launcher's result could not give: nothing. Every line is
   made from `LaunchOutcome` as it is. Existing lines changed: in
-  `next/corpus/speed/parser.alg` line 148 and
-  `next/corpus/speed/present/parser.alg` line 143 bind `given` where
-  they bound `input`, and the next line of each reads it; their header
-  comments and `withInput` name the line `given = ...`. In
   `next/launch/terminal.ts`, `runOnTerminal`'s body moved into
   `launchOnTerminal`, and `resolveOnTerminal` takes its refusal as a
   parameter whose default is the one it called; `next/launch/allegretto.ts`
   is now the call of the entry. No existing test assertion changed.
-  Measured: every `.alg` under `next/` that the bootstrap read before
-  reads as before, 207 read and 9 refused, by a survey of the reader's
-  trees for the four words: before the rename only the two parser
-  programs bound any, and they bound `input`; after it none does. The survey reads the `.alg` files only: the text
-  `next/ext/specialize.test.ts` builds was found by the suite.
-  `npm run test:next` runs 1,317 tests, 1,305 passing and 12 marked to
-  do, none failing; `npm run test:next:reference` runs 561, all passing.
-  29 are new: 9 of the modules' lines and 15 of the entry, on each
-  variant; 4 of the reserved words, on the machine; 1 of `key`, on each
-  variant. The 12 marked to do are the kernel stream's, marked so on
-  `origin/main` as well, in files this chunk does not touch: 11 of
-  `next/ext/experiments.test.ts` ("<case>: the function made is on par
-  with the one written by hand", for each case with no `onPar`) and 1 of
-  `next/ext/specialize.test.ts` ("the same pattern walked by a
-  number"). The commit that reserved `use` fails 37 tests of
-  `next/ext/specialize.test.ts` by itself; the commit after it holds
-  `use` back and restores them.
+  Measured at `7ca2a8e`, with main at the kernel stream's PR #471 and
+  before the revert: `npm run test:next` ran 1,649 tests, 1,640 passing
+  and 9 marked to do, none failing; `npm run test:next:reference` ran
+  561, 560 passing and 1 marked to do; the harness passed 145 programs
+  of 145. At the head 24 tests are new on each variant: 9 of the
+  modules' lines and 15 of the entry.
+  Two commits of the branch do not pass alone: the one that reserved
+  `use` fails 37 tests of `next/ext/specialize.test.ts`, and the commit
+  after it restores them. Both are reverted at the head.
+- **2026-12-08 — the kernel stream's 113 merges read, and five answers.**
+  The session read the kernel stream's PRs #354 to #471 and put five
+  asks to the maintainer. The answers, in the maintainer's words:
+  1. Take `capability` and `input` out of PR #345 and restore the speed
+     program's `input` binding: "Agreed as proposed".
+  2. A test text of the kernel stream binds `use`, which the forms
+     reserve: "Carried - those uses of `use` have been corrected to use
+     other identifiers." The correction is the kernel stream's PR #474.
+  3. Who builds the prompt, this stream or a harness-decided trial:
+     "Keep it in Q14's second chunk".
+  4. The decision map gains the state `not needed`, for a decision with
+     nothing to build in the new tree: "Confirmed".
+  5. Start Q11 after PR #345, in the order recommended: "Yes, go ahead
+     as recommended".
+  The order: PR #345 without its reserved words. Then three small
+  changes, each a PR of its own because each has another gate: nine
+  cases of the corpus stop drawing `Int` into a type with fields, and
+  one says the kernel registers three fields, as the inventory does;
+  the emitter writes the kernel names `register`, `carried` and
+  `apply`, which waits on one assertion of the kernel stream's
+  (`next/ext/modules.test.ts` holds that the bootstrap refuses
+  `next/ext/examples/units.alg`); the decision map gains its state.
+  Then Q11, in which `allegro` reads the standard language through the
+  kernel stream's engine and loader; the 13 held-over cases of
+  milestones 1 and 3, then Q12 for milestone 4 in parts; the prompt.
+  Not decided: whether the bootstrap's reader follows the ruling of
+  2026-12-04, by reserving `use` and no longer reserving the eight
+  words the standard notation alone reserves. No text under `next/`
+  reads differently for it, and the kernel stream's plan retires the
+  bootstrap.
+  Owed to the kernel stream besides: an estimate of this stream's
+  chunks for the road table of `docs/plans/book-pass.md` §11.1, an
+  answer on the state model that its §11.3 proposes for milestone 7,
+  and the three classifications their PR #354 found stale, listed for
+  the maintainer. Two rules their stream added to `CLAUDE.md` bind this
+  session: heavy jobs run one at a time, and a fault probe runs on a
+  copy of the tree.
