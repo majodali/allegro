@@ -314,6 +314,10 @@ export const createMachine: CreateKernel = () => {
     readonly places: readonly (number | undefined)[];
     /** True once its body is evaluated. */
     whole: boolean;
+    /** The instance of the same function and arguments that knows nothing: itself, for that one. */
+    readonly general?: Specialized;
+    /** What it was made knowing something of, as `knowing` says each: nothing more can be learned of these at a call. */
+    readonly knows: readonly string[];
   }
   /** True while a value left unevaluated is evaluated ahead at the end of a specialization, outside any specialized instance's body. */
   let forcing = false;
@@ -1278,7 +1282,12 @@ export const createMachine: CreateKernel = () => {
       const before = met.has(made);
       met.add(made);
       if (programs === undefined || programs.within !== 0) return made;
-      if (writtenInstances.has(v)) return made;
+      if (writtenInstances.has(v)) {
+        writtenInstances.add(made);
+        const more = writtenAsks.get(v);
+        if (more !== undefined) writtenAsks.set(made, more);
+        return made;
+      }
       if (captures(v, [])) programs.anew.add(made);
       // A function made is specialized where it is made: its body is evaluated now, with its
       // parameters unknown, under a budget of its own. One that does not fit stays as written.
@@ -1543,7 +1552,12 @@ export const createMachine: CreateKernel = () => {
         if (!(bindings instanceof Struct)) return new Refuted("a block's bindings are written as a structure", undefined);
         const inner = new ScopeV(scope);
         // The body being specialized when the block is evaluated is where its names are written out.
-        if (programs !== undefined && programs.within === 0) programs.scopes.set(inner, { owner: programs.current, n: ++scopesNumbered, facts: programs.facts });
+        // A block of specialized instances written out holds nothing of the body it is evaluated in: an instance
+        // is bound outside every body, and is called from anywhere. So its names are the whole's to write out,
+        // whichever body evaluates the block: a call of one that stays a call may be read from another body.
+        // One that holds an unknown of a body around it (an instance of a function made there) is that body's still.
+        const ofInstances = bindings.entries.length > 0 && bindings.entries.every(([, e]) => e instanceof Fn && writtenInstances.has(e) && !captures(e, []));
+        if (programs !== undefined && programs.within === 0) programs.scopes.set(inner, { owner: ofInstances ? undefined : programs.current, n: ++scopesNumbered, facts: programs.facts });
         for (const [k, e] of bindings.entries) {
           const name = k === null ? undefined : seen(k);
           if (!(name instanceof Sym)) return new Refuted("each binding of a block is keyed by a symbol", undefined);
@@ -1736,7 +1750,7 @@ export const createMachine: CreateKernel = () => {
       // function is being opened: the value stands outside the calls that were open when it
       // was written, and a function that hands itself on in such a value would be opened
       // without end.
-      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && (opening.includes(fn) || (forcing && programs !== undefined && programs.within === 0));
+      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && (opening.includes(fn) || writtenInstances.has(fn) || (forcing && programs !== undefined && programs.within === 0));
       if (observed() && !leftAsCall) tell(v, { kind: "call", function: out(fn) });
       if (!leftAsCall) reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
@@ -2352,19 +2366,21 @@ export const createMachine: CreateKernel = () => {
    * each place it has passed. With the facts goes which arguments are one and the same
    * expression, since what is known of one is then known of the other.
    */
-  const knowing = (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], asks: ReadonlySet<string>): { text: string; facts: Fact[] } => {
+  const knowing = (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], asks: ReadonlySet<string>): { text: string; facts: Fact[]; about: string[] } => {
     const lines = new Set<string>();
     const facts: Fact[] = [];
+    const about: string[] = [];
     for (const f of p.facts) {
       const texts = saidIn(p, places, f.about);
       const value = keyOf(p, f.value);
       if (texts.length === 0 || value === undefined || !texts.some((t) => asks.has(t))) continue;
       lines.add(`${texts[0]}=${value}`);
       facts.push(f);
+      about.push(...texts);
     }
-    if (lines.size === 0) return { text: "", facts: [] };
+    if (lines.size === 0) return { text: "", facts: [], about };
     const alike = places.map((k, i) => (k === undefined ? i : places.indexOf(k))).join(",");
-    return { text: `${[...lines].sort().join(";")}|${alike}`, facts };
+    return { text: `${[...lines].sort().join(";")}|${alike}`, facts, about };
   };
   const holds = (p: NonNullable<typeof programs>, fact: Fact): boolean => p.facts.some((f) => f === fact || (f.key === fact.key && sameInformation(f.value, fact.value)));
 
@@ -2489,10 +2505,15 @@ export const createMachine: CreateKernel = () => {
     // With nothing known of the arguments and nothing known around the call, the call stays a call of the function as written.
     if (p.facts.length === 0 && args.every((a) => a === undefined)) return new Expr(asWritten, given);
     const places = rest.map((a) => keyOf(p, a));
+    // A specialized instance written out, met in another specialization: its body is what was left knowing
+    // what it was made to know. Where the call knows no argument and nothing more of what the body
+    // looks up, evaluating the body again would leave it as it is: the call stays a call of the instance.
+    const more = writtenAsks.get(fn);
+    if (more !== undefined && args.every((a) => a === undefined) && knowing(p, places, more).text === "") return new Expr(asWritten, given);
     const sameArguments = (c: Specialized): boolean => c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameArgument(a, args[i] as V)));
     const argsFound = args;
     // Evaluates the body of a new instance, knowing the facts given and no others.
-    const made = (knowingText: string, facts: Fact[], general: boolean, then: (instance: Specialized) => Step): Step => {
+    const made = (knowingText: string, facts: Fact[], general: boolean, then: (instance: Specialized) => Step, of?: Specialized, knows: readonly string[] = []): Step => {
       const found = argsFound;
       // Each instance has unknowns of its own: a structure known in part is written again for it, with new ones.
       const args = found.map((a) => {
@@ -2511,7 +2532,7 @@ export const createMachine: CreateKernel = () => {
         templates.set(again, own);
         return again;
       });
-      const instance: Specialized = { fn, args, knowing: knowingText, params: fn.params.flatMap((q, i) => (args[i] === undefined ? [new Param(q.name)] : args[i] instanceof Struct ? (templates.get(args[i] as Struct) ?? []) : [])), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), places, whole: false };
+      const instance: Specialized = { fn, args, knowing: knowingText, params: fn.params.flatMap((q, i) => (args[i] === undefined ? [new Param(q.name)] : args[i] instanceof Struct ? (templates.get(args[i] as Struct) ?? []) : [])), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), places, whole: false, general: of, knows };
       // What an unknown stands for is set once, here, where the unknown is made: so it was evaluated before the
       // unknown existed, and following `standsFor` leads down and never round (`keyOf`, `saidIn`).
       instance.params.forEach((q, i) => {
@@ -2558,7 +2579,7 @@ export const createMachine: CreateKernel = () => {
       if (applies.text === "") return new Expr(general.ref, rest);
       const found = (p.instancesMade.get(fn) ?? []).find((c) => c.knowing === applies.text && sameArguments(c));
       if (found !== undefined) return new Expr(found.ref, rest);
-      return made(applies.text, applies.facts, false, (instance) => new Expr(instance.ref, rest));
+      return made(applies.text, applies.facts, false, (instance) => new Expr(instance.ref, rest), general, applies.about);
     };
     const general = (p.instancesMade.get(fn) ?? []).find((c) => c.knowing === "" && sameArguments(c));
     if (general === undefined) return made("", [], true, chosen);
@@ -2835,6 +2856,8 @@ export const createMachine: CreateKernel = () => {
         const instance = new Fn(c.params, substitute(c.body, names, memo));
         instance.owner = c.owner;
         writtenInstances.add(instance);
+        const from = mine.made.find((m) => m.ref === ref);
+        if (from !== undefined) writtenAsks.set(instance, new Set([...(from.general ?? from).asks].filter((a) => !from.knows.includes(a))));
         return [names.get(ref) as V, instance as V] as const;
       });
       whole = bound.length === 0 ? top : new Expr(kernelPrims.get("block") as V, [new Struct(bound), substitute(top, names, memo)]);
@@ -3109,6 +3132,8 @@ export const createMachine: CreateKernel = () => {
    * (docs/records/book-pass/claim-knowledge.md section 9).
    */
   const writtenInstances = new WeakSet<Fn>();
+  /** What a written instance's body looks up that it was not made knowing: only of these can a call know more. */
+  const writtenAsks = new WeakMap<Fn, ReadonlySet<string>>();
   /** The functions being specialized where they were made, as written. */
   const making = new Set<Fn>();
   /**
