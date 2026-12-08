@@ -18,7 +18,7 @@
 // this interface; what Allegro code may do is the kernel's primitives,
 // which are Part II's and are not stated here.
 //
-// One interface, `Kernel`, version 2. Until 2026-11-20 it was stated in
+// One interface, `Kernel`, version 3. Until 2026-11-20 it was stated in
 // two versions, `Kernel` and `Kernel2`. Version 2 is the two made one,
 // with four older forms removed: the names `Kernel2` and
 // `CreateKernel2`; `scope()` and the scope argument of `evaluate`;
@@ -26,6 +26,8 @@
 // `advance`. On 2026-12-02 the call `check` was removed, as ruled on
 // 2026-11-29: a check is `evaluate` with `speculative`, and whoever asks
 // goes over what the result lists as untouched.
+// Version 3, of 2026-12-03, adds one kernel primitive, `apply`, and
+// changes no call here: docs/records/book-pass/kernel-apply.md.
 //
 // The kernel is passive. Creating one does nothing but create it. It
 // reads no file, no text, no environment and no clock. Every effect a
@@ -33,7 +35,7 @@
 // host supplied.
 
 /** The version of this interface. A kernel states the one it implements. */
-export const INTERFACE_VERSION = 2;
+export const INTERFACE_VERSION = 3;
 
 // Brands. Each is a type-level marker with no run-time existence: it
 // keeps the handle types apart for the compiler, so a plain value cannot
@@ -669,7 +671,11 @@ export interface Kernel {
   composedFunctionOf(value: Value): { readonly params: readonly Value[]; readonly body: Value };
   /** The declaration a primitive function was made from, without its `run`. */
   primitiveFunctionOf(value: Value): Omit<PrimitiveDeclaration, "run">;
-  /** The metadata fields a value carries, by the symbol each was registered under. Read-only. */
+  /**
+   * The metadata fields a value carries, by the symbol each was registered under: an
+   * extension's, in the order they were written, and then the kernel's own, `kernel.outcome`
+   * and `kernel.key`. Read-only.
+   */
   fieldsOf(value: Value): readonly Value[];
   /** One field's value, or undefined where the value does not carry it. Read-only: no call writes a field. */
   field(value: Value, field: Value): Value | undefined;

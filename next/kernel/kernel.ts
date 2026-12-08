@@ -51,8 +51,9 @@
 // scope in which the function value is first evaluated, so a function
 // means the same wherever it is later called.
 //
-// The kernel's own primitives, by name (chunk K4 fixed the list; fields
-// and the questions about keys are not built yet):
+// The kernel's own primitives, by name (chunk K4 fixed the list; chunk
+// K17 added `register` and `carried`, for metadata fields, which are
+// built in next/kernel/core.ts and described there):
 //   "if"        if(condition, then, else). It needs its condition, which
 //               must come to one of the kernel's two truth values, and
 //               then only the branch taken. While the condition is
@@ -124,6 +125,10 @@
 //   "length"    length(a). The number of bits, as 64 bits.
 //   "slice"     slice(a, from, count). `count` bits of a from place
 //               `from`, the first bit being place 0.
+//   "apply"     apply(function, arguments). The function applied to the
+//               entries of a structure that have no key, in order: what
+//               `f(a, b)` gives, for a list `[a, b]` made by a program.
+//               An entry is evaluated only where the function needs it.
 //   "get"       get(structure, key). The entry keyed by a symbol, or at a
 //               place counted from 0, or keyed by a key. The entry may
 //               itself still wait.
@@ -174,8 +179,8 @@
 // four hold no value: they say what was there.
 //
 // Left for later chunks, and not attempted here:
-//   - metadata fields, their rules, and origins (`fieldsOf` is empty and
-//     `originOf` answers undefined);
+//   - origins (`originOf` answers undefined), and a field on a value that
+//     is not yet known;
 //   - evaluating a branch that may not be taken, without capabilities;
 //   - recursion on unknown arguments: a call is always opened, so only
 //     the step budget ends such a recursion (chunk K5);
@@ -212,7 +217,7 @@ import { sha256Text } from "./hash.js";
 export { InterfaceError, KernelFault } from "./interface.js";
 
 import { createCore } from "./core.js";
-import { Bits, CellV, Decided, Expr, Fn, INSPECT, KernelPrim, Key, Lazy, LimitReached, NameRef, Param, Prim, Quoted, Refuted, ScopeV, Struct, Sym } from "./values.js";
+import { Bits, CellV, Decided, Expr, Fn, INSPECT, KernelPrim, Key, Lazy, LimitReached, NameRef, Param, Prim, Quoted, Refuted, ScopeV, Struct, Sym, Writer } from "./values.js";
 import type { Account, Binding, Group, Root, V } from "./values.js";
 
 /** Creates a reference kernel. It does nothing until it is called. */
@@ -226,6 +231,7 @@ export const createKernel: CreateKernel = () => {
     numberOf, bitList, whole, packed, count64, countOf, textOf, data, failure, list, build, closed,
     restored, thenGroups, localKey, keep, writtenOf, tallies, waitingAt, waitingClaims, counted, tallyOf,
     tallied, claimRecords, supply, tie, close, substitute, heldByClaim, oneStep, sameInformation,
+    carriedBy, registered, written, ruled, asksRules,
     truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites, asBody, tell, observed, aheadIs,
     shared,
   } = core;
@@ -382,7 +388,12 @@ export const createKernel: CreateKernel = () => {
       built.add(r);
       return r;
     }
-    if (!(v instanceof Expr)) return v; // bits, a parameter, a primitive, a quotation, an outcome, a refutation
+    if (!(v instanceof Expr)) {
+      // An outcome written in a body is what a specialization left of a claim it decided. What it
+      // rests on is what the answer rests on, as where the claim itself was evaluated.
+      if (v instanceof Decided) v.rests.forEach(rest);
+      return v; // bits, a parameter, a primitive, a quotation, an outcome, a refutation
+    }
 
     const stored = restored.get(v);
     if (stored !== undefined) {
@@ -395,6 +406,22 @@ export const createKernel: CreateKernel = () => {
 
     if (fn instanceof KernelPrim) {
       if (v.args.length !== fn.arity) return new Refuted(`"${fn.name}" takes ${fn.arity} argument(s) and was given ${v.args.length}`, undefined);
+      // A field's writer: the value given, carrying the field. The value is needed; what the field holds is kept as it is.
+      if (fn instanceof Writer) {
+        const value = evaluate(v.args[0], scope);
+        if (value instanceof Refuted) return value;
+        return known(value) ? written(fn, value, later(v.args[1], scope)) : new Expr(fn, [value, later(v.args[1], scope)]);
+      }
+      if (fn.name === "carried") {
+        // The value and the field's name are needed. What is given where the field is not carried is evaluated only then.
+        const [value, name] = [evaluate(v.args[0], scope), evaluate(v.args[1], scope)];
+        if (value instanceof Refuted) return value;
+        if (name instanceof Refuted) return name;
+        if (!known(value) || !known(name)) return new Expr(fn, [value, name, later(v.args[2], scope)]);
+        const field = seen(name);
+        if (!(field instanceof Sym)) return new Refuted("a field is named by a symbol", name);
+        return evaluate(carriedBy(value)?.get(field) ?? v.args[2], scope);
+      }
       // An assumption a configuration has withdrawn is not taken on trust: it is a claim.
       const withdrawn = fn.name === "assume" && (withdrawnSites.has(v.site ?? v) || withdrawnModules.has(v.owner?.module ?? ""));
       if (fn.name === "claim" || withdrawn) {
@@ -689,6 +716,9 @@ export const createKernel: CreateKernel = () => {
         args.push(r);
       }
       const waits = (): V => new Expr(fn, args);
+      if (fn.name === "register") return known(args[0]) && known(args[1]) ? registered(v.owner?.module ?? "", args[0], args[1]) : waits();
+      // What the primitive gives, and then the fields its rules give it: until a field is registered that is one test.
+      const given = ((): V => {
       if (fn.name === "describe") {
         const [right, f] = [seen(args[0]), args[1]];
         if (!known(right) || !known(f)) return waits();
@@ -841,7 +871,16 @@ export const createKernel: CreateKernel = () => {
         const open = s.entries.filter(([k]) => !hidden(k));
         return place < open.length ? evaluate(open[place][1], scope) : new Refuted(`place ${place} is outside a structure of ${open.length} entr${open.length === 1 ? "y" : "ies"}`, undefined);
       }
+      if (fn.name === "apply") {
+        // The application a text writes with its arguments in a row, made from a list of them. An argument is an
+        // entry with no key; it is evaluated only where the function needs it, as any argument is.
+        const s = seen(args[1]);
+        if (!(s instanceof Struct)) return known(args[1]) ? new Refuted("a function is applied to a structure of arguments", args[1]) : waits();
+        return evaluate(new Expr(args[0], s.entries.filter(([k]) => k === null).map(([, e]) => e)), scope);
+      }
       throw new KernelFault(`the kernel primitive "${fn.name}" has no evaluation`);
+      })();
+      return asksRules(fn, args) ? ruled(fn, args, given, (e) => collecting(() => evaluate(e, scope)).value) : given;
     }
 
     if (fn instanceof Fn) {
@@ -942,7 +981,9 @@ export const createKernel: CreateKernel = () => {
       } finally {
         running = before;
       }
-      return r instanceof CellV ? r : asData(r, "what a primitive returned");
+      if (r instanceof CellV) return r;
+      const given = asData(r, "what a primitive returned");
+      return asksRules(fn, args) ? ruled(fn, args, given, (e) => collecting(() => evaluate(e, scope)).value) : given;
     }
   };
 

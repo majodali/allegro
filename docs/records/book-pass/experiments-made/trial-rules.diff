@@ -1,0 +1,116 @@
+diff --git a/next/kernel/machine.ts b/next/kernel/machine.ts
+index a0d293d..35ce249 100644
+--- a/next/kernel/machine.ts
++++ b/next/kernel/machine.ts
+@@ -1482,6 +1482,12 @@ export const createMachine: CreateKernel = () => {
+                 found(yes, v.args[1]);
+                 found(no, v.args[2]);
+                 const [on, flipped] = choiceOf(condition);
++                // A choice of true where a comparison holds and false where it does not is the comparison:
++                // `same` gives a truth and nothing else.
++                const [then, otherwise] = flipped ? [no, yes] : [yes, no];
++                const asked = leftOf(on);
++                const prim = asked instanceof Expr ? leftOf(asked.fn) : undefined;
++                if (TRUTH_RULE && p !== undefined && prim instanceof KernelPrim && prim.name === "same" && seen(then) instanceof Bits && seen(otherwise) instanceof Bits && sameInformation(then, TRUE) && sameInformation(otherwise, FALSE)) return on;
+                 // A choice between two known values may have its uses carried into its branches, each use then
+                 // a choice on this condition: the condition is held as one value, worked out once for them all.
+                 let held = on;
+@@ -2176,12 +2182,12 @@ export const createMachine: CreateKernel = () => {
+     };
+     const one = (x: V): Step => after(applied(new Expr(fn, r.args.map((a, i) => (i === at ? x : a))), fn, scope), (got) => (got instanceof Lazy || got instanceof Refuted ? got : anew(got)));
+     // Only a plain value is carried: bits, a symbol. A structure chosen stays a choice, and what reads it carries its own use.
+-    const plain = (x: V): boolean => { const y = seen(x); return y instanceof Bits || y instanceof Sym; };
++    const plain = (x: V): boolean => { const y = seen(x); return y instanceof Bits || y instanceof Sym || (CARRY_STRUCTURES && !(y instanceof Refuted) && !(y instanceof Lazy) && known(y)); };
+     const how = consulted(choice.args[0]);
+     const truth = how === choice.args[0] ? undefined : truthOf(how);
+     if (truth !== undefined) return one(truth ? yes : no);
+     return after(one(yes), (y) =>
+-      !plain(y) ? r : after(one(no), (n) => (!plain(n) ? r : sameInformation(y, n) ? y : new Expr(IF as V, [choice.args[0], y, n]))),
++      !plain(y) ? r : after(one(no), (n) => (!plain(n) ? r : y === n || ((seen(y) instanceof Bits || seen(y) instanceof Sym) && sameInformation(y, n)) ? y : new Expr(IF as V, [choice.args[0], y, n]))),
+     );
+   };
+   /**
+@@ -2326,6 +2332,14 @@ export const createMachine: CreateKernel = () => {
+    * With no argument left known, the specialized instance is the function as written, and the call stays a
+    * call to it.
+    */
++  const CARRY_STRUCTURES = true;
++  const COUNTED = 0;
++  const TRUTH_RULE = true;
++  /** For each specialization, how many calls now open were given a number worked out anew as known. */
++  const countedOpen = new WeakMap<object, number>();
++  const AHEAD_DEEP = 2;
++  /** For each function, how many of its calls are now having an argument evaluated ahead, one inside another. */
++  const aheadDeep = new Map<Fn, number>();
+   const specializedFor = (p: NonNullable<typeof programs>, fn: Fn, given: readonly V[], scope: ScopeV, callee?: V): Step => {
+     // A call that stays a call of the function as written goes by the function's name, where the name
+     // is of a block made during the specialization: the name is written out bound to the function
+@@ -2339,12 +2353,18 @@ export const createMachine: CreateKernel = () => {
+     if (p.anew.has(fn)) return new Expr(asWritten, given);
+     // Each argument is evaluated ahead, to learn whether it is known. It has no effect, and a
+     // refutation it comes to is held until something needs the argument.
++    // An argument that is itself a call of this function, whose argument is again one, is not followed
++    // without end: past AHEAD_DEEP such calls one inside another, the argument stays unknown.
++    const nested = aheadDeep.get(fn) ?? 0;
+     for (const l of given) {
+       if (!(l instanceof Lazy) || l.done || l.busy || finals?.has(l)) continue;
++      if (nested >= AHEAD_DEEP) continue;
+       collectors.push(new Map());
++      aheadDeep.set(fn, nested + 1);
+       try {
+         run(evaluate(l, scope));
+       } finally {
++        aheadDeep.set(fn, nested);
+         collectors.pop();
+       }
+     }
+@@ -2375,6 +2395,7 @@ export const createMachine: CreateKernel = () => {
+       );
+     };
+     const partsGiven = new Map<number, V[]>();
++    let counts = false;
+     const inPart = (x: V, i: number): V | undefined => {
+       if (!(x instanceof Struct) || settled.has(x)) return undefined;
+       const unknown: V[] = [];
+@@ -2427,7 +2448,13 @@ export const createMachine: CreateKernel = () => {
+       // A symbol that is data is known. It is handed over quoted: put into the body bare, it would be read as a name.
+       if (x instanceof Sym && through(l) instanceof Quoted) return through(l);
+       if (x instanceof Refuted || x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV || !known(x)) return undefined;
+-      if (typeof x === "object" && x !== null && p.anew.has(x) && !(open !== undefined && sameInformation(open[i], x) && contained(p, x, new Set()))) return inPart(x, i);
++      if (typeof x === "object" && x !== null && p.anew.has(x) && !(open !== undefined && sameInformation(open[i], x) && contained(p, x, new Set()))) {
++        if (x instanceof Bits && (countedOpen.get(p) ?? 0) < COUNTED) {
++          counts = true;
++          return x;
++        }
++        return inPart(x, i);
++      }
+       return x;
+     });
+     const rest = given.flatMap((l, i) => (args[i] === undefined ? [l] : (partsGiven.get(i) ?? [])));
+@@ -2484,12 +2511,14 @@ export const createMachine: CreateKernel = () => {
+       forcing = false;
+       p.facts = facts;
+       if (general) p.asking.push(instance);
++      if (counts) countedOpen.set(p, (countedOpen.get(p) ?? 0) + 1);
+       return after(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), fn.params.map((_, i) => args[i] ?? UNKNOWN_ARGUMENT)), undefined), (left) => {
+         unsure = was;
+         p.current = wasCurrent;
+         forcing = wasForcing;
+         p.facts = wasFacts;
+         if (general) p.asking.splice(p.asking.lastIndexOf(instance), 1);
++        if (counts) countedOpen.set(p, (countedOpen.get(p) ?? 1) - 1);
+         instance.left = left;
+         instance.whole = true;
+         return then(instance);
+@@ -2810,6 +2839,11 @@ export const createMachine: CreateKernel = () => {
+   };
+   /** A pure primitive over bits is its value: an argument written in where a parameter stood can make it so. A refutation stays as written. */
+   const folded1 = (v: V): V => {
++    // A choice of true where a comparison holds and false where it does not is the comparison.
++    if (TRUTH_RULE && v instanceof Expr && v.fn === IF && v.args.length === 3 && v.args[1] instanceof Bits && v.args[2] instanceof Bits && sameInformation(v.args[1], TRUE) && sameInformation(v.args[2], FALSE)) {
++      const c = v.args[0];
++      if (c instanceof Expr && c.fn instanceof KernelPrim && c.fn.name === "same") return c;
++    }
+     if (!(v instanceof Expr && v.fn instanceof Prim && v.fn.declaration.purity === "pure" && v.args.length > 0 && v.args.every((a) => a instanceof Bits))) return v;
+     try {
+       const r = run(evaluate(v, new ScopeV(undefined)));

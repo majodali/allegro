@@ -43,10 +43,21 @@
 //   platform   the platform's modules, each {name, module, identity,
 //              declares}, `declares` the capabilities and inputs
 //   shipped    the shipped primitives, each {name, hash} (meaning.alg)
-//   own        the text of the functions Allegretto writes for itself
+//   own        the tree of the functions Allegretto writes for itself,
+//              as `own_read` gives it for their text
 //   names      the kernel's primitives a text may name (meaning.alg)
 //   made       the kernel's primitive `made`, handed over as a value
 //              until a text may name it
+//   language   where there is one, the path of a notation, each name
+//              {name}: the texts are read in Allegretto's grammar
+//              changed by it (reader.alg, `begun`). With none they are
+//              read as Allegretto
+//   kept       where there is one, what `language` gave for the same
+//              language and directory at an earlier loading
+//   handed     where there is one, the tree of a text of header lines
+//              and bindings, as `own_read` gives it: what every text
+//              is handed that it does not write ("What a text is
+//              handed" below)
 capability files
 capability modules
 import meaning
@@ -54,10 +65,39 @@ import reader
 
 // ---- Loading a text ----
 
-export load(file, given) => loaded_or(loading(file, with_own(given), [], []))
+export load(file, given) => loaded_or(in_language(file, with_own(given), if has_language(given, 0) then given.language else [], given))
+has_given(given, name, i) => i < count(given) && (key(given, i) == name || has_given(given, name, i + 1))
+// The tree of Allegretto's own functions, which `given.own` is: whoever starts the loader reads it once and hands it at every loading.
+export own_read(text) => reader.read(text, "", no_notations)
 loaded_or(r) => if is_failure(r) then r else {module: r.entry.module, identity: r.entry.identity, declares: r.entry.declares}
-// The tree of Allegretto's own functions is read once for a loading, when a text first needs it.
-with_own(given) => {platform: given.platform, shipped: given.shipped, own: reader.read(given.own, "", no_notations), names: given.names, made: given.made}
+with_own(given) => {platform: given.platform, shipped: given.shipped, own: given.own, names: given.names, made: given.made, begun: reader.allegretto_begun, language: [], handed: [], below: []}
+// What the texts of a loading are given: the plain reading, with the reading begun in the language, the
+// language's own file, and what a text is handed.
+for_texts(file, plain, begun, language, given) =>
+  {platform: plain.platform, shipped: plain.shipped, own: plain.own, names: plain.names, made: plain.made, begun: begun, language: language, plain: plain,
+   handed: if has_given(given, `handed, 0) then given.handed else [],
+   below: if has_given(given, `handed, 0) then files_below(file, given.handed.headers, 0, []) else []}
+has_language(given, i) => i < count(given) && (key(given, i) == `language || has_language(given, i + 1))
+// The language the texts are read as: the notation a path names, as a `use` line names one. Its module is found
+// as any module is, beside the text loaded or among the platform's. That module's own text, and the texts it
+// needs, are read as Allegretto: a notation is written in the language below it.
+in_language(file, plain, path, given) =>
+  if count(path) == 0 then loading(file, for_texts(file, plain, plain.begun, [], given), [], [])
+  else with_language(file, plain, path, if has_kept(given, 0) then given.kept else language_in(file, plain, path), given)
+// The language's module is loaded once, before the text, and the loading of the text begins with it loaded.
+// Only that module is carried over: a text the language needs was read as Allegretto, and the same text
+// needed by the text loaded is read again, as the language.
+with_language(file, plain, path, k, given) =>
+  loading(file, for_texts(file, plain, k.begun, {file: beside(file, path[0].name)}, given), [], k.loaded)
+// What a loading needs of its language: {begun, loaded}, the reading begun in the changed grammar and the
+// language's module as loaded. Whoever starts loadings may ask for it once, keep it, and hand it back as
+// `given.kept` at a later loading of a text in the same directory with the same language. It is theirs to
+// see that every text read for it is still the same: nothing here can tell.
+export language(file, given) => language_in(file, with_own(given), given.language)
+language_in(file, plain, path) => kept_of(file, path, found(file, plain, [], path[0].name, []))
+kept_of(file, path, r) => {begun: reader.begun(picked(bare(r, file, path[0].name), path, 1)), loaded: if is_failure(r) then [] else found_file(r.loaded, beside(file, path[0].name), 0)}
+has_kept(given, i) => i < count(given) && (key(given, i) == `kept || has_kept(given, i + 1))
+for_file(file, given) => if (count(given.language) > 0 && file == given.language.file) || has(given.below, file, 0) then given.plain else given
 no_notations = {notation: path => refuse("Allegretto's own functions use no notation")}
 
 // What loading gives: {entry, loaded}, `loaded` everything loaded so
@@ -66,13 +106,14 @@ no_notations = {notation: path => refuse("Allegretto's own functions use no nota
 loading(file, given, above, loaded) =>
   if count(found_file(loaded, file, 0)) > 0 then {entry: found_file(loaded, file, 0)[0], loaded: loaded}
   else if has(above, file, 0) then not_loaded(file, "the texts need each other in a circle: " ++ circle(above, file, 0))
-  else from_text(file, given, put(above, [], file), loaded, files.read(file))
+  else from_text(file, for_file(file, given), put(above, [], file), loaded, files.read(file))
 from_text(file, given, above, loaded, text) =>
   if is_failure(text) then (if text.failure == `absent then not_loaded(file, "there is no such text") else not_loaded(file, text.reason))
-  else from_tree(file, given, above, loaded, reader.read(text, file, {notation: notation_in(file, given, above, loaded)}))
+  else from_tree(file, given, above, loaded, reader.read_in(given.begun, text, file, {notation: notation_in(file, given, above, loaded)}))
 from_tree(file, given, above, loaded, tree) =>
   if is_failure(tree) then not_loaded(file, tree.findings[0].message)
-  else with_needs(file, given, above, tree, needs(file, given, above, meaning.needed(tree), tree, 0, {entries: [], loaded: loaded}))
+  else with_handed(file, given, above, loaded, if count(given.handed) == 0 then tree else handed_to(tree, given.handed))
+with_handed(file, given, above, loaded, tree) => with_needs(file, given, above, tree, needs(file, given, above, meaning.needed(tree), tree, 0, {entries: [], loaded: loaded}))
 with_needs(file, given, above, tree, n) =>
   if is_failure(n) then n
   else from_meaning(file, given, n, meaning.module_of(tree, {shipped: given.shipped, own: given.own, modules: n.entries, names: given.names}))
@@ -93,6 +134,35 @@ has(l, x, i) => i < count(l) && (l[i] == x || has(l, x, i + 1))
 found_file(loaded, file, i) => if i == count(loaded) then [] else if loaded[i].file == file then [loaded[i]] else found_file(loaded, file, i + 1)
 circle(above, file, i) => if above[i] == file then listed(above, i) ++ ", " ++ file else circle(above, file, i + 1)
 listed(above, i) => if i + 1 == count(above) then above[i] else above[i] ++ ", " ++ listed(above, i + 1)
+
+// ---- What a text is handed ----
+
+// Whoever begins a loading may hand every text lines it does not write: capabilities and inputs it declares,
+// modules it imports, names it binds. They are a text of Allegretto, read once, whose tree is `given.handed`.
+// A line of it stands in a text as if the text wrote it first, unless the text declares or binds that name
+// itself: then the text's line is the only one. So a text may always say for itself what it is handed, and a
+// loading that hands nothing asks every text to. A statement among the lines handed is left out: a text is
+// handed names, and nothing is done for it.
+//
+// A module the lines import is written in the language below: it is read as Allegretto, and is handed
+// nothing. Otherwise it would import itself.
+handed_to(tree, h) => {headers: joined(tree.headers, 0, unwritten(h.headers, written(tree), 0, [])), items: joined(tree.items, 0, unwritten(h.items, written(tree), 0, [])), at: tree.at}
+// The names a text declares or binds at its top level.
+written(tree) => bound_by(tree.items, 0, bound_by(tree.headers, 0, []))
+bound_by(lines, i, out) =>
+  if i == count(lines) then out
+  else if lines[i].k == `bind then bound_by(lines, i + 1, each_name(lines[i].names, 0, out))
+  else if lines[i].k == `statement || lines[i].k == `arrow || lines[i].k == `use then bound_by(lines, i + 1, out)
+  else bound_by(lines, i + 1, put(out, [], lines[i].name.name))
+each_name(names, i, out) => if i == count(names) then out else each_name(names, i + 1, put(out, [], names[i].name))
+unwritten(lines, names, i, out) =>
+  if i == count(lines) then out
+  else if lines[i].k == `statement || lines[i].k == `arrow || lines[i].k == `use || lines[i].k == `bind || has(names, lines[i].name.name, 0) then unwritten(lines, names, i + 1, out)
+  else unwritten(lines, names, i + 1, put(out, [], lines[i]))
+joined(a, i, out) => if i == count(a) then out else joined(a, i + 1, put(out, [], a[i]))
+files_below(file, headers, i, out) =>
+  if i == count(headers) then out
+  else files_below(file, headers, i + 1, if headers[i].k == `import then put(out, [], beside(file, headers[i].name.name)) else out)
 
 // ---- What a text needs ----
 

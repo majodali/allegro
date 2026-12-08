@@ -12,7 +12,7 @@ import type { Cell, ClaimRecord, Declaration, Entry, Kernel, KeyDescription, Kin
 import { InterfaceError } from "./interface.js";
 import { sha256Text } from "./hash.js";
 import { walked, type Walk } from "./walk.js";
-import { Bits, CellV, Decided, Expr, Fn, INSPECT, KERNEL_PRIMITIVES, KernelPrim, Key, Lazy, NameRef, Param, Prim, Quoted, Refuted, Struct, Sym } from "./values.js";
+import { Bits, CellV, Decided, Expr, Fn, INSPECT, KERNEL_PRIMITIVES, KernelPrim, Key, Lazy, NameRef, Param, Prim, Quoted, Refuted, Struct, Sym, Writer } from "./values.js";
 import type { Binding, Group, ScopeV, V } from "./values.js";
 
 /** The state and the functions of one kernel that are no evaluation. */
@@ -82,50 +82,108 @@ export const createCore = () => {
 
   // ---- What is fully known ------------------------------------------------
 
-  /** True when nothing in the value waits: no unbound name, unfilled cell, parameter or unevaluated application. */
-  const known = (v: V): boolean => {
-    if (v instanceof Bits || v instanceof Prim || v instanceof KernelPrim || v instanceof Quoted || v instanceof Refuted || v instanceof Fn || v instanceof Key) return true;
-    if (v instanceof Decided) return known(v.inner);
-    if (v instanceof Lazy) return v.done && known(v.value);
-    if (v instanceof CellV) return v.filled && known(v.value as V);
-    if (v instanceof Struct) {
-      // An evaluated structure is known: its shape is complete, whatever its entries still need.
-      if (settled.has(v) || built.has(v)) return true;
-      if (!v.entries.every(([, e]) => known(e))) return false;
-      settled.add(v);
-      return true;
+  /** What one step of a walk answers: false or true where the value is settled at once, or the structure whose entries are still to be walked. */
+  type Step = boolean | Struct;
+
+  /**
+   * Walks a value for `known` and `knownInFull`, which differ only in `step` (the rule for one
+   * value) and `skip` (the entries that are not looked at). The walk keeps a stack of its own, not
+   * `walked` of `next/kernel/walk.ts`: it runs at every call, so a generator for each part would cost
+   * more than the plain frames, and the plan's section 10 and B-207 allow this. A structure nested
+   * deeply costs memory and not the host's stack (B-210). A structure whose entries all held, none
+   * of them skipped, is remembered as settled.
+   */
+  const entriesKnown = (v: V, step: (v: V) => Step, skip: (k: V | null) => boolean): boolean => {
+    const first = step(v);
+    if (typeof first === "boolean") return first;
+    // A structure being read: the next entry to read, and whether one of its entries was skipped.
+    const stack: { s: Struct; i: number; skipped: boolean }[] = [{ s: first, i: 0, skipped: false }];
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1]!;
+      if (top.i === top.s.entries.length) {
+        if (!top.skipped) settled.add(top.s);
+        stack.pop();
+        continue;
+      }
+      const [k, e] = top.s.entries[top.i++]!;
+      if (skip(k)) {
+        top.skipped = true;
+        continue;
+      }
+      const r = step(e);
+      if (r === false) return false;
+      if (r !== true) stack.push({ s: r, i: 0, skipped: false });
     }
-    return false; // a symbol, a name, a parameter, an expression
+    return true;
   };
+
+  const knownStep = (v: V): Step => {
+    for (;;) {
+      if (v instanceof Bits || v instanceof Prim || v instanceof KernelPrim || v instanceof Quoted || v instanceof Refuted || v instanceof Fn || v instanceof Key) return true;
+      if (v instanceof Decided) { v = v.inner; continue; }
+      if (v instanceof Lazy) { if (!v.done) return false; v = v.value; continue; }
+      if (v instanceof CellV) { if (!v.filled) return false; v = v.value as V; continue; }
+      if (v instanceof Struct) {
+        // An evaluated structure is known: its shape is complete, whatever its entries still need.
+        return settled.has(v) || built.has(v) ? true : v;
+      }
+      return false; // a symbol, a name, a parameter, an expression
+    }
+  };
+
+  /** True when nothing in the value waits: no unbound name, unfilled cell, parameter or unevaluated application. */
+  const known = (v: V): boolean => entriesKnown(v, knownStep, () => false);
 
   /** True for an entry keyed by a key: one only code that holds the key can reach. */
   const hidden = (k: V | null): boolean => k !== null && seen(k) instanceof Key;
 
-  /** True when nothing in the value waits and no entry is left unevaluated: what a primitive function needs. */
-  const knownInFull = (v: V): boolean => {
-    if (v instanceof Decided) return knownInFull(v.inner);
-    if (v instanceof Lazy) return v.done && knownInFull(v.value);
-    if (v instanceof CellV) return v.filled && knownInFull(v.value as V);
-    if (v instanceof Struct) {
-      if (settled.has(v)) return true;
-      // An entry keyed by a key is not handed to a primitive function, so it is not needed.
-      if (!built.has(v) || !v.entries.every(([k, e]) => hidden(k) || knownInFull(e))) return false;
-      if (!v.entries.some(([k]) => hidden(k))) settled.add(v);
-      return true;
+  const knownInFullStep = (v: V): Step => {
+    for (;;) {
+      if (v instanceof Decided) { v = v.inner; continue; }
+      if (v instanceof Lazy) { if (!v.done) return false; v = v.value; continue; }
+      if (v instanceof CellV) { if (!v.filled) return false; v = v.value as V; continue; }
+      if (v instanceof Struct) {
+        if (settled.has(v)) return true;
+        return built.has(v) ? v : false;
+      }
+      return known(v);
     }
-    return known(v);
   };
+
+  /**
+   * True when nothing in the value waits and no entry is left unevaluated: what a primitive function needs.
+   * An entry keyed by a key is not handed to a primitive function, so it is not needed.
+   */
+  const knownInFull = (v: V): boolean => entriesKnown(v, knownInFullStep, hidden);
 
   /** Plain data from the host or a primitive, made safe to hand on: its symbols are data, not names. */
   const asData = (v: V, what: string): V => {
-    if (v instanceof Bits || v instanceof Quoted) return v;
-    if (v instanceof Sym) return new Quoted(v);
-    if (v instanceof Struct) {
-      const s = new Struct(v.entries.map(([k, e]) => [k, asData(e, what)] as const));
-      settled.add(s);
-      return s;
+    // A structure being copied: its entries, the copies made so far, the next to read, and the key it has in its parent.
+    type Frame = { key: V | null; entries: ReadonlyArray<readonly [V | null, V]>; made: (readonly [V | null, V])[]; i: number };
+    const leaf = (x: V): V => {
+      if (x instanceof Bits || x instanceof Quoted || x instanceof Struct) return x;
+      if (x instanceof Sym) return new Quoted(x);
+      throw new InterfaceError(`${what} is not plain data: bits, symbols and structures of them`);
+    };
+    const first = leaf(v);
+    if (!(first instanceof Struct)) return first;
+    const stack: Frame[] = [{ key: null, entries: first.entries, made: [], i: 0 }];
+    for (;;) {
+      const top = stack[stack.length - 1]!;
+      if (top.i === top.entries.length) {
+        const s = new Struct(top.made);
+        settled.add(s);
+        stack.pop();
+        const parent = stack[stack.length - 1];
+        if (parent === undefined) return s;
+        parent.made.push([top.key, s]);
+        continue;
+      }
+      const [k, e] = top.entries[top.i++]!;
+      const r = leaf(e);
+      if (r instanceof Struct) stack.push({ key: k, entries: r.entries, made: [], i: 0 });
+      else top.made.push([k, r]);
     }
-    throw new InterfaceError(`${what} is not plain data: bits, symbols and structures of them`);
   };
 
   // ---- Functions ----------------------------------------------------------
@@ -291,7 +349,7 @@ export const createCore = () => {
       if (v.declaration.purity !== "pure") throw new InterfaceError("module: an effectful primitive has no content; a capability reaches a module as an argument");
       text = `primitive ${v.declaration.hash}`;
     } else if (v instanceof CellV && v.filled) return (yield contentWalk(v.value as V, binders, memo)) as Content;
-    else throw new InterfaceError("module: the function is not closed: it holds a cell, a name tied to a scope, or a refutation");
+    else throw new InterfaceError(`module: the function is not closed: it holds a cell, a name tied to a scope, or a refutation [${(v as object).constructor.name} ${v instanceof NameRef ? v.sym.fqn : v instanceof Refuted ? v.reason : ""}]`);
     const digest = sha256Text(text);
     if (free <= 0) memo.set(v, digest);
     return { digest, free: Math.max(0, free) };
@@ -657,6 +715,8 @@ export const createCore = () => {
     if (to !== from && from instanceof Fn && to instanceof Fn) writtenFrom.set(to, writtenOf(from));
     if (to !== from && (to instanceof Expr || to instanceof Struct || to instanceof Fn) && to.owner === undefined && (from instanceof Expr || from instanceof Struct || from instanceof Fn))
       to.owner = from.owner;
+    // And what it carries: a copy of a value that carries fields carries them.
+    if (to !== from && (to instanceof Struct || to instanceof Fn) && to.fields === undefined && (from instanceof Struct || from instanceof Fn) && from.fields !== undefined) to.fields = from.fields;
     // And the place it was written at: what a copy or an evaluation leaves of a part is still that part.
     if (to !== from && (to instanceof Expr || to instanceof Struct || to instanceof Fn) && to.at === undefined && (from instanceof Expr || from instanceof Struct || from instanceof Fn))
       to.at = from.at;
@@ -754,9 +814,14 @@ export const createCore = () => {
    * out. `of` gives, for a name read in the scope of such a block, what it is written out
    * as: `id` is the binding, the same for every reading of it, `name` the name it takes in
    * the block around the body, `value` what it is bound to. It gives nothing for a name of
-   * the program.
+   * the program. `refuted` gives, for a refutation left where a branch or a value always refutes, the
+   * expression that came to it: a body holds that expression, and a run comes to the refutation itself.
    */
-  interface Written { of(ref: NameRef): { id: object; name: Sym; value: V } | undefined }
+  interface Written {
+    of(ref: NameRef): { id: object; name: Sym; value: V } | undefined;
+    /** For a refutation that an expression of the body came to: that expression, as written. */
+    refuted?(r: Refuted): V | undefined;
+  }
   let sharedNames = 0;
   /**
    * What an evaluation left, made fit to be a function's body. What is left holds values
@@ -769,13 +834,29 @@ export const createCore = () => {
    * made for the function: it is a value of the program around, worked out at most once
    * whoever needs it. It stays itself in the body. Written out, it would be worked out again
    * at every call.
+   *
+   * `apart`, where given, says of such a value that it is another body's to write: the body
+   * around a function that is specialized where it is made. Evaluated or not, it stays itself
+   * here, and what is in it is not walked: that body writes it, once, when it is written.
    */
-  const asBody = (left: V, around: (v: Lazy) => boolean = () => false, written?: Written): V => {
+  const asBody = (left: V, around: (v: Lazy) => boolean = () => false, written?: Written, apart?: (v: Lazy) => boolean): V => {
     const uses = new Map<Lazy, number>();
     // The names of blocks evaluated meanwhile that what is left reads, each once, by the
     // binding it reads: the name it is written out under, and what it is bound to.
     const out = new Map<object, { name: Sym; value: V }>();
     const names = new Map<Lazy, Sym>();
+    // A part reached by many ways is walked twice and no more: the second walk makes every value
+    // in it one that is used more than once, and a third would change nothing. Without this a
+    // structure of functions that hold one another is walked once for every way through it.
+    const walks = new Map<object, number>();
+    const again = (v: object): boolean => {
+      const n = walks.get(v) ?? 0;
+      if (n >= 2) return false;
+      walks.set(v, n + 1);
+      return true;
+    };
+    // How many functions written in what is left enclose the part being counted.
+    let within = 0;
     const count = function* (v: V, inside: Set<V>): Walk<void> {
       if (v instanceof NameRef) {
         const w = written?.of(v);
@@ -787,33 +868,117 @@ export const createCore = () => {
           yield count(w.value.value, inside);
         } else yield count(w.value, inside);
       } else if (v instanceof Lazy) {
+        if (apart?.(v)) return;
         if (v.done) {
-          yield count(v.value, inside);
+          if (again(v)) yield count(v.value, inside);
           return;
         }
         if (around(v)) return;
-        uses.set(v, (uses.get(v) ?? 0) + 1);
-        if (uses.get(v) === 1) yield count(v.value, inside);
+        // Used in the body of a function written in what is left, it is used at every call of that
+        // function: it counts as used more than once, and is bound outside the function.
+        const before = uses.get(v) ?? 0;
+        // A number or a parameter is no work: it is written where it is used, in a function or not.
+        const plain = v.value instanceof Bits || v.value instanceof Param;
+        uses.set(v, plain ? 1 : before + (within > 0 ? 2 : 1));
+        if (before === 0) {
+          const was = within;
+          within = 0;
+          yield count(v.value, inside);
+          within = was;
+        }
       } else if (v instanceof Expr) {
-        if (inside.has(v)) return;
+        if (inside.has(v) || !again(v)) return;
         inside.add(v);
         yield count(v.fn, inside);
         for (const a of v.args) yield count(a, inside);
         inside.delete(v);
       } else if (v instanceof Struct) {
-        if (!settled.has(v)) for (const [, e] of v.entries) yield count(e, inside);
+        if (!settled.has(v) && again(v)) for (const [, e] of v.entries) yield count(e, inside);
       } else if (v instanceof Fn) {
-        if (inside.has(v)) return;
+        if (inside.has(v) || !again(v)) return;
         inside.add(v);
+        within++;
         yield count(v.body, inside);
+        within--;
         inside.delete(v);
       } else if (v instanceof Decided) yield count(v.inner, inside);
+      else if (v instanceof Refuted) {
+        const from = written?.refuted?.(v);
+        if (from !== undefined && again(v)) yield count(from, inside);
+      }
     };
     walked(count(left, new Set()));
     const bound: (readonly [V, V])[] = [];
+    // A structure or a function is written once and is then that, wherever else it is reached.
+    // One reached again from inside itself is asked whether anything in it is to be written: a
+    // value left unevaluated, a name written out, a parameter that is not of a function in it.
+    // With nothing to write it is itself there: a type is such a value, which holds a method that
+    // holds the type. With something to write it is written under a name, bound in the block, and
+    // the name is read there. It is asked only there: asked of every part, a value nested deep
+    // is walked once for each level. (To give back the value itself there would
+    // leave what is in it unwritten: until 2026-12-05 that was done, and a function made then
+    // held a parameter of the specializing, and answered with an expression.)
+    const writing = new Set<V>();
+    const wrote = new Map<V, V>();
+    const selfNames = new Map<V, Sym>();
+    const whole = new Set<V>();
+    const notWhole = new Set<V>();
+    const nothingToWrite = (root: V): boolean => {
+      if (whole.has(root)) return true;
+      if (notWhole.has(root)) return false;
+      const seen = new Set<V>();
+      const own = new Set<Param>();
+      const stack: V[] = [root];
+      let ok = true;
+      while (ok && stack.length > 0) {
+        const v = stack.pop() as V;
+        if (v instanceof Param) ok = own.has(v);
+        else if (v instanceof Refuted) ok = written?.refuted?.(v) === undefined;
+        else if (v instanceof NameRef) ok = written?.of(v) === undefined;
+        else if (v instanceof Lazy) {
+          if (seen.has(v) || apart?.(v)) continue;
+          seen.add(v);
+          if (v.done) stack.push(v.value);
+          else if (!around(v)) ok = false;
+        } else if (v instanceof Expr || v instanceof Struct || v instanceof Fn || v instanceof Decided) {
+          if (seen.has(v) || whole.has(v)) continue;
+          if (notWhole.has(v)) ok = false;
+          seen.add(v);
+          if (v instanceof Expr) stack.push(v.fn, ...v.args);
+          else if (v instanceof Struct) for (const [, e] of v.entries) stack.push(e);
+          else if (v instanceof Fn) {
+            // A parameter is its function's own wherever it is met: parameters are not shared between functions.
+            for (const q of v.params) own.add(q);
+            stack.push(v.body);
+          } else stack.push(v.inner);
+        }
+      }
+      if (ok) for (const v of seen) whole.add(v);
+      else notWhole.add(root);
+      return ok;
+    };
+    /** The name a value that holds itself is read by, from inside it. */
+    const selfName = (v: V): Sym => {
+      let name = selfNames.get(v);
+      if (name === undefined) selfNames.set(v, (name = intern(`kernel.shared.${++sharedNames}`)));
+      return name;
+    };
+    /** What a structure or a function was written as: under its name, where it was read from inside itself. */
+    const writtenAs = (v: V, made: V): V => {
+      const name = selfNames.get(v);
+      if (name !== undefined) bound.push([name, made]);
+      const as = name ?? made;
+      wrote.set(v, as);
+      return as;
+    };
     const plain = function* (v: V): Walk<V> {
       if (v instanceof NameRef) return written?.of(v)?.name ?? v;
+      if (v instanceof Refuted) {
+        const from = written?.refuted?.(v);
+        return from === undefined ? v : ((yield plain(from)) as V);
+      }
       if (v instanceof Lazy) {
+        if (apart?.(v)) return v;
         if (v.done) return (yield plain(v.value)) as V;
         if (around(v)) return v;
         let name = names.get(v);
@@ -833,13 +998,25 @@ export const createCore = () => {
       }
       if (v instanceof Struct) {
         if (settled.has(v)) return v;
+        const before = wrote.get(v);
+        if (before !== undefined) return before;
+        if (writing.has(v)) return nothingToWrite(v) ? v : selfName(v);
+        writing.add(v);
         const entries: (readonly [V | null, V])[] = [];
         for (const [k, e] of v.entries) entries.push([k, (yield plain(e)) as V]);
-        return entries.every(([, e], i) => e === v.entries[i][1]) ? v : keep(v, new Struct(entries));
+        writing.delete(v);
+        const made = entries.every(([, e], i) => e === v.entries[i][1]) ? v : keep(v, new Struct(entries));
+        return writtenAs(v, made);
       }
       if (v instanceof Fn) {
+        const before = wrote.get(v);
+        if (before !== undefined) return before;
+        if (writing.has(v)) return nothingToWrite(v) ? v : selfName(v);
+        writing.add(v);
         const body = (yield plain(v.body)) as V;
-        return body === v.body ? v : keep(v, new Fn(v.params, body));
+        writing.delete(v);
+        const made = body === v.body ? v : keep(v, new Fn(v.params, body));
+        return writtenAs(v, made);
       }
       return v;
     };
@@ -934,7 +1111,25 @@ export const createCore = () => {
   };
 
   /** A function value, evaluated in a scope: its free names now mean what they mean there. */
-  const close = (fn: Fn, scope: ScopeV): Fn => {
+  /**
+   * A function written in the body of a call, with that call's arguments put in: the body is evaluated as
+   * written, its parameters looked up in the scope of the call, and a function made there outlives the call.
+   * Made once for each call, and kept on the call's scope.
+   */
+  const capturedIn = (fn: Fn, scope: ScopeV): Fn => {
+    const call = scope.call;
+    if (call === undefined || call.params === undefined) return fn;
+    spanned(fn);
+    if (fn.least === Infinity) return fn;
+    let r = call.fns?.get(fn);
+    if (r === undefined) {
+      r = substitute(fn, call.params, new Map()) as Fn;
+      (call.fns ??= new Map()).set(fn, r);
+    }
+    return r;
+  };
+  const close = (given: Fn, scope: ScopeV): Fn => {
+    const fn = capturedIn(given, scope);
     if (settled.has(fn)) return fn;
     let byScope = closed.get(fn);
     if (byScope === undefined) closed.set(fn, (byScope = new Map()));
@@ -1000,6 +1195,8 @@ export const createCore = () => {
     const at = (v: V): V | undefined => {
       if (v instanceof Param) return env.get(v) ?? v;
       if (!(v instanceof Expr || v instanceof Struct || v instanceof Fn)) return v;
+      // A function's own parameters are its own: nothing is put in for them from outside it.
+      if (v instanceof Fn && v.params.length > 0 && env.has(v.params[0])) return v;
       spanned(v);
       if (v.least > greatest || v.greatest < least) return v;
       if (v instanceof Expr ? restored.has(v) : v instanceof Struct && settled.has(v)) return v;
@@ -1062,15 +1259,20 @@ export const createCore = () => {
   /** The kernel's primitives that compute on data and do nothing else. */
   const ONE_STEP = new Set(["join", "length", "slice", "same", "count", "kind", "key", "symbol", "spelling"]);
   /** True for a pure primitive function, or such a kernel primitive, applied to values already known. */
-  const oneStep = (e: V): boolean =>
+  const oneStep = (e: V, params?: Map<Param, V>): boolean =>
     e instanceof Expr &&
     ((e.fn instanceof Prim && e.fn.declaration.purity === "pure") || (e.fn instanceof KernelPrim && ONE_STEP.has(e.fn.name))) &&
-    e.args.every((a) => !(a instanceof Expr || a instanceof NameRef || a instanceof Sym) && knownInFull(a));
+    e.args.every((a) => {
+      if (params !== undefined && a instanceof Param) a = params.get(a) ?? a;
+      return !(a instanceof Expr || a instanceof NameRef || a instanceof Sym) && knownInFull(a);
+    });
 
   /** True where two arguments carry the same information: the same thing, or the same known bits. */
   const sameInformation = (a: V, b: V): boolean => {
     const [x, y] = [seen(a), seen(b)];
     if (x === y) return true;
+    // Two values of the same bits that carry different fields do not carry the same information.
+    if (carriedBy(x) !== carriedBy(y)) return false;
     return x instanceof Bits && y instanceof Bits && x.bitLength === y.bitLength && bitList(x).every((bit, i) => bit === bitList(y)[i]);
   };
 
@@ -1079,6 +1281,159 @@ export const createCore = () => {
     if (!(s instanceof Bits) || s.bitLength !== 1) return undefined;
     return (s.bytes[0] & 1) === 1;
   };
+
+  // ---- Metadata fields ---------------------------------------------------------
+  //
+  // Chunk K17 of docs/plans/book-pass.md; the design is
+  // docs/records/book-pass/k17-metadata-fields-proposal.md, as ruled 2026-12-12. A value that
+  // is bits, a structure or a function may carry fields. A field is registered by one owner,
+  // with its rule, and registering gives the writer. The kernel asks a field's rule where a
+  // primitive function is applied to something that carries the field, and nowhere else.
+
+  /** A field as registered: who owns it, its rule, and its writer. */
+  interface Field { readonly name: Sym; readonly owner: string; readonly rule: Fn; readonly writer: Writer }
+  const fields = new Map<Sym, Field>();
+  /** True once a field is registered: until then no value carries one, and nothing looks. */
+  const fieldsExist = (): boolean => fields.size > 0;
+  /** The steps a rule is given at each run: how "a rule always ends" is held. */
+  const RULE_BUDGET = 10_000;
+  /** The kernel's primitives that compute on data, at whose application a rule is asked; a pure primitive and a capability's operation are the others. */
+  const RULED = new Set(["join", "length", "slice", "same", "count", "kind", "key", "symbol", "spelling"]);
+
+  /** What a value carries: its fields, or undefined where it carries none or is of a kind that carries none. */
+  const carriedBy = (v: V): ReadonlyMap<Sym, V> | undefined => {
+    const s = seen(v);
+    return s instanceof Bits || s instanceof Struct || s instanceof Fn ? s.fields : undefined;
+  };
+  /** A value of the same kind and the same content that carries exactly `carried`. The value given is not changed. */
+  const carrying = (s: Bits | Struct | Fn, carried: ReadonlyMap<Sym, V> | undefined): V => {
+    let r: Bits | Struct | Fn;
+    if (s instanceof Bits) r = s.again();
+    else if (s instanceof Struct) {
+      r = new Struct(s.entries);
+      if (settled.has(s)) settled.add(r);
+      if (built.has(s)) built.add(r);
+    } else {
+      r = new Fn(s.params, s.body);
+      if (settled.has(s)) settled.add(r);
+      const identity = moduleIds.get(s);
+      if (identity !== undefined) moduleIds.set(r, identity);
+      const declares = moduleDeclares.get(s);
+      if (declares !== undefined) moduleDeclares.set(r, declares);
+    }
+    keep(s, r);
+    r.fields = carried !== undefined && carried.size > 0 ? carried : undefined;
+    return r;
+  };
+
+  /**
+   * Why a function cannot be a field's rule, or undefined where it can. A rule holds no
+   * capability and no value not yet known, and no function it holds reaches itself. The walk
+   * goes through the functions the rule's names are bound to. A name whose value is not yet
+   * worked out is walked as it is written, so a call hidden there is not seen: the budget of
+   * each run is what holds a rule to its end.
+   */
+  const unfitAsRule = (rule: Fn): string | undefined => {
+    const open = new Set<Fn>();
+    const done = new Set<V>();
+    const walk = function* (v: V): Walk<string | undefined> {
+      if (v instanceof Prim) return v.declaration.purity === "effectful" ? "it holds a capability" : undefined;
+      if (v instanceof CellV) return v.filled ? ((yield walk(v.value as V)) as string | undefined) : "it holds a value that is not yet known";
+      if (v instanceof Lazy || v instanceof Decided || v instanceof Quoted) return (yield walk(v instanceof Lazy ? v.value : v.inner)) as string | undefined;
+      if (v instanceof NameRef) {
+        const found = bindingOf(v);
+        return found === undefined ? undefined : ((yield walk(boundValue(found))) as string | undefined);
+      }
+      if (v instanceof Fn) {
+        if (open.has(v)) return "a function it holds calls itself";
+        if (done.has(v)) return undefined;
+        open.add(v);
+        const why = (yield walk(v.body)) as string | undefined;
+        open.delete(v);
+        done.add(v);
+        return why;
+      }
+      if (!(v instanceof Expr || v instanceof Struct) || done.has(v)) return undefined;
+      done.add(v);
+      for (const part of v instanceof Expr ? [v.fn, ...v.args] : v.entries.map(([, e]) => e)) {
+        const why = (yield walk(part)) as string | undefined;
+        if (why !== undefined) return why;
+      }
+      return undefined;
+    };
+    return walked(walk(rule));
+  };
+
+  /** `register(name, rule)`, its arguments evaluated: the writer of the field, or a refutation. `by` is the module whose code registers. */
+  const registered = (by: string, nameGiven: V, ruleGiven: V): V => {
+    const [name, rule] = [seen(nameGiven), seen(ruleGiven)];
+    if (!(name instanceof Sym)) return new Refuted("a field is registered under a symbol", nameGiven);
+    if (!(rule instanceof Fn)) return new Refuted("a field's rule is a composed function", ruleGiven);
+    const had = fields.get(name);
+    // A second instance of the module is the same owner, and registers nothing new.
+    if (had !== undefined) return had.owner === by ? had.writer : new Refuted(`the field ${name.fqn} is registered by another module`, undefined);
+    if (rule.params.length !== 1) return new Refuted("a field's rule takes one structure: what the function applied and each argument carry", ruleGiven);
+    const why = unfitAsRule(rule);
+    if (why !== undefined) return new Refuted(`the function cannot be the rule of the field ${name.fqn}: ${why}`, ruleGiven);
+    const writer = new Writer(name);
+    fields.set(name, { name, owner: by, rule, writer });
+    return writer;
+  };
+
+  /** A writer applied, its first argument evaluated and known: the value carrying the field with `x`. */
+  const written = (writer: Writer, value: V, x: V): V => {
+    const s = seen(value);
+    if (!(s instanceof Bits || s instanceof Struct || s instanceof Fn)) return new Refuted(`a field is carried by bits, a structure or a function, and this is of kind ${kindOf(value)}`, value);
+    const carried = new Map(s.fields ?? []);
+    carried.set(writer.field, x);
+    return carrying(s, carried);
+  };
+
+  /** One entry where something is carried, none where nothing is: how a rule is told, and how it answers. */
+  const maybe = (x: V | undefined): Struct => {
+    const s = new Struct(x === undefined ? [] : [[null, x]]);
+    settled.add(s);
+    built.add(s);
+    return s;
+  };
+
+  /**
+   * What a primitive function gave, with the fields its rules give it. `run` evaluates an
+   * expression to its end. A rule is asked only for a field that the function or an argument
+   * carries: so no rule can put its field on a value made from values that had none. What
+   * the primitive gave carries exactly what the rules answer, and nothing else: a primitive
+   * that hands back one of its arguments does not hand back that argument's fields with it.
+   */
+  const ruled = (fn: V, args: readonly V[], result: V, run: (e: V) => V): V => {
+    const names: Sym[] = [];
+    for (const v of [fn, ...args]) for (const name of carriedBy(v)?.keys() ?? []) if (!names.includes(name)) names.push(name);
+    if (names.length === 0 || result instanceof Refuted || !known(result)) return result;
+    const carried = new Map<Sym, V>();
+    for (const name of names) {
+      const field = fields.get(name) as Field;
+      const on = keyed([["fn", maybe(carriedBy(fn)?.get(name))], ["args", list(args.map((a) => maybe(carriedBy(a)?.get(name))))]]);
+      built.add(on);
+      const answer = run(new Expr(kernelPrims.get("attempt") as V, [new Expr(field.rule, [on]), number(RULE_BUDGET)]));
+      if (answer instanceof Refuted) return answer;
+      const a = seen(answer);
+      const wrong = (why: string): Refuted => new Refuted(`the rule of the field ${name.fqn} ${why}`, undefined);
+      if (!known(answer) || !(a instanceof Struct)) return wrong("gave neither [] nor a structure of one entry");
+      const first = a.entries[0];
+      if (first !== undefined && first[0] !== null && seen(first[0]) === intern("failure")) {
+        const what = seen(first[1]);
+        return wrong(what instanceof Sym && what.fqn === "limit" ? `did not end in ${RULE_BUDGET} steps` : "was refuted");
+      }
+      if (a.entries.length > 1 || (first !== undefined && first[0] !== null)) return wrong("gave neither [] nor a structure of one entry");
+      if (first !== undefined) carried.set(name, first[1]);
+    }
+    const s = seen(result);
+    // A symbol and the other kinds carry no field yet: what a rule answers for one is not carried.
+    if (!(s instanceof Bits || s instanceof Struct || s instanceof Fn)) return result;
+    return carried.size === 0 && s.fields === undefined ? result : carrying(s, carried);
+  };
+  /** True where a rule may have to be asked at this application: a field is registered, the function is one rules are asked at, and something carries a field. */
+  const asksRules = (fn: V, args: readonly V[]): boolean =>
+    fields.size > 0 && (fn instanceof Prim || (fn instanceof KernelPrim && RULED.has(fn.name))) && (carriedBy(fn) !== undefined || args.some((a) => carriedBy(a) !== undefined));
 
   /**
    * The description of a value. `own` is the module whose functions may
@@ -1347,13 +1702,24 @@ export const createCore = () => {
       return rest;
     },
     fieldsOf: (v) => {
-      into(v, "the value");
-      return [];
+      const value = into(v, "the value");
+      // An extension's fields, in the order they were written, and then the kernel's own, under the kernel's names.
+      const names = [...(carriedBy(value)?.keys() ?? [])];
+      if (shared.outcomeOf(v) !== undefined) names.push(intern("kernel.outcome"));
+      if (seen(value) instanceof Key) names.push(intern("kernel.key"));
+      return names.map((n) => out(new Quoted(n)));
     },
     field: (v, field) => {
-      into(v, "the value");
-      into(field, "the field");
-      return undefined;
+      const value = into(v, "the value");
+      const name = seen(into(field, "the field"));
+      if (!(name instanceof Sym)) throw new InterfaceError("field: a field is named by a symbol");
+      if (name.fqn === "kernel.outcome") {
+        const outcome = shared.outcomeOf(v);
+        return outcome === undefined ? undefined : out(new Quoted(intern(outcome)));
+      }
+      if (name.fqn === "kernel.key") return seen(value) instanceof Key ? out(TRUE) : undefined;
+      const x = carriedBy(value)?.get(name);
+      return x === undefined ? undefined : out(x);
     },
     outcomeOf: (v): Outcome | undefined => {
       let s = into(v, "the value");
@@ -1373,8 +1739,11 @@ export const createCore = () => {
     },
 
     module: (fn, count, declares) => {
-      const f = into(fn, "the function");
-      if (!(f instanceof Fn)) throw new InterfaceError("module: not a composed function");
+      const given = into(fn, "the function");
+      if (!(given instanceof Fn)) throw new InterfaceError("module: not a composed function");
+      // A module is made of the function as written. A function that `specialize` made comes tied to the
+      // scope it was made in, and names nothing there: as written, it is closed.
+      const f = writtenOf(given);
       if (!Number.isInteger(count) || count < 0 || count > f.params.length) throw new InterfaceError("module: the number of key slots does not fit the function's parameters");
       const free = freeNames(f, new Set(), [], new Map());
       if (free.length > 0) throw new InterfaceError(`module: the function has the free name(s) ${free.map((n) => n.fqn).join(", ")}; a module names only what its blocks bind and what it is handed`);
@@ -1457,8 +1826,9 @@ export const createCore = () => {
     contentOf, enclosing, markAll, identityOf, declarationsFor, closedFor, claimKey, text, number,
     numberOf, bitList, partOf, sameBits, whole, packed, count64, countOf, textOf, data, failure, list, build, closed,
     restored, thenGroups, localKey, keep, writtenOf, asBody, tell, observed, aheadIs, tallies, waitingAt, waitingClaims, counted, tallyOf,
-    tallied, claimRecords, supply, tie, close, substitute, heldByClaim, oneStep, sameInformation,
+    tallied, claimRecords, supply, tie, close, capturedIn, substitute, heldByClaim, oneStep, sameInformation,
     truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites,
+    fieldsExist, carriedBy, registered, written, ruled, asksRules,
     shared,
   };
 };

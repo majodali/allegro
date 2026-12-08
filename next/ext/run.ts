@@ -28,7 +28,11 @@ import type { Declaration, Kernel, Value } from "../kernel/interface.js";
 import { load } from "../kernel/saved-program.js";
 import { shippedByName } from "../prims/index.js";
 import { declarationsOf, platform as builtPlatform, type Platform } from "./built.js";
+import { shipped } from "./shipped.js";
 import { filesRead, modulesParts, type Made } from "./capabilities.js";
+
+/** The kernel's primitives the bootstrap's emitter does not write: those for metadata fields, and `apply`. */
+const FIELD_NAMES: readonly string[] = ["register", "carried", "apply"];
 
 /** What a run gave: the lines written, or why there was no run; and how the evaluation ended. */
 export interface Ran {
@@ -57,7 +61,15 @@ export type Loaded = { readonly module: Value; readonly identity: string; readon
 export interface Started {
   readonly k: Kernel;
   /** Has the loader load the text of a file, read through `readText`. `made` is told of each module it makes. */
-  load(file: string, readText: ReadText, made?: (m: Made) => void): Loaded;
+  /**
+   * `language` is the path of a notation, as a `use` line writes one: the texts are read in Allegretto's
+   * grammar changed by it, where with none they are read as Allegretto.
+   */
+  /**
+   * `handed` is a text of header lines and bindings, in Allegretto: what every text of the loading is handed
+   * that it does not write (loader.alg, "What a text is handed"). With none a text is handed nothing.
+   */
+  load(file: string, readText: ReadText, made?: (m: Made) => void, language?: readonly string[], handed?: string): Loaded;
   /** The steps every loading so far took. */
   steps(): number;
   /** Who made the records the loader was started from. */
@@ -103,22 +115,93 @@ export function start(built: Platform = builtPlatform()): Started {
   const loadFn = entryOf(instance.value, "load");
   if (loadFn === undefined) throw new Error("the loader yields no `load`");
   const said = (v: Value): string => decoder.decode(k.bitsOf(v).bytes);
-  const given = k.structure([
+  // The tree of Allegretto's own functions is read once for a kernel, and handed at every loading.
+  const ownRead = entryOf(instance.value, "own_read");
+  if (ownRead === undefined) throw new Error("the loader yields no `own_read`");
+  const ownTree = k.evaluate(k.expression(ownRead, [k.bits(encoder.encode(`${FAILURE_FUNCTIONS}\n${STREAM_FUNCTIONS}`))]), { steps: 100_000_000 });
+  if (ownTree.refuted) throw new Error(`Allegretto's own functions are not read: ${k.reasonOf(ownTree.value) ?? "refused"}`);
+  const own = ownTree.value;
+  const givenIn = (language: readonly string[], kept?: Value, handed?: Value): Value => k.structure([
+    ...(handed === undefined ? [] : [[k.symbol("handed"), handed] as const]),
+    ...(language.length === 0 ? [] : [[k.symbol("language"), plainValue(k, list(language.map((n) => record({ name: text(n) }))))] as const]),
+    ...(kept === undefined ? [] : [[k.symbol("kept"), kept] as const]),
     [k.symbol("platform"), k.structure(table.map((p) => [null, p] as const))],
     [k.symbol("shipped"), plainValue(k, list(SHIPPED_NAMES.filter((n) => shippedByName.has(n)).map((n) => record({ name: text(n), hash: text(shippedByName.get(n)!.hash) }))))],
-    [k.symbol("own"), k.bits(encoder.encode(`${FAILURE_FUNCTIONS}\n${STREAM_FUNCTIONS}`))],
-    [k.symbol("names"), plainValue(k, list(KERNEL_NAMES.map(text)))],
+    [k.symbol("own"), own],
+    // The names the bootstrap's emitter writes, and the two for metadata fields, which a text read by the engine
+    // may name before that emitter writes them (chunk K17 of docs/plans/book-pass.md, ruled 2026-12-12).
+    [k.symbol("names"), plainValue(k, list([...KERNEL_NAMES, ...FIELD_NAMES.filter((n) => !KERNEL_NAMES.includes(n))].map(text)))],
     // The kernel's primitive `made`, handed over as a value until a text may name it.
     [k.symbol("made"), k.kernelPrimitive("made")],
   ]);
-  let steps = 0;
+  const given = givenIn([]);
+  let steps = ownTree.steps;
+  // A language is kept between loadings: what the loader's `language` gave, and every text read for it. It
+  // is used again only while each of those texts reads the same, one that was absent included.
+  const languageFn = entryOf(instance.value, "language");
+  if (languageFn === undefined) throw new Error("the loader yields no `language`");
+  const languages = new Map<string, { readonly kept: Value; readonly reads: readonly (readonly [string, string | undefined])[] }>();
+  const keptFor = (file: string, readText: ReadText, language: readonly string[]): Value | undefined => {
+    const name = `${file.slice(0, file.lastIndexOf("/") + 1)}\n${language.join(".")}`;
+    const had = languages.get(name);
+    if (had !== undefined && had.reads.every(([f, t]) => readText(f) === t)) return had.kept;
+    languages.delete(name);
+    const reads: [string, string | undefined][] = [];
+    // A read that was refused is not a text to compare: nothing is kept then.
+    let plain = true;
+    now.reads = (f) => {
+      const t = readText(f);
+      if (typeof t === "string" || t === undefined) reads.push([f, t]);
+      else plain = false;
+      return t;
+    };
+    try {
+      const forced = (v: Value): Value | undefined => {
+        const r = k.evaluate(v, { steps: 2_000_000_000 });
+        steps += r.steps;
+        return r.refuted || r.ended !== "complete" ? undefined : k.current(r.value);
+      };
+      const made = forced(k.expression(languageFn, [k.bits(encoder.encode(file)), givenIn(language)]));
+      if (made === undefined) return undefined;
+      // Every part is worked out now, while the reads are noted: the module loaded, and the grammar prepared.
+      // A language that is refused is not kept: the loading that follows finds the refusal itself.
+      const part = (of: Value, n: string): Value | undefined => {
+        const found = k.entriesOf(of).find(([key]) => key !== null && k.kind(key) === "symbol" && k.symbolName(key) === n);
+        return found === undefined ? undefined : forced(found[1]);
+      };
+      const [loaded, begun] = [part(made, "loaded"), part(made, "begun")];
+      if (loaded === undefined || begun === undefined || part(begun, "prepared") === undefined) return undefined;
+      for (const [, e] of k.entriesOf(loaded)) {
+        const entry = forced(e);
+        if (entry === undefined || part(entry, "identity") === undefined) return undefined;
+      }
+      if (!plain) return undefined;
+      languages.set(name, { kept: made, reads });
+      return made;
+    } finally {
+      now.reads = readText;
+    }
+  };
+  // The lines a text is handed are read once for a kernel, as Allegretto's own functions are.
+  const handedTrees = new Map<string, Value>();
+  const handedTree = (lines: string): Value => {
+    const had = handedTrees.get(lines);
+    if (had !== undefined) return had;
+    const read = k.evaluate(k.expression(ownRead, [k.bits(encoder.encode(lines))]), { steps: 100_000_000 });
+    steps += read.steps;
+    if (read.refuted) throw new Error(`the lines a text is handed are not read: ${k.reasonOf(read.value) ?? "refused"}`);
+    handedTrees.set(lines, read.value);
+    return read.value;
+  };
   return {
     k,
     madeBy: built.madeBy,
     steps: () => steps,
-    load(file, readText, made) {
+    load(file, readText, made, language = [], handed) {
       [now.reads, now.made] = [readText, made];
-      const r = k.evaluate(k.expression(loadFn, [k.bits(encoder.encode(file)), given]), { steps: 2_000_000_000 });
+      // Whoever asks to be told of each module made is told of the language's too: nothing is kept for them.
+      const kept = language.length === 0 || made !== undefined ? undefined : keptFor(file, readText, language);
+      const r = k.evaluate(k.expression(loadFn, [k.bits(encoder.encode(file)), language.length === 0 && handed === undefined ? given : givenIn(language, kept, handed === undefined ? undefined : handedTree(handed))]), { steps: 2_000_000_000 });
       steps += r.steps;
       if (r.refuted) return { findings: [`${file}: ${k.reasonOf(r.value) ?? "refused"}`] };
       const findings = entryOf(r.value, "findings");
@@ -141,14 +224,15 @@ export function start(built: Platform = builtPlatform()): Started {
 let shared: Started | undefined;
 
 /** Loads the text of a file through `readText` and runs it. `inputs` are handed at the start. */
-export function runFile(file: string, readText: ReadText, inputs: Readonly<Record<string, Plain>> = {}, made?: (m: Made) => void): Ran {
-  // One kernel loads for every run: starting it is most of the time of a short one.
-  const l = (shared ??= start());
+export function runFile(file: string, readText: ReadText, inputs: Readonly<Record<string, Plain>> = {}, made?: (m: Made) => void, language: readonly string[] = [], handed?: string): Ran {
+  // One kernel loads for every run: starting it is most of the time of a short one. It starts from what is
+  // shipped built: the platform's modules, and the standard language's (next/ext/shipped.ts).
+  const l = (shared ??= start(shipped()));
   const { k } = l;
   const before = l.steps();
   const steps = (): number => l.steps() - before;
   const lines: string[] = [];
-  const loaded = l.load(file, readText, made);
+  const loaded = l.load(file, readText, made, language, handed);
   if ("findings" in loaded) return { lines, findings: loaded.findings, steps: steps() };
   const output = k.structure([[k.symbol("write"), k.primitiveFunction(outputWrite((line) => lines.push(line)))]]);
   const args: Value[] = [];

@@ -1,0 +1,135 @@
+// What `specialize` makes of a function of the standard language.
+//
+// Whose: the kernel stream (lane R). The first step of
+// docs/records/book-pass/one-evaluation-proposal.md, ruled 2026-12-04:
+// a claim that holds is knowledge. Its tests on small programs are in
+// next/ext/specialize.test.ts; these hold what it and two rules found
+// beside it do for a function with types.
+//
+// Each text is read in the usual configuration with three lines more
+// handed: `spec`, which specializes; `narrowed`, a function with types
+// written out by hand that writes each parameter's type on it after
+// claiming it, as the form of a parameter did until 2026-12-08; and `turns`, which calls a function of two arguments a
+// number of times. Steps for one call are the difference between 600
+// turns and 100, over 500.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { runFile, type Ran } from "../run.js";
+import { HANDED, LANGUAGE } from "./configuration.js";
+
+const MORE = [
+  "spec(f) => specialize(f, 100000)",
+  "import value",
+  "narrowed(a, b) => then(claim(standard.conforms(a, Int)), then(claim(standard.conforms(b, Int)), standard.returning(Int, standard.applied(`add, [value.typed(a, Int), value.typed(b, Int)]))))",
+  // The shape a parameter's form writes, with no type written on the value: the claim, and the body as a function written in place.
+  "unnarrowed(a, b) => then(claim(standard.conforms(a, Int)), (x => standard.applied(`add, [x, b]))(a))",
+  "",
+].join("\n");
+const TEXT = [
+  "add(a: Int, b: Int): Int => a + b",
+  "first(a, b) => a",
+  "turns(f, n, acc) => if n == 0 then acc else turns(f, n - 1, f(acc, 1))",
+  // Calls that know more of their arguments than a parameter's claim says (claim-knowledge.md section 4, part 2).
+  "twice(a: Int, b: Int): Int => add(a, b)",
+  "seen(a, b) => add(1, 2)",
+  "three(a, b) => 3",
+  "known(a, b) => add(a, 1)",
+  "Sq = Type.define({side: Int})",
+  "side_of(s: Sq): Int => s.side",
+  "boxed(a, b) => side_of(Sq(a))",
+  "claimed(a, b) => then(claim(standard.conforms(a, Int)), a)",
+  "",
+].join("\n");
+const ran = (lines: string): Ran => runFile("specialized/main.alg", (f) => (f === "specialized/main.alg" ? TEXT + lines : undefined), {}, undefined, LANGUAGE, HANDED + MORE);
+const said = (r: Ran): string => JSON.stringify([r.lines, r.findings, r.refuted]);
+// What is loaded or worked out once for a process is counted in the run that first needs it: the first run of a
+// process takes about 350,000 steps more than the same run made again (measured 2026-12-06: 582,398 steps, then
+// 232,291 each time). A difference between two runs must not have that between them, so the text is run once
+// before the two runs that are measured. Without it the test of steps below, run by itself, measured 1,223 steps
+// a call for 281.
+/** The steps one call of `f` adds to a turn, and what 100 turns printed. `before` is bound first. */
+const aCall = (before: string, f: string): { steps: number; printed: string } => {
+  const [, few, many] = [100, 100, 600].map((n) => ran(`${before}print(turns(${f}, ${n}, 0))\n`));
+  return { steps: (many.steps - few.steps) / 500, printed: said(few) };
+};
+
+// This test is first: what it holds shows only where the specialization is the first thing in the process to
+// read the members of a type.
+test("a function specialized with no type written on its parameter ends, and leaves a later run as it was", () => {
+  // Two mends of 2026-12-08 (docs/records/book-pass/claim-knowledge.md section 10). Before the first, `specialize`
+  // did not end in its budget here: the search of a type's members, in a function written in place, went on without
+  // end. Before the second, the later run printed nothing and refused nothing: a function in a value of the program,
+  // first read during the specialization, had been taken for one written in the body, and the program kept that.
+  assert.equal(said(ran("fast = spec(unnarrowed)\nprint(fast(1, 2))\nprint(fast(fast(1, 2), 4))\n")), '[["3","7"],[],null]');
+  assert.equal(ran('print(add("a", 1))\n').refuted, "a claim that is not true");
+  assert.equal(said(ran("print(add(2, 1))\n")), '[["3"],[],null]');
+});
+
+test("a function with types, specialized, answers as it did and refuses what it refused", () => {
+  assert.equal(said(ran("fast = spec(add)\nprint(fast(1, 2))\nprint(fast(fast(1, 2), 4))\n")), said(ran("print(add(1, 2))\nprint(add(add(1, 2), 4))\n")));
+  const [made, written] = [ran('fast = spec(add)\nprint(fast("a", 1))\n'), ran('print(add("a", 1))\n')];
+  assert.equal(made.refuted, "a claim that is not true");
+  assert.equal(made.refuted, written.refuted);
+});
+
+// Named "narrowing leaves a loose type and a function's type as the value has them" until 2026-12-08, when
+// narrowing went (docs/records/book-pass/claim-knowledge.md section 11). What it holds is as it was.
+test("a parameter keeps the type its value has: a loose type and a function's type among them", () => {
+  // A loose parameter keeps its own type: an Int taken as ~Float shows as an Int does, by its own method. A function handed in is still applied.
+  const r = ran("shows(a: ~Float) => a.shown()\nprint(shows(2))\ncalls(f: Function, a: Int): Int => f(a, 1)\nprint(calls(add, 2))\nprint(calls(add, 2) instanceof Int)\n");
+  assert.equal(said(r), '[["2","3","true"],[],null]');
+});
+
+test("specializing ends where what is left holds a type, whose method holds the type", () => {
+  // `==` on numbers was applied before the function is specialized, so the type Int holds a method that holds
+  // Int; `narrowed` leaves Int written in what is left. Before the mend in the kernel's `asBody` this did not end.
+  const r = ran("fast = spec(narrowed)\nprint(turns(fast, 3, 0))\n");
+  assert.equal(said(r), '[["3"],[],null]');
+});
+
+test("a field written on a value that is not known is known: the method is found and the answer's claim decided while specializing", (t) => {
+  const none = aCall("", "first");
+  const [typed, made] = [aCall("fast = spec(add)\n", "fast"), aCall("fast = spec(narrowed)\n", "fast")];
+  const [written, hand] = [aCall("", "add"), aCall("", "narrowed")];
+  t.diagnostic(`steps for one call, over a function that hands back its first argument: with types as written ${written.steps - none.steps}, specialized ${typed.steps - none.steps}; narrowed by hand as written ${hand.steps - none.steps}, specialized ${made.steps - none.steps}`);
+  assert.equal(made.printed, '[["100"],[],null]');
+  assert.equal(typed.printed, made.printed);
+  // Measured 2026-12-04, before the form narrowed: 197 and 68; 195 and 31. The last condition then compared the two
+  // specialized: the one narrowed by hand under 0.6 of the form's. Since the form narrows (ruled the same day) the
+  // form's own is held instead, against the figure it had without narrowing. Measured with it: 271 and 40; 195 and 31.
+  assert.ok(made.steps - none.steps < 45, `the narrowed function specialized takes ${made.steps - none.steps} steps a call`);
+  // Until 2026-12-08 the form narrowed, and the form's own specialized was held under 0.7 of 68 (measured: 157 as
+  // written and 44). Narrowing went that day by the ruling of 2026-12-07 (claim-knowledge.md sections 8 and 11):
+  // with nothing known of its arguments a function with types searches for its method at each call, which the
+  // maintainer accepted. Measured without narrowing: 133 as written and 80. Both are held where they are.
+  assert.ok(typed.steps - none.steps < 90, `a function with types specialized takes ${typed.steps - none.steps} steps a call; 80 when narrowing went`);
+  assert.ok(written.steps - none.steps < 150, `a function with types as written takes ${written.steps - none.steps} steps a call; 133 when narrowing went`);
+});
+
+test("a call that knows the exact type of an argument finds the method while specializing, with no type written on the value", (t) => {
+  const none = aCall("", "first");
+  const over = (before: string, f: string): { steps: number; printed: string } => {
+    const r = aCall(before, f);
+    return { steps: r.steps - none.steps, printed: r.printed };
+  };
+  // Both arguments written out: nothing is left but the answer.
+  const [seen, three] = [over("fast = spec(seen)\n", "fast"), over("", "three")];
+  // An argument made in view, of a type the program defines: the member is read with no search. `claimed` is the
+  // claim on the field alone, as written.
+  const [boxedWritten, boxed, claimed] = [over("", "boxed"), over("fast = spec(boxed)\n", "fast"), over("", "claimed")];
+  // One argument written out and one not known.
+  const [knownWritten, known] = [over("", "known"), over("fast = spec(known)\n", "fast")];
+  // Called from a function whose own parameters have types: what the caller claimed is not claimed again.
+  const [twiceWritten, twice, alone] = [over("", "twice"), over("fast = spec(twice)\n", "fast"), over("fast = spec(add)\n", "fast")];
+  t.diagnostic(`steps for one call, as written and specialized: both arguments written out ${three.steps} by hand, ${seen.steps}; an argument made in view ${boxedWritten.steps}, ${boxed.steps} (its claim alone as written ${claimed.steps}); one argument written out ${knownWritten.steps}, ${known.steps}; from a function with types ${twiceWritten.steps}, ${twice.steps} (the function called, alone, ${alone.steps})`);
+  assert.equal(seen.printed, three.printed);
+  assert.equal(boxed.printed, boxedWritten.printed);
+  assert.equal(known.printed, knownWritten.printed);
+  assert.equal(twice.printed, twiceWritten.printed);
+  // Measured 2026-12-08: -17 and -17; 456, 22 and 86; 150 and 64; 219, 106 and 80.
+  assert.ok(seen.steps <= three.steps + 2, `both arguments written out: ${seen.steps} steps a call, ${three.steps} by hand`);
+  assert.ok(boxed.steps < 30 && boxed.steps < claimed.steps, `an argument made in view: ${boxed.steps} steps a call`);
+  assert.ok(known.steps < alone.steps, `one argument written out: ${known.steps} steps a call, ${alone.steps} with neither known`);
+  assert.ok(twice.steps < 0.6 * twiceWritten.steps, `from a function with types: ${twice.steps} steps a call, ${twiceWritten.steps} as written`);
+});

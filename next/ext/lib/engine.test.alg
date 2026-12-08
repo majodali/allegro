@@ -245,6 +245,20 @@ lined = engine.parse_of(adds, "1 +\n  23 +\n4", "sums.txt")
 claim(lined.add[1].number == "4" && lined.add[1].at.start.line == 3 && lined.add[1].at.start.column == 1 && lined.add[1].at.start.index == 11)
 claim(lined.add[0].add[1].at.start.line == 2 && lined.add[0].add[1].at.start.column == 3 && lined.add[0].add[1].at.end.column == 5)
 claim(lined.add[0].at.start.line == 1 && lined.add[0].at.end.line == 2 && lined.at.end.line == 3)
+// The table of line starts: lines of no bytes are lines, a line feed at
+// the last byte ends the text's last tree on its own line, and a text
+// with no line feed is one line.
+lines_empty = engine.parse_of(adds, "1 +\n\n\n4", "sums.txt")
+claim(lines_empty.add[1].at.start.line == 4 && lines_empty.add[1].at.start.column == 1 && lines_empty.add[1].at.start.index == 6 && lines_empty.at.start.line == 1)
+line_closed = engine.parse_of(adds, "1 +\n23\n", "sums.txt")
+claim(line_closed.add[1].at.start.line == 2 && line_closed.add[1].at.end.line == 2 && line_closed.add[1].at.end.column == 3)
+line_alone = engine.parse_of(adds, "1 + 23", "sums.txt")
+claim(line_alone.add[1].at.start.line == 1 && line_alone.add[1].at.start.column == 5 && line_alone.at.end.line == 1)
+// A line feed at the last byte begins a line of no bytes: a tree that ends
+// there ends at the first column of the line after.
+fed = engine.prepared(grammar.grammar(`s, {s: giving(lit("a\n"), (v, at) => {at: at})}))
+line_last = engine.parse_of(fed, "a\n", "fed.txt")
+claim(line_last.at.end.index == 2 && line_last.at.end.line == 2 && line_last.at.end.column == 1)
 // What the text is called is part of every place; with none given it is the empty text.
 claim(lined.at.source == "sums.txt" && lined.add[0].add[0].at.source == "sums.txt" && added.at.source == "")
 // A form given a function twice gives what the second makes of what the first made.
@@ -346,6 +360,14 @@ claim(keyed_read(v => {q: v}).reason == "the line that ends at 1:4 reads one way
 claim(keyed_read(v => {p: "b"}).reason == "the line that ends at 1:4 reads one way before the change of the grammar and another after it. Before: (p:a) After: (p:b)")
 // A place is left out of the comparison and of the outline: two readings of the same bytes that are alike in all else have the same places.
 claim(keyed_read(v => {p: v, at: 7}).failure == `refuted && keyed_read(v => {at: 1, p: v}).failure == `refuted)
+// An entry that holds a function on both sides is passed over too: a form may give a node holding one for the rules
+// of meaning to call. What else the two hold is still compared, and a function that is a line's whole value is alike to nothing.
+keyed_of(made) => grammar.grammar(`lines, {lines: grammar.turns(`lines, ref(`line), lit(";"), v => if kind(v) == `symbol then [v] else []), line: keyed_line(made)})
+read_from(first, made) => attempt(size(engine.parses_with(engine.prepared(keyed_of(first)), "!;a", "", keyed_of(first), replacing(made))), 400000)
+claim(read_from(v => {p: v, then: x => x}, v => {p: v, then: y => [y]}) == 1)
+claim(read_from(v => {p: v, then: x => x}, v => {p: "b", then: x => x}).failure == `refuted)
+claim(read_from(v => {p: v, then: x => x}, v => {p: v, then: 1}).failure == `refuted)
+claim(read_from(v => (x => x), v => (x => x)).failure == `refuted)
 
 // ---- Parts of the state ----
 // The state is parts by name, and a terminal reads and changes the one it names. Round brackets are counted

@@ -574,6 +574,679 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — Narrowing goes (B-174 (the book pass)).** Part 2
+  of `docs/records/book-pass/claim-knowledge.md` §4, built: §11.
+  The form of a parameter keeps its claim and writes no type on
+  the value. A call that knows an argument's exact type finds the
+  method while specializing; with nothing known a function with
+  types takes 80 steps specialized where it took 44.
+- **2026-12-08 — Signatures and abstract types (B-174 (the book
+  pass)).** Step 3 of §11 of
+  `docs/records/book-pass/types-and-conformance.md`, built: §15.3.
+  A signature is compared where a method is overridden and where
+  conformance is asked; `Function.of([Int, Int], Bool)` writes one
+  with no body; an interface's spec holds functions; a signature in
+  the spec of `Type.define` makes the type abstract; the
+  `interface` entry is gone. A member's name after a dot may be a
+  reserved word.
+- **2026-12-08 — Prior work on partial evaluation, reviewed (B-174
+  (the book pass)).**
+  `docs/records/book-pass/prior-work-review.md`: which of the
+  project's problems are solved elsewhere. A bounded set of
+  specialized instances, facts held on the value they describe and
+  the search for a method are; discharge by evaluation alone is
+  not. A record; nothing is built.
+- **2026-12-08 — A specialized instance written out is not
+  specialized again (B-174 (the book pass)).** A fault in
+  `next/kernel/machine.ts`: a search of a structure that is not
+  known, called from a function written in place, did not end
+  (`docs/records/book-pass/claim-knowledge.md` §9 and §10). A
+  second fault is mended with it: a value of the program first
+  worked out while a function made was specialized was taken by
+  the body around for one made there, and a later run read what
+  that left.
+- **2026-12-07 — What a claim teaches the specializer, proposed
+  (B-174 (the book pass)).**
+  `docs/records/book-pass/claim-knowledge.md`: narrowing goes; a
+  path knows an exact type or a conforming type. With narrowing
+  taken out, `specialize` gives no function for a function with
+  types. A proposal; nothing is built.
+- **2026-12-07 — Member symbols and one rule of conformance (B-174
+  (the book pass)).** A member of a type is named by symbols that
+  say which type introduced it; `q instanceof P` holds where `Q`
+  drew `P`, for every sort of type; two members of one base name
+  are held apart and read by `c[A.symbol("x")]`, or combined where
+  the spec writes the name
+  (`docs/records/book-pass/types-and-conformance.md` §15.2). The
+  members of a type are one collection, of a module of its own,
+  `next/ext/standard/lib/members.alg`: read by base name, read by
+  symbol, and listed with no member twice. The standard language
+  is seven modules.
+- **2026-12-07 — The types code in modules of its own (B-174 (the
+  book pass)).** `next/ext/standard/lib/` gains `methods.alg`,
+  `conformance.alg` and `defined.alg`, moved out of `standard.alg`
+  with nothing changed
+  (`docs/records/book-pass/types-and-conformance.md` §15.1). The
+  standard language is six modules where it was three.
+- **2026-12-07 — Types and conformance, proposed (B-174 (the book
+  pass)).** `docs/records/book-pass/types-and-conformance.md`: one
+  rule of conformance for interfaces, mixins, abstract and concrete
+  types, members named by symbols, overriding by signature,
+  constrained types, and one base name drawn from two types. A
+  proposal, ruled in part; nothing is built.
+- **2026-12-07 — Interfaces (B-174 (the book pass)).** Slice T4 of
+  `docs/records/book-pass/type-define.md` (§9.5).
+  `Interface.define({x: Int})` gives an interface; a type conforms
+  by drawing it and defining its members, so `42 instanceof
+  Printable` is false; `~I` asks for names and types.
+  `tests/typed-types.alg` and `tests/interfaces.alg` print their 17
+  pins as written. A call of a function with types takes 165 steps
+  for 250.
+- **2026-12-07 — A type holds one collection of members (B-174 (the
+  book pass)).** `docs/records/book-pass/type-define.md` §9.4. A
+  type of the standard language is `{name, members}` where it was
+  `{name, methods, computed}`, with `fields` and `given` beside
+  them on a defined type. One lookup finds a member, and a name is
+  one member. Each member is a record that says its kind. A call
+  of a function with types takes 250 steps for 284.
+- **2026-12-07 — Methods of a spec, and types drawn (B-174 (the book
+  pass)).** Slice T3 of `docs/records/book-pass/type-define.md`
+  (§9.3). `Type.define({x: Int, sum: (self) => …}, Int, MagMixin)`:
+  a function in a spec is a method, and each type after the spec
+  gives its fields and methods by copy. `tests/mixins.alg` prints
+  its 8 pins as it is written.
+- **2026-12-07 — A type a program defines, with fields (B-174 (the
+  book pass)).** Slice T2 of
+  `docs/records/book-pass/type-define.md` (§9.2). `Point =
+  Type.define({x: Int, y: Int})` gives a type named `Point`;
+  `Point(3, 4)` makes a value, `p.x` reads a field, and `is
+  Point(a, b)` takes it apart. A last parameter written `...rest`
+  takes the arguments left, as an array. Drawing a bundle is slice
+  T3.
+- **2026-12-06 — A type is a value of the type `Type` (B-174 (the
+  book pass)).** Slice T1 of
+  `docs/records/book-pass/type-define.md`, whose asks were ruled the
+  same day (§8). The nine types of the standard language are of the
+  type `Type`, and `Type` is its own type. A type carries no field:
+  it is known by its shape, so a call costs what it did. `Int instanceof Type`
+  holds, `Int == Int` is true, and `when v is Int` compares with
+  the type where it refused before. A program reads the name `Type`.
+- **2026-12-06 — Types a program defines, proposed (B-174 (the book
+  pass)).** `docs/records/book-pass/type-define.md`: what is ruled
+  already, what the build has to settle, a cut in four slices and
+  six asks. Nothing is built.
+- **2026-12-06 — A test of steps that rested on the tests before it
+  (B-174 (the book pass)).** In
+  `next/ext/standard/specialized.test.ts` the steps of one call are
+  the difference between two runs. The first run of a process takes
+  about 350,000 steps more than the same run made again, because
+  what is loaded once for a process is counted in the run that loads
+  it. Run by itself, the test had that between its two runs and
+  measured 1,223 steps a call for 281. Each text is now run once
+  before the two runs that are measured. The figures are the same by
+  itself and with its file: 281 and 40; 203 and 31.
+- **2026-12-06 — Optional arguments (B-174 (the book pass)).** By the
+  maintainer's ruling of 2026-12-06. The last parameters of a function
+  may have a default, written `(x, by = 1) => e`, and a default is an
+  expression of the parameters before it. What a function carries as
+  its type holds the defaults, and a call fills in the arguments not
+  written. `slice` of an array and of a text take their end or run to
+  the end; `replace` takes a count or replaces every place. The types
+  score is 96 of 96, from 72: every pin of the five programs holds.
+  Three claims of `next/ext/standard/types.claims.alg` that called
+  `replace` directly now call it with its defaults filled in. Four
+  tests in `next/ext/standard/types.test.ts`.
+  `docs/records/book-pass/m4-types-seam.md` §9.
+- **2026-12-06 — Five methods of an array (B-174 (the book pass)).**
+  `slice(start, end)`, `concat`, `map`, `filter` and `reduce` on
+  `Array`, in `next/ext/standard/lib/types.alg`. Each gives a new
+  array. The types score is 72 of 96, from 61: `tests/arrays.alg`
+  holds 15 of 32. It and `tests/dot-access.alg` now stop at one
+  thing, a method called with fewer arguments than it names
+  (`slice(1)`) or more (`replace` with a count), which is not ruled.
+  The claim that `Array` has no method now says it has five. Four
+  tests in `next/ext/standard/types.test.ts`.
+- **2026-12-06 — A pattern that names a type or a function (B-174
+  (the book pass)).** By the maintainer's rulings of 2026-12-06.
+  `T{x, y: P}`, in braces, takes a value of the type apart by name.
+  `f(P, Q)`, in brackets, is by place: the method `invert` of the
+  type or function `f` gives the arguments that would make the value,
+  or `none`. What has no `invert` is refused, and so is a pattern
+  that writes a different number of places. `Object` has none, so the
+  present tree's `is Object(width, height)` is written
+  `is Object{width, height}` here. Nothing of the standard language
+  has `invert` yet: a defined type gets it with `Type.define`. Eight
+  tests in `next/ext/standard/types.test.ts`.
+  `docs/records/book-pass/m4-types-seam.md` §9.
+- **2026-12-06 — Conditions in the standard language (B-174 (the book
+  pass)).** `and` and `or` stand between expressions and give what
+  `&&` and `||` give. They are looser than every sign, and `or` is
+  looser than `and`. A clause's pattern ends at `and`, and the
+  condition after it may hold both words. An `if` with `then` and
+  `else` on the lines after it was read already by Allegretto's own
+  `if`; a test now holds it. The types score is 61 of 96, from 57:
+  `tests/arrays.alg` holds 4 of 32 and stops at `slice`, which no
+  array has yet. Three tests in `next/ext/standard/types.test.ts`.
+  `docs/records/book-pass/m4-types-seam.md` §9.
+- **2026-12-06 — Matching in the standard language (chunk N2c, B-174
+  (the book pass)).** `when` is read and run: clauses on one line or a
+  clause to a line, the patterns `_`, a shape in braces, a name and an
+  expression, and a condition after `and`. A name in a pattern is
+  compared where something binds it and bound otherwise. The standard
+  module gains the functions the form calls; Allegretto's grammar
+  module exports its layout terminals. Three things differ from the
+  ruled seam and are asked: one call for all the clauses, the names
+  bound handed by position, and `T(a, b)` not built. Eight tests in
+  `next/ext/standard/types.test.ts`. Record:
+  `docs/records/book-pass/m4-types-seam.md` §9 and
+  `docs/plans/book-pass.md` §7.
+- **2026-12-06 — Shipping the specialized engine: what it needs (the
+  experiments, B-174 (the book pass)).** A first try, recorded with
+  two asks. The record of the function made has 935,725 nodes where
+  the whole platform has 14,741, because a description is a tree; and
+  it does not load, because it holds functions of other modules that
+  read names their modules bind. The engine as written now reads the
+  speed test's text in 9.2 to 10.3 seconds, at the plan's bar. No code
+  changes. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §26.
+- **2026-12-06 — The leaving of branches is removed (the kernel,
+  B-174 (the book pass)).** By the maintainer's ruling of the same
+  day. Since a run puts a call's arguments in nowhere, nothing in a
+  run reached the branch left for later: `Deferred` of
+  `next/kernel/values.ts`, `putIn` of `next/kernel/machine.ts` and the
+  `lazily` way of `substitute` are removed, and with them the one test
+  of that way in `next/kernel/core.test.ts`. Nothing else changes.
+  Record: `docs/records/book-pass/parameters-looked-up.md` §7.1.
+- **2026-12-06 — In a run, a parameter is looked up where it is used
+  (the kernel, B-174 (the book pass)).** Built as a trial at the
+  maintainer's word of 2026-12-05, and measured. A call's scope holds
+  what its parameters were given (`params` of `ScopeV` in
+  `next/kernel/values.ts`), and the body is evaluated as written:
+  nothing is copied. A function written in a body has the call's
+  arguments put in when it is made (`capturedIn` in
+  `next/kernel/core.ts`), and `substitute` never puts anything in for
+  a function's own parameters. Ahead of a run and in `specialize` the
+  arguments are put in at once, as before. No count of steps or depth
+  changes. Reading the speed test's text takes about a fifth to a
+  quarter less time; the engine specialized over the whole grammar
+  reads it in about 8 seconds where it took 10.4. Four tests with their controls in
+  `next/kernel/core.test.ts` and `next/kernel/kernel.test.ts`. Record:
+  `docs/records/book-pass/parameters-looked-up.md`, with three asks.
+- **2026-12-05 — In a run, arguments are put into a branch when it is
+  chosen (the kernel, B-174 (the book pass)).** By the maintainer's
+  ruling of the same day: lazy at a run, eager at a specialization.
+  `substitute` of `next/kernel/core.ts` leaves the branches of a
+  choice as written (`Deferred` in `next/kernel/values.ts`) and the
+  machine puts the arguments in when a branch is evaluated (`putIn`).
+  No count of steps or depth changes. Reading the speed test's text,
+  the engine looks at half the parts it did; the time falls by about
+  5%, less than hoped, and the record says why. One test with its
+  controls in `next/kernel/core.test.ts`. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §25, with three
+  asks.
+- **2026-12-05 — Why a step of the function made takes longer (the
+  experiments, B-174 (the book pass)).** Found, for the ruling of the
+  same day: about 45% of the time of reading a module goes to putting
+  a call's arguments into the function's body, tying its names, and
+  the host collecting what that makes. A step counts the call and not
+  the size of the body, and a function made has larger bodies. Three
+  quarters of what the engine's calls make anew lies in branches of
+  choices. The times of the day's earlier record are corrected: each
+  reader alone, the engine specialized over the whole grammar reads
+  the speed test's text in about 10 seconds and the engine in about
+  11.5. Proposed, not ruled: arguments put into a branch when it is
+  chosen; and what shipping the specialized engine needs, which the
+  saver refuses today. No code is changed. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §24.
+- **2026-12-05 — The cases read a byte in one step; how fast is fast
+  enough, proposed (the experiments, B-174 (the book pass)).** The
+  cases of `next/ext/experiments.cases.ts` read a byte by the shipped
+  `text.byte`, as the engine does, and no longer by the arithmetic of
+  bit positions: the code written by hand had paid four steps a byte
+  where the engine paid one. By hand `float` takes 398 steps (677
+  before) and `arithmetic` 513 (900); the functions made did not
+  change. `known_in_part` is on par: six cases of thirteen. `joined`
+  keeps the read written out. Measured on the text of the speed test:
+  the engine specialized over Allegretto's whole grammar takes 43%
+  fewer steps and 14% fewer seconds. Proposed and ruled: what speed
+  is needed before the standard language and which approaches wait
+  for it. Record: `docs/records/book-pass/one-evaluation-proposal.md`
+  §23; `docs/records/book-pass/experiments-case-by-case.md`.
+- **2026-12-05 — The cases still to do: one rule built, two trials
+  recorded (the experiments, B-174 (the book pass)).** Built: a choice
+  of true where a comparison by `same` holds and false where it does
+  not is the comparison (`truthOfComparison` in
+  `next/kernel/machine.ts`; one test with its control in
+  `next/ext/specialize.test.ts`). Tried and not built, each because it
+  breaks a condition a test holds: a counter that stays known for four
+  open calls (`shape` on par, the function made for arithmetic a
+  quarter of the size; five tests fail and one does not end), and a
+  structure carried into the branches of a choice (a fifth off `float`
+  for four times the work of specializing an engine). The trials are
+  kept as `docs/records/book-pass/experiments-made/trial-rules.diff`.
+  Found: the one level of depth of `known_in_part` is the evaluator's
+  count of a choice written in place, and the engine cases build
+  results that the case discards. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §22.
+- **2026-12-05 — A structure known in part, and a symbol known (the
+  book pass).** Two more rules of the specializer. A structure made
+  during a specialization with an unknown in it is, as an argument,
+  known in its shape and its known entries; each unknown entry is
+  handed over in its place. A symbol that is data is a known
+  argument. The experiment `known_in_part` takes 72 steps where it
+  took 147, the hand's 102; it is one level deeper than the hand's
+  and stays a to-do. Arithmetic takes 23,303 steps where it took
+  27,926 (hand 900), float 1,279 where it took 1,294 (hand 677).
+  Record: `docs/records/book-pass/one-evaluation-proposal.md` §21;
+  the cases one by one, printed anew:
+  `docs/records/book-pass/experiments-case-by-case.md`.
+
+- **2026-12-05 — The experiments, case by case (the book pass).** A
+  record for review: for each of the thirteen experiments, the
+  program, what `specialize` makes of it and the one written by hand,
+  with steps and depth on every argument and notes on each:
+  `docs/records/book-pass/experiments-case-by-case.md`. It is printed
+  by `npx tsx next/ext/show-experiment.ts`; the cases moved to
+  `next/ext/experiments.cases.ts`. One account is corrected: the
+  trial that carried structures did not spend its budget, it
+  exhausted the host's stack (§20.1 of
+  `docs/records/book-pass/one-evaluation-proposal.md`).
+
+- **2026-12-05 — The experiments, a second look: three rules of the
+  specializer (the book pass).** A specialized instance that does not
+  come to call itself is written in where it is called. A use of a
+  choice between two known values is carried into its branches. Equal
+  expressions left in one body are one value, worked out once. Of the
+  thirteen experiments that measure the function made against one
+  written by hand, five are on par where two were: `interpreter` (66
+  steps to 55, the hand's 55), `into_branches` (36 to 25, the hand's
+  36) and `joined` (58 to 36, the hand's 42). The measure of depth
+  was ruled 2026-12-05: where the hand's is no better than the
+  program's, a case is on par that is no deeper than the hand's. The two
+  large cases moved little: float 1,455 steps to 1,294, arithmetic
+  28,909 to 27,926. One test condition changed
+  (`next/ext/deep-walks.test.ts`: one step a level where it was two).
+  Record: `docs/records/book-pass/one-evaluation-proposal.md` §20.
+
+- **2026-12-05 — A function made knows what was known where it is
+  written (the book pass).** The part of rule 3 of the one
+  evaluation that was left undone. A function made during a
+  specialization starts knowing the conditions of the branches
+  around the place it is written and the claims before it. One bound
+  in a block is written where the block is, whoever reads its name
+  first. A call of a function made in a branch takes 12 steps where
+  it took 21. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §19.
+
+- **2026-12-05 — The one evaluation written into the book's
+  decisions (the book pass).** Step 5 of the one evaluation, and its
+  last. In `docs/plans/book-pass-inventory.md`, the decision "A
+  function can be specialized with its parameters unknown" says that
+  a claim is knowledge for what follows it and that a function made
+  is specialized where it is made, with notes on the account, on
+  where a function is specialized and why, and on the measure
+  against code written by hand. "A phase hands its residual to the
+  next" says that a build is a specialization. The book's own
+  chapter on evaluation is written from the rebuilt tree afterwards,
+  as every chapter is.
+
+- **2026-12-05 — Where a function made comes from, measured and
+  ruled (the book pass).** A module is shipped as written. The
+  function made of a program comes from a build that keeps it, not
+  from each launch: over the corpus, specializing before one run
+  takes 21,747 to 256,228 steps and shortens the runs from 9,124 to
+  between 7,271 and 5,002. Filed as B-220 (a program built to be
+  kept), measured against code written by hand when built. The
+  check's half of step 2 is dropped. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §15 to §17.
+
+- **2026-12-05 — What a specialization leaves is fit to be a
+  module's function (the book pass).** Step 3 of the one evaluation
+  was tried where a module is built, on the standard language's
+  three modules and the platform's seventeen. It works and gains
+  nothing: a module built alone does not know its imports. Loading a
+  text takes 710,905 steps from the platform specialized and 710,139
+  from it as written, and the records are 1.3 times the size. The
+  wiring is not kept. Five mends of the kernel are: a branch that
+  always refuses is left as its expression, a value used inside a
+  function written is bound outside it, a module is made of the
+  function as written, a specialized instance may read a name of the
+  body's block, and a value nothing needed is written out tied.
+  Record: `docs/records/book-pass/one-evaluation-proposal.md` §14.
+
+- **2026-12-05 — A function made during a specialization is
+  specialized where it is made (the book pass).** Step 3 of the one
+  evaluation, the kernel's part. The body of each function written
+  in a body that is being specialized is evaluated with its
+  parameters unknown, under 2,000 steps of its own; one that does not
+  fit stays as written. A value of the body around it that it reads
+  is worked out then, as that body's own. A call of it that stays a
+  call goes by its name, which is bound to the function made. A call
+  of a function handed back from a specialized body takes 14 steps
+  where it took 101. Its part in the build of a module is next.
+  Record: `docs/records/book-pass/one-evaluation-proposal.md` §13.
+
+- **2026-12-04 — A function with types narrows its parameters (the
+  book pass).** Ruled that day on PR #429. After a parameter's claim
+  the form of `next/ext/standard/lib/standard.alg` binds it again with
+  its declared type written on it, but not for a loose type and not for
+  `Function`. A function with types that is specialized finds its
+  methods: `add(a: Int, b: Int): Int => a + b` takes 40 steps a call
+  where it took 68. As written it takes 271 where it took 197, until a
+  function made is specialized where it is made. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §9.
+
+- **2026-12-05 — Step 2 of the one evaluation measured, and dropped in
+  part (the book pass).** A run's evaluation ahead of what is done was
+  made to take both branches of a condition not decided, behind a
+  switch that is not merged: the suite holds, nothing more is found,
+  and one program measured takes 3.8% more steps. That half is dropped,
+  as the ruling on the step allows. The check's half is proposed for
+  step 4. Step 3 was tried the same way, at a function's second call in
+  a run: it finds a fault of the specializer and changes what a run is
+  seen to do, so a run is proposed to start no specialization. Record:
+  `docs/records/book-pass/one-evaluation-proposal.md` §10 and §11.
+
+- **2026-12-05 — A function specialized keeps what its answer rests on
+  (the book pass).** Where a specialization decides a claim, what is
+  left of it is the outcome, written in the body of the function made.
+  Evaluating an outcome written in a body noted nothing of what it
+  rests on, so a claim over a call of the function made did not name
+  the builder of a restored outcome that a call of the original names.
+  Both kernels (`next/kernel/machine.ts`, `next/kernel/kernel.ts`) now
+  note it. Found by the trial of step 3 of
+  `docs/records/book-pass/one-evaluation-proposal.md`.
+
+- **2026-12-05 — A fault of 2026-12-04 mended: what a specialization
+  left is written whole (the book pass).** The mend of the day before
+  to `asBody` of `next/kernel/core.ts` gave back a structure or a
+  function as it stood where it was reached again from inside itself.
+  A function reached again through a value already written under a
+  name was cut short, and the function made held a stand-in of the
+  specializing: `specialize` of `facts` of `next/ext/lib/analysis.alg`
+  answered with an expression where the original answers with a number.
+  On `main` from PR #429 until this. Now a value with nothing in it to
+  write is itself, and one that holds itself and has something to write
+  is written under a name. Found by the trial of step 3, which put
+  every function of a text through the specializer.
+
+- **2026-12-04 — Trial D's rulings built (the book pass).** The fourth
+  harness-decided trial is reviewed and ruled
+  (`docs/plans/harness-decided-trials.md` §8). The two tests of absence
+  (`next/ext/standard/missing.main.alg`, `member.main.alg`) state a sign
+  and a member no type has, so `String.add` (parked by the trial) and
+  `String.length` land. `at` of `next/ext/standard/lib/standard.alg`
+  reads an object by a name that is a `String` or a symbol. The header
+  of `next/ext/standard/lib/types.alg` marks what the trial chose about
+  text as not ruled, and the comment on `names` gives its real cost.
+  The types score goes from 31 to 57 of 96 pins.
+
+- **2026-12-04 — A claim that holds is knowledge (the book pass).**
+  The first step of
+  `docs/records/book-pass/one-evaluation-proposal.md`, whose eight
+  asks were confirmed that day. While a function is specialized, what
+  follows a claim is evaluated knowing it; a value made after a claim
+  rests on it; a field written on a value not known is known. A fault
+  mended: writing out what a specialization left did not end on a
+  value that holds itself, as a type does. The decision "Expressions
+  memoize per evaluation context" is now "An answer is kept with the
+  facts it used". A function with types specialized is unchanged at 68
+  steps a call; narrowed by hand it takes 31. Three asks in the
+  record's §9.
+
+- **2026-12-04 — Specialization and partial evaluation made one,
+  proposed (the book pass).**
+  `docs/records/book-pass/one-evaluation-proposal.md`, for
+  B-208 (specialization and partial evaluation made one). One operation; an
+  unknown either arrives or does not; four rules for one that does
+  not, the fourth being that a claim that holds is knowledge. Measured:
+  a typed `a + b` takes 198 steps as written and 70 specialized.
+  Nothing is built.
+
+- **2026-12-04 — Each language reserves its own words; a function
+  with types reads no name of the text's (the book pass).** By the
+  rulings on `docs/records/book-pass/reserved-words-and-shadowing.md`.
+  Allegretto reserves seven words where it reserved fourteen; the
+  standard notation reserves the other seven. The form of a function
+  with types names the kernel's `then` and `claim` through the
+  standard module, so a text that binds those names changes nothing.
+
+- **2026-12-04 — The standard module's types in a file of their own
+  (the book pass).** By a ruling on the fourth harness-decided trial. The
+  standard language is three modules: `value.alg`, `types.alg` and
+  `standard.alg` under `next/ext/standard/lib/`. `member` looks for a
+  field, a computed member, then a method, which it gives bound.
+
+- **2026-12-04 — Reserved words, shadowing and what a form may read,
+  proposed (the book pass).**
+  `docs/records/book-pass/reserved-words-and-shadowing.md`, asked for
+  by the maintainer on PR #415. Four points: a language reserves only
+  the words its own forms need; a form reads no name the author did
+  not write; a text may bind any name that is not reserved; a term is
+  redefined by a language, not by accident. Nothing is built.
+
+- **2026-12-04 — What a text is handed, second part, and the types
+  score (the book pass).** Chunk N3 (what a text is handed). The
+  usual configuration of the standard language hands a text `output`,
+  the standard module, `print` and the types by name
+  (`next/ext/standard/configuration.ts`). `tests/logical.alg` runs
+  whole as it is written. `npx tsx next/ext/types-score.ts` is the
+  oracle of the fourth harness-decided trial: 30 of 96 pins hold.
+
+- **2026-12-04 — The standard language shipped built (the book
+  pass).** Chunk N2f (the standard language shipped built), ruled on
+  PR #415. The standard module moved to `next/ext/standard/lib/` and
+  is built once by the engine into a record under `dist/`
+  (`next/ext/shipped.ts`). A program read as the standard language is
+  given the module with no text of it read: its first loading takes
+  570,028 steps where it took 8.34 million.
+
+- **2026-12-04 — The standard language's forms that add a rule (the
+  book pass).** Chunk N2d (the standard language's forms that add a
+  rule): a type beside a value, a function with types, `instanceof`,
+  `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces,
+  `none`. Each calls one function of `next/ext/standard/standard.alg`;
+  the functions are stand-ins until the types extension. The text of
+  the module doubled, and its first loading takes 8.34 million steps
+  where it took 4.26.
+
+- **2026-12-04 — What a text is handed, first part (the book pass).**
+  Chunk N3 (what a text is handed), by the maintainer's rulings of
+  2026-12-04. Whoever begins a loading may hand every text lines it
+  does not write: a capability, a module, a name. A line the text
+  writes itself is the only one, and a loading that hands nothing
+  asks every text to declare all it uses. `next/ext/lib/loader.alg`
+  and `next/ext/run.ts`; four tests in `next/ext/loader.test.ts`.
+  `print` follows.
+- **2026-12-04 — The types slice for the fourth trial, proposed (the
+  book pass).** `docs/records/book-pass/m4-types-slice.md`, the third
+  output of the decision review for milestone 4's types. The slice:
+  the standard module's six types, their members and `print`, cut as
+  five programs of `tests/` holding 96 pins. Five questions to rule
+  before the trial, among them how a program that writes no import
+  and declares no capability comes to print. Nothing is built.
+
+- **2026-12-04 — Tests for the two mends of trial C (the book pass).**
+  Trial C of B-210 (the harness-decided trials) mended `line_starts` of
+  `next/ext/lib/engine.alg` and `made` of `next/ext/lib/class.alg`, and
+  could bring no test: the plan's boundary, written by the review
+  session, left the `.test.alg` files out. The review session adds
+  them. `engine.test.alg`: lines of no bytes, a text of one line, and a
+  line feed at the last byte, which begins a line. `class.test.alg`:
+  a range given twice, a range inside another, a range that ends at
+  byte 255. Four faults put into the two mended functions were each
+  caught by these tests.
+
+- **2026-12-04 — A language kept between loadings (the book pass).**
+  Chunk N2e (the standard language's grammar prepared once), second
+  half, by the maintainer's ruling of 2026-12-04. The loader's
+  `language` gives what a loading needs of its language, and `start`
+  of `next/ext/run.ts` keeps it for a kernel while every text read for
+  it is unchanged. A two-line text read as the standard language loads
+  in 24,625 steps where it took 3.9 million; `first.main.alg` in 0.38
+  million where it took 4.3 million. Four tests in
+  `next/ext/standard.test.ts`. Record: `docs/plans/book-pass.md`
+  section 7.
+- **2026-12-03 — The engine's reading scored (the book pass).** The
+  oracle of trial C: `npx tsx next/ext/reading-score.ts` reads 31
+  texts with the engine, compares each tree or refusal with the one
+  kept under `next/ext/reading/kept/`, and prints the steps. At the
+  start: 31 of 31, and 8,420,188 steps. `next/ext/reading-score.test.ts`
+  holds it in the suite. Of 14 faults put into the engine's texts on a
+  copy of the tree, the score caught 11 and the engine's own tests the
+  other 3. Record: `docs/plans/book-pass.md` section 7.
+- **2026-12-03 — A function written as an argument is asked what it
+  holds (the book pass).** Chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+  `specializedFor` of `next/kernel/machine.ts` evaluates a function
+  written directly as an argument before it reads the arguments, so
+  one that holds an unknown of the body around it gets no specialized
+  instance outside that body. B-218 (a function made that applies an unknown where it means nothing)
+  is closed, and its test in `next/ext/walks.test.ts` is no longer
+  marked to do. Record: `docs/plans/book-pass.md` section 7.
+- **2026-12-03 — A loading reads each text once (the book pass).**
+  Chunk N2e (the standard language's grammar prepared once), first
+  half. The cost the chunk was planned for was text read again, not a
+  grammar prepared again. The loader now loads the language's module
+  once in a loading (`with_language` in `next/ext/lib/loader.alg`),
+  and the tree of Allegretto's own functions is read once for a kernel
+  (`own_read`, called by `next/ext/run.ts`). A two-line text read as
+  Allegretto loads in 22,037 steps where it took 807,430. One read as
+  the standard language loads in 3.9 million where it took 8.4
+  million. Two tests in `next/ext/standard.test.ts` hold it. Record:
+  `docs/plans/book-pass.md` section 7.
+- **2026-12-03 — The mended walks' parts and order held by tests (the
+  book pass).** Chunk K21 (the parts and the order of the walks trial B mended, held by tests):
+  `next/kernel/walks.test.ts` and `next/ext/walks.test.ts`, 19 tests
+  and one to do. Of 22 faults put into the walks one at a time, 17
+  are caught where 11 were. The kernel faults where an unknown is
+  given what it stands for twice. `entriesKnown` asks once whether an
+  entry is skipped. A fault of the specializer found on the way is
+  filed as B-218 (a function made that applies an unknown where it means nothing).
+
+- **2026-12-03 — The road's estimate replaced (the book pass).**
+  `docs/plans/book-pass.md` §11.1 now counts chunks, the maintainer's
+  time and usage beside the weeks: 125 to 165 chunks, 15 to 23 weeks
+  where the table before guessed 24 to 35. The review session's usage
+  is measured for each chunk from here.
+
+- **2026-12-03 — The marks of trial B's oracle taken off (the book
+  pass).** Trial B mended every walk its oracle reaches. The ten
+  tests of `next/kernel/deep-walks.test.ts` and
+  `next/ext/deep-walks.test.ts` are no longer marked to do, and the
+  suite counts them. Chunk K21 (the parts and the order of the walks trial B mended, held by tests)
+  is added to `docs/plans/book-pass.md`, by the rulings on the trial.
+
+- **2026-12-03 — A function applied to a list of arguments (the
+  book pass).** Chunk K20 (a function applied to a list of arguments) of `docs/plans/book-pass.md`. The
+  kernel primitive `apply(function, arguments)` in both kernels, by
+  `docs/records/book-pass/kernel-apply.md`: the application a text
+  writes with its arguments in a row, made from a list. The
+  kernel's interface is version 3. The standard language's notation
+  gives `applied(f, args)` for every application and every sign,
+
+- **2026-12-03 — The standard language's forms give calls (the book
+  pass).** The first part of chunk N2b (the standard language's forms that have no pattern)
+  of `docs/plans/book-pass.md`. `next/ext/standard/standard.alg` is
+  the standard language's notation in place of chunk N1's stand-in:
+  a value written out, a list, a record, a sign, a member, an entry
+  by place and an application each give a call of a function of
+  that module, by `docs/records/book-pass/m4-types-seam.md` §2. The
+  functions are the least that runs a program, for the types
+  extension to replace. A minus before a number written out is part
+  of the number. Eight programs under `next/ext/standard/` state
+  what they write. Steps for each form are in the plan's §7.
+
+- **2026-12-03 — The oracle of trial B (the book pass).** The first
+  chunk of trial B in `docs/plans/harness-decided-trials.md` §10. `next/kernel/deep-walks.test.ts` and
+  `next/ext/deep-walks.test.ts` hold ten tests, each to do, that
+  reach a walk of the kernel with a value nested 100,000 levels;
+  `npx tsx next/kernel/deep-walks-score.ts` reads 0 of 10. What the
+  oracle found goes into the plan in a pull request of its own: a
+  walk the first count missed (`keyOf` with `contentKeyOf`), one
+  left out because nothing nests deep enough to reach it (`leftOf`),
+  and that two walks stop at a count and are tested by the steps of
+  the function made.
+  Filed: B-216 (the kernel's other places that call themselves once a level).
+
+- **2026-12-03 — A notation's form asks which names are bound (the
+  book pass).** Chunk N2a (the nodes by which a notation's form asks
+  about names) of `docs/plans/book-pass.md`, by the rulings of
+  `docs/records/book-pass/m4-types-seam.md` §8. A form gives a node
+  `use_bindings` with the names it asks about and a function;
+  `next/ext/lib/meaning.alg` calls the function when the scope has
+  been read, with the names bound and those not, and what it gives
+  stands in the node's place. A line `bind` binds several names to
+  one value, held once under a name made from the line's place.
+  `next/ext/lib/names.alg` makes the nodes. The reader's comparison
+  of two readings passes over an entry that holds a function. No
+  form of the standard language is in it.
+- **2026-12-03 — A budget that grows with a list's bytes (the book
+  pass).** By the maintainer's ruling on trial A of B-210 (the
+  harness-decided trials). In `next/prims/reference.ts` a definition
+  is given 3,300 steps for each byte of its list's arguments, and
+  never fewer than the 2,000,000 it had; the constant of 100,000,000
+  for a list with a long text is gone. The score prints how many
+  lists the reference kernel did not see, by primitive: 28, all with
+  a text of 30,000 bytes, which that kernel cannot walk on the
+  host's stack. Whole score: 30 of 30 agree.
+- **2026-12-03 — The five mends hold as tests (the book pass).**
+  Chunks A1, A2 and A3 of `docs/plans/harness-decided-trials.md`
+  merged, so the five tests of `next/prims/mends.test.ts` lose their
+  to-do mark and fail the suite if they stop passing.
+  `mends-score.ts`: 5 of 5 hold. By the maintainer's rulings on
+  trial A, `next/prims/index.ts` says beside `fromFloat` why the one
+  pattern is `7ff8000000000000`, and beside `float.neg` that a
+  change of sign computes nothing; no hash changes.
+- **2026-12-03 — A text read as a language whoever begins the
+  reading names (the book pass).** Chunk N1 (a reading that begins in
+  a notation handed to it), the first of the standard language's
+  notation. The loader takes the path of a notation, and the texts it
+  loads are read in Allegretto's grammar changed by it. A stand-in,
+  `next/ext/standard/standard.alg`, changes what a literal and two
+  signs give; `next/ext/standard.test.ts` runs its programs. The
+  meaning rules are unchanged.
+
+- **2026-12-02 — The bound of capabilities, built (the book pass).**
+  Chunk K18 (the bound of capabilities as a claim), to its proposal
+  as ruled the same day. `next/ext/lib/bounds.alg` is two functions
+  written in Allegretto over the kernel's `specialize` and
+  `describe`: `held`, the parts of capabilities a function holds,
+  and `within`, true where each is among those allowed. A bound is a
+  claim. No kernel file changed. `next/ext/bounds.test.ts` holds it
+  on both kernels. The two kernels differ on a function that calls
+  itself: the reference kernel holds more, never less.
+
+- **2026-12-02 — The vision says what the design is held to (the
+  book pass).** `docs/book/vision.md` gains §1b: three tests, each with
+  how it fails. Few concepts, each doing all it can. A design is
+  finished when it can be explained, and the book is where that is
+  checked. Built for use, with abstraction costing nothing at run
+  time. From three principles the maintainer stated on 2026-12-02.
+  The edits that follow from it are in §2, §4, principles 1 and 10,
+  and two new pictures in §6. A Tier-0 change, in a pull request of
+  its own.
+
+- **2026-12-12 — Fields written in a text (the book pass).** Chunk
+  K17 (metadata fields and their rules). A text read by the engine
+  may name `register` and `carried`. The example
+  `next/ext/examples/fields.main.alg` runs a module that owns a
+  field and a program that reads it. The comparison with the
+  bootstrap counts a text the bootstrap refuses only for those two
+  names apart, as one where the engine is ahead. Plan
+  `docs/plans/book-pass.md` section 7.
+
+- **2026-12-12 — Metadata fields and their rules in the kernel (the
+  book pass).** Chunk K17 (metadata fields and their rules), to
+  `docs/records/book-pass/k17-metadata-fields-proposal.md` as ruled.
+  Bits, a structure and a function may carry fields. An extension
+  registers a field with its rule and is given the writer; any code
+  reads a field with `carried`. Both kernels ask a rule only where a
+  primitive function is applied to something that carries its field,
+  so a rule cannot put its field on a value made from values that had
+  none. A rule is checked when it is registered and has a budget at
+  each run. A program that registers no field takes the steps it
+  took. Plan `docs/plans/book-pass.md` section 7.
+
 - **2026-12-12 — The harness of the reference definitions (the book
   pass).** Chunk T0 of `docs/plans/reference-definitions-trial.md`,
   under the maintainer's gate. `next/prims/reference.ts` checks a
@@ -2711,6 +3384,83 @@ green with a review round, under deviation D-2 (merge-on-green
 streams). Opened 2026-12-12 with the plan; entries newest first,
 directly below this line.
 
+- **2026-12-02 — The trial stopped; its report (B-209 (the
+  reference-definitions trial)).** Every one of the 30 pure primitives
+  has a reference definition that agrees with its host code, and none
+  is parked: the trial stopped on that condition, 4 hours 32 minutes
+  after it started, with 9 of its 15 pull requests used. The plan's §7
+  holds the report: the measures, set beside the book pass's, what
+  the reviewers caught that the gate did not, and the weaknesses the
+  orchestrating session knows of. Four asks wait for the maintainer
+  there, and the maintainer's own estimate of the time the trial cost
+  them. The plan is closed.
+
+- **2026-12-02 — Chunk T6: the four operations on floats (B-209 (the
+  reference-definitions trial)).** `float.add`, `float.sub`,
+  `float.mul` and `float.div` each have a reference definition, on a
+  shared text `float_arithmetic.alg`: a number is an exponent and 64
+  digits, of which the last also stands for any 1 dropped below it,
+  and one function rounds such a number to the nearest float, ties to
+  even, through overflow and the subnormals. The plan had said this
+  chunk too might end parked; it does not. The score is 30 of 30:
+  every pure primitive has a reference definition that agrees. One ask
+  is parked in §7: which NaN an operation gives. The record of §7 has
+  the row of PR #363.
+
+- **2026-12-02 — Chunk T7: a float's text (B-209 (the
+  reference-definitions trial)).** `float.text` has a reference
+  definition: the shortest decimal digits that read back as the same
+  float, found exactly, in whole numbers of 1,024 bits that a new
+  shared text `wide.alg` adds, four bits at a step by a table built
+  from the one-bit sum. The plan had said this chunk might end parked;
+  it does not. The worst float found takes about 1,580,000 of the
+  2,000,000 steps a list is given. `integer.alg` exports its `below`,
+  and gains `all_zeros` and `zeros_before` from `int.float.alg`;
+  `decimal.alg` gains the digits of an integer from `int.text.alg`.
+  The score is 26 of 30. The record of §7 has the row of PR #362.
+
+- **2026-12-02 — Chunk T4: an integer's text and a text's integer
+  (B-209 (the reference-definitions trial)).** `int.text` and
+  `text.int` each have a reference definition, on a shared text
+  `decimal.alg`. A digit is taken from a number by a long division
+  whose quotient is four bits; a text of digits is read by ten times
+  the number so far and the next digit, over its last 19 bytes, the
+  bytes before them all "0". `integer.alg` gains `moved`, the one shift
+  that four texts had each written out. The score is 25 of 30. One ask
+  is parked in §7: the host answers for a text that begins with a byte
+  order mark. The record of §7 has the row of PR #360.
+
+- **2026-12-02 — Chunk T5: the float tests, the negation and the two
+  conversions (B-209 (the reference-definitions trial)).** `float.neg`,
+  `float.eq`, `float.lt`, `float.le`, `float.gt`, `float.ge`,
+  `int.float` and `float.int` each have a reference definition, on a
+  shared text `floats.alg`: the bits after a float's sign, read as an
+  integer, put the floats in order, so the tests are tests of integers;
+  `int.float` rounds to nearest, ties to even, by stepping to the next
+  float; `float.int` is one slice at a place the exponent gives. The
+  score is 23 of 30. A note on NaN bit patterns is in §7, with the row
+  of PR #358.
+
+- **2026-12-02 — Chunk T3: `bits.int` and four text primitives
+  (B-209 (the reference-definitions trial)).** `bits.int`, `text.byte`,
+  `text.span`, `text.starts` and `text.until` each have a reference
+  definition, the text ones on a shared text `bytes.alg`: a text is
+  held as whole bytes as the host holds it, and a position is checked
+  once. The score is 15 of 30. `integer.alg` gains `difference`, and
+  `int.sub` is that. One ask is parked in §7: how long a text a
+  definition must answer for. The record of §7 has the row of PR #357.
+
+- **2026-12-02 — Chunk T2: the product, the quotient and the
+  remainder (B-209 (the reference-definitions trial)).** `int.mul`,
+  `int.div` and `int.mod` each have a reference definition. The
+  product halves its second factor and adds the first once for each
+  bit that is 1. The quotient and the remainder are one long division
+  of the two integers without their signs, in `integer.alg`, with the
+  signs put back after. The score is 10 of 30. The score command now
+  takes about two minutes and twenty seconds: a division costs up to
+  about 465,000 steps of the 2,000,000 a list is given. The record of §7 has the
+  row of PR #355.
+
 - **2026-12-02 — Chunk T1: seven integer primitives defined (B-209
   (the reference-definitions trial)).** `int.lt`, `int.le`, `int.gt`,
   `int.ge`, `int.neg`, `int.add` and `int.sub` each have a reference
@@ -2737,10 +3487,153 @@ directly below this line.
   on each pull request. The work is a reference definition for each
   of the 30 pure primitives. Draft until its pull request merges.
 
+## Stream R — the harness-decided trials
+
+Plan `docs/plans/harness-decided-trials.md`; lane R; merge on green
+with a review round, under deviation D-2 (merge-on-green streams).
+Opened 2026-12-02 with the plan; entries newest first, directly below
+this line.
+
+- **2026-12-04 — The census of the six types' members, chunk D1 (B-210
+  (the harness-decided trials)).** `docs/records/book-pass/types-members-census.md`:
+  77 named members of `Int`, `Float`, `String`, `Bool`, `Object` and
+  `Array` in the present tree, each with its kind, what it takes and
+  gives, and the pin or test that holds it; 37 are held by the five
+  programs of the score and 25 by nothing. The first four programs
+  need 29 members, 9 of them already built; the pull requests of
+  D2 (the members, a program at a time) build 20. Ten questions are
+  parked. No source changed.
+
+
+- **2026-12-04 — Trial D started (B-210 (the harness-decided trials)).**
+  The orchestrating session started at 19:05:03Z; the score is 30 of 96
+  pins at the start. The record is in §8 of the plan under "Trial D —
+  record".
+- **2026-12-04 — Trial D planned (B-210 (the harness-decided
+  trials)).** `docs/plans/harness-decided-trials.md` §12: the members
+  of the standard module's six types, decided by the pins of five
+  programs of the present tree. The oracle is
+  `npx tsx next/ext/types-score.ts`, 30 of 96 at the start. A census
+  first, then one pull request for each program. The review session
+  first moves the types into a file of their own.
+
+- **2026-12-04 — Trial C reviewed; the maintainer's rulings (B-210 (the
+  harness-decided trials)).** Every ask ruled as the review session
+  recommended: no wider boundary before B-208, costs 2 and 6 are not
+  mends, the score stays in steps, a later score counts preparing
+  apart from reading, tests join a boundary. The maintainer's minutes
+  on the trial: none. Plan §8, "The maintainer's rulings on trial C".
+- **2026-12-04 — Trial C ends; its report (B-210 (the harness-decided
+  trials)).** Four of the trial's pull requests merged in 2 hours 4
+  minutes: #405 (the record's start), #407 (C1, the measure of where the
+  engine's steps go), #408 (C2a, the lines table, -288,567 steps) and #409
+  (C2b, `class.made`, -152,360 steps). The score went from 8,420,188 to
+  7,979,261 steps, every tree the one kept. The report, with nine asks to the
+  maintainer, is in `docs/plans/harness-decided-trials.md` §8.
+- **2026-12-04 — C2b (B-210 (the harness-decided trials)).** Cost 4
+  of the C1 record (a class made again for every item) is mended in
+  part, in `next/ext/lib/class.alg` only: `made` writes each range over
+  a class of no bytes instead of sorting the ranges, merging those that
+  touch and laying the runs out. Measured on the tree with C2a, the
+  score keeps all 31 trees and costs 7,979,261 steps where it cost
+  8,131,621: 152,360 fewer, 54% of the cost's 279,642. The three texts
+  that fell most are `uses.main.alg` as the standard language (349,966
+  to 334,367), `after-block.main.alg` (234,349 to 222,885) and
+  `block.main.alg` (246,587 to 235,163). Not mended: the class is still
+  made again for each item that has one (1,339 times in the C1 record),
+  because `analysis.alg` calls `class.made` for each and lies outside
+  the boundary; that question is parked. Costs 2 and 6 are untouched.
+
+- **2026-12-04 — C2a (B-210 (the harness-decided trials)).**
+  The first mend of trial C: the table of line starts in
+  `next/ext/lib/engine.alg` is built from one newline to the next with
+  `grammar.reach`, not a byte at a time (cost 5 of the C1 record). The
+  score: 31 of 31 trees are the ones kept; 8,420,188 steps before,
+  8,131,621 after (-288,567, 3.4%). No test added: the lane check
+  holds `next/ext/lib/engine.test.alg` outside the boundary.
+- **2026-12-04 — C1 measure (B-210 (the harness-decided trials)).**
+  Chunk C1 of trial C measured where the 8,420,188 steps of the 31
+  texts go: class 1 (work the engine need not do) 25.3%, class 2 (the
+  cost of being interpreted) 28.1%, unsorted 46.6%. Six class-1 costs
+  are ranked, largest first, with four mends tried on copies (lines
+  table -288,567 steps, integer tests -257,972, class test -138,807,
+  second errors check -83,193). Costs in `analysis.alg` and
+  `change.alg` are outside the boundary. Record:
+  `docs/records/book-pass/reading-cost-measure.md`. No source changed.
+- **2026-12-04 — Trial C starts (B-210 (the harness-decided
+  trials)).** The orchestrating session started at 01:07Z. Its record
+  is under "Trial C — record" in §8 of the plan. The score at the
+  start: 31 of 31 trees are the ones kept, 8,420,188 steps. No code
+  changed.
+- **2026-12-03 — Trial C planned (B-210 (the harness-decided
+  trials)).** `docs/plans/harness-decided-trials.md` §11: the engine's
+  reading made quicker by mends of its own source, of costs
+  specialization could not remove; four hours or two million tokens,
+  with no target of steps. It starts after two chunks of the book
+  pass and its own oracle have merged.
+- **2026-12-03 — The maintainer's rulings on trial B (B-210 (the
+  harness-decided trials)).** Every ask ruled as the review session
+  recommended, recorded in `docs/plans/harness-decided-trials.md` §8
+  with the maintainer's minutes (less than ten) and seven changes
+  adopted for trial C.
+- **2026-12-03 — Trial B ends; its report (B-210 (the
+  harness-decided trials)).** All three chunks merged: B1 (#389: `known`,
+  `knownInFull` and `asData` keep a stack of their own), B2 (#390:
+  `contained` and `captures`), B3 (#391: `saidIn`, and `keyOf` with
+  `contentKeyOf`, with the count of 400 gone). `deep-walks-score.ts` reads
+  10 of 10 on `main`. 3 hours 37 minutes, 5 of 6 pull requests, none
+  held or reverted. The plan's §8 holds the report and seven asks.
+- **2026-12-03 — Trial B starts (B-210 (the harness-decided
+  trials)).** The clock starts at the merge of #387, 16:01:20Z, which
+  amended §10 of `docs/plans/harness-decided-trials.md` with the
+  oracle. §10 says so in the two places that named the merge of chunk
+  B0 (the oracle of trial B). The score at the start is 0 of 10, and
+  the record of the trial begins in §8.
+- **2026-12-03 — Trial B planned, by amendment (B-210 (the
+  harness-decided trials)).** `docs/plans/harness-decided-trials.md`
+  §10: the kernel's seven walks that still call themselves once a
+  level, in three chunks after an oracle of tests at depth. Two were
+  measured: `known` fails near 5,200 levels of a nested structure
+  and `asData` near 6,700. Five rules are added from trial A's
+  report, among them a worktree for each worker and a description
+  written once. Four more places that call themselves are named and
+  left out. Nothing is built; the trial starts at the merge of its
+  oracle.
+- **2026-12-03 — Trial A ends; its report (B-210 (the
+  harness-decided trials)).** A1 held (#371: the three mends of host
+  code), A2 merged (#374: the harness tells the host's stack from
+  steps), A3 merged (#377: each text primitive is checked on a long
+  text on the machine kernel). `mends-score.ts` reads 2 of 5 on `main`,
+  3 on A1's branch, 5 with all three; `reference-score.ts` 30 of 30. 4
+  hours 12 minutes, 4 of 6 pull requests. The plan's §8 holds the
+  report and nine asks.
+- **2026-12-02 — Trial A starts (B-210 (the harness-decided trials)).**
+  The plan is active: its pull request, #366, merged, and chunk A0 (the
+  oracle, `next/prims/mends-score.ts`) merged in #367 at 20:54Z,
+  which starts the day of ruling S6 (the budget of trial A). Scores at the start: mends 0 of
+  5; reference definitions 30 of 30.
+- **2026-12-02 — The plan (B-210 (the harness-decided trials)).**
+  Four more trials of work a harness decides, each reviewed by the
+  maintainer before the next, changed by what B-209 (the
+  reference-definitions trial) showed. Draft until its pull request
+  merges.
+
 ## Unstreamed
 
 Work outside any stream: per-chunk gated lanes and one-off chunks.
 Entries newest first, directly below this line.
+
+### 2026-12-07 — Two old texts no longer draw `Int` into a type with fields
+
+By the maintainer's ruling on the proposal
+`docs/records/book-pass/types-and-conformance.md` (§14): a type
+with fields does not draw a type whose values are not structures.
+`tests/mixins.alg` (five lines) and `tests/typed-types.alg` (one)
+wrote `Type.define({x: Int, y: Int}, Int)`; the `, Int` is taken
+out. No pin changes: both texts print their pins as written, in
+the present tree and in the standard language of `next/`. The
+present tree still accepts the form, and its own tests in
+`src/test/` that write it are left as they are.
 
 ### 2026-11 — Allow rules for the sessions' routine tool calls
 

@@ -141,3 +141,15 @@ test("a function that was finished is finished after arguments are put in; one t
   assert.ok(core.settled.has(core.tie(new Fn([new Param("q")], x), scope, new Map()) as Fn));
   assert.ok(!core.settled.has(core.tie(new Fn([new Param("q")], x), scope, new Map(), new Set([y])) as Fn));
 });
+
+test("a function's own parameters are never put into it: what is put in from outside leaves them be", () => {
+  const { substitute } = createCore();
+  const [p, q] = [new Param("p"), new Param("q")];
+  const own = new Fn([p], new Expr(number(6), [p, q]));
+  // Its own parameter is among those given: the function is left whole, as a function handed to itself is.
+  assert.equal(substitute(own, new Map([[p, number(1)], [q, number(2)]]), new Map()), own);
+  // Another function's parameter is put in.
+  const made = substitute(own, new Map([[q, number(2)]]), new Map()) as Fn;
+  assert.notEqual(made, own);
+  assert.deepEqual((made.body as Expr).args, [p, number(2)]);
+});

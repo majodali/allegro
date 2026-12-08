@@ -78,11 +78,12 @@ function setup() {
 
 test("the kernel is passive and states its interface", () => {
   const k = createKernel();
-  assert.equal(k.interfaceVersion, 2);
+  assert.equal(k.interfaceVersion, 3);
   assert.deepEqual(k.waiting(), []);
   // The record of claims was added on 2026-11-18 (cluster 13 of the second review): with nothing to do, there are none.
   assert.deepEqual(k.advance(), { ended: "complete", steps: 0, refuted: [], claims: [] });
-  assert.deepEqual([...k.kernelPrimitiveNames()].sort(), ["also", "assume", "attempt", "block", "build", "claim", "count", "describe", "first", "get", "if", "join", "key", "kind", "length", "made", "put", "refuse", "same", "sample", "slice", "specialize", "spelling", "symbol", "then", "undecided"]);
+  // `carried` and `register` were added on 2026-12-12 with chunk K17 (metadata fields and their rules): the list grew by those two.
+  assert.deepEqual([...k.kernelPrimitiveNames()].sort(), ["also", "apply", "assume", "attempt", "block", "build", "carried", "claim", "count", "describe", "first", "get", "if", "join", "key", "kind", "length", "made", "put", "refuse", "register", "same", "sample", "slice", "specialize", "spelling", "symbol", "then", "undecided"]);
 });
 
 test("values of the seven kinds are made and read back", () => {
@@ -2704,7 +2705,7 @@ test("a fill is bounded by the budget of the evaluation it works for", () => {
 
 test("the interface is version 2: the older forms are gone", () => {
   const k = createKernel();
-  assert.equal(k.interfaceVersion, 2);
+  assert.equal(k.interfaceVersion, 3);
   assert.equal("scope" in k, false, "a kernel has no scope to give");
 });
 
@@ -3892,3 +3893,62 @@ for (const filled of [1, 2]) {
     assert.equal(num(k, k.current(special.value)), filled === 1 ? 10 : 20, "the function made answers as the original");
   });
 }
+
+test("a function specialized keeps what its answer rests on: a restored outcome still names its builder", () => {
+  const s = setup();
+  const { k, isZero, call, kp } = s;
+  const n = k.param("n");
+  const claim = call(kp("claim"), call(isZero, byte(k, 5)));
+  const fn = k.composedFunction([n], claim);
+  const grounds: Rest[] = [{ kind: "primitive", hash: hash(4), name: "isZero" }];
+  k.restore(claim, fn, "team-build", grounds, k.claimKey(claim, fn, grounds));
+  const budget = new Uint8Array(4);
+  new DataView(budget.buffer).setUint32(0, 2000);
+  const made = k.evaluate(call(kp("specialize"), fn, k.bits(budget))).value;
+  assert.equal(k.kind(k.current(made)), "composed-function");
+  for (const f of [fn, made]) {
+    const r = k.evaluate(call(f, byte(k, 5)));
+    assert.equal(k.outcomeOf(r.value), "decided");
+    assert.deepEqual(k.restsOn(r.value), [{ kind: "builder", builder: "team-build" }, ...grounds]);
+    const outer = k.evaluate(call(kp("claim"), call(f, byte(k, 5))));
+    assert.ok(k.restsOn(outer.value).some((x) => x.kind === "builder"), "what rests on a restored outcome names the builder too");
+  }
+});
+
+test("a function handed to itself keeps its parameters: each call has its own arguments", () => {
+  const { k, add, dec, isZero, call, kp } = setup();
+  const [f, n, a] = [k.param("f"), k.param("n"), k.param("a")];
+  // (f, n, a) => if n == 0 then a else f(f, n - 1, a + n)
+  const loop = k.composedFunction([f, n, a], call(kp("if"), call(isZero, n), a, call(f, f, call(dec, n), call(add, a, n))));
+  const r = k.evaluate(call(loop, loop, byte(k, 5), byte(k, 0)), { steps: 1000 });
+  assert.equal(r.ended, "complete");
+  assert.equal(num(k, r.value), 15);
+});
+
+test("a function made in a call holds what that call was given, after the call and beside another call's", () => {
+  const { k, add, call } = setup();
+  const [n, x, g] = [k.param("n"), k.param("x"), k.param("g")];
+  // n => {made: x => x + n}: the function is written inside a structure, and read out of it after the call.
+  const maker = k.composedFunction([n], k.structure([[k.symbol("m.made"), k.composedFunction([x], call(add, x, n))]]));
+  const [one, two] = [k.evaluate(call(maker, byte(k, 1))).value, k.evaluate(call(maker, byte(k, 2))).value];
+  const read = (s: Value): Value => k.entriesOf(s)[0][1];
+  assert.equal(num(k, k.evaluate(call(read(one), byte(k, 10))).value), 11);
+  assert.equal(num(k, k.evaluate(call(read(two), byte(k, 10))).value), 12);
+  // Handed on to another call, whose own parameter is named alike, it still holds its own.
+  const apply = k.composedFunction([g, n], call(g, n));
+  assert.equal(num(k, k.evaluate(call(apply, read(one), byte(k, 20))).value), 21);
+});
+
+test("a parameter handed on as an argument, bound in a block, or written as an entry is what the call was given", () => {
+  const { k, add, call, kp } = setup();
+  const [n, m] = [k.param("n"), k.param("m")];
+  const kept = k.symbol("m.kept");
+  const inner = k.composedFunction([m], call(add, m, m));
+  // n => { kept = n; inner(kept) + inner(n) }
+  const viaBlock = k.composedFunction([n], call(kp("block"), k.structure([[kept, n]]), call(add, call(inner, kept), call(inner, n))));
+  assert.equal(num(k, k.evaluate(call(viaBlock, byte(k, 3))).value), 12);
+  // n => [n, n + n]: each entry read after the call.
+  const viaEntry = k.composedFunction([n], k.structure([[null, n], [null, call(add, n, n)]]));
+  const s = k.evaluate(call(viaEntry, byte(k, 4))).value;
+  assert.deepEqual(k.entriesOf(s).map(([, e]) => num(k, k.evaluate(e).value)), [4, 8]);
+});

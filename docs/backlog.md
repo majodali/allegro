@@ -4014,7 +4014,33 @@ table and the stream plans.
   Placed 2026-12-12 at the start of milestone 4 of
   `docs/plans/rebuild.md`; the transformations the experiments ask
   for wait for the standard language (`docs/plans/book-pass.md`
-  §11.2).
+  §11.2). Proposed and ruled 2026-12-04:
+  `docs/records/book-pass/one-evaluation-proposal.md`, five steps,
+  the first being that a claim that holds is knowledge. Step 1 is
+  built. Step 2 was measured and dropped for a run; its other half
+  goes into step 4. Step 3 is built in the kernel (2026-12-05). Where a
+  module is built it was measured and gains nothing (§14 of the
+  record), so a module is shipped as written. Step 4 was measured
+  from outside the launcher (§16) and ruled 2026-12-05 to come from
+  a build: B-220 (a program built to be kept). Step 5 is written
+  into the decisions of `docs/plans/book-pass-inventory.md`
+  (2026-12-05). The experiments were read a second time (§20,
+  2026-12-05): three rules built, five of thirteen cases on par with
+  code written by hand. A structure known in part and a symbol known
+  followed (§21, 2026-12-05). Two further rules were tried and are
+  asks, not built: a counter that stays known, and a structure carried
+  into the branches of a choice (§22, 2026-12-05). What speed is
+  needed before the standard language, and what waits for it, is
+  proposed and ruled (§23, 2026-12-05). Why a step of the function
+  made takes longer is found, and two proposals follow from it (§24,
+  2026-12-05). In a run the arguments are put into a branch when it
+  is chosen (§25, 2026-12-05). In a run a parameter is looked up
+  where it is used, and reading takes about a quarter less time
+  (`docs/records/book-pass/parameters-looked-up.md`, 2026-12-06).
+  Shipping the specialized engine was tried: what it needs is in §26
+  (2026-12-06), with two asks. Open
+  until B-220 is built and the book's chapter on evaluation is
+  written from the rebuilt tree.
 - [ ] **B-209** (the reference-definitions trial) · L0 · Filed
   2026-12-12 at the maintainer's instruction: "experiment with ways
   to reduce how much I limit the rate of progress, and increase the
@@ -4028,6 +4054,142 @@ table and the stream plans.
   part in the work reads each pull request, and the pull requests
   merge on green. What is measured is set beside the book pass's pace
   under the gate. Plan `docs/plans/reference-definitions-trial.md`.
+  *2026-12-02*: the trial ran and stopped the same day: 30 of 30
+  agree, none parked, 9 pull requests, 4 hours 32 minutes. The report
+  is in the plan's §7. Open until the maintainer has audited it,
+  answered its four asks and given their estimate of their own time.
+  Left undone by the trial, from a reviewer's observation:
+  `nearest` of `next/prims/reference/int.float.alg` could be
+  `rounded` of `float_arithmetic.alg`.
+- [ ] **B-210** (the harness-decided trials) · L0 · Filed 2026-12-02
+  at the maintainer's instruction, after the review of B-209 (the
+  reference-definitions trial): four more pieces of work a harness
+  decides, done without the maintainer's gate on each pull request,
+  each reviewed by the maintainer before the next begins. They are
+  five mends of the primitives and their harness; the specializer's
+  remaining walks made iterative; the engine's reading made quicker;
+  a slice of the standard language's types. Changed from the first
+  trial: a reviewer is given the diff and the plan only and runs the
+  oracle itself; a mend is read by another reviewer; the
+  orchestrating session writes no code; usage is recorded; a smaller
+  model does the work; and a higher-level reviewer reads each chunk
+  against the project's goals. Plan
+  `docs/plans/harness-decided-trials.md`.
+- [ ] **B-211** (partial evaluation in a run's slack time) · L0 ·
+  Filed 2026-12-02 by the maintainer's ruling on a branch that may
+  not be taken. In a run, where a condition waits on a late answer,
+  both branches could be evaluated ahead while nothing else can go
+  on, and the work interrupted when an input arrives: so it needs no
+  bound and does not block the run. Waits for a use case. The finer
+  points are not worked out.
+- [ ] **B-212** (a run that holds back its refutations) · L0 · Filed
+  2026-12-02 by the same ruling. For a script, where a claim is a
+  check for a severe error and there is no phase before the run: a
+  configuration in which a refutation found ahead is held back until
+  what it rests on is fully evaluated, or in which nothing is
+  evaluated ahead. Waits for a use case.
+- [ ] **B-213** (a primitive's hash covers only the helpers it
+  uses) · L0 · Filed 2026-12-03 by the maintainer's ruling on trial A
+  of B-210 (the harness-decided trials). Today each hash covers every
+  shared helper of `next/prims/index.ts`, so a change to one helper
+  changes all thirty. Due before milestone 5, where a claim records
+  the primitives that decided it.
+- [ ] **B-214** (the kernel names a run the host ended) · L0 · Filed
+  2026-12-03 by the same ruling. Both kernels end a spent budget and
+  a host range error as `limit`, and so does `attempt`; the harness
+  tells them apart by the steps left. A proposal first: it changes
+  the kernel's interface.
+- [ ] **B-215** (step budgets for real programs) · L0 · Filed
+  2026-12-03 at the maintainer's word: a better way to set a budget
+  than a constant fitted to a measurement, and one that makes a
+  separate test for long texts unnecessary. Not a priority yet.
+  Added 2026-12-03 by a ruling on trial B: a structure that holds
+  itself (`ones = [1, ones]`), handed to a primitive under a budget
+  of four thousand million steps, ends the fast kernel's process out
+  of memory where the answer should be `limit`.
+- [ ] **B-216** (the kernel's other places that call themselves once a level) ·
+  L0 · Filed 2026-12-03 by a ruling of
+  `docs/plans/harness-decided-trials.md` §10 (its twelfth). Found while trial B
+  was planned and left out of it, since none is a walk over the depth
+  of a value as a program writes it, or none could be made to fail:
+  in `next/kernel/machine.ts`, the scheduler's `revive`, `mark` and
+  `behind`, which follow tasks that hold tasks, `learnt`, once for
+  each `not` around a condition, and `leftOf`, through decided values
+  that never nest; in `next/kernel/core.ts`, the walk inside
+  `closedFor` on the way of `restore`, and the reading of a
+  description in `build`. Wanted: for each, either a program that
+  makes it fail and a mend, or the reason none can. `learnt` at
+  4,000 levels did not end in 110 seconds: its cost is a question
+  beside its depth.
+  Added 2026-12-03 by the rulings on trial B: in `keyOf`, a deep
+  chain over a part not yet evaluated is walked again from each
+  level, and no input was found that reaches it; and `shapes` takes
+  an entry for every saying for the kernel's life.
+- [ ] **B-217** (one representation for an expression and its description) · L0 · Filed
+  2026-12-03 by the review session at the maintainer's word on
+  PR #393: the kernel holds an expression and a program holds its
+  description, two structures kept in step by hand. The primitive
+  that applies a function to a list is aligned with the description's
+  form of an application as far as it goes. A proposal first.
+- [x] **B-218** (a function made that applies an unknown where it means nothing) · L0 · DONE
+  2026-12-03, in the chunk of `docs/plans/book-pass.md` that the
+  ruling below asked for: a function
+  written directly as an argument was never asked whether it holds an
+  unknown of the body it is written in, and `specializedFor` of
+  `next/kernel/machine.ts` now evaluates it first. The test holds. Filed
+  2026-12-03 by the review session, found while the tests of the
+  walks trial B mended were written, and there before trial B. `specialize` of
+  `t => applies_inside(if byte(t, 0) == 32 then inc else dec, t, 0)`
+  in `next/ext/walks.test.ts` gives a function that answers with an
+  expression on the text `" xy"`, where the original answers 3. The
+  function `x => g(x)` is written in a specialized instance's body
+  and holds the instance's unknown `g`; it is handed to a function
+  that calls itself, and what is made applies it outside that body.
+  A test marked to do holds it. Ruled 2026-12-03 on PR #400: a
+  chunk of its own finds the cause, next after the standard
+  grammar is prepared once; mended there if the mend is small, and
+  otherwise put to the proposal of
+  B-208 (specialization and partial evaluation made one).
+- [ ] **B-219** (describing a value that holds itself) · L0 · Filed
+  2026-12-04 by the review session, found in step 1 of
+  B-208 (specialization and partial evaluation made one): `describe` of
+  `next/kernel/machine.ts` does not end on a known value that holds
+  itself, as `Int` of the standard language does through `eq`. No test
+  describes one. The walk that makes a function's body met the same
+  value and is mended there (`asBody` of `next/kernel/core.ts`).
+- [ ] **B-220** (a program built to be kept) · L0 · Filed 2026-12-05
+  by the maintainer's ruling on step 4 of
+  B-208 (specialization and partial evaluation made one): the
+  function made of a program comes from a build, not from each
+  launch. A build specializes the program with its modules known and
+  gives a record of the function made, with the claims it decided. A
+  run of a built program applies it and adds those claims to its
+  own. Measured first (§16 of
+  `docs/records/book-pass/one-evaluation-proposal.md`): specialized
+  and run once, a corpus program takes 3 to 26 times the steps;
+  the runs alone are 20% to 45% shorter. Three things are the
+  launcher's: where the build is asked for, a module's imports
+  handed rightly to the function made, and the two lists of claims
+  added. Done when a built program is measured against the program
+  as written and against one written by hand for speed, by the
+  maintainer's words: "we need to keep our eyes on how specialized
+  code performs against code hand-written for performance."
+- [ ] **B-221** (styles of programming that change values in place) ·
+  L2 · Filed 2026-12-07 by the maintainer's word on the proposal
+  `docs/records/book-pass/types-and-conformance.md` (§14): "we need
+  a longer term plan on how mutable programming styles will be
+  supported by Allegro. Functional/immutable is the right path
+  now." A setter gives a new value until then. Done when a plan
+  says what a program that changes values in place is written as,
+  and what it means over values that do not change.
+- [ ] **B-222** (a type's name is a symbol of its module) · L2 ·
+  Filed 2026-12-07 by the maintainer's word on the same proposal
+  (§14). A type is named by its binding, so two modules that each
+  define a `Point` have one name, and every check takes them for
+  one type. A type's name becomes a symbol with its module as the
+  namespace. It is needed for exports, and perhaps for every
+  top-level binding of a module. Done when two types of one written
+  name in two modules do not conform to each other.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations

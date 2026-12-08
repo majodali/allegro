@@ -96,13 +96,16 @@ line_end(text, at) => at + grammar.reach(text, at, "\n")
 comment_end(text, at) => closed_at(text, at + grammar.reach(text, at, "*/"))
 closed_at(text, p) => if byte(text, p) == -1 then p else p + 2
 
-o = offside.made(blank)
+// The terminals of layout, for a notation whose form reads lines of its own in a block.
+export layout = offside.made(blank)
+o = layout
 
 // Any space: spaces, tabs, comments and line ends, whatever the block.
-wide = grammar.term("space", (text, at) => widely(text, at, blank(text, at)), false, class.no_ranges, true)
+// Exported with the terminals below it marked so: a notation over this grammar writes its forms with them.
+export wide = grammar.term("space", (text, at) => widely(text, at, blank(text, at)), false, class.no_ranges, true)
 widely(text, at, p) => if byte(text, p) == 10 then widely(text, at, blank(text, p + 1)) else p - at
 // The space the grammar's own function reads, as a terminal: after a block ends, under the block around it.
-gap = grammar.stepper("space", offside.part, (text, at, st) => {read: o.space(text, at, st), state: st}, false, class.no_ranges, true)
+export gap = grammar.stepper("space", offside.part, (text, at, st) => {read: o.space(text, at, st), state: st}, false, class.no_ranges, true)
 
 // ---- Words and signs ----
 
@@ -116,17 +119,20 @@ word_pairs = "azAZ__09"
 digit_pairs = "09"
 hex_pairs = "09afAF"
 
-sign(t) => spaced(grammar.lit(t))
+export sign(t) => spaced(grammar.lit(t))
 // The sign of one byte b: a brace cannot be written in a text.
 one_byte(b) => bits.slice(b, 56, 8)
 // A word written out, with no letter or digit after it.
-word(t) => spaced(grammar.term(t, whole_word(grammar.lit(t).match), true, grammar.lit(t).ranges, false))
+export word(t) => spaced(grammar.term(t, whole_word(grammar.lit(t).match), true, grammar.lit(t).ranges, false))
 whole_word(match) => (text, at) => not_longer(text, at, match(text, at))
 not_longer(text, at, n) => if n < 0 || class.has(word_bytes, byte(text, at + n)) then -1 else n
 
 // A name: letters, digits and underscores, the first no digit, and no reserved word.
-plain_name = giving(grammar.unless(grammar.term("a name", (text, at) => if class.has(letters, byte(text, at)) then span(text, word_pairs, at, 1) else -1, true, class.pairs("azAZ__"), false), `keywords), (v, at) => {name: v, at: at})
-name = spaced(plain_name)
+name_term = grammar.term("a name", (text, at) => if class.has(letters, byte(text, at)) then span(text, word_pairs, at, 1) else -1, true, class.pairs("azAZ__"), false)
+export plain_name = giving(grammar.unless(name_term, `keywords), (v, at) => {name: v, at: at})
+// The name of a member, written after a dot: any word, a reserved one among them, as `Function.of`.
+member_name = spaced(giving(name_term, (v, at) => {name: v, at: at}))
+export name = spaced(plain_name)
 name_used = giving(name, (v, at) => {k: `name, name: v.name, at: at})
 
 // A number: 0x and hex digits, digits with a point and digits, or digits.
@@ -170,9 +176,9 @@ marked = spaced(giving(grammar.term("a symbol", (text, at) => if byte(text, at) 
 // ---- Brackets ----
 
 // What stands between an opening bracket and its closing one, with any space inside them.
-between(open, inside, close) => giving(seq([grammar.lit(open), wide, inside, wide, sign(close)]), (v, at) => {v: v[2], at: at})
+export between(open, inside, close) => giving(seq([grammar.lit(open), wide, inside, wide, sign(close)]), (v, at) => {v: v[2], at: at})
 // Items with commas between and any space around the commas, with one more comma allowed after the last; or none.
-listed(item) => giving(opt(seq([item, star(giving(seq([wide, grammar.lit(","), wide, item]), (v, at) => v[3])), opt(seq([wide, grammar.lit(",")]))])), (v, at) => if count(v) == 0 then [] else with_first(v[0][0], v[0][1], 0, [v[0][0]]))
+export listed(item) => giving(opt(seq([item, star(giving(seq([wide, grammar.lit(","), wide, item]), (v, at) => v[3])), opt(seq([wide, grammar.lit(",")]))])), (v, at) => if count(v) == 0 then [] else with_first(v[0][0], v[0][1], 0, [v[0][0]]))
 with_first(first, more, i, out) => if i == count(more) then out else with_first(first, more, i + 1, put(out, [], more[i]))
 // Items with commas between, the space the grammar reads after each; or none.
 in_line(item) => giving(opt(seq([item, star(giving(seq([sign(","), item]), (v, at) => v[1]))])), (v, at) => if count(v) == 0 then [] else with_first(v[0][0], v[0][1], 0, [v[0][0]]))
@@ -230,7 +236,7 @@ asks_change(v) => if v.header && v.k == `use then [v] else []
 // The space on one line: what stands between a sign and a block, which begins at the end of that line.
 level_space = grammar.term("space", (text, at) => blank(text, at) - at, false, class.no_ranges, true)
 // A word and a sign that a body follows read no space: the body says what space it takes.
-bare_word(t) => grammar.term(t, whole_word(grammar.lit(t).match), true, grammar.lit(t).ranges, false)
+export bare_word(t) => grammar.term(t, whole_word(grammar.lit(t).match), true, grammar.lit(t).ranges, false)
 block = giving(seq([o.indent_from, ref(`lines), o.dedent]), (v, at) => v[1])
 with_clause = giving(seq([word("with"), giving(seq([name, sign(":"), ref(`expression)]), (v, at) => {name: v[0], value: v[2]}), star(giving(seq([wide, grammar.lit(","), wide, giving(seq([name, sign(":"), ref(`expression)]), (v, at) => {name: v[0], value: v[2]})]), (v, at) => v[3]))]), (v, at) => {with: true, v: with_first(v[1], v[2], 0, [v[1]])})
 without_clause = giving(seq([word("without"), name, star(giving(seq([wide, grammar.lit(","), wide, name]), (v, at) => v[3]))]), (v, at) => {with: false, v: with_first(v[1], v[2], 0, [v[1]])})
@@ -240,9 +246,9 @@ header_line(w, k) => giving(seq([word(w), name]), (v, at) => {header: true, k: k
 // The line asks for a change of the grammar, so it ends at one place: each repetition is read as far as it goes.
 use_line = giving(seq([word("use"), name, star(giving(seq([sign("."), name]), (v, at) => v[1])), grammar.guard(grammar.lit("."), false), opt(use_changing), grammar.guard(grammar.lit("changing"), false)]), (v, at) => {header: true, k: `use, name: v[1], path: with_first(v[1], v[2], 0, [v[1]]), changing: if count(v[4]) == 0 then [] else v[4][0], pairs: [], without: [], at: at})
 use_changing = giving(seq([word("changing"), name, star(giving(seq([wide, grammar.lit(","), wide, name]), (v, at) => v[3])), grammar.guard(seq([wide, grammar.lit(",")]), false)]), (v, at) => with_first(v[1], v[2], 0, [v[1]]))
-parameters = between("(", listed(name), ")")
+export parameters = between("(", listed(name), ")")
 
-export language = grammar.with_part(grammar.with_space(grammar.with_reserved(grammar.grammar(`module, rules), `keywords, ["if", "else", "when", "is", "of", "and", "import", "export", "true", "false", "none", "error", "instanceof", "subtypeof", "use"]), o.space, offside.part), offside.part, offside.begun)
+export language = grammar.with_part(grammar.with_space(grammar.with_reserved(grammar.grammar(`module, rules), `keywords, ["if", "else", "import", "export", "true", "false", "use"]), o.space, offside.part), offside.part, offside.begun)
 rules = {
   lines: grammar.turns(`lines, ref(`line), o.newline, asks_change),
   module: giving(seq([wide, opt(ref(`lines)), o.ending]), (v, at) => if count(v[1]) == 0 then {headers: [], items: [], at: at} else sorted(v[1][0], 0, [], [], at)),
@@ -272,7 +278,7 @@ rules = {
     ref(`applied)]),
   applied: giving(seq([giving(ref(`primary), (v, at) => {v: v, at: at}), star(alt([
     giving(between("(", in_line(ref(`expression)), ")"), (v, at) => {k: `call, v: v.v, at: at}),
-    giving(seq([sign("."), name]), (v, at) => {k: `dot, v: v[1], at: at}),
+    giving(seq([sign("."), member_name]), (v, at) => {k: `dot, v: v[1], at: at}),
     giving(between("[", ref(`expression), "]"), (v, at) => {k: `index, v: v.v, at: at})]))]), (v, at) => followed(v[0], v[1], 0)),
   primary: alt([
     number, quoted, marked,

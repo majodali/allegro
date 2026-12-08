@@ -33,6 +33,13 @@ claim(class.made(class.pairs("nzam")) == class.made(class.pairs("az")))
 claim(class.made(class.both(class.pairs("az"), class.pairs("09__AZ"))) == word)
 claim(class.made(class.no_ranges) == class.nothing)
 claim(class.made(class.with_range(class.no_ranges, 0, 255)) == class.every)
+// The same range twice, one range inside another, and a range that ends
+// at the last byte: each is the class of its bytes written once.
+claim(class.made(class.pairs("afafaf")) == class.made(class.pairs("af")))
+claim(class.made(class.pairs("azdp")) == class.made(class.pairs("az")) && class.made(class.pairs("dpaz")) == class.made(class.pairs("az")))
+top = class.made(class.with_range(class.with_range(class.no_ranges, 250, 255), 0, 3))
+claim(class.size(top) == 10 && class.has(top, 255) && class.has(top, 250) && !class.has(top, 249) && class.has(top, 3) && !class.has(top, 4))
+claim(class.made(class.with_range(class.with_range(class.no_ranges, 0, 255), 7, 9)) == class.every)
 
 output.write("class: ok")
 // expect: class: ok

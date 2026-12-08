@@ -1,0 +1,126 @@
+[
+ {
+  "file": "next/ext/examples/after-block.main.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/examples/before.main.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/examples/block.main.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/examples/carried.main.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/examples/changing.main.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/examples/fields.main.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/examples/plus.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/examples/ratio.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/examples/six.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/examples/two-ways.main.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/examples/units.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/examples/uses.main.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/reading/refused/dedent.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/reading/refused/no-notation.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/reading/refused/not-a-notation.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/reading/refused/stray-sign.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/reading/refused/unclosed.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/lib/rules.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/standard/lib/standard.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/standard/applies.main.alg",
+  "as": "standard"
+ },
+ {
+  "file": "next/ext/standard/first.main.alg",
+  "as": "standard"
+ },
+ {
+  "file": "next/ext/standard/forms.main.alg",
+  "as": "standard"
+ },
+ {
+  "file": "next/ext/standard/imports.main.alg",
+  "as": "standard"
+ },
+ {
+  "file": "next/ext/standard/member.main.alg",
+  "as": "standard"
+ },
+ {
+  "file": "next/ext/standard/missing.main.alg",
+  "as": "standard"
+ },
+ {
+  "file": "next/ext/standard/mixed.main.alg",
+  "as": "standard"
+ },
+ {
+  "file": "next/ext/standard/untyped.main.alg",
+  "as": "standard"
+ },
+ {
+  "file": "next/ext/standard/uses.main.alg",
+  "as": "standard"
+ },
+ {
+  "file": "next/ext/standard/helper.alg",
+  "as": "standard"
+ },
+ {
+  "file": "next/ext/standard/first.main.alg",
+  "as": "allegretto"
+ },
+ {
+  "file": "next/ext/reading/refused/unclosed.alg",
+  "as": "standard"
+ }
+]

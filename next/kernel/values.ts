@@ -14,6 +14,8 @@ import type { Declaration, Place, PrimitiveDeclaration, Rest } from "./interface
  * until something reads the bytes, when they are laid out once.
  */
 export class Bits {
+  /** The metadata fields the value carries, by the symbol each is registered under; undefined where it carries none. Set once, when the value is made. */
+  fields: ReadonlyMap<Sym, V> | undefined = undefined;
   private flat: Uint8Array | undefined;
   /** For two values joined and not yet laid out: the two. Both are whole bytes. */
   private parts: readonly [Bits, Bits] | undefined = undefined;
@@ -28,6 +30,14 @@ export class Bits {
     r.flat = undefined;
     r.parts = [a, b];
     r.charge = charge;
+    return r;
+  }
+  /** The same bits as a value of its own, which may carry what this one does not. No byte is copied. */
+  again(): Bits {
+    const r = new Bits(NO_BYTES, this.bitLength);
+    r.flat = this.flat;
+    r.parts = this.parts;
+    r.charge = this.charge;
     return r;
   }
   /** True where the bytes are laid out, so reading them does no work. */
@@ -94,6 +104,8 @@ export interface Mark {
 export class Struct implements Spanned {
   least = -1;
   greatest = 0;
+  /** The metadata fields the value carries; undefined where it carries none. Set once, when the value is made. */
+  fields: ReadonlyMap<Sym, V> | undefined = undefined;
   /** Written by the kernel when a module is made or a function is built, and kept by every copy. */
   owner: Mark | undefined = undefined;
   /** Where it was written, where whoever made it said. Kept by every copy. */
@@ -130,6 +142,8 @@ export class Expr implements Spanned {
 export class Fn implements Spanned {
   least = -1;
   greatest = 0;
+  /** The metadata fields the value carries; undefined where it carries none. Set once, when the value is made. */
+  fields: ReadonlyMap<Sym, V> | undefined = undefined;
   owner: Mark | undefined = undefined;
   /** Where it was written, where whoever made it said. Kept by every copy. */
   at: Place | undefined = undefined;
@@ -141,6 +155,16 @@ export class Prim {
 export class KernelPrim {
   constructor(readonly name: string, readonly arity: number) {}
 }
+/**
+ * The writer of a metadata field: what registering the field gives, and the only thing that
+ * writes it. It is a function of a value and the field's value. No name reaches it: it is
+ * not among the kernel's primitives, so a description cannot be built into one.
+ */
+export class Writer extends KernelPrim {
+  constructor(readonly field: Sym) {
+    super("write", 2);
+  }
+}
 /** A missing value, filled once. `source` is the capability whose answer it will hold, where one made it. */
 export class CellV {
   filled = false;
@@ -150,9 +174,10 @@ export class CellV {
 /**
  * A key: made with its module, from the module's identity. It reads as
  * a structure of two entries, the module's identity and the slot. The
- * kernel's mark is that it is of this class: until metadata fields are
- * built, that is how the reference kernel tells a key from a structure
- * with the same entries.
+ * kernel's mark is that it is of this class: that is how a kernel tells
+ * a key from a structure with the same entries. A host reads the mark
+ * as the field `kernel.key`. Making it a field with a rule is a later
+ * chunk, by the ruling on chunk K17.
  */
 export class Key {
   constructor(readonly module: string, readonly slot: number) {}
@@ -183,7 +208,7 @@ export class Lazy {
   /** True while it is being evaluated: needing it again then means it needs itself. */
   busy = false;
   rests: readonly Rest[] = [];
-  constructor(public value: V, readonly scope: ScopeV) {}
+  constructor(public value: V, public scope: ScopeV) {}
 }
 /** A refutation. Whatever is computed from it is it. */
 export class Refuted {
@@ -200,7 +225,16 @@ export interface Binding {
 }
 export class ScopeV {
   readonly bindings = new Map<Sym, Binding>();
-  constructor(readonly parent: ScopeV | undefined) {}
+  /** What the parameters of the call this scope is within were given: its own where it is the scope of a call, and else its parent's. */
+  readonly params: Map<Param, V> | undefined;
+  /** The scope of the nearest call around it, itself where it is one. */
+  readonly call: ScopeV | undefined;
+  /** The functions written in the body of that call, each with the call's arguments put in, once. Kept on the scope of the call. */
+  fns: Map<Fn, Fn> | undefined = undefined;
+  constructor(readonly parent: ScopeV | undefined, params?: Map<Param, V>) {
+    this.params = params ?? parent?.params;
+    this.call = params !== undefined ? this : parent?.call;
+  }
 }
 
 /** Thrown inside one evaluation when its budget runs out. Never leaves the kernel. */
@@ -239,8 +273,8 @@ export interface Group {
 }
 
 export const KERNEL_PRIMITIVES: ReadonlyArray<readonly [string, number]> = [
-  ["also", 2], ["assume", 1], ["attempt", 2], ["block", 2], ["build", 2], ["claim", 1], ["count", 1], ["describe", 2], ["first", 2], ["get", 2], ["if", 3],
-  ["join", 2], ["key", 2], ["kind", 1], ["length", 1], ["made", 1], ["put", 3], ["refuse", 1], ["same", 2], ["sample", 2], ["slice", 3], ["specialize", 2], ["spelling", 1],
+  ["also", 2], ["apply", 2], ["assume", 1], ["attempt", 2], ["block", 2], ["build", 2], ["carried", 3], ["claim", 1], ["count", 1], ["describe", 2], ["first", 2], ["get", 2], ["if", 3],
+  ["join", 2], ["key", 2], ["kind", 1], ["length", 1], ["made", 1], ["put", 3], ["refuse", 1], ["register", 2], ["same", 2], ["sample", 2], ["slice", 3], ["specialize", 2], ["spelling", 1],
   ["symbol", 1], ["then", 2], ["undecided", 1],
 ];
 /** The module name under which the kernel makes the inspection right. No content hashes to it. */

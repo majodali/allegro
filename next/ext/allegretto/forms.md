@@ -83,7 +83,7 @@ four names hides it, as with any name.
 | `claim(e)` | the kernel's claim |
 
 The kernel's other primitives are reached as names Allegretto binds:
-`then`, `also`, `attempt`, `describe`, `build(description, names)`, `refuse(reason)`,
+`then`, `also`, `apply(function, arguments)`, `attempt`, `describe`, `build(description, names)`, `refuse(reason)`,
 `assume(x)`, `undecided(reason)`, `count(s)` for the number of entries
 of a structure, and those ruled and not yet built. Four primitives have
 a form and no name: `get` is written `p.a` and `p[i]`, `same` is `==`,
@@ -325,6 +325,13 @@ level it holds to the end of the text.
 `use` is a reserved word, as `import` is, and no name. A notation may
 add a line that begins with a name; were `use` a name, a `use` line
 after it would read two ways.
+
+Allegretto reserves seven words, each one its own forms need: `if`,
+`else`, `import`, `export`, `true`, `false` and `use`. Any other word
+is a name a text may bind. A language reserves only the words its own
+forms need: the standard notation reserves `none`, `when`, `is`, `of`,
+`and`, `error`, `instanceof` and `subtypeof` for a text read with it,
+and they are names in a text of Allegretto.
 
 A part of the text that a notation gives meaning to may read a binding
 of the notation's module. It reads the module itself, whatever the text

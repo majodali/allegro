@@ -10,7 +10,7 @@ oracle:
   - npx tsx scripts/doc-ref-lint.ts
   - npm run lint:streams
   - npm test
-chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
+chunks: [P0, P1, P1b, P2, F1, DR1, DR2, DR3, DR4, DR5, DR6, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10, K11, K12, K13, K14, K15, K16, K17, K18, K19, K20, K21, K22, N1, N2a, N2b, N2c, N2d, N2e, N2f, N3, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, CH0, CH1, CH2, CH3, CH4, CH5, CH6, CH7, CH8, CH9, CH10, CH11, CH12, CH13, CH14, CH15, CH16, CH17, CH18, CH19, CH20, CH21, CH22, CH23, CH24, CH25, CH26, CH27, CH28, CH29, CH30, CH31, CH32, CH33]
 reserves: [B-184, B-186]
 boundary:
   - docs/book/**
@@ -600,6 +600,20 @@ are:
 | K14 (sharing) | rebuild | structures and bits that share what an operation does not change | done 2026-11-20 on the machine: a list of 160,000 entries is built in 4.3 s and 800,005 steps, where steps and time grow with the size. Six tests. Found and fixed with it: every record of what an evaluation rests on was written at every depth of the stack |
 | K15 (specialization, and the switch) | rebuild | a waiting task read back as an expression; `specialize`; `sample`; `create.ts` gives the machine | `specialize` and `sample` done 2026-11-21 on both variants, as the 24th and 25th kernel primitives. Reading a waiting task back as an expression is dropped by ruling: specialization did not need it, and nothing else reads one. The switch done 2026-11-21: `next/kernel/create.ts` gives the machine, and `ALLEGRO_KERNEL=reference` gives the reference, which the kernel's tests still run on |
 | K16 (partial evaluation and specialization that end on real programs) | rebuild | a specializer that ends where a function calls itself with nothing more known, and reuses what it made for the same known arguments; partial evaluation brought to the same; filed 2026-12-06 by ruling, with B-206 (a specializer that ends on the engine) | a proposal first. Then: the engine specialized over Allegretto's whole grammar, which `specialize` gives up on today after 30,000,000 steps; the steps it saves, measured |
+| K17 (metadata fields and their rules) | rebuild | the eight decisions of the chapter "Metadata": a value carries fields, an extension registers a field with its rule and holds the writer, the kernel asks a rule where a primitive is applied to a value that carries its field; filed 2026-12-12 as the next item of §11.1 | a proposal first, `docs/records/book-pass/k17-metadata-fields-proposal.md`, and the maintainer's ruling on it |
+| K18 (the bound of capabilities as a claim) | rebuild | the decision "What code may do is bounded by the capabilities it is given, and that bound is a claim": what a function holds, read from what evaluating it ahead leaves; filed 2026-12-02 from the audit of Part II | a proposal first, `docs/records/book-pass/k18-capability-bounds-proposal.md`, and the maintainer's ruling on it |
+| K19 (a value's origin) | rebuild | the decision "A value's origin is a description": the application that computed a value, kept where an evaluation is set to keep it and read under the inspection right; filed 2026-12-02 from the audit of Part II | a proposal, `docs/records/book-pass/k19-origins-proposal.md`; held by the maintainer 2026-12-02 until a case shows what a reader asks |
+| K20 (a function applied to a list of arguments) | rebuild | the kernel primitive `apply(function, arguments)`, by `docs/records/book-pass/kernel-apply.md`; the interface's version 3; the name bound in Allegretto; the standard language's forms back to one function, `applied` | a program applies a function to a list; an entry is evaluated only where needed; the specializer opens the application where the function and the number of entries are known; steps for each form beside chunk N2b's |
+| K21 (the parts and the order of the walks trial B mended, held by tests) | rebuild | by the rulings on trial B of 2026-12-03 (`docs/plans/harness-decided-trials.md` §8): tests of `next/kernel/` for what each mended walk reads and in what order, written from the faults the trial's workers put in; the kernel faults where `standsFor` comes round; a structure that holds itself handed to a primitive, tried; the generator's cost measured by `npm run bench:next` before the trial's first chunk and after its last; `known`'s second scan of its entries settled by that measure; whether `asData` is written with `walked`, by the same; the lessons of the three chunks in the header of `next/kernel/walk.ts` | every fault of the workers' lists is caught by a test; the measure reported |
+| K22 (the cause of a function made that applies an unknown where it means nothing) | rebuild | by the ruling on PR #400 of 2026-12-03: the cause of B-218 (a function made that applies an unknown where it means nothing) found; mended here if the mend is small, and otherwise put to the proposal of B-208 (specialization and partial evaluation made one) | the test marked to do in `next/ext/walks.test.ts` holds, or the proposal carries it. Built 2026-12-03 (section 7): mended, four lines in `specializedFor` |
+| N1 (a reading that begins in a notation handed to it) | rebuild | the first chunk of the standard language's notation, by `docs/records/book-pass/standard-notation-scope.md` §5: a text read as a language whoever begins the reading names, shown on a stand-in | the programs of `next/ext/standard/` write what they state, read as the stand-in language, and the same text read as Allegretto means something else |
+| N2a (the nodes by which a notation's form asks about names) | rebuild | the rulings of `docs/records/book-pass/m4-types-seam.md` §8: a node that asks which names are bound, answered by the meaning rules when the scope has been read; a line that binds several names to one value held once; the reader's comparison passing over an entry that holds a function | done 2026-12-03: `next/ext/lib/meaning.alg`, `next/ext/lib/names.alg` and their test modules; no form of the standard language |
+| N2b (the standard language's forms that have no pattern) | rebuild | the list of `docs/records/book-pass/m4-types-seam.md` §2 less matching, each form a call of a function of the standard module; the stand-in language replaced; the two findings of chunk N1 | each form's program writes what it states; steps beside the Allegretto equivalent |
+| N2c (matching in the standard language) | rebuild | `when` and patterns, on the nodes of N2a | the patterns of the demos bind and compare as §8 of the record rules |
+| N2d (the standard language's forms that add a rule) | rebuild | cut from N2b by ruling of 2026-12-03: a type written beside a value, a function with types, `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with parts in braces, `none` | each form's program writes what it states; steps beside the Allegretto equivalent. Built 2026-12-04 (section 7): all nine forms, by a sub-agent of the review session and reviewed by it |
+| N2e (the standard language's grammar prepared once) | rebuild | chunk N1's finding: a notation handed at the start has its grammar prepared at each loading. The standard language's prepared grammar is saved as the engine's is | a text read as the standard language takes the steps of one read as Allegretto, less what its forms add. First half built 2026-12-03 (section 7): the cause was text read again, not the grammar prepared again. A loading read as the standard language went from 8.4 to 3.9 million steps. Second half built 2026-12-04 (section 7): the runner keeps a language between loadings, and a two-line standard text loads in 24,625 steps |
+| N2f (the standard language shipped built) | rebuild | ruled 2026-12-04 on PR #415: the standard module's text doubled at chunk N2d (the standard language's forms that add a rule), and every first loading read it. The module ships as a record, as the engine does | a program read as the standard language is given the module `standard` with no text of it read. Built 2026-12-04 (section 7): a first loading takes 570,028 steps where it took 8.34 million |
+| N3 (what a text is handed) | rebuild | by the rulings of 2026-12-04 on `docs/records/book-pass/m4-types-slice.md` §8: whoever begins a loading hands every text lines it does not write, a capability, a module, a name; a loading may hand others, or none | a text that writes none of the lines runs as if it wrote them; a line the text writes itself is the only one. First part built 2026-12-04 (section 7): the loader and the runner. Second part built 2026-12-04 (section 7): the usual configuration of the standard language hands `output`, the module, `print` and the types by name; `tests/logical.alg` runs whole as it is written |
 | E1 (the plan of the engine and the loader) | rebuild | §10 of this plan | the maintainer's ruling on it |
 | E2 (what the engine stands on) | rebuild | a test runner for Allegretto modules under `next/ext/`; a map and a set written in Allegretto; shipped primitives for terminals, the first of them one that measures a run of characters of a class | done 2026-11-24: the runner `next/ext/ext.test.ts`, `next/ext/lib/map.alg` and `set.alg` with their test modules, and the primitives `text.byte`, `text.span`, `text.starts`, `text.until`; a map of 10,000 entries is built and read in 4,652,564 steps, 4.75 times the steps of one of 2,500 |
 | E3 (the engine: every parse) | rebuild | a grammar as a value in the seven rule forms; terminals as functions; every parse of a text, with no meaning given to the order of alternatives; the farthest point where no parse goes on; an analysis of the grammar for the characters each alternative can start with and for the rules worth remembering; the engine specialized over a grammar | done 2026-11-25: `class.alg`, `grammar.alg`, `analysis.alg`, `engine.alg` and `flat.alg` under `next/ext/lib/`, each with a test module; **the speed target is met: a module of 207 lines is read in 2,280,434 steps and about 7 seconds**; the engine specialized over a grammar is measured and gains little (§7) |
@@ -3594,6 +3608,1179 @@ its approval.
     where every other primitive refuses. No list holds that case. To
     mend it changes the primitive's hash, and every record built
     against it: it is an ask.
+  - *Ruled on PR #351, 2026-12-12*: the harness stands as built. The
+    fault of `bits.int` is left until the bootstrap is retired. The
+    suite checks a sample of each definition's lists and the command
+    checks them all. The trial's orchestrating session was started at
+    the merge, 2026-12-02 05:40 by the clock, which is where the
+    budget of the trial's ruling R5 begins.
+- **2026-12-12 — chunk K17 (metadata fields and their rules): the
+  proposal** (the review session).
+  `docs/records/book-pass/k17-metadata-fields-proposal.md`. It
+  proposes two kernel primitives, `register` and `carried`; a rule
+  that takes and gives a structure, `[x]` for a field carried and
+  `[]` for none; rules asked only where a primitive function is
+  applied to a value that carries the field; bits, structures and
+  functions as the values that carry fields now; and it leaves
+  fields on what is not yet known, the kernel's own three fields as
+  fields with rules, and origins to later chunks. Eight asks.
+  Nothing is built.
+  - *Ruled on PR #354, 2026-12-12*: all eight asks as recommended.
+    The primitives are `register` and `carried`; a rule takes and
+    gives a structure, `[x]` or `[]`; a rule is asked only where a
+    primitive function is applied to an input that carries its
+    field; a rule is checked at registration and given a budget at
+    each run; bits, structures and functions carry fields now, and
+    telling apart ignores them; the kernel's own fields stay as held
+    and are shown through the interface; fields on what is not yet
+    known wait; the term "carried" is ratified.
+- **2026-12-12 — chunk K17 (metadata fields and their rules),
+  built** (the review session), to the proposal as ruled.
+  - *As built.* Bits, a structure and a function may carry fields
+    (`next/kernel/values.ts`). The shared core holds the rest
+    (`next/kernel/core.ts`, "Metadata fields"): `register` checks a
+    rule and gives the field's writer, a function no name reaches;
+    the writer gives a new value that carries the field; `carried`
+    reads one. Each kernel asks the rules where it applies a pure
+    primitive, a capability's operation, or one of the kernel's nine
+    primitives that compute on data, and only where the function or
+    an argument carries a field. A rule is run under `attempt` with
+    10,000 steps. The interface's `fieldsOf` and `field` are real,
+    and show the kernel's own outcome and key mark under
+    `kernel.outcome` and `kernel.key`. Two common rules are
+    `next/ext/lib/rules.alg`.
+  - *What the build added to the proposal.* What a primitive gives
+    carries exactly what the rules answer: a primitive whose host
+    code hands back its own argument does not hand back that
+    argument's fields. Two values of the same bits that carry
+    different fields are not the same information, so a module given
+    each has two instances. While a field is registered the
+    specializer does not take a value found equal to known bits to be
+    those bits: the bits say nothing of what it carries. A rule's
+    answer for a result that is a symbol is not carried, and is not
+    refused.
+  - *Found.* At the places a rule is asked, the function applied is
+    a primitive, and a primitive carries no field: what a rule is
+    told of the function is always nothing in this chunk. The entry
+    stays in what a rule is given, for when a rule is asked
+    elsewhere.
+  - *Measured.* The steps of the fixed reading are what they were:
+    3,462,647 by the engine, 2,029,908 by the function made, 81,546
+    to specialize. Its time is within what one run differs from the
+    next, on this branch and on `main` timed one after the other.
+  - *Not in it.* Writing `register` and `carried` in a text:
+    Allegretto's readers do not write the two names yet. The
+    bootstrap's emitter is the acceptance stream's, and its own test
+    names them as work to do; the engine's reading is this stream's
+    and follows. Everything §4 of the proposal leaves out.
+  - *Ruled on PR #356, 2026-12-12*: the chunk stands as built, and
+    the four things the build added stand with it. Next: `register`
+    and `carried` made writable in a text the engine reads. PR #352,
+    whose lines reached `main` through PR #354, is closed.
+- **2026-12-12 — fields written in a text** (the review session).
+  Chunk K17 (metadata fields and their rules), the piece ruled on
+  PR #356.
+  - *As built.* The runner of `next/ext/run.ts` hands the loader the
+    names `register` and `carried` with the names the bootstrap's
+    emitter writes, so a text read by the engine may name them. An
+    example is `next/ext/examples/fields.main.alg` with the module
+    `next/ext/examples/units.alg`: the module owns the field `unit`
+    and keeps its writer, and the program reads what numbers and
+    their sums carry.
+  - *The comparison with the bootstrap.* The bootstrap refuses a
+    text that names either, since its emitter does not write them.
+    `next/ext/modules.ts` counts such a text apart, as one where the
+    engine is ahead of the bootstrap, and names it: it is no
+    difference between the two emitters, and it ends when the
+    acceptance stream's emitter writes the two names. A text refused
+    for anything else as well is a difference still.
+  - *Found, and traced.* `units.of(x)` is not read, because `of` is
+    a reserved word and a name is no reserved word, after a dot as
+    anywhere. Allegretto's grammar reserves fifteen words
+    (`next/ext/lib/allegretto.alg`, `language`). Seven have a form
+    in Allegretto: `if`, `else`, `import`, `export`, `true`, `false`,
+    `use`. Eight have none: `when`, `is`, `of`, `and`, `none`,
+    `error`, `instanceof`, `subtypeof`. They come from the present
+    tree's base grammar, whose forms for them were taken out of
+    Allegretto as the standard language's
+    (`next/ext/allegretto/forms.md` §5); the words stayed reserved,
+    and the bootstrap's reader reserves the same. So none of the
+    eight can be a name, a parameter or an entry read with a dot.
+  - *Ruled on PR #359, 2026-12-12*: the two primitives are writable
+    in a text as built, and the count of texts where the engine is
+    ahead of the bootstrap stands. The eight words are left
+    reserved, to be looked at again if needed. Next: the rest of
+    Part II.
+- **2026-12-12 — Part II against the new kernel: an audit** (the
+  review session). `docs/records/book-pass/part-2-audit.md`. Of the
+  39 decisions of Part II that read "none" in the decision map, 22
+  are built and have a test, and move to "written"; 6 are partly
+  built; 3 are not built; 8 say how the present tree's host code is
+  laid out and have nothing to build. The record gives an order for
+  what is left by how many cases of the corpus name each: a branch
+  that may not be taken, evaluated in a run without capabilities;
+  the bound of capabilities as a claim; origins; a session at a
+  prompt.
+  - *Ruled on PR #361, 2026-12-12*: the 22 rows stand as moved. The
+    first of the order is taken next: a branch that may not be
+    taken, with a proposal before any code. The eight decisions with
+    nothing to build stay "none" in the map until it has a state for
+    them.
+  - *Read before the proposal, the same day.* The 20 cases that name
+    "A branch that may not be taken is evaluated without
+    capabilities" were read one by one. What they ask of the kernel
+    is built: where a condition rests on a parameter a phase is not
+    given, both branches are evaluated and nothing is performed
+    (`speculative`, used by a check and by `specialize`). What is not
+    built is a run evaluating both branches of a condition that
+    waits on a late answer; one case of milestone 1 asks only that
+    neither branch's effect is performed there, which holds. Fourteen
+    of the 20 ask besides that a function "may use output" or that a
+    claim of purity is refuted: that is the bound of capabilities as
+    a claim, the second of the order. So the first is a ruling to
+    take and not a build; it is put to the maintainer.
+- **2026-12-02 — a branch that may not be taken: ruled; the bound
+  of capabilities: a proposal** (the review session).
+  - *Ruled 2026-12-02.* A run whose condition waits on a late answer
+    waits, as it does today. The decision gains "in a phase", and its
+    row of the decision map moves to "written". Two things wait for
+    use cases: B-211 (partial evaluation in a run's slack time) and
+    B-212 (a run that holds back its refutations). The maintainer's
+    model is that a check and a run differ only in the capabilities
+    they are given; the kernel has one evaluation for both, and
+    looking into a branch it cannot decide is one setting of it.
+  - *Ruled 2026-12-02, on the bound.* It means "holds": what a
+    function's value has in it, by part. "Performs" is a control, a
+    narrowed capability, and no claim. A claim of a bound is
+    evaluated through the calls.
+  - *The proposal.*
+    `docs/records/book-pass/k18-capability-bounds-proposal.md`, for
+    chunk K18 (the bound of capabilities as a claim). What a
+    function holds is read from what evaluating it ahead leaves, by
+    two functions written in Allegretto over `specialize` and
+    `describe`: no new mechanism. The inspection right is handed by
+    the check's configuration. Seven asks. Nothing is built.
+  - *Ruled 2026-12-02, on PR #370.* All seven asks as recommended:
+    "holds" is asked of what evaluating the function ahead leaves;
+    no new mechanism; the right is handed by the check's
+    configuration; by part; a parameter's bound is a claim at the
+    call; variants are not closed off and not built; a limit reached
+    leaves the claim undecided. The term *held* is ratified.
+- **2026-12-02 — chunk K18 (the bound of capabilities as a claim),
+  built** (the review session).
+  - *Built.* `next/ext/lib/bounds.alg`: `held(right, f, budget)` and
+    `within(right, f, allowed, budget)`, in Allegretto, over
+    `specialize` and `describe`. No kernel file changed, so no step
+    count changed. `next/ext/bounds.test.ts`: seven tests, each on
+    both kernels.
+  - *Three things the build found.* A part of a capability is a
+    primitive, and `describe` refuses a primitive by itself: what
+    is left is described as the body of a function of no
+    parameters. An entry with no key has `[]` for its key, which
+    `==` will not tell apart from a symbol: the kind is asked first.
+    The walk settles what each entry added before it reads the
+    next: without that the reference kernel, which evaluates on the
+    host's stack, ran out of it on a description of 280 parts. The
+    last costs about a fifth more steps on the machine (3,690 to
+    4,486 on one function).
+  - *Where the two kernels differ.* On a function that calls
+    itself. The machine evaluates ahead the function a call that
+    stays is a call of, and holds only the part it performs. The
+    reference kernel leaves that function as written, where it
+    reads the whole capability, and holds every part of it. The
+    reference holds all the machine does, so a bound the reference
+    decides the machine decides too; the reverse is not so. The
+    test states it. Put to the maintainer: whether that stands.
+  - *Ruled 2026-12-02.* Chunk K18 is confirmed as built, and the
+    difference stands: on a function that calls itself the reference
+    kernel may hold more than the machine, never less.
+  - *Fault probes*, on a copy of the tree: thirteen faults in the
+    library's clauses, each caught; the unchanged control passed.
+  - *Not built*, as the proposal's §5 says: the notation, a whole
+    capability in a bound, a bound that names a variant, the
+    launcher's line.
+- **2026-12-02 — a value's origin: a proposal** (the review
+  session). `docs/records/book-pass/k19-origins-proposal.md`, for
+  chunk K19 (a value's origin), the third item of the audit's order.
+  An origin is the application that computed a value; it is kept
+  where an evaluation is set to keep it, and read by one primitive
+  under the inspection right. The path of calls is left to the open
+  decision on traces. Six asks. Nothing is built.
+  - *Ruled 2026-12-02: held.* What depends on an origin was set
+    out for the maintainer. One notation reads what the proposal
+    builds: `source of x`, of milestone 4. How a claim was decided
+    is already in a claim's record. Who may use a member rests on
+    the mark of a part, not on a value's origin. A place is built.
+    Diagnostics want the path of calls, which the proposal leaves
+    out. The chunk waits for a case that shows what a reader asks.
+- **2026-12-02 — Part II closed; the standard language's notation
+  is next** (the review session).
+  - *Ruled 2026-12-02.* Part II is closed for the kernel stream.
+    What the audit left has no case that blocks milestone 4: a
+    value's origin is held; capabilities that offer streams and a
+    capability supplied per target have no case; the proof that the
+    same program and information give the same result stays "to
+    prove".
+  - *Ruled 2026-12-02.* A session at a prompt goes to the harness
+    stream as a candidate trial, planned when trial A of B-210 (the
+    harness-decided trials) is reviewed. Its four cases are of the
+    acceptance stream's corpus and its prompt is that stream's chunk
+    Q14 (the commands), so a trial needs that stream's agreement and
+    a file boundary written for its files.
+  - *Ruled 2026-12-02.* The kernel stream goes on to the standard
+    language's notation as something the engine reads, of §11, with
+    the decision review for milestone 4's types beside it. The first
+    step is a report of what the notation needs, not code.
+- **2026-12-02 — the standard language's notation: what it needs**
+  (the review session).
+  `docs/records/book-pass/standard-notation-scope.md`. The forms the
+  standard language adds to Allegretto, with the cases behind each by
+  milestone; the two things that are not forms, what an operator and
+  a literal stand for; an order of three chunks, with the grammar
+  block moved to milestone 6. Four asks. Nothing is built.
+  - *Ruled 2026-12-02, on PR #376.* All four asks as recommended.
+    The standard language is one notation, handed by whoever begins
+    the reading; the maintainer: "we'll only test it by trying it".
+    The order of the report's §5 stands, with the grammar block at
+    milestone 6. The decision review for milestone 4's types begins
+    beside the notation. The standard language's texts live in
+    `next/ext/standard/`.
+- **2026-12-03 — chunk K21 (the parts and the order of the walks trial B mended, held by tests), built**
+  (the review session). `next/kernel/walks.test.ts`, 12 tests of
+  `known`, `knownInFull` and `asData` called on the core, and
+  `next/ext/walks.test.ts`, 7 tests of `captures` and `saidIn`
+  reached through `specialize`, with one more marked to do.
+  - *The probe.* 22 faults, each put alone into a copy of the tree:
+    the 18 the workers of trial B listed and 4 of the review
+    session's. The suite of 2026-12-03 before this chunk caught 11.
+    With the two files it catches 17, and the two files alone catch
+    15.
+  - *Five are not caught, and no test was found for them.* The parts
+    of a key in reverse, and the parts of a saying in reverse: each
+    is the same key or saying for the same expression and a
+    different one for a different expression, so nothing can tell
+    them from the order as written. An expression noted empty for
+    good while its function is not yet evaluated, or because of a
+    part not itself noted so: no program was found that asks the key
+    of an expression before a part of it is evaluated and again
+    after. What is said kept by the places only: no caller today
+    says one expression under two sets of own parameters, as trial
+    B's reviewer found.
+  - *A fault found.* A function written in a specialized instance's
+    body that applies the instance's unknown, handed to a function
+    that calls itself: the function made answers with an expression
+    on one text. It was there before trial B. Filed as
+    B-218 (a function made that applies an unknown where it means nothing),
+    with a test marked to do.
+  - *The kernel holds the invariant of ruling 4i.* What an unknown
+    stands for is set once, where the unknown is made; set again, the
+    kernel faults. So following it leads down and never round.
+  - *Ruling 5b.* `entriesKnown` asks once of each entry whether it is
+    skipped, and notes it in the structure's frame.
+  - *Ruling 4a, by measure.* `asData` keeps its stack written by
+    hand. Written with `walked` it took 35 to 41 us on a row of
+    1,000 entries where it takes 24, and 184 to 200 ms on a nesting
+    of 100,000 where it takes 138. On a row of 3 the two differ by
+    less than half a microsecond.
+  - *Ruling 4g.* The comment on `capturesWalk` says what brings the
+    walk to a stop and that no program was found to bring it round;
+    it no longer says there is no way round.
+  - *Ruling 4e.* Five lessons of trial B are in the header of
+    `next/kernel/walk.ts`.
+  - *Ruled on PR #400, 2026-12-03*: the maintainer took the five
+    faults as not held by a test ("Got it"), so the chunk is done as
+    built. The fault found is mended in a chunk of its own, next
+    after chunk N2e (the standard language's grammar prepared once):
+    chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-08 — narrowing goes** (the review session). Part 2 of
+  `docs/records/book-pass/claim-knowledge.md` §4, built: §11, with
+  the figures. The maintainer's hypothesis on entry points is
+  recorded in §8, to be tested. Part 3, the conforming type, is
+  next, as a proposal.
+- **2026-12-08 — signatures and abstract types** (the review
+  session). Step 3 of §11 of
+  `docs/records/book-pass/types-and-conformance.md`, built: §15.3.
+  Signatures are compared at an override and in conformance;
+  `Function.of` writes one with no body; an abstract type is
+  written by a signature in the spec of `Type.define`. Two asks:
+  a reserved word as a member's name after a dot, and a function
+  with no types conforming to no signature. Part 2 of
+  `docs/records/book-pass/claim-knowledge.md` §4 is next.
+- **2026-12-08 — a specialized instance written out is not
+  specialized again** (the review session). The first mend of
+  part 1 of `docs/records/book-pass/claim-knowledge.md` §4: §10.
+  The proposal's asks are all ruled (§8). A second fault, where a
+  later run in one process read what a specialization left, is
+  mended with it. Taking narrowing out, part 2, is next.
+- **2026-12-07 — what a claim teaches the specializer, proposed**
+  (the review session).
+  `docs/records/book-pass/claim-knowledge.md`. Narrowing is ruled
+  a stopgap; this proposes what takes its place, in three parts,
+  the first of which is a search in the specializer that does not
+  end. Five asks. Step 3 of the types order waits on ask 1.
+- **2026-12-07 — member symbols and the one rule of conformance**
+  (the review session). Step 2 of §11 of
+  `docs/records/book-pass/types-and-conformance.md`, built: §15.2.
+  A member has symbols; a value conforms to each type its type
+  drew; two members of one base name are held apart and read by
+  `c[A.symbol("x")]`, or combined by the spec. By the ruling on
+  the pull request the members are one collection of a module of
+  its own, `members.alg`: seven modules. A call takes 157 steps
+  for 165, and 44 specialized for 40. Two asks on the pull
+  request are open. Step 3, signatures, is next.
+- **2026-12-07 — the types code in modules of its own** (the
+  review session). Step 1 of §11 of
+  `docs/records/book-pass/types-and-conformance.md`, built: §15.1.
+  `methods.alg`, `conformance.alg` and `defined.alg` leave
+  `next/ext/standard/lib/standard.alg`. Nothing a program can ask
+  changes; a call takes 165 steps as before. One test condition
+  changes: three modules are six. Step 2, member symbols and the
+  one rule, is next.
+- **2026-12-07 — types and conformance, proposed** (the review
+  session). `docs/records/book-pass/types-and-conformance.md`, by
+  the rulings of §8.5 and §8.6 of
+  `docs/records/book-pass/type-define.md`. One rule of conformance
+  for every sort of type; a member named by a symbol that says
+  which type introduced it; an override that keeps the symbol and
+  says who wrote it; one base name drawn from two types combined by
+  the spec; a getter and a setter on a computed member. Eight asks.
+  Ruled in part the same day (its §14): members not combined are
+  held apart and read by `c[x]` with a symbol; the spec combines
+  by writing the base name; a setter gives a new value; the rule
+  covers constraints and values that are not structures; an
+  override conforms to a signature. Revised for those, and its
+  nine asks ruled: all as recommended, but that a type with
+  fields does not draw `Int`. Its terms are ratified. B-221 (styles of programming that change values in place)
+  and B-222 (a type's name is a symbol of its module) are filed.
+  The build and the fifth trial follow the rulings.
+- **2026-12-07 — slice T4: interfaces** (the review session).
+  `docs/records/book-pass/type-define.md` §9.5.
+  `Interface.define`, conformance by drawing, and a loose type that
+  asks names and types. `tests/typed-types.alg` and
+  `tests/interfaces.alg` print their 17 pins as written. A call
+  takes 165 steps for 250. The four slices are done; the fifth
+  harness-decided trial is next, after its census.
+- **2026-12-07 — a type holds one collection of members** (the
+  review session). Ruled on pull request #460;
+  `docs/records/book-pass/type-define.md` §8.3 and §9.4. A type is
+  `{name, members}`, the nine types of the module among them; an
+  entry is a record that says its kind: field, method or computed
+  (§8.4). A call takes 250 steps for 284. Slice T4 is next.
+- **2026-12-07 — slice T3: methods of a spec, and bundles** (the
+  review session). `docs/records/book-pass/type-define.md` §9.3.
+  A spec's function is a method; a type drawn gives its fields and
+  its methods by copy; a name drawn from two types refuses.
+  `tests/mixins.alg` prints its 8 pins as written. Drawing `Int`
+  breaks no pin. Slice T4 is next, and the fifth trial after it.
+- **2026-12-07 — a fifth harness-decided trial, ruled** (the
+  maintainer, in conversation: "I agree with your two
+  recommendations"). It launches when slice T4 of
+  `docs/records/book-pass/type-define.md` merges. Its work is the
+  pinned programs of `tests/*.alg` beyond the five that trial D
+  scored, run as written against the standard language. The review
+  session writes it as an amendment of
+  `docs/plans/harness-decided-trials.md`, after a census of which
+  programs are read today and how many pins each holds. Slices T3
+  and T4 stay with the review session.
+- **2026-12-07 — slice T2: a type a program defines, with fields**
+  (the review session). `docs/records/book-pass/type-define.md`
+  §9.2. `Type.define(spec)` gives a type; applied, it makes a
+  value; `new`, `invert`, `eq` and `shown` are written in; the
+  binding names the type. A last parameter after three dots takes
+  the arguments left. Six tests in
+  `next/ext/standard/types.test.ts`. A call takes 284 steps for
+  281. Slices T3 and T4 are next.
+- **2026-12-06 — slice T1: a type is a value of the type `Type`**
+  (the review session). The proposal's six asks were ruled the same
+  day, on pull request #457; `docs/records/book-pass/type-define.md`
+  §8 holds the rulings and §9.1 what is built. The nine types of
+  `next/ext/standard/lib/types.alg` are of the type `Type`, `Type` is its own
+  type, and two types are equal where they are one. Four tests in
+  `next/ext/standard/types.test.ts`. Slices T2 to T4 are next.
+- **2026-12-06 — types a program defines, proposed** (the review
+  session). `docs/records/book-pass/type-define.md`. The five
+  programs of the types score all hold; the next three pinned texts
+  need `Type.define` and `Interface.define`. The record gathers the
+  rulings that bear on them, proposes what the build must settle and
+  a cut in four slices, T1 to T4, and asks six things. Not ruled.
+- **2026-12-06 — the test of steps that rested on another, mended**
+  (the review session). By the maintainer's word on pull request
+  #455: "go ahead and investigate the test."
+  - *The cause.* A run's steps count what is loaded once for a
+    process, in the run that first loads it. The same run made five
+    times in one process took 582,398 steps and then 232,291 each
+    time. `aCall` of `next/ext/standard/specialized.test.ts` takes
+    the difference of two runs; by itself, its first pair had the
+    350,107 steps between them.
+  - *The mend.* `aCall` runs its text once before the two runs it
+    measures. No condition of the test is changed.
+  - *The right figure.* 281 steps a call for a function with types as
+    written, 40 specialized; 203 and 31 narrowed by hand. The same
+    by itself and with its file.
+  - *Not mended.* A run's steps still depend on what the process
+    loaded before it. Any test or measure that reads the steps of a
+    single run, or of the first run of a process, has this in it.
+  - *Ruled, 2026-12-06*, by the maintainer on pull request #456,
+    asked whether a run's steps should stop counting what a process
+    loads once: "this a completely normal situation in performance
+    measurement. We want to measure what we're focused on and can
+    affect, the rest is noise." Read as: the count stays as it is,
+    and a measure leaves the loading out of what it compares, as the
+    mend does. On the name `called`: "leave it consistent. We may
+    review naming conventions, but not a priority."
+- **2026-12-06 — optional arguments, as built** (the review session).
+  By the maintainer's ruling on pull request #454.
+  - *What is built.* A parameter with a default, in a function written
+    in brackets or under a name: `function_with` in
+    `next/ext/standard/lib/standard.alg`. What a function carries as
+    its type holds `defaults`, an entry for each parameter. `called`
+    in `next/ext/standard/lib/types.alg` fills in the arguments not
+    written, each from those before it; `applied` and the array
+    methods that take a function apply through it. `Array.slice`,
+    `String.slice` and `String.replace` carry defaults.
+  - *Refused.* An argument not written that has no default; a
+    parameter with no default after one that has one. More arguments
+    than parameters is the kernel's refusal, as before.
+  - *Not built.* `this` in a default of a method a text defines:
+    there is no such method until `Type.define`. A built-in method's
+    default takes the value as its first argument.
+  - *Changed.* Three claims of `next/ext/standard/types.claims.alg`
+    called `replace` directly with three arguments. They call it
+    through `called`.
+  - *Measured.* The types score is 96 of 96, from 72.
+  - *The cost to a call.* Every call asks whether the function has
+    defaults. A function with types as written takes 281 steps a call
+    where it took 271; specialized it takes 40, as before
+    (`next/ext/standard/specialized.test.ts`, bound 300). A first
+    build searched the function's type for the entry and took 333. So
+    `defaults` is the first entry of what such a function carries,
+    and a function that carries nothing is not searched.
+  - *Found, not mended.* That test, run by itself, measures 1,223
+    steps a call; run with its file it measures rightly. It rests on
+    a test before it. Why is not found.
+  - *Ruled, 2026-12-06*, by the maintainer on pull request #455.
+    The three changed claims: "Ask 1 confirmed", with "we don't have
+    another way to handle defaults when using Allegretto directly."
+    The test that rests on another: "go ahead and investigate the
+    test." It is looked into in a pull request of its own.
+  - *Tests.* Four in `next/ext/standard/types.test.ts`, with controls.
+- **2026-12-06 — five methods of an array, as built** (the review
+  session). The members `tests/arrays.alg` calls, by the census
+  `docs/records/book-pass/types-members-census.md` §6.
+  - *What is built.* `slice(start, end)`, `concat`, `map`, `filter`
+    and `reduce` on `Array`, in `next/ext/standard/lib/types.alg`. A
+    function handed to one is applied as it stands: written there,
+    under a name, or with types.
+  - *Not built, and asked.* `slice` with one argument. A method takes
+    the number of arguments it names; question 2 of the census's §8
+    is open. `tests/arrays.alg` stops there at 15 of 32 and
+    `tests/dot-access.alg` at 16 of 23.
+  - *Changed.* The claim of `next/ext/standard/types.claims.alg` that
+    `Array` has no method says it has five.
+  - *Measured.* The types score is 72 of 96, from 61.
+  - *Tests.* Four in `next/ext/standard/types.test.ts`, with controls.
+  - *Ruled, 2026-12-06*, by the maintainer on pull request #454.
+    Optional arguments are built: "some number of parameters at the
+    end of the parameter list (possibly all of them) can have a
+    default value defined, which can be an expression of the previous
+    parameters (also including `this` for methods)". The changed
+    claim: "Confirmed". They are built in the next pull request.
+- **2026-12-06 — a pattern that names a type or a function, as
+  built** (the review session). By the maintainer's rulings of
+  2026-12-06, recorded in `docs/records/book-pass/m4-types-seam.md`
+  §9.
+  - *What is built.* `T{x, y: P}` by name and `f(P, Q)` by place, in
+    `next/ext/standard/lib/standard.alg`. The module gains `of_type`
+    and `made_by`. By place asks the method `invert` of the type or
+    function; what has none is refused, and so is a pattern with a
+    different number of places.
+  - *Changed.* A call written as a pattern is no longer compared; in
+    brackets of its own it is.
+  - *Waits.* Nothing has `invert` until `Type.define` is built, and a
+    function's is written once a form's definition is designed.
+  - *Tests.* Eight in `next/ext/standard/types.test.ts`, with
+    controls.
+- **2026-12-06 — conditions in the standard language as built** (the
+  review session). By ruling 5 on pull request #451.
+  - *What is built.* `and` and `or` between expressions, in
+    `next/ext/standard/lib/standard.alg`: a rule `conditions`, a row
+    of the two words over the row of signs, and `expression` reads it.
+    They give `both` and `either`. A clause's condition is read by
+    that rule. `or` is reserved.
+  - *Not built.* `if` with `then` on the next line: Allegretto's `if`
+    reads it already.
+  - *Measured.* The types score is 61 of 96, from 57.
+    `tests/arrays.alg` holds 4 of 32 and stops at `slice` on an array.
+  - *Tests.* Three in `next/ext/standard/types.test.ts`, with controls.
+- **2026-12-06 — chunk N2c (matching in the standard language) as
+  built** (the review session). By the seam's rows for matching and
+  the rulings of `docs/records/book-pass/m4-types-seam.md` §8.
+  - *What is built.* `when` in `next/ext/standard/lib/standard.alg`:
+    the clauses on the line of the `when`, with an `else` or none, or
+    a clause to a line in a block. A pattern is `_`, a shape in
+    braces, a name, or an expression; `and` adds a condition. A name
+    is compared where something binds it and bound otherwise, through
+    `use_bindings`. The module gains `matched`, `matched_only`,
+    `clause`, `any`, `exactly`, `bound`, `shaped`, `guarded` and
+    `unmatched`. Allegretto's grammar module exports its layout
+    terminals, `gap` and `bare_word`, for a notation that reads lines
+    of its own.
+  - *Changed from the seam, and asked.* One call holds every clause,
+    so the value is evaluated once. A clause's function takes the
+    names its pattern binds as parameters, so no name is invented.
+    `T(a, b)` is not built: how a type takes a value apart is not
+    ruled. `docs/records/book-pass/m4-types-seam.md` §9.
+  - *Not copied from the present tree.* `tests/pattern-match.alg`
+    expects 12 from `when point is {x: px, y: py} then x * y`: the
+    present tree binds `x` and `y` beside `px` and `py`. Here the
+    names bound are the pattern's only. Asked.
+  - *Found.* A block of clauses cannot stand inside brackets: a block
+    ends at the end of a line. `tests/arrays.alg` reads past its
+    `when` and stops at `and` between two conditions, written with
+    `then` on the next line: forms of no chunk yet. The types score
+    stays 57 of 96.
+  - *Tests.* Eight in `next/ext/standard/types.test.ts`, with controls.
+- **2026-12-04 — reserved words moved, and a function with types
+  made safe from the text's own bindings** (the review session). By
+  the rulings of `docs/records/book-pass/reserved-words-and-shadowing.md`
+  §7, points 1 and 2.
+  - *The words.* Allegretto reserves seven: `if`, `else`, `import`,
+    `export`, `true`, `false`, `use`. The seven it never used are
+    reserved by the standard notation, beside `none`. A text of
+    Allegretto may bind `when`, `is`, `of`, `and`, `error`,
+    `instanceof` and `subtypeof`. `next/ext/allegretto/forms.md` says
+    so. The bootstrap still reserves them: it is the acceptance
+    stream's, and reads no text that binds one.
+  - *The function with types.* Its form no longer writes the names
+    `then` and `claim` into the tree. The standard module exports the
+    kernel's two as `in_turn` and `claim_that`, and the form names
+    them through the module, as every other form names what it
+    calls. A text that binds `then` and `claim` gets 5 from
+    `half(10)`, where on PR #415 it was refuted.
+  - *What this does not build.* The ruling is general: a supplied
+    name is resolved where the form is defined. What is built reaches
+    only a name the defining module exports, and the form's author
+    writes the node by hand. A name the module keeps to itself, and a
+    way to write a form's meaning so that its names are scoped with
+    no such node, are a design of their own: asked in the pull
+    request.
+  - *Ruled on PR #423, 2026-12-04*, by the maintainer: what is built
+    is enough for now. Both of the others will be needed later: a
+    part of the tree that carries a value, so that a form's meaning
+    reaches a name its module keeps to itself; and a way to write a
+    form's definition, its shape with a parameter by name and
+    nonterminal and its meaning as a body scoped where it is written.
+    The review session writes them as one design record, with the
+    first as a way to build the second. Not started.
+  - *Measured.* Reading score 31 of 31 after the tree of
+    `standard.alg` is kept again, 11,776,240 steps. Types score 30 of
+    96, unchanged.
+  - *Tests.* Two in `next/ext/standard.test.ts`.
+- **2026-12-04 — the standard module's types in a file of their own,
+  and the three kinds of member** (the review session). It is the
+  second part of the first chunk of the fourth harness-decided
+  trial, by a ruling of `docs/plans/harness-decided-trials.md` §12
+  that the maintainer confirmed that day.
+  - *What is built.* The standard language is three modules under
+    `next/ext/standard/lib/`. `value.alg` is what a value carries:
+    the field `type`, `typed`, `type_of`. `types.alg` is the nine
+    types, each `{name, methods, computed}`. `standard.alg` is the
+    notation and what its forms call; it gives each type under its
+    own name. Only `types.alg` and its test files are the trial's.
+  - *`member`* looks for a field, then a computed member, then a
+    method. A field is read only of an object, and only where the
+    object has that entry. A method is given bound: a value of type
+    `Function` that `applied` applies to the value and then to the
+    arguments written. So `f = x.add` and `f(1)` work.
+  - *Measured.* The three modules build in 9,292,957 steps, 39 s,
+    once. The types score is 30 of 96 as before. The reading score
+    has every tree but that of `standard.alg`, whose text changed;
+    it is kept again, and the sum is 11,799,084 steps where it was
+    12,544,156.
+  - *Tests.* `next/ext/standard/types.test.ts`, seven, and
+    `next/ext/standard/types.claims.alg`, the claims of the types'
+    own methods, run on the modules as shipped built. It is no
+    `.test.alg`: those are run by the acceptance stream's runner,
+    which has no platform module to import. The trials plan's header
+    is mended to name it in a pull request of its own. Fault with a control, in place and restored: a
+    method looked for before a computed member, and the test of the
+    order fell.
+- **2026-12-04 — chunk N3 (what a text is handed), second part as
+  built** (the review session). By the rulings on asks 2 and 3 of
+  `docs/records/book-pass/m4-types-slice.md` §8.
+  - *What is built.* `next/ext/standard/configuration.ts`: the usual
+    configuration of the standard language, as lines whoever begins a
+    reading hands. They are `capability output`, `import standard`,
+    `print(v) => output.write(standard.shown(v))`, and one binding for
+    each of the module's nine types. `runStandard` runs a file so.
+    Nothing of the loader or the module changed.
+  - *The oracle of the fourth trial.* `npx tsx next/ext/types-score.ts`
+    runs the five programs of the slice as they are written and counts
+    the pins that hold, each by its place among the lines printed. As
+    built: 30 of 96. `tests/logical.alg` holds all 19. `tests/types.alg`
+    holds 3 and is refuted at "no add on String"; `tests/dot-access.alg`
+    0, at "no member length on String"; `tests/objects.alg` 8, at
+    `keys`; `tests/arrays.alg` 0, refused at a form of
+    chunk N2c (matching in the standard language). 3,874,257 steps
+    for the five.
+  - *Only the types are handed by name.* The module also exports the
+    functions its forms call, `member` and `applied` among them. A
+    form names those through the module, so a text needs none of them
+    bound, and handing them would hide a program's own name of the
+    same spelling.
+  - *Found.* A type is not yet a value with a type, so `Int == Int`
+    is refuted: "a value with no type". It is the types extension's.
+  - *Tests.* Seven in `next/ext/standard/configuration.test.ts`. Fault
+    with a control, in place and restored: `print` made to show 1
+    whatever it is given, and four tests fell.
+- **2026-12-04 — chunk N2f (the standard language shipped built) as
+  built** (the review session). Ruled on PR #415 the same day.
+  - *What is built.* The standard language's modules are the texts of
+    `next/ext/standard/lib/`; the one there now is `standard.alg`,
+    moved from beside the programs. `next/ext/shipped.ts` has the
+    engine build each from its text, starting from the platform's
+    records, and saves it as a record. The records are kept under
+    `dist/`, in a file named by a hash of the platform's texts and
+    these, so a changed text is another file. `runFile` of
+    `next/ext/run.ts` starts from the platform's modules with these
+    after them.
+  - *Why the engine and not the bootstrap.* The module binds `none`,
+    which the bootstrap reserves. The bootstrap is the acceptance
+    stream's, and it need not learn the standard language's words.
+  - *What a program sees.* `import standard` and a reading begun with
+    the standard notation find the module among the platform's, made.
+    A `standard.alg` beside a program still hides it, as any text
+    beside a program hides a platform module.
+  - *Measured.* The first program's first loading: 570,028 steps,
+    1.9 s, where it took 8.34 million and about 28 s. Building the
+    record: 8,673,839 steps, 33 s, once for each change of a text.
+    The record is 263,868 bytes. A process that finds no file under
+    `dist/` builds it, so a fresh checkout pays once, in the first
+    process that asks.
+  - *Tests.* Three new in `next/ext/standard.test.ts`: no text of the
+    library is read and one module is made; the record's identity is
+    that of the module made from the text; a first loading stays
+    under 1.5 million steps. Three tests of a language whose text
+    must be read now put the module's text beside the program
+    themselves; none of their conditions changed. Fault with a
+    control: `runFile` started without the records, and the first new
+    test fell with "the module standard is found neither as … nor
+    among the platform's modules"; restored, it passed.
+  - *Not done here.* `next/ext/reading-score.ts` still reads the
+    module's text for its own driver. A launcher of the acceptance
+    stream starts from the platform's records alone; `shipped()` is
+    there for it to call.
+- **2026-12-04 — chunk N2d (the standard language's forms that add
+  a rule) as built** (a sub-agent of the review session built it
+  while the session wrote the types slice; the session read the
+  change, kept the changed tree of the reading score and ran the
+  suite).
+  - *What is built*, in `next/ext/standard/standard.alg` (since chunk
+    N2f (the standard language shipped built) at
+    `next/ext/standard/lib/standard.alg`). `x: T = v`
+    gives `conforming(v, T)`. `(x: T, y): R => e`, and the line
+    `f(x: T): R => e`, give `function_of([T, []], R, …)` with a
+    claim before the body for each parameter that has a type and
+    `returning(R, …)` around it. `v instanceof T` gives `conforms`
+    and `A subtypeof B` gives `subtype`, both as tight as `<`. `~T`
+    gives `loose(T)`. `F of v` gives a call of `field` with the
+    name as a symbol, and `error e` gives `raised(e)`; both bind as
+    a sign before an operand does. A text with a part in braces
+    gives `joined` of its parts, each part in braces through
+    `shown`. `none` reads the module's binding of that name (first
+    built as `no_value`; see the ruling below).
+  - *The functions behind them are stand-ins*, as chunk N2b's are:
+    a type is under itself only, a loose type asks for methods by
+    name, `shown` is a method of the four types of values written
+    out. The types extension replaces them.
+  - *Allegretto's grammar* exports eight of its terminals, with no
+    rule changed, so a notation writes its forms with them.
+  - *Steps for one evaluation*, the Allegretto equivalent first:
+    `x: T = v` 2 and 58; a call of a function with two typed
+    parameters and a typed answer 1 and 145; `instanceof` 36;
+    `subtypeof` 8; `~T` 3; `type of v` 11; `error e` 10; a text
+    with one part in braces 3 and 210; `none` 0 and 1. These are
+    the goal for B-208 (specialization and partial evaluation made
+    one), as chunk N2b's table is.
+  - *What it costs to read.* The text of `standard.alg` doubled, to
+    19.5 KB. Its first loading in a kernel went from 4.26 to 8.34
+    million steps, about 28 seconds; a later loading, with the
+    language kept, went from 380,032 to 406,391 steps for
+    `first.main.alg`. The reading score reads that text, so its sum
+    went from 7,979,261 to 12,515,968 steps, with every other tree
+    the one kept. The review session kept the changed tree of
+    `standard.alg`: the text changed, not the reading. This makes
+    the ruling of 2026-12-04 that the standard language ships
+    built, "later", worth bringing forward: asked on this chunk's
+    pull request.
+  - *Probe.* Twenty faults put into the new functions, with a
+    control, each restored: nineteen caught at first, and the
+    twentieth (a loose type that asks for one method only) after a
+    case was added.
+  - *Left out.* A function type written as a type, `(A) => B`. An
+    error handed on through a sign. A stroke before a brace in a
+    text with no part in braces is still refused.
+  - *Asked on the pull request.* What a part not written is, `[]`
+    as built or a type of everything. The name `no_value` behind
+    `none`, a word Allegretto reserves. That `then` and `claim` in
+    a typed function's body are read as the text binds them, so a
+    text that binds either name changes them. The level of
+    `instanceof` and `subtypeof`.
+  - *Ruled on PR #415, 2026-12-04.* The level of `instanceof` and
+    `subtypeof`: agreed. The standard language shipped built is
+    brought forward: agreed, "fully justified"; it is the next
+    chunk. Three asks were answered with questions and stay open:
+    how a part not written differs from a type of everything, and
+    whether a return type not written is the type partial
+    evaluation finds for the body; what `none` and `no_value` are
+    to each other; and whether a form makes `then` and `claim`
+    reserved, which the maintainer asked to be settled as a
+    position on reserved words and shadowing in general.
+  - *Ruled the same day, second round.* **A part not written is
+    `[]`: agreed.** It means "not written, to be found"; that a
+    return type not written is the type partial evaluation finds
+    for the body goes to the proposal of B-208 (specialization and
+    partial evaluation made one) as a requirement. **`none` is taken
+    out of Allegretto's reserved words and defined in the standard
+    language.** The maintainer: a language built as an extension
+    must be able to redefine terms, or it has to be a language of
+    its own; and `no_value` does not work as a name. Built on this
+    pull request: `next/ext/lib/allegretto.alg` no longer reserves
+    the word, the standard module binds `none`, and the notation
+    reserves it with `change.reserve`, so a text read as the
+    standard language may not bind it. The bootstrap's grammar,
+    which is the acceptance stream's, still reserves it: said in
+    the pull request's section for the other stream. **`then` and
+    `claim`: open**, for the position on reserved words and
+    shadowing. The maintainer asked for an example. Run on this
+    branch: a module that binds `then(a, b) => a` and writes
+    `half(n: Int): Int => n / 2` is refuted at `half(10)` with "a
+    claim that is not true", where the same module without that
+    binding writes 5. A module that imports `half` from another
+    text and binds `then` itself writes 5: the binding reaches only
+    the typed functions of the module that holds it.
+- **2026-12-04 — chunk N3 (what a text is handed), first part as
+  built** (the review session), by the maintainer's rulings 2 and 3
+  of 2026-12-04 on `docs/records/book-pass/m4-types-slice.md`.
+  - *What was ruled.* A program of the standard language writes
+    `print(1 + 2)` with no import and no capability, and that is one
+    configuration: another may hand other modules and capabilities,
+    or none. So what a text is handed is said by whoever begins the
+    loading, and is no rule of a language.
+  - *What is built.* `load` of `next/ext/lib/loader.alg` takes
+    `given.handed`: the tree of a text of header lines and bindings,
+    in Allegretto. A line of it stands in every text of the loading
+    as if the text wrote it first, unless the text declares or binds
+    that name itself. A statement among the lines is left out. A
+    module the lines import is read as Allegretto and is handed
+    nothing, as a notation's module is written in the language below
+    it. `load` and `runFile` of `next/ext/run.ts` take the lines as a
+    text and read them once for a kernel.
+  - *Not built here.* `print`, the names of the standard module a
+    text is handed, and the lines themselves for the standard
+    language: they need `shown`, which chunk N2d (the standard
+    language's forms that add a rule) brings. No command hands lines
+    yet.
+  - *Measured.* A one-line Allegretto text handed three lines loads
+    and runs in 69,233 steps, 15,448 with none handed and a finding:
+    the difference is the module the lines import, read. The reading
+    score is unchanged: 31 of 31, 7,979,261 steps.
+  - *Probe.* Four faults put into the new functions of the loader,
+    with a control: a text's own line not preferred, no file read as
+    the language below, statements kept, headers not handed. Each
+    was caught by the four tests added to
+    `next/ext/loader.test.ts`. The probe ran in the worktree and the
+    file was restored after each.
+  - *Left open.* A finding in a line handed shows the place in the
+    lines, not in a text. A name the lines bind and the text never
+    reads costs nothing at a run; whether it should be listed for a
+    reader of the text is not decided.
+- **2026-12-04 — chunk N2e, second half as built** (the review
+  session), by the maintainer's ruling of 2026-12-04 on the ask of
+  PR #401: the runner keeps a language between loadings now, and the
+  standard language ships built later, when the types extension
+  replaces the functions of `standard.alg`.
+  - *The loader* (`next/ext/lib/loader.alg`) exports `language`:
+    what a loading needs of its language, the reading begun in the
+    changed grammar and the language's module as loaded. `load` takes
+    it back as `given.kept` and then loads nothing for the language.
+  - *The runner* (`start` of `next/ext/run.ts`) asks for it once for a
+    directory and a language, notes every text read for it, one that
+    was absent included, and keeps it for the kernel. At a later
+    loading it reads those texts again and compares. If each is the
+    same it hands the kept value over. If one differs it lets the
+    value go and asks again. A language that is refused is not kept.
+    A caller that asks to be told of each module made gets nothing
+    kept, so it is told of the language's module every time.
+  - *Steps of a loading read as the standard language*, second
+    loading on one kernel, before and after: a two-line text
+    3,905,219 and 24,625; `first.main.alg` 4,261,571 and 380,032;
+    `forms.main.alg` 4,599,993 and 721,061. With the first half, a
+    two-line standard text loads in 24,625 steps where it took
+    8,433,954 on 2026-12-03.
+  - *Tests*, four in `next/ext/standard.test.ts`: a second text in a
+    kept language loads in fewer than 400,000 steps; a language kept
+    is let go when a text read for it has changed; a refused language
+    is refused at each loading; a caller told of modules is told of
+    the language's each time. With the comparison taken out, on a
+    copy of the tree, the second of them fails.
+  - *Left*: a `use` line still loads its notation's module and lets
+    go of it. Nothing measured asks for that mend yet.
+  - *Trial C does not wait for this*, by the maintainer's ruling of
+    the same day. Its orchestrating session was started on
+    2026-12-04 at 01:07 UTC.
+- **2026-12-03 — the oracle of trial C as built** (the review
+  session), under B-174 (the book pass) by section 11 of
+  `docs/plans/harness-decided-trials.md`, where it is chunk
+  C0 (the oracle of trial C).
+  - *The command.* `npx tsx next/ext/reading-score.ts` reads the 31
+    texts of `next/ext/reading/texts.json` with the engine, 20 as
+    Allegretto and 11 as the standard language, on one kernel. For
+    each it writes what the reader gave as one text: every part of
+    the tree in its order with every place, or the refusal with its
+    words. It compares that with the text kept under
+    `next/ext/reading/kept/` and prints the steps. 21 of the texts
+    give a tree and 10 a refusal. No text of the list is a file the
+    trial may change.
+  - *The start.* On `main` with chunks N2e (the standard language's grammar prepared once)
+    and K22 (the cause of a function made that applies an unknown where it means nothing)
+    merged: 31 of 31 trees are the ones kept, 8,420,188 steps, about
+    a minute. Reading `standard.alg` is 3,650,019 of them.
+  - *The test*, `next/ext/reading-score.test.ts`, holds the same in
+    the suite, and that each text of the list has a tree kept.
+  - *The probe.* 14 faults were put into the engine's own texts one
+    at a time, on a copy of the tree, with a control. The score
+    caught 11: a place that ends after the space that follows; the
+    stop of a sequence taken from the wrong item; a line that begins
+    at its newline; the items of a repetition last first; a line at
+    the same column carried on; a block ended by a line at its own
+    column; a level that groups from the other side; an operation's
+    place ending with its left operand; a refusal's line and column
+    changed over; a refusal one byte on; the least of two ranges
+    taken for the greater. It did not catch 3: a stateful terminal
+    that gives no bytes, a deeper line taken for a line of the block,
+    and space carried the wrong way in `flat.alg`. Neither language
+    reads through those parts. The engine's own tests, run by
+    `next/ext/ext.test.ts` in the suite, caught all three. So the
+    oracle as a whole, the score and the suite, caught 14 of 14.
+  - *What the score does not hold.* `flat.alg`, `map.alg`, `set.alg`
+    and `names.alg` are read through little or not at all by the two
+    languages. Their own tests in the suite hold them.
+- **2026-12-03 — chunk K22 as built** (the review session).
+  Chunk K22 (the cause of a function made that applies an unknown where it means nothing)
+  found the cause of B-218 (a function made that applies an unknown where it means nothing)
+  and mended it.
+  - *The cause.* A function written in a body being specialized is
+    asked, when it is evaluated, whether it holds an unknown of that
+    body. One that does gets no specialized instance outside the
+    body. A function written directly as an argument, as `x => g(x)`
+    in `walk_with(x => g(x), t, at)`, is not put off as other
+    arguments are: `later` hands it over tied to its scope, and
+    nothing evaluates it before `specializedFor` reads the arguments.
+    So it was never asked, counted as known, and an instance of
+    `walk_with` was made around it. In that instance `g` means
+    nothing. A function bound to a name of a block first, as in the
+    cases chunk K21 wrote, is evaluated on the way and was right.
+  - *The mend*, in `specializedFor` of `next/kernel/machine.ts`: a
+    function among the arguments is evaluated before the arguments
+    are read, as an argument put off already is.
+  - *The test.* The test marked to do in `next/ext/walks.test.ts` is
+    a test now: the function made answers as the original on all
+    five texts, in 199 steps where the original takes 267. The suite
+    has 13 tests to do where it had 14.
+  - *Why one of chunk K21's faults hid it.* That fault took a nested
+    function's own parameters for unknowns of the body around it, so
+    every function with a parameter counted as holding one.
+- **2026-12-03 — chunk N2e, first half as built** (the review
+  session). Chunk N2e (the standard language's grammar prepared once)
+  was planned on a finding of chunk N1 that was wrong about the cause.
+  Measured on one kernel, changing Allegretto's grammar by the
+  standard notation and preparing the result take about 0.1 million
+  steps together. The steps went into reading text:
+  - *The language's own text was read twice in a loading.* The loader
+    loaded the notation's module to begin the reading and let go of
+    what it had loaded, so the program's forms, which call that
+    module, had it loaded again. `standard.alg` takes 3.8 million
+    steps to read. Mended in `next/ext/lib/loader.alg`
+    (`with_language`): the module is loaded once, before the text,
+    and the text's loading begins with it loaded. Only that module is
+    carried over. A text the language needs was read as Allegretto;
+    the same text needed by the program is still read again, as the
+    language.
+  - *The text of Allegretto's own functions was read at every
+    loading*, 0.8 million steps. Mended: the loader exports
+    `own_read`, `next/ext/run.ts` calls it once for a kernel, and
+    `given.own` is the tree.
+  - *Steps of a loading, before and after*, second loading on one
+    kernel: a two-line text read as Allegretto 807,430 and 22,037;
+    a two-line text read as the standard language 8,433,954 and
+    3,905,219; `first.main.alg` 8,809,037 and 4,261,571;
+    `forms.main.alg` 9,147,460 and 4,599,993.
+  - *Tests*, two in `next/ext/standard.test.ts`: a loading reads
+    `standard.alg` once, and a short text's second loading takes
+    fewer than 100,000 steps. Both fail with the loader as it was, on
+    a copy of the tree.
+  - *What is left*, for the second half: every loading still reads
+    `standard.alg` once, 3.8 million of the 3.9 million steps a short
+    standard text takes. A `use` line also loads its notation's
+    module and lets go of it, so a text that both uses and imports a
+    module reads it twice. Proposed on the chunk's PR, not built.
+- **2026-12-03 — trial B ended, and the marks of its oracle taken
+  off** (the review session). The kernel's seven walks keep stacks
+  of their own: `npx tsx next/kernel/deep-walks-score.ts` reads 10
+  of 10 on `main`, run by the review session with the marks off.
+  The ten tests are counted by the suite from here. The maintainer
+  ruled the trial's asks on 2026-12-03, recorded in
+  `docs/plans/harness-decided-trials.md` §8. What they leave this
+  stream is chunk
+  K21 (the parts and the order of the walks trial B mended, held by tests), before
+  B-208 (specialization and partial evaluation made one).
+- **2026-12-03 — chunk N1 (a reading that begins in a notation
+  handed to it), built** (the review session).
+  - *Built.* `reader.begun(notation)` gives Allegretto's grammar
+    changed by a notation, and `reader.read_in` reads a text in it.
+    The loader takes one thing more, `language`: the path of a
+    notation, as a `use` line writes one. The texts it loads are read
+    in that grammar. The notation's own module, and what that module
+    needs, are read as Allegretto. `levels.remade` gives a row of
+    signs with another function for what its signs give. The runner
+    hands the path on.
+  - *The stand-in.* `next/ext/standard/standard.alg`: a notation that
+    wraps two rules of Allegretto's grammar and adds none. A number
+    or a text written out gives a call of `literal`; `+` and `-` give
+    calls of `sum` and `difference`, which go by what their operands
+    are, held in a metadata field. Nothing of it is the standard
+    language's design.
+  - *What the question of the report's §3 came to.* A notation can
+    replace what a literal gives. `meaning.alg` is unchanged. So the
+    standard language can be one notation.
+  - *A statement to the maintainer corrected.* The session said the
+    loader already had a place for a notation handed at the start.
+    It had not: it had one for the notation a `use` line names. This
+    chunk adds the other.
+  - *Found, for the chunks after.* A reading in a handed notation
+    takes about three times the steps of the same text read as
+    Allegretto (2,614,594 beside 830,078 for a text of three lines):
+    the changed grammar is prepared again at each loading, where
+    Allegretto's is prepared once. A number written out is no rule
+    of its own in Allegretto's grammar, so the stand-in wraps the
+    rule `primary`; a minus before a number is then a negation of a
+    call, and the least integer cannot be written. Both are for
+    chunk N2.
+  - *Ruled on PR #378, 2026-12-03*: the maintainer confirmed the
+    chunk as built, took the correction, and took both findings as
+    work for chunk N2. The term "stand-in language" stands until
+    chunk N2 replaces what it names.
+- **2026-12-03 — the decision review for milestone 4's types, its
+  first output proposed** (the review session).
+  `docs/records/book-pass/m4-types-seam.md` names the function each
+  form of the standard language's notation calls, and what it is
+  handed. Four asks: the rule that a form names one function and
+  decides nothing about types; the list; a name in a pattern always
+  binds; one function for every sign. Nothing is built.
+  - *Ruled on PR #379, 2026-12-03*: the rule agreed; one function
+    for every sign agreed; the term "seam" ratified. The list agreed
+    for most, with two changes: `a && b` gives `both(a, b)` with no
+    function written around `b`, since the kernel evaluates an
+    argument when it is needed; and `member` gives a method bound to
+    its value. A name in a pattern is not ruled and is discussed
+    first.
+  - *Ruled in the session, 2026-12-03*: names in patterns, as a
+    mechanism (the record's §8). A form says what it wants of a
+    name through a function that gives a node of the tree: bind,
+    read, or read-or-bind. The meaning rules resolve the nodes when
+    the scope has been read. Kernel names and namespaces do not
+    count as bound; a name is bound inside its own definition; a
+    name twice in one pattern is one binding. A form learns which
+    names turned out bound through `use_bindings`, and the two
+    reading functions are written with it. A form that holds a
+    value once across several bindings binds several names to one
+    expression, and the meaning rules write the hidden name. Open:
+    narrower scopes, by use case.
+- **2026-12-03 — chunk N2 cut into three, and chunk N2a (the nodes
+  by which a notation's form asks about names), built** (the review
+  session).
+  - *Ruled in the session, 2026-12-03*: chunk N2 (the forms milestone
+    4 needs) is three chunks, each its own pull request: N2a, the
+    name nodes; N2b, the forms with no pattern; N2c, matching. The
+    review's next output, the types extension's own surface, is
+    written after N2a and before N2b.
+  - *Built.* `next/ext/lib/meaning.alg` answers a node
+    `use_bindings`: it calls the node's function with the names
+    asked about that are bound and those that are not, and what the
+    function gives stands in the node's place. A name bound later in
+    the block counts, and so does the name being defined. The
+    kernel's names, the namespaces and Allegretto's own functions do
+    not count. A line `bind` binds several names to one value, which
+    the rules hold under a name made from the line's place, as
+    `<3:1>`. `next/ext/lib/names.alg` makes the nodes: `use_bindings`,
+    `fetch`, `fetch_or_bind`, `bind`, `finding`. The reader's
+    comparison of two readings passes over an entry that holds a
+    function on both sides (`next/ext/lib/engine.alg`).
+  - *Added to what was ruled, for the maintainer to rule.* The node
+    carries `parts`: the parts of the tree its function places. Two
+    walks of the rules run before any scope is known, and cannot call
+    the function: the one that finds which modules a text needs
+    loaded first, and the one that finds which names a statement
+    uses. They read the parts. So the rules hold the function to its
+    parts: what it gives may read no name and no module beyond the
+    names asked about and what the parts read, and a notation that
+    breaks this has a finding. And Allegretto's own functions
+    (`is_failure`, `handle` and the others) are treated as the
+    kernel's names are: not bound.
+  - *How it is known.* The test modules of `meaning.alg`,
+    `engine.alg` and `names.alg`. Seven faults were put into a copy
+    of the tree, one at a time, and each made a test fail; the first
+    run missed one, that each name reads the value held, and a claim
+    was added for it.
+  - *Ruled on PR #384, 2026-12-03*: the chunk stands as built. The
+    node's `parts` and the check that holds its function to them
+    stand. Allegretto's own functions do not count as bound. The
+    node makers live in `next/ext/lib/names.alg`.
+- **2026-12-03 — the decision review for milestone 4's types, its
+  second output proposed** (the review session).
+  `docs/records/book-pass/m4-types-surface.md` says what the
+  functions of the seam work on: one field `type` that no primitive
+  hands on; a type as its constructor, carrying what it is; members
+  looked up on the type; a sign with no method refused; interfaces
+  declared; and two ways to keep a member private. Eight asks.
+  Nothing is built.
+  - *Ruled 2026-12-03, in three rounds on the record's pull
+    request* (its §10). As proposed: the field; what is left out of
+    milestone 4; the default `eq`; the names. A function with no
+    annotation needs no call, and passes where a function type with
+    parameters is asked. A missing method refuses; the left
+    operand's method handles coercion, and `Int` with `Float`
+    refuses to start with. Private members are the module's by a
+    key now, and the type's by a later proposal to the kernel.
+    Changed from the proposal: a type is an object whose `type` is
+    `Type`, with its constructors as methods, and an application is
+    a form, ``applied(f, [a, b])``.
+- **2026-12-03 — chunk N2b (the standard language's forms that have no pattern), its first part built**
+  (the review session).
+  - *Built.* `next/ext/standard/standard.alg` is the standard
+    language's notation in place of the stand-in. It adds no rule
+    to Allegretto's grammar and changes what five rules give. A
+    value written out gives a call of `literal`; a list and a
+    record, of `array` and `object`; a sign between operands, of
+    `operated` with the sign's name; `&&` and `||`, of `both` and
+    `either`; `p.a`, of `member`; `p[i]`, of `at`; an application
+    and a pipe, of `applied`. A function with no annotation and a
+    symbol are left as written.
+  - *The functions the forms call are the least that runs a
+    program*: four types of values written out, with the methods of
+    their signs. They are not the types extension, which replaces
+    their bodies and keeps their names.
+  - *One finding of chunk N1 mended.* A minus before a number
+    written out is part of the number, and the least integer can be
+    written. The notation's call remembers the number as written;
+    no rule of Allegretto's grammar changed.
+  - *Three places the build left the seam*, each ruled below.
+    `applied(f)(a, b)` in place of ``applied(f, [a, b])``: Allegretto
+    has no way to apply a function to a list of arguments. A sign
+    names a function by its number of operands, `operated_1` and
+    `operated_2`: a function takes a fixed number of arguments. And
+    `member` reads an entry of a structure that carries no type,
+    which is what a module and a capability are.
+  - *What a ruling means in a program.* `int.text(1) ++ "!"` is
+    refused: what a primitive gives carries no type. The program of
+    chunk N1 that joined such texts now writes them one by one.
+  - *Measured*, steps for each form in a loop, beside the same text
+    read as Allegretto. Hand-written ideal: not written.
+
+    | Form | Allegretto | Standard |
+    |---|---|---|
+    | a turn of the loop: `==`, `-`, an application, two numbers | 5 | 207 |
+    | `a + b` | 1 | 39 |
+    | `if a < b then … else …` | 2 | 96 |
+    | `a == a && b == b`, in an `if` | 6 | 280 |
+    | `p.a` | 2 | 31 |
+    | `p[i]` | 2 | 26 |
+    | `f(a)` | 1 | 6 |
+    | `[a, b]` | 1 | 10 |
+    | `{x: a}` | 1 | 10 |
+
+    Nothing is specialized here. The seam rests on the specializer
+    opening these calls where the types are known, which is
+    B-208 (specialization and partial evaluation made one).
+  - *Not in this part*: the forms that need a rule added to the
+    grammar (a type written beside a value, a function with types,
+    `instanceof`, `subtypeof`, `~T`, `F of v`, `error`, a text with
+    parts in braces, `none`); and chunk N1's other finding, that a
+    notation handed at the start has its grammar prepared at each
+    loading.
+  - *Ruled on PR #392, 2026-12-03.* `applied(f)(a, b)` approved.
+    The maintainer preferred that a sign go through `applied` too,
+    with the sign's name in place of the function, and failing that
+    a function named by the number of operands. The first does not
+    work: what `applied` gives would have to take one argument for
+    `-a` and two for `a + b`, and Allegretto writes no function of
+    any number of arguments. So the functions are `operated_1` and
+    `operated_2`; no sign takes three. A structure with no type is
+    supported, as a function with none is. The chunk is cut in two:
+    the forms that add a rule are
+    N2d (the standard language's forms that add a rule). Chunk N1's
+    other finding is a chunk of its own:
+    N2e (the standard language's grammar prepared once). The steps
+    table is the goal for the specializer: close to Allegretto's
+    counts now, and a redesign where that is not enough.
+    To review after this chunk: which of the kernel's calls a
+    program should reach as primitives, as was discussed for a cell
+    and for building a function.
+- **2026-12-03 — a kernel primitive that applies a function to a
+  list of arguments, proposed** (the review session).
+  `docs/records/book-pass/kernel-apply.md`, at the maintainer's word
+  on PR #392. `apply(f, args)` is the interface's `expression`
+  reached by a program. With it the standard language has one
+  function behind every application and every sign. The record
+  reviews the kernel's other calls and proposes no other. Six asks.
+  Nothing is built.
+  - *Ruled on PR #393, 2026-12-03*: all six asks confirmed. The
+    primitive is aligned with the description's form of an
+    application, a function and a list of arguments. The
+    interface's version goes from 2 to 3. Filed:
+    B-217 (one representation for an expression and its description).
+- **2026-12-03 — chunk K20 (a function applied to a list of arguments), built**
+  (the review session).
+  - *Built.* The kernel primitive `apply(function, arguments)` in
+    both kernels, by `docs/records/book-pass/kernel-apply.md`. The
+    arguments are the entries of a structure that have no key. It
+    makes the application a text writes with its arguments in a row
+    and evaluates it as that one is: an entry is evaluated only
+    where the function needs it, and too few or too many refuses in
+    the same words. The interface's version is 3. Allegretto binds
+    the name.
+  - *The specializer needed nothing.* Where the function and the
+    list are known the application made is opened as any other, and
+    the function made holds no call of `apply`
+    (`next/kernel/apply.test.ts`).
+  - *The standard language has one function behind every
+    application and every sign*: `applied(f, args)`. What is
+    applied is a function, or a symbol, which is the method of that
+    name on the first argument's type. `operated_1` and
+    `operated_2` are taken out.
+  - *The bootstrap does not know the name.* Its emitter's list of
+    the names Allegretto binds is the acceptance stream's; no text
+    it reads uses `apply`. The engine's runner hands the name to
+    the texts it reads, beside the two for metadata fields.
+  - *Measured*, steps for each form, as chunk N2b measured them.
+    Hand-written ideal: not written.
+
+    | Form | Allegretto | Chunk N2b | Now |
+    |---|---|---|---|
+    | a turn of the loop | 5 | 207 | 221 |
+    | `a + b` | 1 | 39 | 44 |
+    | `if a < b then … else …` | 2 | 96 | 101 |
+    | `a == a && b == b`, in an `if` | 6 | 280 | 290 |
+    | `p.a` | 2 | 31 | 35 |
+    | `p[i]` | 2 | 26 | 30 |
+    | `f(a)` | 1 | 6 | 10 |
+    | `[a, b]` | 1 | 10 | 14 |
+    | `{x: a}` | 1 | 10 | 14 |
+
+    An application costs 4 steps more and a sign 5. The last four
+    rows each hold one application more than the form named, so
+    their rise is that application's.
 
 ## 8. Sessions
 
@@ -4013,20 +5200,65 @@ maintainer's gate as it is. They are not commitments.
 The nine milestones of `docs/plans/rebuild.md` §5 govern. Milestones
 1 to 3 are signed.
 
-| Phase | What it holds | Guess |
-|---|---|---|
-| The kernel track | B-207 (the walks over an expression made iterative); metadata fields and their rules; the rest of Part II: values, authority, correctness; capabilities that offer streams; a session at a prompt; the bootstrap retired, which is milestone 8 | 4 to 6 weeks |
-| The standard language's notation | the notation as one the engine reads, with its `grammar { … }` block | 2 to 3 weeks |
-| Milestone 4 | types, as extensions written in Allegro | 4 to 6 weeks |
-| Milestone 5 | refinements, claims and proofs, laws, effects, contracts, termination | 6 to 8 weeks |
-| Milestones 6 and 7 | the first models: units of measure, then planning and the loop over a plan | 4 to 6 weeks |
-| Milestone 9 | the launcher in a browser, the chapters a reader needs, the present tree deleted | 4 to 6 weeks |
+**Replaced on 2026-12-03**, at the maintainer's word of that day.
+The table before guessed weeks only, 24 to 35 in all, with the
+maintainer's gate on every pull request. Since then three pieces of
+work were decided by a harness (`docs/plans/harness-decided-trials.md`
+and the plan it follows), and a pull request with no open ask merges
+on green. This table counts chunks, the maintainer's time and usage
+beside the weeks. It covers the kernel stream's chunks only. Every
+figure is the review session's guess, and none is a commitment.
 
-No document defines "the kernel complete". Here it is what this
-stream owes before the standard language can begin, and the bootstrap
-retired. The widest doubt is on milestones 4 and 5: nothing of the
-standard language is in `next/` yet. The book follows this order; no
-chapter's detailed content is scheduled yet.
+| Phase | Chunks | Need a ruling | Suited to a harness | Elapsed | The maintainer's time |
+|---|---|---|---|---|---|
+| Before trial C: the tests of the mended walks, the standard grammar prepared once, the trial's oracle | 3 | 0 | 0 | 2 to 3 days | 5 minutes |
+| Trial C: the engine's reading made quicker | 5 to 7 | 0 | all | half a day and its review | 40 minutes |
+| The rest of the notation: matching, and the forms that add a rule | 4 to 5 | 2 | 0 | 3 to 5 days | 1 hour |
+| The rest of the kernel track: Part II's remaining decisions, capabilities that offer streams, a session at a prompt, the kernel items filed in the backlog, the bootstrap retired | 15 to 22 | 10 | 4 to 6 | 2 to 3 weeks | 3 to 5 hours |
+| Milestone 4: specialization and partial evaluation made one, then types as extensions; trial D | 20 to 30 | 10 to 12 | 5 to 8 | 3 to 4 weeks | 4 to 7 hours |
+| Milestone 5: refinements, claims and proofs, laws, effects, contracts, termination | 25 to 35 | 15 to 20 | 8 to 12 | 4 to 6 weeks | 5 to 10 hours |
+| Milestones 6 and 7: the first models | 12 to 18 | 6 | 4 to 6 | 2 to 3 weeks | 2 to 4 hours |
+| Milestone 9: the launcher in a browser, 34 chapters, the present tree deleted | 40 to 45 | 5, and every chapter read | few | 3 to 5 weeks | 13 to 26 hours |
+| All | 125 to 165 | about 50, and the chapters | 25 to 40 | 15 to 23 weeks | 30 to 55 hours |
+
+*Usage.* Trial B cost 1.88 million tokens for three chunks and its
+record: about 0.6 million for a chunk decided by a harness, so 15 to
+25 million for the chunks suited to one. The first trial used about
+four tenths of a week's subscription in four and a half hours. At
+that rate six to eight trials take two to three weeks' worth of
+subscription, spread over the whole. What the review session uses
+building a chunk itself had not been measured when this was written.
+
+*Measured, and what the guess rests on.* 126 pull requests of the
+book pass merged in the 30 days to 2026-12-03. Trial B's time,
+tokens and the maintainer's minutes. Five chunks in the day of
+2026-12-03, merged on green, with the maintainer answering within
+minutes.
+
+*Assumed.* A chunk is two or three pull requests. Ten chunks a week
+hold where a ruling comes within a day. The maintainer spends 15 to
+30 minutes on a chunk that needs a ruling, a minute on one that
+merges on green, 40 minutes on a trial with its review, and 20 to 40
+minutes reading a chapter: only the trial's figure was measured. The
+acceptance stream keeps pace; its chunks, cases and usage are not in
+the table. How much of the kernel track's rest has already landed
+was not counted.
+
+*What it says.* The weeks fall because the gate no longer adds hours
+to a pull request that carries no ask. The count of chunks does not
+fall, and a trial adds chunks: an oracle before it and what its
+review finds after. Work that waits on a ruling moves as before. The
+widest doubt is still on milestones 4 and 5. The largest row for the
+maintainer's time is milestone 9, since every chapter is read.
+
+*The review session's usage, measured from 2026-12-03.* Each pull
+request of a chunk says in its notes what the session used on the
+chunk: the replies, the tokens written, and the tokens read, from
+the session's own transcript between the chunk's start and its last
+push. The first measure: from 15:56Z to 21:34Z on 2026-12-03 the
+session wrote 0.19 million tokens in 311 replies, and read 72
+million, nearly all of them the conversation read again from a
+cache at each reply.
 
 ### 11.2 The rule for work on speed
 
@@ -4075,6 +5307,8 @@ Ruled: neither project moves onto the other now.
    fall, a mode in which the owner approves each pull request, checks
    filtered by path. The orchestrator's state model becomes a named
    specification for milestone 7's planning model.
+   The needs are written out in
+   `docs/records/book-pass/orchestrator-requirements.md`.
 2. *The orchestrator serves this project first, on one kind of work*:
    the cases due at milestones 4 to 9, which are many, small and
    checked by machine. The kernel stream stays as it is: what limits

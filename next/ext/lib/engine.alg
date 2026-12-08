@@ -60,6 +60,13 @@
 // names and may change it; every other form hands on the state it was
 // given, or the state its parts left.
 //
+// The table of line starts (`lines` of a context) is made once for
+// a text by `line_starts`, from one newline to the next with
+// `grammar.reach`, never a byte at a time (C2a (B-210 (the
+// harness-decided trials)); 288,567 steps of the score). A later
+// change to it must keep the table as it was: the start of every
+// line, a line begun by a newline at the last byte too, and 0
+// first, for the places of trees and refusals are read from it.
 // A rule the grammar marks settled is claimed to have one result at
 // most wherever it is read: "Ambiguity is a claim" calls the mark
 // `unambiguous`. A text is read one way up to the end of such a rule
@@ -128,10 +135,16 @@ location(c, i) => located(c, i, line_at(c.lines, i, 0, count(c.lines) - 1))
 located(c, i, n) => {index: i, line: n + 1, column: i - get(c.lines, n) + 1}
 line_at(lines, i, low, high) => if low >= high then low else line_half(lines, i, low, high, (low + high + 1) / 2)
 line_half(lines, i, low, high, mid) => if get(lines, mid) <= i then line_at(lines, i, mid, high) else line_at(lines, i, low, mid - 1)
-line_starts(text, len, i, out) =>
-  if i >= len then out
-  else if grammar.byte(text, i) == 10 then line_starts_next(text, len, i + 1, put(out, [], i + 1))
-  else line_starts(text, len, i + 1, out)
+// Made by going from one newline to the next: `grammar.reach` is
+// one step to the next newline. A test of each byte cost about
+// thirteen steps a byte in all: 276,770 steps over the 21,138 bytes
+// read by the score's texts (reading-cost-measure.md, cost 5).
+// A newline at the last byte still begins a line, of no bytes, as
+// lines have always been counted; a text with no newline after `i`
+// gives `out` as it is.
+line_starts(text, len, i, out) => if i >= len then out else line_after_newline(text, len, i + grammar.reach(text, i, "\n"), out)
+// `at` is the position of the newline, or `len` where there is none.
+line_after_newline(text, len, at, out) => if at >= len then out else line_starts_next(text, len, at + 1, put(out, [], at + 1))
 line_starts_next(text, len, i, out) => then(out, line_starts(text, len, i, out))
 
 // ---- The table of what is remembered ----
@@ -400,7 +413,11 @@ alike(a, b) =>
   else false
 // An entry keyed `at` is a place, by the forms' own convention (grammar.giving): two values that are alike in
 // all else were read from the same bytes, and working out the places of both would be most of the cost.
-alike_from(a, b, i) => i == count(a) || (alike_keys(key(a, i), key(b, i)) && (is_place(key(a, i)) || alike(get(a, i), get(b, i))) && alike_from(a, b, i + 1))
+alike_from(a, b, i) => i == count(a) || (alike_keys(key(a, i), key(b, i)) && (is_place(key(a, i)) || both_functions(get(a, i), get(b, i)) || alike(get(a, i), get(b, i))) && alike_from(a, b, i + 1))
+// An entry that holds a function on both sides is passed over, as a place is: a form may give a node that holds one
+// for the rules of meaning to call (meaning.alg, "Names a notation's part asks about"), and two readings of the same
+// bytes by the same form hold the same one. A function that is a form's whole value is still alike to nothing.
+both_functions(x, y) => kind(x) == `function && kind(y) == `function
 is_place(k) => kind(k) == `symbol && k == `at
 alike_keys(j, k) => kind(j) == kind(k) && (kind(j) != `symbol || j == k)
 more_lines(c, q, g, e, rs, todo, every) =>

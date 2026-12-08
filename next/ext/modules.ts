@@ -237,13 +237,23 @@ export function comparedModules(files: readonly { file: string; text: string }[]
 /** An emitter's answer on one line. */
 export const shownEmitted = (e: Emitted): string => ("identity" in e ? `identity ${e.identity}` : `refused: ${e.refused.join(" | ")}`);
 
+/**
+ * True where the two differ only because the engine reads a name the bootstrap's emitter does
+ * not write yet: the engine made the module, and the bootstrap refused it for nothing but
+ * `register` and `carried`, the kernel's primitives for metadata fields (chunk K17 of
+ * docs/plans/book-pass.md). Such a text is counted apart and named, and is no difference
+ * between the two: it ends when the acceptance stream's emitter writes the two names.
+ */
+export const engineAhead = (c: ComparedModule): boolean =>
+  !c.same && "identity" in c.engine && "refused" in c.bootstrap && c.bootstrap.refused.length > 0 && c.bootstrap.refused.every((r) => /^the name (register|carried) is bound nowhere in the text$/.test(r));
+
 if (process.argv[1] !== undefined && import.meta.url === new URL(`file://${fs.realpathSync(process.argv[1])}`).href) {
   const part = process.argv[2];
   const files = texts("next").filter((f) => part === undefined || f.includes(part));
   const began = Date.now();
   const { each, steps } = comparedModules(files.map((file) => ({ file, text: fs.readFileSync(file, "utf8") })));
-  for (const c of each) if (!c.same || !c.worded || part !== undefined) console.log(`${c.same ? ("identity" in c.engine ? "same   " : c.worded ? "refused" : "refused, worded otherwise") : "DIFFER "} ${c.file}\n   bootstrap: ${shownEmitted(c.bootstrap)}\n   engine:    ${shownEmitted(c.engine)}${c.places === undefined ? "" : `\n   places:    ${c.places}`}`);
+  for (const c of each) if (!c.same || !c.worded || part !== undefined) console.log(`${c.same ? ("identity" in c.engine ? "same   " : c.worded ? "refused" : "refused, worded otherwise") : engineAhead(c) ? "AHEAD  " : "DIFFER "} ${c.file}\n   bootstrap: ${shownEmitted(c.bootstrap)}\n   engine:    ${shownEmitted(c.engine)}${c.places === undefined ? "" : `\n   places:    ${c.places}`}`);
   const count = (f: (c: ComparedModule) => boolean): number => each.filter(f).length;
-  console.log(`${each.length} texts: ${count((c) => c.same && "identity" in c.engine)} the same identity, ${count((c) => c.same && "refused" in c.engine)} refused by both (${count((c) => "refused" in c.engine && c.worded)} in the same words), ${count((c) => !c.same)} differ; ${steps} steps, ${Math.round((Date.now() - began) / 1000)} s`);
-  process.exitCode = each.every((c) => c.same) ? 0 : 1;
+  console.log(`${each.length} texts: ${count((c) => c.same && "identity" in c.engine)} the same identity, ${count((c) => c.same && "refused" in c.engine)} refused by both (${count((c) => "refused" in c.engine && c.worded)} in the same words), ${count(engineAhead)} where the engine is ahead of the bootstrap, ${count((c) => !c.same && !engineAhead(c))} differ; ${steps} steps, ${Math.round((Date.now() - began) / 1000)} s`);
+  process.exitCode = each.every((c) => c.same || engineAhead(c)) ? 0 : 1;
 }
