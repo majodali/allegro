@@ -2703,6 +2703,7 @@ do `import`. The bootstrap's reader now refuses a text that binds it,
 as a binding, a function's name, a parameter or `x <- e`. It waited on
 two test texts of the kernel stream that bound the word, which their PR
 #474 renamed. The line `use NAME` is refused with its reason as before.
+
 ### 2026-12 — Ten corpus cases follow the present tree and the inventory (B-196)
 
 B-196 (the rebuild's acceptance side). The kernel stream's PR #464 took
