@@ -884,8 +884,8 @@ Step 4 of §11, and step 1 of the order of
 **The notation is not built.** `Int & _ > 0` is the form the old
 texts write. It is a form of the standard notation that reads as
 `Int.where(_ => _ > 0)`, and is left for a chunk of the notation.
-`where` is this record's name for the function behind it, and is
-asked on the pull request.
+`where` is this record's name for the function behind it; approved
+below.
 
 **The refusal is not built.** `Type.define(spec with fields,
 Int)` is still accepted and still copies the methods of `Int` in.
@@ -906,6 +906,12 @@ type of structures, made with `A()`. It is a type of bits, made
 with `A("ab")`. The test that a computed member is not drawn now
 makes its value so, and holds that `A()` refuses for want of an
 argument.
+
+**Ruled, 2026-12-08**, on the four asks of the pull request: all
+approved. `where` is the name of the function behind `Int & _ >
+0`. The notation's form waits for a chunk of the notation. The
+refusal of a type with fields that draws `Int` waits for the
+corpus. The changed test condition stands.
 
 **Tests.** Three new in `next/ext/standard/types.test.ts`: a
 value of the base conforms where the constraint holds; a
