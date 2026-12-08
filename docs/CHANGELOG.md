@@ -2696,6 +2696,15 @@ Plan `docs/plans/rebuild-acceptance.md`; lane Q; merge on green where a
 chunk's row says so. Opened 2026-11-13 with the plan; entries newest
 first, directly below this line.
 
+### 2026-12 — The decision map has the state `not needed` (B-196)
+
+B-196 (the rebuild's acceptance side). A row of `next/decisions.json`
+may say `not needed`: the decision has nothing to build in the new
+tree, because it says how the present tree's host code is organised.
+The maintainer confirmed the word on 2026-12-08, after the kernel
+stream's audit of Part II found eight such decisions. A row at that
+state names no unit. No row is moved here.
+
 ### 2026-12 — The entry `allegro`: run, check and test (B-196, chunk Q14 (the commands), part 1)
 
 B-196 (the rebuild's acceptance side). `npm run allegro` is the new
