@@ -4512,11 +4512,12 @@ PR #283 on 2026-11-20, for the work after milestone 3.
   Then Q11, in which `allegro` reads the standard language through the
   kernel stream's engine and loader; the 13 held-over cases of
   milestones 1 and 3, then Q12 for milestone 4 in parts; the prompt.
-  Not decided: whether the bootstrap's reader follows the ruling of
-  2026-12-04, by reserving `use` and no longer reserving the eight
-  words the standard notation alone reserves. No text under `next/`
-  reads differently for it, and the kernel stream's plan retires the
-  bootstrap.
+  The bootstrap's reader reserves `use` once the kernel stream's PR
+  #474 has merged. Not decided: whether it also stops reserving the
+  eight words the standard notation alone reserves, `none`, `when`,
+  `is`, `of`, `and`, `error`, `instanceof` and `subtypeof`. No text
+  under `next/` reads differently for them, and the kernel stream's
+  plan retires the bootstrap.
   Owed to the kernel stream besides: an estimate of this stream's
   chunks for the road table of `docs/plans/book-pass.md` §11.1, an
   answer on the state model that its §11.3 proposes for milestone 7,
