@@ -2696,6 +2696,18 @@ Plan `docs/plans/rebuild-acceptance.md`; lane Q; merge on green where a
 chunk's row says so. Opened 2026-11-13 with the plan; entries newest
 first, directly below this line.
 
+### 2026-12 — A text in the standard language, read by the engine (B-196, chunk Q11 (a text in the standard language, read by the engine))
+
+B-196 (the rebuild's acceptance side). `npm run allegro` takes the
+setting `language`: `--language standard`, or `"language"` in the
+project's file. With `standard` the kernel stream's engine and loader
+read the text, and the records they make are launched as the driver's
+are (`next/launch/engine-reader.ts`). The default stays `allegretto`, so
+no existing invocation changes. The corpus gains the line
+`// language: standard`, and three programs of milestone 4 under `m4/`:
+the present tree's `tests/logical.alg`, `tests/types.alg` and
+`tests/objects.alg` as written, which realise 41 pins.
+
 ### 2026-12 — The entry `allegro`: run, check and test (B-196, chunk Q14 (the commands), part 1)
 
 B-196 (the rebuild's acceptance side). `npm run allegro` is the new
