@@ -416,6 +416,9 @@ The type is applied while specializing, and nothing of it is left.
 
 ### 13.3 Asks
 
+Both were approved by the maintainer on 2026-12-08, in
+conversation ("Both approved"). They stand as written.
+
 1. **A function that gives a spec or a type.** The ruling wrote
    `Type.generic(T => spec)`. A type is accepted too, so that a
    generic type can draw another type or constrain one:
