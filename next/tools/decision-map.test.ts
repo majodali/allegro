@@ -118,7 +118,7 @@ const check = (m: unknown) => checkMap(derived, m, exists);
 test("a fresh map is consistent", () => {
   const r = check(good());
   assert.deepEqual(r.findings, []);
-  assert.equal(r.summary, "decision-map: 5 rows · R 1 · Q 2 · none 2 · state none 5, carried 0, adapted 0, written 0, proved 0 — consistent");
+  assert.equal(r.summary, "decision-map: 5 rows · R 1 · Q 2 · none 2 · state none 5, carried 0, adapted 0, written 0, proved 0, not needed 0 — consistent");
 });
 
 test("a row removed fails", () => {
@@ -150,11 +150,11 @@ test("a wrong derived field fails, held included", () => {
   ]);
 });
 
-test("a state with no unit fails; a state outside the five fails", () => {
+test("a state with no unit fails; a state outside the six fails", () => {
   const m = good(); m.rows[2].state = "written"; (m.rows[3] as unknown as Record<string, unknown>).state = "done";
   assert.deepEqual(check(m).findings, [
     'row 3 "Gamma": state written with no unit',
-    'row 4 "Delta": state "done" is not one of none, carried, adapted, written, proved',
+    'row 4 "Delta": state "done" is not one of none, carried, adapted, written, proved, not needed',
   ]);
 });
 
@@ -170,7 +170,18 @@ test("a unit outside next/ fails; a unit that does not exist fails; one that exi
   ]);
   const ok = good(); ok.rows[2].state = "proved"; ok.rows[2].unit = "next/kernel/eval.ts";
   assert.deepEqual(check(ok).findings, []);
-  assert.match(check(ok).summary, /state none 4, carried 0, adapted 0, written 0, proved 1 — consistent$/);
+  assert.match(check(ok).summary, /state none 4, carried 0, adapted 0, written 0, proved 1, not needed 0 — consistent$/);
+});
+
+test("not needed is a state with no unit: a decision with nothing to build in the new tree", () => {
+  const ok = good(); ok.rows[2].state = "not needed";
+  assert.deepEqual(check(ok).findings, []);
+  assert.match(check(ok).summary, /state none 4, carried 0, adapted 0, written 0, proved 0, not needed 1 — consistent$/);
+  // It names no unit, and a row owned by none stays at none.
+  const unit = good(); unit.rows[2].state = "not needed"; unit.rows[2].unit = "next/kernel/eval.ts";
+  assert.deepEqual(check(unit).findings, ['row 3 "Gamma": state not needed with a unit; a decision with nothing to build names none']);
+  const owned = good(); owned.rows[0].state = "not needed";
+  assert.deepEqual(check(owned).findings, ['row 1 "Alpha": state not needed on a row owned by none']);
 });
 
 test("a state on a row owned by none fails", () => {
