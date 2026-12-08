@@ -1055,3 +1055,85 @@ print(takes(l))
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["2", "200", "-1", "3", "true", "true", "false", "-1"]], told(r));
   assert.equal(standard("PositiveInt = Int.where(n => n > 0)\nLoud = Type.define({shout: (n) => n}, PositiveInt)\nprint(Loud(0))\n").refuted, "a claim that is not true");
 });
+
+// ---- `Any`, and `Array` applied to a type (docs/records/book-pass/generic-types.md section 12) ----
+
+test("every value conforms to Any, and every type; Any conforms to no other type", () => {
+  const r = standard(`Point = Type.define({x: Int, y: Int})
+anything(x: Any): Int => 1
+typed(a: Int): Int => a
+print(anything(3) + anything("a") + anything([1, "a"]) + anything(x => x) + anything(typed) + anything(Point(1, 2)) + anything(Int) + anything(none))
+print(3 instanceof Any)
+print(Point(1, 2) instanceof Any)
+print(Int subtypeof Any)
+print(Point subtypeof Any)
+print(Any subtypeof Any)
+print(Any subtypeof Int)
+print(Any subtypeof Point)
+print(Any)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["8", "true", "true", "true", "true", "true", "false", "false", "Any"]], told(r));
+});
+
+test("Array applied to a type is a type named by it: an array conforms where each element conforms, and a parameter of that type claims it", () => {
+  const r = standard(`total(xs: Array[Int]): Int => xs.reduce((a, x) => a + x, 0)
+print(Array[Int])
+print(Array[Int] instanceof Type)
+print([1, 2] instanceof Array[Int])
+print([1, "a"] instanceof Array[Int])
+print([1, 2].map(x => x) instanceof Array[Int])
+print(["a"].map(x => x) instanceof Array[Int])
+print([] instanceof Array[Int])
+print(3 instanceof Array[Int])
+print(total([1, 2, 3]))
+print(total([1, 2, 3].map(x => x + 1)))
+print([[1], [2]] instanceof Array[Array[Int]])
+print([[1], ["a"]] instanceof Array[Array[Int]])
+print(Array[Any])
+print([1, "a"] instanceof Array[Any])
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Array[Int]", "true", "true", "false", "true", "false", "true", "false", "6", "9", "true", "false", "Array", "true"]], told(r));
+  assert.equal(standard('total(xs: Array[Int]): Int => 0\nprint(total([1, "a"]))\n').refuted, "a claim that is not true");
+  assert.equal(standard('total(xs: Array[Int]): Int => 0\nprint(total(["a"].map(x => x)))\n').refuted, "a claim that is not true");
+  assert.equal(refusedBy("print(Int[Int])\n"), "Int is no generic type");
+  assert.equal(refusedBy("print(Array[3])\n"), "what Array is applied to is no type");
+  assert.equal(refusedBy("print(Array[Int][Int])\n"), "Array[Int] is no generic type");
+});
+
+test("an array of a type conforms to an array of a type that one conforms to, by its type and with no element asked; subtypeof asks whether a type conforms", () => {
+  const r = standard(`Pos = Int.where(n => n > 0)
+print([Pos(1), Pos(2)] instanceof Array[Int])
+print([Pos(1), Pos(2)] instanceof Array[Pos])
+print([1, 2] instanceof Array[Pos])
+print([0, 2] instanceof Array[Pos])
+print(Array[Pos] subtypeof Array[Int])
+print(Array[Int] subtypeof Array[Pos])
+print(Array[Int] subtypeof Array)
+print(Array subtypeof Array[Int])
+print(Array[Int] subtypeof Array[Any])
+print(Array[Array[Pos]] subtypeof Array[Array[Int]])
+print(Pos subtypeof Int)
+print(Int subtypeof Pos)
+print(Int subtypeof Int)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "true", "true", "false", "true", "false", "true", "false", "true", "true", "true", "false", "true"]], told(r));
+});
+
+test("an array written out is typed by its items where they are of one type, and is an array still: its place, its methods and its members are read", () => {
+  const r = standard(`xs = [1, 2, 3]
+print(xs[1])
+print(xs.length)
+print(xs.concat([4]).length)
+print([1, "a"].concat(xs).length)
+print(xs.slice(1, 3)[0])
+print(xs.filter(x => x > 1).length)
+print(xs instanceof Array)
+F = Function.of([Int, Int], Bool)
+print(F)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["2", "3", "4", "5", "2", "2", "true", "Function.of([Int, Int], Bool)"]], told(r));
+  assert.equal(refusedBy("print([1, 2].nope)\n"), "no member nope on Array[Int]");
+  assert.equal(refusedBy('print([1, "a"].nope)\n'), "no member nope on Array");
+  assert.equal(refusedBy("print([].nope)\n"), "no member nope on Array");
+  assert.equal(refusedBy("print([1, 2].concat(5))\n"), "no concat of Array and Int");
+});
