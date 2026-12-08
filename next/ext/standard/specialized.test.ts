@@ -39,6 +39,12 @@ const TEXT = [
   "side_of(s: Sq): Int => s.side",
   "boxed(a, b) => side_of(Sq(a))",
   "claimed(a, b) => then(claim(standard.conforms(a, Int)), a)",
+  // Arrays, and a parameter of an applied type (generic-types.md section 12).
+  "count_of(xs: Array[Int]): Int => xs.length",
+  "listed(a, b) => count_of([1, 2, 3])",
+  "mapped(a, b) => count_of([1, 2, 3].map(x => x))",
+  "partly(a, b) => count_of([a, 1, 2])",
+  "plainly(a, b) => [a, 1, 2].length",
   "",
 ].join("\n");
 const ran = (lines: string): Ran => runFile("specialized/main.alg", (f) => (f === "specialized/main.alg" ? TEXT + lines : undefined), {}, undefined, LANGUAGE, HANDED + MORE);
@@ -132,4 +138,22 @@ test("a call that knows the exact type of an argument finds the method while spe
   assert.ok(boxed.steps < 30 && boxed.steps < claimed.steps, `an argument made in view: ${boxed.steps} steps a call`);
   assert.ok(known.steps < alone.steps, `one argument written out: ${known.steps} steps a call, ${alone.steps} with neither known`);
   assert.ok(twice.steps < 0.6 * twiceWritten.steps, `from a function with types: ${twice.steps} steps a call, ${twiceWritten.steps} as written`);
+});
+
+test("an array made in view of a function that claims its elements: the claim is decided while specializing, and the pass over the elements is gone", (t) => {
+  const none = aCall("", "first");
+  const over = (before: string, f: string): { steps: number; printed: string } => {
+    const r = aCall(before, f);
+    return { steps: r.steps - none.steps, printed: r.printed };
+  };
+  // Written out, each item known: typed by its items, and the claim is one comparison of names, decided.
+  const [listedWritten, listed, three] = [over("", "listed"), over("fast = spec(listed)\n", "fast"), over("", "three")];
+  // Given by a method, so typed `Array`: the claim asks each element, and each is known.
+  const [mappedWritten, mapped] = [over("", "mapped"), over("fast = spec(mapped)\n", "fast")];
+  // One item not known: the array's type waits for it. `plainly` is the same array with no claim.
+  const [partlyWritten, partly, plainly] = [over("", "partly"), over("fast = spec(partly)\n", "fast"), over("", "plainly")];
+  t.diagnostic(`steps for one call, as written and specialized: an array written out ${listedWritten.steps}, ${listed.steps} (${three.steps} by hand); an array a method gives ${mappedWritten.steps}, ${mapped.steps}; an array with an item not known ${partlyWritten.steps}, ${partly.steps} (${plainly.steps} with no claim, as written)`);
+  assert.equal(listed.printed, listedWritten.printed);
+  assert.equal(mapped.printed, mappedWritten.printed);
+  assert.equal(partly.printed, partlyWritten.printed);
 });
