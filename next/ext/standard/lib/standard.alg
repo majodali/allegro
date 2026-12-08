@@ -128,7 +128,9 @@ export Int = types.Int
 export Float = types.Float
 export String = types.String
 export Bool = types.Bool
-export Array = types.Array
+// `Array[Int]` reads as `at(Array, Int)`, and `at` on a type asks the type's entry `at`.
+export Array = put(types.Array, `at, defined.applied_array)
+export Any = types.Any
 export Object = types.Object
 export Function = put(types.Function, `of, defined.signature_of)
 export None = types.None
@@ -146,7 +148,17 @@ export literal(what, value) =>
   else if what == `float then typed(value, Float)
   else if what == `text then typed(value, String)
   else typed(value, Bool)
-export array(items) => typed(items, Array)
+// An array written out is typed by its items (ruled 2026-12-08, docs/records/book-pass/generic-types.md section
+// 11): `Array[Int]` where each item's type is `Int`, and `Array` where the items are of several types or there
+// is none. An item that carries no type, as a capability, is of no type here.
+export array(items) => typed(items, if count(items) == 0 then Array else of_items(items, item_type(items[0], carried(items[0], `type, [])), 1))
+of_items(items, t, i) =>
+  if count(t) == 0 then Array
+  else if i == count(items) then defined.applied_array(t)
+  else if same_name(item_type(items[i], carried(items[i], `type, [])), t) then of_items(items, t, i + 1)
+  else Array
+item_type(v, t) => if count(t) > 0 then t else if kind(v) == `function then Function else if kind(v) == `structure && is_type(v) then Type else []
+same_name(a, t) => count(a) > 0 && a.name == t.name
 export object(entries) => typed(entries, Object)
 
 // One function behind every application and every sign. What is applied is a function, or a symbol: the
@@ -190,12 +202,18 @@ symbol_from(p, t, i) =>
   else if members.nth(t.members, i).kind == `method then typed({bound: members.nth(t.members, i).f, self: p}, Function)
   else get(p, members.entry(t.members, i))
 // An entry of an array by its place, or of an object by its name: the name is a text, or the symbol `keys` gives.
-export at(p, i) =>
-  if has_type(p, Array) then get(p, i)
-  else if has_type(p, Object) && kind(i) == `symbol then named(p, i)
-  else if has_type(p, Object) && has_type(i, String) then named(p, symbol(i))
-  else if kind(i) == `symbol then by_symbol(p, type_of(p), i)
-  else refuse("no entry by place on " ++ type_of(p).name)
+// A type that says `at` is applied to what stands in the brackets: `Array[Int]`.
+export at(p, i) => at_in(p, i, carried(p, `type, []))
+at_in(p, i, t) =>
+  if count(t) > 0 then at_of(p, i, t)
+  else if kind(p) == `structure && is_type(p) && kind(i) != `symbol then (if count(p) > 2 && has_key(p, `at, 0) then apply(p.at, [i]) else refuse(p.name ++ " is no generic type"))
+  else at_of(p, i, type_of(p))
+at_of(p, i, t) =>
+  if types.is_array(t) then get(p, i)
+  else if t.name == "Object" && kind(i) == `symbol then named(p, i)
+  else if t.name == "Object" && has_type(i, String) then named(p, symbol(i))
+  else if kind(i) == `symbol then by_symbol(p, t, i)
+  else refuse("no entry by place on " ++ t.name)
 named(p, name) => if has_key(p, name, 0) then get(p, name) else refuse("no entry " ++ spelling(name) ++ " on Object")
 
 // ---- A type a program defines (docs/records/book-pass/type-define.md) ----
