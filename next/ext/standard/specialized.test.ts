@@ -10,8 +10,8 @@
 // handed: `spec`, which specializes; `narrowed`, a function with types
 // written out by hand that writes each parameter's type on it after
 // claiming it, as the form of a parameter did until 2026-12-08; and `turns`, which calls a function of two arguments a
-// number of times. Steps for one call are the difference between 600
-// turns and 100, over 500.
+// number of times. Steps for one call are the difference between 200
+// turns and 100, over 100 (600 and 100 over 500 until 2026-12-08: the same figure for three times the turns).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -57,12 +57,23 @@ const said = (r: Ran): string => JSON.stringify([r.lines, r.findings, r.refuted]
 // process takes about 350,000 steps more than the same run made again (measured 2026-12-06: 582,398 steps, then
 // 232,291 each time). A difference between two runs must not have that between them, so the text is run once
 // before the two runs that are measured. Without it the test of steps below, run by itself, measured 1,223 steps
-// a call for 281.
+// a call for 281. The run before makes one turn: what is paid once is paid whatever the number of turns.
+// Each text has its own run before: some of what is paid once is paid for a text, the first time a process runs it.
+// With one run before for the whole process (tried 2026-12-08) a third of the figures moved: 1,314 for 1,355, and
+// one below nothing.
 /** The steps one call of `f` adds to a turn, and what 100 turns printed. `before` is bound first. */
+// One text gives one figure, so a text measured in two tests is measured once.
+const measured = new Map<string, { steps: number; printed: string }>();
 const aCall = (before: string, f: string): { steps: number; printed: string } => {
-  const [, few, many] = [100, 100, 600].map((n) => ran(`${before}print(turns(${f}, ${n}, 0))\n`));
-  return { steps: (many.steps - few.steps) / 500, printed: said(few) };
+  const was = measured.get(`${before}|${f}`);
+  if (was !== undefined) return was;
+  const [, few, many] = [1, 100, 200].map((n) => ran(`${before}print(turns(${f}, ${n}, 0))\n`));
+  const m = { steps: (many.steps - few.steps) / 100, printed: said(few) };
+  measured.set(`${before}|${f}`, m);
+  return m;
 };
+// The steps of a call of a function that does nothing, which each test takes off.
+const aCallOfNothing = (): { steps: number; printed: string } => aCall("", "first");
 
 // This test is first: what it holds shows only where the specialization is the first thing in the process to
 // read the members of a type.
@@ -99,7 +110,7 @@ test("specializing ends where what is left holds a type, whose method holds the 
 });
 
 test("a field written on a value that is not known is known: the method is found and the answer's claim decided while specializing", (t) => {
-  const none = aCall("", "first");
+  const none = aCallOfNothing();
   const [typed, made] = [aCall("fast = spec(add)\n", "fast"), aCall("fast = spec(narrowed)\n", "fast")];
   const [written, hand] = [aCall("", "add"), aCall("", "narrowed")];
   t.diagnostic(`steps for one call, over a function that hands back its first argument: with types as written ${written.steps - none.steps}, specialized ${typed.steps - none.steps}; narrowed by hand as written ${hand.steps - none.steps}, specialized ${made.steps - none.steps}`);
@@ -118,7 +129,7 @@ test("a field written on a value that is not known is known: the method is found
 });
 
 test("a call that knows the exact type of an argument finds the method while specializing, with no type written on the value", (t) => {
-  const none = aCall("", "first");
+  const none = aCallOfNothing();
   const over = (before: string, f: string): { steps: number; printed: string } => {
     const r = aCall(before, f);
     return { steps: r.steps - none.steps, printed: r.printed };
@@ -145,7 +156,7 @@ test("a call that knows the exact type of an argument finds the method while spe
 });
 
 test("an array made in view of a function that claims its elements: the claim is decided while specializing, and the pass over the elements is gone", (t) => {
-  const none = aCall("", "first");
+  const none = aCallOfNothing();
   const over = (before: string, f: string): { steps: number; printed: string } => {
     const r = aCall(before, f);
     return { steps: r.steps - none.steps, printed: r.printed };
@@ -168,7 +179,7 @@ test("an array made in view of a function that claims its elements: the claim is
 });
 
 test("a value of a type a generic type gives, made in view: the type is applied while specializing and the member is read with no search", (t) => {
-  const none = aCall("", "first");
+  const none = aCallOfNothing();
   const over = (before: string, f: string): { steps: number; printed: string } => {
     const r = aCall(before, f);
     return { steps: r.steps - none.steps, printed: r.printed };
