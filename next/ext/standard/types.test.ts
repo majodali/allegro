@@ -704,7 +704,11 @@ print(P(4).m())
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Int", "true", "4"]], told(r));
   assert.equal(refusedBy("P = Type.define({eq: Int})\nprint(P)\n"), "eq is a field and a method of one type");
   assert.equal(refusedBy("M = Type.define({x: Int})\nA = Type.define({x: (self) => 1}, M)\nprint(A)\n"), "x is a field and a method of one type");
-  assert.equal(refusedBy("A = Type.define({}, String)\nprint(A().length)\n"), "no member length on A");
+  // Until 2026-12-08 this made the value with `A()`: a type that drew `String` was a type of structures. It is
+  // now a type of bits, made from one text (types-and-conformance.md section 15.4). What is held is as it was: a
+  // computed member is not drawn.
+  assert.equal(refusedBy('A = Type.define({}, String)\nprint(A("ab").length)\n'), "no member length on A");
+  assert.equal(refusedBy("A = Type.define({}, String)\nprint(A().length)\n"), "A takes 1 argument(s), and 0 are written");
 });
 
 // ---- Interfaces: slice T4 of docs/records/book-pass/type-define.md ----

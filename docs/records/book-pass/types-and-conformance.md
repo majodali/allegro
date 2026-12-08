@@ -901,6 +901,12 @@ Ten cases of the acceptance stream's corpus write it, counted
 - A failed constraint refuses with "a claim that is not true", as
   every claim does. It does not say which constraint.
 
+**Changed test condition.** `A = Type.define({}, String)` was a
+type of structures, made with `A()`. It is a type of bits, made
+with `A("ab")`. The test that a computed member is not drawn now
+makes its value so, and holds that `A()` refuses for want of an
+argument.
+
 **Tests.** Three new in `next/ext/standard/types.test.ts`: a
 value of the base conforms where the constraint holds; a
 constrained type makes values of its own type; a type that draws
