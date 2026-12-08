@@ -51,6 +51,8 @@ function valueOf(setting: Setting, source: SourceName): Settings[Setting] {
       return [["check"], ["run"], ["check", "run"]][i];
     case "check":
       return { waiting: ["note", "warning", "error"][i] };
+    case "language":
+      return `language-${i}`;
   }
 }
 /** A source's settings with one value of a setting; with check, the phases check from the same source, since check is read only under a check. */
@@ -80,15 +82,17 @@ function valueIn(r: Extract<Resolved, { ok: true }>, setting: Setting): unknown 
       return r.configuration.phases?.map((p) => p.name) ?? ["run"];
     case "check":
       return r.check;
+    case "language":
+      return r.language;
   }
 }
 const sourceOf = (r: Extract<Resolved, { ok: true }>, setting: string) => r.sources.find((s) => s.setting === setting)?.source;
 const nameOf = (setting: Setting) => (setting === "inputs" ? "inputs.n" : setting === "check" ? "check.waiting" : setting);
 
-test("the table: steps, inputs, later, phases and check from any source; ceiling, restore and kernel from the command line and the launcher only", () => {
-  assert.deepEqual([...SETTINGS], ["steps", "inputs", "later", "ceiling", "restore", "kernel", "phases", "check"]);
+test("the table: steps, inputs, later, phases, check and language from any source; ceiling, restore and kernel from the command line and the launcher only", () => {
+  assert.deepEqual([...SETTINGS], ["steps", "inputs", "later", "ceiling", "restore", "kernel", "phases", "check", "language"]);
   assert.deepEqual([...SOURCES], ["command line", "file", "launcher"]);
-  for (const s of ["steps", "inputs", "later", "phases", "check"] as const) assert.deepEqual([...MAY_SET[s]], [...SOURCES]);
+  for (const s of ["steps", "inputs", "later", "phases", "check", "language"] as const) assert.deepEqual([...MAY_SET[s]], [...SOURCES]);
   for (const s of ["ceiling", "restore", "kernel"] as const) assert.deepEqual([...MAY_SET[s]], ["command line", "launcher"]);
 });
 
@@ -114,7 +118,7 @@ test("a higher source replaces a lower one, for every pair of sources that may b
         pairs++;
       }
   }
-  assert.equal(pairs, 5 * 3 + 3 * 1);
+  assert.equal(pairs, 6 * 3 + 3 * 1);
 });
 
 test("a value missing from one source is taken from the next below it", () => {
@@ -209,7 +213,7 @@ test("the project file's findings: JSON that does not parse, not an object, an u
   };
   assert.match(findings("{ steps: 1 ")[0], /^dir\/allegro\.json: the file is not JSON: /);
   assert.deepEqual(findings("[1]"), ["dir/allegro.json: the file is not a JSON object whose keys are setting names"]);
-  assert.deepEqual(findings('{"budget": 3}'), ['dir/allegro.json: "budget" is not a setting; the settings are steps, inputs, later, ceiling, restore, kernel, phases, check']);
+  assert.deepEqual(findings('{"budget": 3}'), ['dir/allegro.json: "budget" is not a setting; the settings are steps, inputs, later, ceiling, restore, kernel, phases, check, language']);
   assert.deepEqual(findings('{"steps": "3"}'), ["dir/allegro.json: steps is not a whole number"]);
   assert.deepEqual(findings('{"steps": -1}'), ["dir/allegro.json: steps is not a whole number"]);
   assert.deepEqual(findings('{"inputs": ["1"]}'), ["dir/allegro.json: inputs is not an object from an input's name to a literal written as a JSON string"]);
