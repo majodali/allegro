@@ -3892,6 +3892,12 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-08 — a function over one already specialized** (the
+  review session). The fault of
+  `docs/records/book-pass/conforming-type.md` §11.3, mended: §12,
+  with a recursive program added to the measure and two asks. A
+  field fact of one value across a call (step 2 of its §8) is next,
+  where the asks are ruled so.
 - **2026-12-08 — the counts and the three-way measure** (the
   review session). The first step of
   `docs/records/book-pass/conforming-type.md` §8, built: §11, with
