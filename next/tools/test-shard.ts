@@ -23,10 +23,14 @@
 //
 // A share is run as `npm run test:next` runs the whole: `node --import tsx
 // --test <files>`, from the repository's root, and this command exits with
-// its code.
+// its code. After the run it prints the seconds each of its files took, as
+// JSON, so a CI job's log holds the measure of that job's machine: the
+// four logs of one run, put together, are a new
+// `next/tools/test-times.json`.
 
 import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,6 +38,10 @@ import { fileURLToPath } from "node:url";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 /** Where the measured seconds of each test file are kept. */
 export const TIMES_PATH = "next/tools/test-times.json";
+/** The reporter that writes each file's seconds. */
+export const REPORTER_PATH = "next/tools/test-times-reporter.mjs";
+/** The line a run of a share prints before the seconds of its files. */
+export const SECONDS_LINE = "seconds by test file, share";
 
 /** Every test file of the new tree, by its path from the root, sorted: what the pattern of `npm run test:next` names. */
 export function testFiles(root: string = ROOT): string[] {
@@ -112,7 +120,24 @@ if (process.argv[1] !== undefined && import.meta.url === new URL(`file://${fs.re
     const share = shares(files, times, asked.of)[asked.share - 1];
     console.error(`share ${asked.share} of ${asked.of}: ${share.length} of ${files.length} test file(s)`);
     if (share.length === 0) process.exit(0);
-    const ran = spawnSync(process.execPath, ["--import", "tsx", "--test", ...share], { cwd: ROOT, stdio: "inherit" });
+    // The tests are reported as `node --test` reports them by default, and each file's seconds are written
+    // beside, by the reporter the measure is taken with, and shown after the run.
+    const seconds = path.join(os.tmpdir(), `allegro-test-seconds-${process.pid}.json`);
+    const ran = spawnSync(
+      process.execPath,
+      [
+        "--import", "tsx", "--test",
+        "--test-reporter", process.stdout.isTTY ? "spec" : "tap", "--test-reporter-destination", "stdout",
+        "--test-reporter", `./${REPORTER_PATH}`, "--test-reporter-destination", seconds,
+        ...share,
+      ],
+      { cwd: ROOT, stdio: "inherit" },
+    );
+    if (fs.existsSync(seconds)) {
+      console.error(`${SECONDS_LINE} ${asked.share} of ${asked.of}:`);
+      console.error(fs.readFileSync(seconds, "utf8").trimEnd());
+      fs.rmSync(seconds);
+    }
     process.exit(ran.status ?? 1);
   }
 }
