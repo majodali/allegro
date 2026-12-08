@@ -778,12 +778,14 @@ print(D(T()).inner.show())
   assert.equal(refusedBy('S = Interface.define({show: Function})\nN = Interface.define({inner: S})\nU = Type.define({show: (self) => "u"})\nD = Type.define({inner: U}, N)\nprint(D)\n'), "inner is asked for as S by N and written as U");
 });
 
-test("a type that draws an interface defines each member it asks for, of the type asked; an interface's spec holds types and it draws interfaces only", () => {
-  assert.equal(refusedBy("H = Interface.define({x: Int, show: Function})\nP = Type.define({y: Int}, H)\nprint(P)\n"), "Type.define draws x from H and does not define it");
+test("a type that draws an interface defines each member it asks for, of the type asked; an interface's spec holds types and functions and it draws interfaces only", () => {
+  // Until 2026-12-08 a member asked for and left undefined refused where the type was defined ("Type.define draws x
+  // from H and does not define it"); by the ruling of 2026-12-07 the type is abstract, and refuses where a value is made.
+  assert.equal(refusedBy("H = Interface.define({x: Int, show: Function})\nP = Type.define({y: Int}, H)\nprint(P)\nprint(P(1))\n"), "P holds x asked for and not defined");
   assert.equal(refusedBy("H = Interface.define({x: Int})\nP = Type.define({x: String}, H)\nprint(P)\n"), "x is asked for as Int by H and written as String");
   assert.equal(refusedBy("H = Interface.define({show: Function})\nP = Type.define({show: Int}, H)\nprint(P)\n"), "show is asked for as Function by H and written as Int");
   assert.equal(refusedBy("H = Interface.define({x: Int})\nP = Type.define({x: (self) => 1}, H)\nprint(P)\n"), "x is asked for as Int by H and written as a function");
-  assert.equal(refusedBy("H = Interface.define({x: 5})\nprint(H)\n"), "an entry of the spec of Interface.define is no type");
+  assert.equal(refusedBy("H = Interface.define({x: 5})\nprint(H)\n"), "an entry of the spec of Interface.define is no type and no function");
   assert.equal(refusedBy("H = Interface.define({x: Int}, Int)\nprint(H)\n"), "an interface draws interfaces only");
   // Until 2026-12-07 a name two interfaces ask refused here ("draws x from A and from B"); the spec now combines them.
 });
@@ -891,4 +893,96 @@ test("a type with fields that draws `Int` does not conform to `Int`: its values 
   const r = standard(`${point}print(p instanceof Int)\nprint(3 instanceof Int)\nprint(3 instanceof String)\n`);
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["false", "true", "false"]], told(r));
   assert.equal(standard(`${point}f(n: Int): Int => n\nprint(f(p))\n`).refuted, "a claim that is not true");
+});
+
+// Signatures (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md section 7).
+test("`Function.of` writes a signature with no body, and a function conforms to it by its own signature", () => {
+  const r = standard(`F = Function.of([Int, Int], Bool)
+print(F)
+lt(a: Int, b: Int): Bool => a < b
+print(lt instanceof F)
+print(lt instanceof Function)
+plain = (a, b) => a < b
+print(plain instanceof F)
+print(plain instanceof Function)
+one(a: Int): Bool => a < 1
+print(one instanceof F)
+wide(a, b): Bool => true
+print(wide instanceof F)
+open(a: Int, b: Int) => a < b
+print(open instanceof F)
+print(lt instanceof Function.of([Int, Int], Int))
+print(lt instanceof Function.of([Int, String], Bool))
+uses(f: Function.of([Int, Int], Bool)): Bool => f(1, 2)
+print(uses(lt))
+print(5 instanceof F)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined,
+    ["Function.of([Int, Int], Bool)", "true", "true", "false", "true", "false", "true", "false", "false", "false", "true", "false"]], told(r));
+  assert.equal(refusedBy("F = Function.of(5, Int)\nprint(F)\n"), "the parameters of Function.of are no Array");
+  assert.equal(refusedBy("F = Function.of([Int, 5], Int)\nprint(F)\n"), "a parameter of Function.of is no type");
+  assert.equal(refusedBy("F = Function.of([Int], 5)\nprint(F)\n"), "what Function.of returns is no type");
+});
+
+test("an override conforms to the signature of the method it overrides, the first parameter apart; a field written again conforms to the field's type", () => {
+  const P = "P = Type.define({x: Int, scale: (p, k: Int): Int => p.x * k})\n";
+  const r = standard(`${P}Q = Type.define({y: Int, scale: (q, k: Int): Int => q.y * k}, P)
+print(Q(1, 2).scale(3))
+W = Type.define({scale: (q, k): Int => 7}, P)
+print(W(1).scale(3))
+print(W(1) instanceof P)
+A = Type.define({a: Int})
+B = Type.define({b: Int}, A)
+H = Type.define({inner: A})
+N = Type.define({inner: B}, H)
+print(N(B(1, 2)).inner.b)
+print(N(B(1, 2)) instanceof H)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["6", "7", "true", "2", "true"]], told(r));
+  assert.equal(refusedBy(`${P}Q = Type.define({scale: (q, k: String): Int => 1}, P)\nprint(Q)\n`), "scale of P is Function.of([_, Int], Int) and is written as Function.of([_, String], Int)");
+  assert.equal(refusedBy(`${P}Q = Type.define({scale: (q, k: Int): String => "s"}, P)\nprint(Q)\n`), "scale of P is Function.of([_, Int], Int) and is written as Function.of([_, Int], String)");
+  assert.equal(refusedBy(`${P}Q = Type.define({scale: (q, k: Int) => 1}, P)\nprint(Q)\n`), "scale of P is Function.of([_, Int], Int) and is written as Function.of([_, Int], _)");
+  assert.equal(refusedBy(`${P}Q = Type.define({scale: (q): Int => 1}, P)\nprint(Q)\n`), "scale of P is Function.of([_, Int], Int) and is written as Function.of([_], Int)");
+  assert.equal(refusedBy(`${P}Q = Type.define({scale: (q, k) => 1}, P)\nprint(Q)\n`), "scale of P is Function.of([_, Int], Int) and is written as a function with no types");
+  assert.equal(refusedBy("A = Type.define({a: Int})\nB = Type.define({b: Int}, A)\nH = Type.define({inner: B})\nN = Type.define({inner: A}, H)\nprint(N)\n"), "Type.define draws the field inner as B and as A");
+});
+
+test("an interface asks for a signature, by `Function.of` or by a function whose body is not read; a type defines it and a loose interface compares it", () => {
+  const Shape = "Shape = Interface.define({area: (s): Int => 0, scale: Function.of([Object, Int], Int)})\n";
+  const r = standard(`${Shape}Sq = Type.define({side: Int, area: (s): Int => s.side * s.side, scale: (s, k: Int): Int => s.side * k}, Shape)
+q = Sq(3)
+print(q.area())
+print(q.scale(2))
+print(q instanceof Shape)
+L = Type.define({area: (s): Int => 1, scale: (s, k: Int): Int => k})
+print(L() instanceof ~Shape)
+M = Type.define({area: (s): String => "m", scale: (s, k: Int): Int => k})
+print(M() instanceof ~Shape)
+K = Type.define({area: (s) => 1, scale: (s, k: Int): Int => k})
+print(K() instanceof ~Shape)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["9", "6", "true", "true", "false", "false"]], told(r));
+  assert.equal(refusedBy(`${Shape}T = Type.define({area: (s): String => "a", scale: (s, k: Int): Int => k}, Shape)\nprint(T)\n`), "area is asked for as Function.of([_], Int) by Shape and written as Function.of([_], String)");
+  assert.equal(refusedBy(`${Shape}T = Type.define({area: (s): Int => 1, scale: (s, k) => k}, Shape)\nprint(T)\n`), "scale is asked for as Function.of([Object, Int], Int) by Shape and written as a function with no types");
+  assert.equal(refusedBy(`${Shape}T = Type.define({area: (s): Int => 1, scale: Int}, Shape)\nprint(T)\n`), "scale is asked for as Function.of([Object, Int], Int) by Shape and written as Int");
+});
+
+test("a type that holds a member asked for and not defined is abstract: it is a type, it makes no value, and a type that draws it and defines the member does", () => {
+  const Shape = "Shape = Type.define({name: String, area: Function.of([Object], Int), twice: (s): Int => s.area() * 2})\n";
+  const r = standard(`${Shape}print(Shape)
+Sq = Type.define({side: Int, area: (s): Int => s.side * s.side}, Shape)
+q = Sq("sq", 3)
+print(q.area())
+print(q.twice())
+print(q instanceof Shape)
+I = Interface.define({show: Function})
+print(I)
+J = Interface.define({more: Int}, I)
+T = Type.define({more: Int, show: (t) => "t"}, J)
+print(T(1) instanceof I)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Shape", "9", "18", "true", "I", "true"]], told(r));
+  assert.equal(refusedBy(`${Shape}print(Shape("s"))\n`), "Shape holds area asked for and not defined");
+  assert.equal(refusedBy(`${Shape}Sq = Type.define({side: Int, area: (s): String => "a"}, Shape)\nprint(Sq)\n`), "area is asked for as Function.of([Object], Int) by Shape and written as Function.of([_], String)");
+  assert.equal(refusedBy(`${Shape}J = Interface.define({more: Int}, Shape)\nprint(J)\n`), "an interface draws interfaces only");
 });

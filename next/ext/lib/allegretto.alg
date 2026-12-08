@@ -128,7 +128,10 @@ whole_word(match) => (text, at) => not_longer(text, at, match(text, at))
 not_longer(text, at, n) => if n < 0 || class.has(word_bytes, byte(text, at + n)) then -1 else n
 
 // A name: letters, digits and underscores, the first no digit, and no reserved word.
-export plain_name = giving(grammar.unless(grammar.term("a name", (text, at) => if class.has(letters, byte(text, at)) then span(text, word_pairs, at, 1) else -1, true, class.pairs("azAZ__"), false), `keywords), (v, at) => {name: v, at: at})
+name_term = grammar.term("a name", (text, at) => if class.has(letters, byte(text, at)) then span(text, word_pairs, at, 1) else -1, true, class.pairs("azAZ__"), false)
+export plain_name = giving(grammar.unless(name_term, `keywords), (v, at) => {name: v, at: at})
+// The name of a member, written after a dot: any word, a reserved one among them, as `Function.of`.
+member_name = spaced(giving(name_term, (v, at) => {name: v, at: at}))
 export name = spaced(plain_name)
 name_used = giving(name, (v, at) => {k: `name, name: v.name, at: at})
 
@@ -275,7 +278,7 @@ rules = {
     ref(`applied)]),
   applied: giving(seq([giving(ref(`primary), (v, at) => {v: v, at: at}), star(alt([
     giving(between("(", in_line(ref(`expression)), ")"), (v, at) => {k: `call, v: v.v, at: at}),
-    giving(seq([sign("."), name]), (v, at) => {k: `dot, v: v[1], at: at}),
+    giving(seq([sign("."), member_name]), (v, at) => {k: `dot, v: v[1], at: at}),
     giving(between("[", ref(`expression), "]"), (v, at) => {k: `index, v: v.v, at: at})]))]), (v, at) => followed(v[0], v[1], 0)),
   primary: alt([
     number, quoted, marked,

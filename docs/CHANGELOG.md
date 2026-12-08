@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — Signatures and abstract types (B-174 (the book
+  pass)).** Step 3 of §11 of
+  `docs/records/book-pass/types-and-conformance.md`, built: §15.3.
+  A signature is compared where a method is overridden and where
+  conformance is asked; `Function.of([Int, Int], Bool)` writes one
+  with no body; an interface's spec holds functions; a signature in
+  the spec of `Type.define` makes the type abstract; the
+  `interface` entry is gone. A member's name after a dot may be a
+  reserved word.
 - **2026-12-08 — Prior work on partial evaluation, reviewed (B-174
   (the book pass)).**
   `docs/records/book-pass/prior-work-review.md`: which of the

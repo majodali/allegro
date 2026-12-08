@@ -248,6 +248,21 @@ Then, 2026-12-08, on ask 3 restated:
 - **The mend of the search starts without waiting** for this
   proposal's pull request to merge.
 
+Then, 2026-12-08, after the review of prior work
+(`docs/records/book-pass/prior-work-review.md`):
+
+- **The facts of a path are to be bounded.** What the bound is, is
+  determined by tests. Which facts are dropped where the bound is
+  reached is a strategy to be defined. Carrying across a call only
+  what the callee's parameters claim is one such strategy, and is
+  not ruled.
+- **The two ways to find a method with a conforming type may be
+  combined**: a test for the exact type, and a record of which
+  members a type overrides. The effect of each is to be measured.
+- **What to watch.** Whether specializing a function or a module
+  early makes it simple enough that the round over the whole
+  program is faster.
+
 ## 9. The cause of the search that does not end, 2026-12-07
 
 Found by printing each instance the specializer makes, on the

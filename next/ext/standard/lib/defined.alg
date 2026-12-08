@@ -20,6 +20,9 @@ String = types.String
 Array = types.Array
 fits = conformance.fits
 conforms = conformance.conforms
+is_signature = conformance.is_signature
+signature_fits = conformance.signature_fits
+signature_text = conformance.signature_text
 shown = methods.shown
 equal = methods.equal
 open_brace = bits.slice(123, 56, 8)
@@ -42,9 +45,7 @@ defined(spec, bundles) =>
 named_by(name, spec, bundles) => built(name, with_records(spec, name, own_members(spec, name, 0, drawn_members(bundles, 0, members.empty))))
 // The members are counted first: an argument is worked out only where it is read, and a refusal among them
 // must not wait for the first value made.
-built(name, ms) =>
-  if undefined_at(ms, 0) >= 0 then refuse("Type.define draws " ++ spelling(members.base_of(ms, undefined_at(ms, 0))) ++ " from " ++ introducer(members.nth(ms, undefined_at(ms, 0)).symbols[0]) ++ " and does not define it")
-  else {name: name, members: ms}
+built(name, ms) => if members.size(ms) < 0 then refuse("no members") else {name: name, members: ms}
 undefined_at(ms, i) => if i == members.size(ms) then -1 else if members.nth(ms, i).kind == `declared then i else undefined_at(ms, i + 1)
 each_a_type(items, i) => i == count(items) || has_type(items[i], Type) && each_a_type(items, i + 1)
 each_a_member(spec, i) => i == count(spec) || (kind(spec[i]) == `function || has_type(spec[i], Type)) && each_a_member(spec, i + 1)
@@ -65,32 +66,44 @@ drawn_member(b, e, out, same, based) =>
   else members.beside(out, b, members.with_symbols(e, e.symbols))
 // What the spec writes. A base name that nothing drawn has introduces a member, under this type's symbol.
 // One that drawn members have defines them, and combines them where they are several: one member under all
-// their symbols, in the place of the first. A function defines a method, or a member asked for as `Function`;
-// a type defines a field of that type, or a member asked for that the type conforms to.
+// their symbols, in the place of the first. A function defines a method, or a member asked for as `Function`
+// or as a signature; a type defines a field of that type, or a member asked for that the type conforms to.
+// An override conforms to what it overrides (ruled 2026-12-07, types-and-conformance.md sections 6 and 7): a
+// method's signature to the signature of the method drawn, and a field's type to the type of the field drawn.
+// A signature in the spec asks for a method and defines none: the type is then abstract (section 4).
 own_members(spec, from, i, out) => if i == count(spec) then out else own_members(spec, from, i + 1, own_in(key(spec, i), spec[i], from, out))
 own_in(name, e, from, out) =>
-  if members.based(out, name, 0) < 0 then members.put_named(out, name, if kind(e) == `function then types.method_of(from, name, e) else members.field_of(e, [members.member_symbol(from, name)]))
+  if members.based(out, name, 0) < 0 then members.put_named(out, name, if kind(e) == `function then types.method_of(from, name, e) else if is_signature(e) then members.declared_of(e, [members.member_symbol(from, name)]) else members.field_of(e, [members.member_symbol(from, name)]))
   else members.combined(out, name, own_over(name, e, out, 0, []), 0, members.empty, false)
 // The record the spec's entry makes of the drawn members of its base name; it refuses where one does not allow it.
 own_over(name, e, out, i, symbols) =>
-  if i == members.size(out) then (if kind(e) == `function then members.method_of(e, symbols, true) else members.field_of(e, symbols))
+  if i == members.size(out) then (if kind(e) == `function then members.method_of(e, symbols, true) else if is_signature(e) then members.declared_of(e, symbols) else members.field_of(e, symbols))
   else if members.base_of(out, i) != name then own_over(name, e, out, i + 1, symbols)
   else if allowed(name, e, members.nth(out, i)) then own_over(name, e, out, i + 1, members.joined(symbols, members.nth(out, i).symbols, 0))
   else refuse("no")
 allowed(name, e, drawn) =>
-  if drawn.kind == `declared && kind(e) == `function then (if drawn.type.name == "Function" then true else refuse(spelling(name) ++ " is asked for as " ++ drawn.type.name ++ " by " ++ introducer(drawn.symbols[0]) ++ " and written as a function"))
-  else if drawn.kind == `declared then (if fits(e, drawn.type) then true else refuse(spelling(name) ++ " is asked for as " ++ drawn.type.name ++ " by " ++ introducer(drawn.symbols[0]) ++ " and written as " ++ e.name))
+  if drawn.kind == `declared && kind(e) == `function then (
+    if drawn.type.name == "Function" then true
+    else if !is_signature(drawn.type) then refuse(spelling(name) ++ " is asked for as " ++ drawn.type.name ++ " by " ++ introducer(drawn.symbols[0]) ++ " and written as a function")
+    else if signature_fits(type_of(e), drawn.type, 1) then true
+    else refuse(spelling(name) ++ " is asked for as " ++ drawn.type.name ++ " by " ++ introducer(drawn.symbols[0]) ++ " and written as " ++ signature_text(type_of(e))))
+  else if drawn.kind == `declared then (if (if is_signature(e) && is_signature(drawn.type) then signature_fits(e, drawn.type, 1) else fits(e, drawn.type)) then true else refuse(spelling(name) ++ " is asked for as " ++ drawn.type.name ++ " by " ++ introducer(drawn.symbols[0]) ++ " and written as " ++ e.name))
   else if (drawn.kind == `field) != (kind(e) != `function) then refuse(spelling(name) ++ " is a field and a method of one type")
-  else if kind(e) == `function then true
-  else if drawn.type.name == e.name then true
+  else if kind(e) == `function then (
+    if !is_signature(type_of(drawn.f)) || signature_fits(type_of(e), type_of(drawn.f), 1) then true
+    else refuse(spelling(name) ++ " of " ++ introducer(drawn.symbols[0]) ++ " is " ++ signature_text(type_of(drawn.f)) ++ " and is written as " ++ signature_text(type_of(e))))
+  else if fits(e, drawn.type) then true
   else refuse("Type.define draws the field " ++ spelling(name) ++ " as " ++ drawn.type.name ++ " and as " ++ e.name)
 // The four methods written in. One written under a base name a drawn method has is that member too, under its symbols.
-with_records(spec, from, ms) => kept_or(spec, from, `shown, kept_or(spec, from, `eq, written_in(`invert, from, written_in(`new, from, ms))))
+// A type that holds a member asked for and not defined is abstract: it makes no value, and its `new` says why.
+with_records(spec, from, ms) => kept_or(spec, from, `shown, kept_or(spec, from, `eq, written_in(`invert, from, with_new(from, ms, undefined_at(ms, 0)))))
+with_new(from, ms, i) => if i < 0 then written_in(`new, from, ms) else written_over(`new, from, ms, members.named(ms, `new, 0), no_new(members.base_of(ms, i)))
+no_new(base) => types.with_rest((t, args) => refuse(t.name ++ " holds " ++ spelling(base) ++ " asked for and not defined"), 1)
 kept_or(spec, from, name, ms) => if has_key(spec, name, 0) && kind(get(spec, name)) == `function then ms else written_in(name, from, ms)
-written_in(name, from, ms) => written_over(name, from, ms, members.named(ms, name, 0))
-written_over(name, from, ms, was) =>
+written_in(name, from, ms) => written_over(name, from, ms, members.named(ms, name, 0), get(record_methods, name))
+written_over(name, from, ms, was, f) =>
   if count(was) > 0 && was.kind == `field then refuse(spelling(name) ++ " is a field and a method of one type")
-  else members.put_named(ms, name, members.method_of(get(record_methods, name), members.joined([members.member_symbol(from, name)], if count(was) > 0 && was.kind != `computed then was.symbols else [], 0), false))
+  else members.put_named(ms, name, members.method_of(f, members.joined([members.member_symbol(from, name)], if count(was) > 0 && was.kind != `computed then was.symbols else [], 0), false))
 record_methods = {
   new: types.with_rest((t, args) => made(t, args), 1),
   invert: v => typed(values_of(v, 0, []), Array),
@@ -114,21 +127,33 @@ export type_named(name, t) => if has_type(t, Type) then put(put(t, `name, spelli
 renamed(ms, old, new) => members.respelled(ms, b => members.member_symbol(old, b), b => members.member_symbol(new, b), 0, ms)
 
 // `Interface.define(spec, ...interfaces)`: an interface. It is a type whose members are asked for and not
-// defined: each entry of the spec is a name and the type asked. A type conforms to it by drawing it and
+// defined: each entry of the spec is a name and the type asked. A function in the spec asks for its signature;
+// its body is not read. A type conforms to it by drawing it and
 // defining each member (ruled 2026-12-06, sections 8.1 and 8.2): `v instanceof I` holds where the type of `v`
 // holds each member of `I` from where `I` has it. `~I` asks for the names and their types and not for the drawing.
 export interface_define = types.with_rest((spec, bundles) => interface_defined(spec, bundles), 1)
 interface_defined(spec, bundles) =>
   if !has_type(spec, Object) then refuse("the spec of Interface.define is no Object")
   else if !each_an_interface(bundles, 0) then refuse("an interface draws interfaces only")
-  else if !each_a_type(spec, 0) then refuse("an entry of the spec of Interface.define is no type")
+  else if !each_a_member(spec, 0) then refuse("an entry of the spec of Interface.define is no type and no function")
   else interface_of(open_brace ++ spec_text(spec, 0, "") ++ close_brace, spec, bundles)
 interface_of(name, spec, bundles) => asked_for(name, asked_members(spec, name, 0, drawn_members(bundles, 0, members.empty)))
-asked_for(name, ms) => if members.size(ms) < 0 then refuse("no members") else {name: name, members: ms, interface: true}
+asked_for(name, ms) => if members.size(ms) < 0 then refuse("no members") else {name: name, members: ms}
 each_an_interface(items, i) => i == count(items) || has_type(items[i], Type) && is_interface(items[i]) && each_an_interface(items, i + 1)
-is_interface(t) => count(t) > 2 && has_key(t, `interface, 0)
+// An interface is known by its members (ruled 2026-12-07, section 4): each is asked for, and none is defined.
+is_interface(t) => each_declared(t.members, 0)
+each_declared(ms, i) => i == members.size(ms) || members.nth(ms, i).kind == `declared && each_declared(ms, i + 1)
 // What the spec of an interface asks. A base name an interface drawn asks already is that member, asked again.
 asked_members(spec, from, i, out) => if i == count(spec) then out else asked_members(spec, from, i + 1, asked_in(key(spec, i), spec[i], from, out))
-asked_in(name, t, from, out) =>
+asked_in(name, e, from, out) => asked_as(name, if kind(e) == `function then conformance.asked_of(e) else e, from, out)
+asked_as(name, t, from, out) =>
   if members.based(out, name, 0) < 0 then members.put_named(out, name, members.declared_of(t, [members.member_symbol(from, name)]))
   else members.combined(out, name, members.declared_of(t, members.symbols_of(out, name, 0, [])), 0, members.empty, false)
+
+// `Function.of([Int, Int], Bool)`: the signature of a function of two `Int`s that gives a `Bool`, with no body
+// (ruled 2026-12-07, types-and-conformance.md section 7). A call, not a notation.
+export signature_of = (params, returns) =>
+  if !has_type(params, Array) then refuse("the parameters of Function.of are no Array")
+  else if !each_a_type(params, 0) then refuse("a parameter of Function.of is no type")
+  else if !has_type(returns, Type) then refuse("what Function.of returns is no type")
+  else conformance.signature(params, returns)
