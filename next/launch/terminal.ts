@@ -6,9 +6,10 @@
 // chunk Q16 (the capabilities the launchers ship), part 3, for check
 // output and the exit code; chunk Q13, part 6, for `--phases test` and
 // `--phases check,test`; chunk Q13, for `--kernel`; chunk Q13, part 7,
-// for `--check` and the check's findings). The only
-// file of next/launch/ that touches process and fs, with
-// next/launch/allegretto.ts.
+// for `--check` and the check's findings; chunk Q14 (the commands),
+// part 1, for `launchOnTerminal`). With next/launch/allegro.ts and
+// next/launch/node-files.ts, the only files of next/launch/ that touch
+// process and fs.
 //
 //   npm run launch -- <saved-program.json> [--import <record.json>]... [--steps <n>] [--ceiling <a,b>] [--phases <run|check|check,run|test|check,test>] [--check <name>=<value>]... [--kernel <reference|machine>]
 //   npx tsx next/launch/terminal.ts <saved-program.json> [--import <record.json>]... [--steps <n>] [--ceiling <a,b>] [--phases <run|check|check,run|test|check,test>] [--check <name>=<value>]... [--kernel <reference|machine>]
@@ -18,8 +19,10 @@
 // module before every module that imports it. `npm run emit` names the
 // texts whose records a program needs.
 //
-// The command that runs an Allegretto text directly, next/launch/allegretto.ts,
-// uses `terminalArguments` and `runOnTerminal` of this file.
+// The entry that runs an Allegretto text directly, `allegro`
+// (next/launch/allegro.ts, which `npm run allegretto` runs too), uses
+// `terminalArguments`, `resolveOnTerminal` and `launchOnTerminal` of this
+// file.
 //
 // It takes no input flags. A saved program whose module declares an input
 // ends waiting on that input, which is how the launcher reports an input
@@ -92,7 +95,7 @@
 // code are the run's, and the check's findings come before the run's
 // messages. Under `--phases check,test` they come before the tests'.
 // The exit code follows the end and the status as for any run. What else
-// check shows is chunk Q14 (the commands).
+// `allegro check` shows is next/launch/allegro.ts's.
 //
 // Under `--phases test` the program is a test module, and the launcher
 // loads it and calls each of its tests (`Phase.test` of
@@ -133,7 +136,7 @@ import { shipped } from "../prims/index.js";
 import { resolve, type Settings } from "../tools/configuration.js";
 import type { CheckSettings } from "./checks.js";
 import { DEFAULT_KERNEL, variantFinding } from "./kernel-variant.js";
-import { describe, launch, type Configuration, type ConfigurationSource, type LaunchEnd, type Target } from "./launcher.js";
+import { describe, launch, type Configuration, type ConfigurationSource, type LaunchEnd, type LaunchOutcome, type Target } from "./launcher.js";
 import { output } from "./output.js";
 import { realClock, virtualClock } from "./clock.js";
 import { timer } from "./timer.js";
@@ -234,15 +237,15 @@ export interface TerminalConfiguration {
  * Resolves the configuration from the command line, the project's file
  * where there is one, and the launcher's own values: the terminal's
  * ceiling and the default kernel variant. A kernel variant's name that is
- * no variant is a finding. On a finding writes each to stderr and exits 1,
- * before anything is evaluated.
+ * no variant is a finding. On a finding hands them to `refuse`, which by
+ * default writes each to stderr and exits 1, before anything is evaluated.
  */
-export function resolveOnTerminal(commandLine: Settings, file?: Settings): TerminalConfiguration {
+export function resolveOnTerminal(commandLine: Settings, file?: Settings, refuse: (findings: readonly string[]) => never = failFindings): TerminalConfiguration {
   const r = resolve({ "command line": commandLine, ...(file === undefined ? {} : { file }), launcher: { ceiling: TERMINAL_CEILING, kernel: DEFAULT_KERNEL } });
-  if (!r.ok) failFindings(r.findings);
+  if (!r.ok) refuse(r.findings);
   const kernel = r.kernel ?? DEFAULT_KERNEL;
   const finding = variantFinding(kernel);
-  if (finding !== undefined) failFindings([finding]);
+  if (finding !== undefined) refuse([finding]);
   return { configuration: r.configuration, sources: r.sources, kernel, check: r.check };
 }
 
@@ -298,6 +301,21 @@ export function testTarget(sink: ReportSink): Target {
  * the run's or the tests' messages and the end.
  */
 export async function runOnTerminal(program: unknown, resolved: TerminalConfiguration, imports: readonly unknown[] = []): Promise<void> {
+  const { code, endLine } = await launchOnTerminal(program, resolved, imports);
+  if (endLine !== undefined) fail(endLine, code);
+  process.exitCode = code;
+}
+
+/**
+ * What `runOnTerminal` does up to the end: launches, writes each line to
+ * stdout and each message of `report` to stderr, and under a test phase
+ * the tests' lines. It gives the outcome, the exit code (`exitCode`), and
+ * the line of the end that `runOnTerminal` writes to stderr, where there
+ * is one: on any end but completed, except under a test phase whose load
+ * completed. It writes that line itself nowhere and exits nowhere, so an
+ * entry may show more of the outcome after it (next/launch/allegro.ts).
+ */
+export async function launchOnTerminal(program: unknown, resolved: TerminalConfiguration, imports: readonly unknown[] = []): Promise<{ readonly outcome: LaunchOutcome; readonly code: number; readonly endLine?: string }> {
   const createKernel = await kernelFactory(resolved.kernel);
   const reported = terminalReport();
   const testing = resolved.configuration.phases?.some((p) => p.test === true) === true;
@@ -319,13 +337,11 @@ export async function runOnTerminal(program: unknown, resolved: TerminalConfigur
   if (testing && outcome.tests !== undefined && outcome.tests.load.end.kind === "completed") {
     for (const m of testMessages(outcome.tests)) reported.sink.message(m);
     for (const line of testLines(outcome.tests)) print(line);
-    process.exitCode = exitCode(outcome.end, reported.status());
-    return;
+    return { outcome, code: exitCode(outcome.end, reported.status()) };
   }
   if (testing) for (const line of outcome.lines) print(line);
   const code = exitCode(outcome.end, reported.status());
-  if (outcome.end.kind !== "completed") fail(describe(outcome.end), code);
-  process.exitCode = code;
+  return outcome.end.kind === "completed" ? { outcome, code } : { outcome, code, endLine: describe(outcome.end) };
 }
 
 /** Reads a saved program's JSON, or fails saying why. */
