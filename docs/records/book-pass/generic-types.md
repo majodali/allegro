@@ -395,7 +395,11 @@ Steps for one call, by the method of §12.1.
 - **Conformance by members**, where the names differ, is the 485
   more of `Box[Any]`.
 
-SPEC_PARAGRAPH
+**Specialized** (`specialized.test.ts`, the last test).
+`item_of(Box[Int](a))`, with `item_of(x: Box[Int])`, takes 1,424
+steps a call as written: the type is applied twice. Specialized it
+takes 22, which is what the same call takes with a type defined.
+The type is applied while specializing, and nothing of it is left.
 
 ### 13.2 Held back
 

@@ -176,4 +176,6 @@ test("a value of a type a generic type gives, made in view: the type is applied 
   const [written, made, boxed] = [over("", "generic_boxed"), over("fast = spec(generic_boxed)\n", "fast"), over("fast = spec(boxed)\n", "fast")];
   t.diagnostic(`steps for one call: a value of Box[Int] made in view ${written.steps} as written, ${made.steps} specialized; a value of a type defined, specialized, ${boxed.steps}`);
   assert.equal(made.printed, written.printed);
+  // Measured 2026-12-08: 1,424 as written, where the type is applied anew at each call, and 22 specialized; 22 for a type defined.
+  assert.ok(made.steps < 30 && made.steps <= boxed.steps + 2, `a value of Box[Int] made in view: ${made.steps} steps a call specialized, ${boxed.steps} for a type defined`);
 });
