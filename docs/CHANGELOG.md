@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — What `specialize` took, and one program
+  specialized three ways (B-174 (the book pass)).** The first step
+  of `docs/records/book-pass/conforming-type.md` §8, built: §11.
+  An evaluation says the calls, steps, instances and parts of its
+  specializations. Three programs specialized from their entry
+  take about 21 steps a call where they take 611 to 1,355 as
+  written; specialized early they gain nothing, and two of three
+  give no function. A fault found and not mended: a function that
+  calls one already specialized does not fit its budget.
 - **2026-12-08 — The conforming type, proposed (B-174 (the book
   pass)).** `docs/records/book-pass/conforming-type.md`: part 3 of
   `docs/records/book-pass/claim-knowledge.md` §4. One mechanism in

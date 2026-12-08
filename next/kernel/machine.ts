@@ -269,6 +269,9 @@ export const createMachine: CreateKernel = () => {
    */
   let standing = 0;
   let deepest = 0;
+  /** What every `specialize` of the evaluation took together: `Result.specializing` says each. */
+  let specializing = { calls: 0, steps: 0, instances: 0, parts: 0 };
+  const specializingSaid = (): { specializing?: { calls: number; steps: number; instances: number; parts: number } } => (specializing.calls === 0 ? {} : { specializing: { ...specializing } });
   const NESTED = 64;
   /**
    * While a function is specialized: the values evaluated ahead that came to something not
@@ -2640,6 +2643,25 @@ export const createMachine: CreateKernel = () => {
    * block around it, of the module that made the original. A budget that does not cover the
    * whole gives no function.
    */
+  /** The expressions left in what a specialization made, each counted once: a measure of its size. */
+  const partsLeft = (bodies: readonly V[]): number => {
+    const seen = new Set<V>();
+    let n = 0;
+    const walk = function* (v: V): Walk<void> {
+      if (!(v instanceof Lazy || v instanceof Expr || v instanceof Struct || v instanceof Fn) || seen.has(v)) return;
+      seen.add(v);
+      // A value evaluated ahead and left unfinished holds what is left of it, as one that is done does.
+      if (v instanceof Lazy) yield walk(v.value);
+      else if (v instanceof Expr) {
+        n += 1;
+        for (const x of [v.fn, ...v.args]) yield walk(x);
+      } else if (v instanceof Struct) {
+        if (!settled.has(v)) for (const [, e] of v.entries) yield walk(e);
+      } else yield walk(v.body);
+    };
+    for (const b of bodies) walked(walk(b));
+    return n;
+  };
   const specialized = (f: Fn, allowed: number, scope: ScopeV, where: "asked" | "made" = "asked", known: readonly Fact[] = []): Step => {
     const [outer, wasAhead, wasSpeculative, wasFinals, wasUnsure, wasForcing] = [budget, ahead, speculative, finals, unsure, forcing];
     unsure = 0;
@@ -2648,6 +2670,7 @@ export const createMachine: CreateKernel = () => {
     ahead = true;
     speculative = true;
     const mineFinals = (finals = new Set());
+    const spentBefore = spent;
     const wasPrograms = programs;
     const mine: Programs = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, facts: [], standsFor: new Map(), asking: [], using: [], answers: new WeakMap(), keys: new WeakMap(), unkeyed: new WeakSet(), said: new WeakMap(), instancesMade: new Map(), made: [], finals: mineFinals, lent: [], outerUnsure: wasUnsure, outerForcing: wasForcing, outerBudget: outer });
     // The body is evaluated with parameters of its own. What is left may hold the original
@@ -2760,6 +2783,12 @@ export const createMachine: CreateKernel = () => {
       forcing = wasForcing;
       opening.pop();
       openingWith.pop();
+      // Counted whether it ended or not: a specialization that ran out of budget spent its steps too.
+      specializing.instances += mine.made.length;
+      if (wasPrograms === undefined) {
+        specializing.calls += 1;
+        specializing.steps += spent - spentBefore;
+      }
     }
     // A body refuted whatever its parameters is a refutation of the whole.
     if (left instanceof Refuted) return where === "made" ? f : left;
@@ -2793,6 +2822,7 @@ export const createMachine: CreateKernel = () => {
     });
     // Where the function is one made in a body being specialized, a value of that body is that body's to write.
     const apart = where === "made" ? around : undefined;
+    if (where === "asked") specializing.parts += partsLeft([left, ...mine.made.filter((c) => c.left !== undefined).map((c) => c.left as V)]);
     let whole = asBody(left, around, writtenIn(undefined), apart);
     if (mine.made.length > 0) {
       // The specialized instances are bound in a block around the body, each to a name, and each call to a
@@ -3471,6 +3501,7 @@ export const createMachine: CreateKernel = () => {
     spent = 0;
     standing = 0;
     deepest = 0;
+    specializing = { calls: 0, steps: 0, instances: 0, parts: 0 };
     budget = limits?.steps ?? Infinity;
     const was = evaluating;
     evaluating = true;
@@ -3555,7 +3586,7 @@ export const createMachine: CreateKernel = () => {
           return value;
         });
         const value = r.value ?? e;
-        return { value: out(value), ended: r.ended, steps: r.steps, depth: deepest, refuted: value instanceof Refuted, claims: claimRecords(), refutations: reach.found, ...(untouched === undefined ? {} : { untouched }), ...(cut ? { cutShort: true as const } : {}) };
+        return { value: out(value), ended: r.ended, steps: r.steps, depth: deepest, refuted: value instanceof Refuted, claims: claimRecords(), ...specializingSaid(), refutations: reach.found, ...(untouched === undefined ? {} : { untouched }), ...(cut ? { cutShort: true as const } : {}) };
       } finally {
         ahead = wasAhead;
         speculative = wasSpeculative;
@@ -3634,7 +3665,7 @@ export const createMachine: CreateKernel = () => {
         steps: r.steps,
         depth: deepest,
         refuted: value instanceof Refuted,
-        claims: claimRecords(),
+        claims: claimRecords(), ...specializingSaid(),
         ...(cut ? { cutShort: true as const } : {}),
       };
     },
@@ -3682,7 +3713,7 @@ export const createMachine: CreateKernel = () => {
         ended: r.ended === "limit" ? "limit" : pausedNow ? "paused" : "complete",
         steps: r.steps,
         refuted,
-        claims: claimRecords(),
+        claims: claimRecords(), ...specializingSaid(),
         ...(cut ? { cutShort: true as const } : {}),
         ...(limited.length > 0 ? { limited } : {}),
       };

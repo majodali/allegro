@@ -46,6 +46,8 @@ export interface Ran {
   readonly identity?: string;
   /** The steps of loading and of the run together. */
   readonly steps: number;
+  /** What every `specialize` of the run took together, where the run specialized: the kernel's `Result.specializing`. */
+  readonly specializing?: { readonly calls: number; readonly steps: number; readonly instances: number; readonly parts: number };
 }
 
 const encoder = new TextEncoder();
@@ -242,7 +244,7 @@ export function runFile(file: string, readText: ReadText, inputs: Readonly<Recor
     else return { lines, findings: [`${file}: this runner hands no ${d.role} ${d.name}`], identity: loaded.identity, steps: steps() };
   }
   const ran = k.evaluate(k.expression(loaded.module, args), { steps: 100_000_000 });
-  return { lines, findings: [], identity: loaded.identity, steps: steps() + ran.steps, ...(ran.refuted ? { refuted: k.reasonOf(ran.value) ?? "refuted" } : {}) };
+  return { lines, findings: [], identity: loaded.identity, steps: steps() + ran.steps, ...(ran.specializing === undefined ? {} : { specializing: ran.specializing }), ...(ran.refuted ? { refuted: k.reasonOf(ran.value) ?? "refuted" } : {}) };
 }
 
 /**

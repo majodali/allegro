@@ -277,6 +277,14 @@ export interface Result {
    * for comparing two ways of writing one thing, and no limit is set on it.
    */
   readonly depth?: number;
+  /**
+   * Present where the call specialized a function: what every `specialize` of the call took together
+   * (docs/records/book-pass/conforming-type.md section 7). `calls` is the specializations asked for,
+   * not counting one begun inside another; `steps` is what they spent, and is part of `steps` above;
+   * `instances` is the specialized instances made, those of a function made in a body among them;
+   * `parts` is the expressions left in the functions that were made, each counted once.
+   */
+  readonly specializing?: { readonly calls: number; readonly steps: number; readonly instances: number; readonly parts: number };
   /** True when a refutation is recorded on `value`: the program is wrong. */
   readonly refuted: boolean;
   /** The claims this call evaluated: one record for each claim as written. */
