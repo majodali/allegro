@@ -2704,6 +2704,7 @@ B-196 (the rebuild's acceptance side). The kernel has the primitives
 it binds the other kernel names, in the block around a text's own, so a
 text that binds one of them has its own. `next/ext/examples/units.alg`
 is now a text both readers make the same module of.
+
 ### 2026-12 — Ten corpus cases follow the present tree and the inventory (B-196)
 
 B-196 (the rebuild's acceptance side). The kernel stream's PR #464 took
