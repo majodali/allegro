@@ -3892,6 +3892,15 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-08 — signatures and abstract types** (the review
+  session). Step 3 of §11 of
+  `docs/records/book-pass/types-and-conformance.md`, built: §15.3.
+  Signatures are compared at an override and in conformance;
+  `Function.of` writes one with no body; an abstract type is
+  written by a signature in the spec of `Type.define`. Two asks:
+  a reserved word as a member's name after a dot, and a function
+  with no types conforming to no signature. Part 2 of
+  `docs/records/book-pass/claim-knowledge.md` §4 is next.
 - **2026-12-08 — a specialized instance written out is not
   specialized again** (the review session). The first mend of
   part 1 of `docs/records/book-pass/claim-knowledge.md` §4: §10.

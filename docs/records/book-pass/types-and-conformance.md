@@ -749,3 +749,82 @@ rule; members held apart and read by symbol; combining; the last
 drawn stands; a type with fields that draws `Int`. Each was run
 with its mend taken out and seen to fail.
 
+
+### 15.3 Signatures and abstract types, 2026-12-08
+
+Step 3 of §11. Built in `next/ext/standard/lib/`:
+`conformance.alg`, `defined.alg` and `standard.alg`; and one rule
+of `next/ext/lib/allegretto.alg`.
+
+- **A signature is compared** (`signature_fits` of
+  `conformance.alg`), as §7 rules it: the same number of
+  parameters, each parameter type of the base conforming to the
+  override's, and what the override returns conforming to what the
+  base returns. A place with no type accepts everything and
+  conforms only to a place with no type. A rest parameter counts
+  as one, and both have one or neither has.
+- **`Function.of([Int, Int], Bool)`** gives a signature with no
+  body. It is a type, and its name spells it. A function conforms
+  to it by its own signature: `lt instanceof Function.of([Int,
+  Int], Bool)`, and a parameter `f: Function.of([Int, Int],
+  Bool)`.
+- **At an override.** A method written over a drawn method
+  conforms to its signature, the first parameter apart. It refuses
+  otherwise: "scale of P is Function.of([_, Int], Int) and is
+  written as Function.of([_, String], Int)". A drawn method written
+  with no types is overridden by any function.
+- **A field written again** is of a type that conforms to the
+  field's type. A type with the same name was asked before.
+- **In conformance.** Under each symbol, the member the value's
+  type holds agrees with the member asked: a field's type, a
+  method's signature. A loose type compares signatures too.
+- **An interface's spec holds functions.** A function asks for a
+  method of its signature and its body is not read; `Function.of`
+  asks the same with no body; `Function` asks for any function.
+- **An abstract type.** In the spec of `Type.define` a signature
+  asks for a method and defines none. `Type.define` no longer
+  refuses a member asked for and left undefined. The type's `new`
+  refuses: "Shape holds area asked for and not defined". A type
+  that draws it and defines the member makes values.
+- **The `interface` entry is gone.** An interface is `{name,
+  members}`. "An interface draws interfaces only" stands, and now
+  reads the members: each is asked for and none defined.
+- **A member's name after a dot may be a reserved word.** `of` is
+  reserved by the standard notation, so `Function.of` was not
+  read. Allegretto's rule for a member after a dot now reads any
+  word. This is a change to the base language's grammar, and is
+  asked on the pull request.
+
+**A function written with no types has no signature.** It conforms
+to `Function` and to no signature, since the number of its
+parameters cannot be asked: no primitive gives it. So `(a, b) => a
+< b` does not conform to `Function.of([Int, Int], Bool)`, and it
+does not override a method written with types. `(a, b): Bool => a
+< b` does both. Asked on the pull request.
+
+**Left.**
+
+- `Function.of` cannot write a place with no type, a default or a
+  rest parameter.
+- A signature in an interface or an abstract type writes the
+  first parameter, which is the value, and nothing compares it.
+  The texts here write `Object` for it.
+- A field cannot be typed by a signature in the spec of
+  `Type.define`: a signature there asks for a method. It can be
+  typed `Function`.
+- Type to type, a constraint: step 4.
+
+**Changed test conditions.**
+
+- Removed: the refusal "Type.define draws x from H and does not
+  define it". The same program now defines an abstract type, and
+  the test asks the refusal where a value is made.
+- Reworded: "an entry of the spec of Interface.define is no type"
+  now ends "and no function".
+
+**Tests.** Four new in `next/ext/standard/types.test.ts`:
+`Function.of` and conformance to it; an override and a field
+written again; an interface that asks for signatures; an abstract
+type. Each was run with its check taken out and seen to fail. The
+reading of `Function.of` failed before the rule for a member's name
+changed ("no reading").
