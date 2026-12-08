@@ -3892,6 +3892,11 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-08 — constrained types** (the review session). Step 4
+  of §11 of `docs/records/book-pass/types-and-conformance.md`,
+  built: §15.4. Not built: the notation `Int & _ > 0`, and the
+  refusal of a type with fields that draws `Int`, which waits for
+  ten cases of the corpus. `Any` and `Array[Int]` are next.
 - **2026-12-08 — generic types, proposed and ruled** (the review
   session). `docs/records/book-pass/generic-types.md`. Its §8 is
   the order now: constrained types; `Any` and `Array[Int]`;

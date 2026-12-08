@@ -41,7 +41,37 @@ defined(spec, bundles) =>
   if !has_type(spec, Object) then refuse("the spec of Type.define is no Object")
   else if !each_a_type(bundles, 0) then refuse("a bundle of Type.define is no type")
   else if !each_a_member(spec, 0) then refuse("an entry of the spec of Type.define is no type and no function")
+  else if of_values(bundles, 0) >= 0 && !any_field(spec, 0) then values_type(open_brace ++ spec_text(spec, 0, "") ++ close_brace, spec, bundles, bundles[of_values(bundles, 0)])
   else named_by(open_brace ++ spec_text(spec, 0, "") ++ close_brace, spec, bundles)
+// A type drawn whose values are not structures, and no field in the spec: the type's values are of that kind
+// still (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md section 8.1). It holds what it drew,
+// the constraints among them, and the spec's methods. Its `new` takes a value its base makes and writes this
+// type on it. No method is written in for a record: the base's stand.
+of_values(bundles, i) => if i == count(bundles) then -1 else if says_values(bundles[i]) then i else of_values(bundles, i + 1)
+says_values(t) => count(t) == 3 && key(t, 2) == `values
+any_field(spec, i) => i < count(spec) && (kind(spec[i]) != `function && !is_signature(spec[i]) || any_field(spec, i + 1))
+values_type(name, spec, bundles, base) => built_of(name, with_base_new(name, base, own_members(spec, name, 0, drawn_members(bundles, 0, members.empty))), base.values)
+built_of(name, ms, values) => if members.size(ms) < 0 then refuse("no members") else {name: name, members: ms, values: values}
+with_base_new(from, base, ms) => written_over(`new, from, ms, members.named(ms, `new, 0), types.with_rest((t, args) => base_made(base, t, args), 1))
+// The value a base makes of the arguments, with the type `t` written on it. A type that has no `new`, as `Int`,
+// takes one value that conforms to it.
+base_made(base, t, args) => made_by(base, t, args, members.named(base.members, `new, 0))
+made_by(base, t, args, new) =>
+  if count(new) > 0 then types.called(new.f, with_first(t, args, 0, [t]))
+  else if count(args) != 1 then refuse(t.name ++ " takes 1 argument(s), and " ++ shown(typed(count(args), Int)) ++ " are written")
+  else then(claim(conforms(args[0], base)), typed(args[0], t))
+with_first(t, args, i, out) => if i == count(args) then out else with_first(t, args, i + 1, put(out, [], args[i]))
+// `T.where(f)`: a constrained type (section 8.1). It holds each member `T` holds and one constraint more, under
+// a symbol of its own, and its values are of the kind `T`'s are. Its `new` makes the value as `T` does and
+// claims the constraint of it.
+export constrained = (t, f) =>
+  if kind(f) != `function then refuse("the constraint of where is no function")
+  else constrained_as("(" ++ t.name ++ " & _)", t, f)
+constrained_as(name, t, f) => shaped(name, t, with_claimed_new(name, t, f, with_constraint(t.members, members.constraint_of(f, [members.member_symbol(name, `constraint)]))))
+with_constraint(ms, e) => if members.based(ms, `constraint, 0) < 0 then members.put_named(ms, `constraint, e) else members.beside(ms, `constraint, e)
+with_claimed_new(from, t, f, ms) => members.put_named(ms, `new, members.method_of(types.with_rest((ty, args) => claimed_of(f, base_made(t, ty, args)), 1), [members.member_symbol(from, `new)], false))
+claimed_of(f, v) => then(claim(apply(f, [v])), v)
+shaped(name, t, ms) => if says_values(t) then {name: name, members: ms, values: t.values} else {name: name, members: ms}
 named_by(name, spec, bundles) => built(name, with_records(spec, name, own_members(spec, name, 0, drawn_members(bundles, 0, members.empty))))
 // The members are counted first: an argument is worked out only where it is read, and a refusal among them
 // must not wait for the first value made.
