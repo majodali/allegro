@@ -3895,9 +3895,9 @@ its approval.
 - **2026-12-08 — a specialized instance written out is not
   specialized again** (the review session). The first mend of
   part 1 of `docs/records/book-pass/claim-knowledge.md` §4: §10.
-  The proposal's asks are all ruled (§8). A second fault keeps
-  narrowing in place: a later run in one process reads what a
-  specialization left. It is next.
+  The proposal's asks are all ruled (§8). A second fault, where a
+  later run in one process read what a specialization left, is
+  mended with it. Taking narrowing out, part 2, is next.
 - **2026-12-07 — what a claim teaches the specializer, proposed**
   (the review session).
   `docs/records/book-pass/claim-knowledge.md`. Narrowing is ruled

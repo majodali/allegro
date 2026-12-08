@@ -302,14 +302,49 @@ call of it costs was not measured.
 **Test.** One new test in `next/ext/specialize.test.ts`. Run with
 the condition taken out, it fails: the second case does not end.
 
-**A second fault, found and not mended.** With narrowing taken
-out, after one function with types has been specialized, a later
-run in the same process whose claim on a parameter fails prints
-nothing and refuses nothing. A new process refuses as it should:
-"a claim that is not true". In the later run the claim is handed
-a value that is not known, in a run that specializes nothing, so
-something the first specialization left is read by the later
-run. With narrowing as it is on main, the tests of
-`next/ext/standard/specialized.test.ts` make that same sequence
-and pass. So main is not known to be affected; narrowing cannot
-be taken out until this is found.
+**A second fault, found and mended the same day.** With narrowing
+taken out, after one function with types had been specialized, a
+later run in the same process whose claim on a parameter fails
+printed nothing and refused nothing. A new process refused as it
+should: "a claim that is not true".
+
+The cause. While a function is specialized, a value of the
+program that is first worked out then is noted as the program's,
+with every value made meanwhile, so that a function in it is not
+taken for one written in the body. The note was kept by the
+specialization at hand only. A function made is specialized
+inside the specialization of the body around it, and a value of
+the program first worked out there was unknown to the body
+around. Read again from that body, the methods of a type were
+taken for functions written in it and specialized where they
+were made, and the type's own entries kept what was made. A later
+run read them.
+
+The mend: the note is made for the specialization at hand and
+for each one around it (`notedOfProgram` in
+`next/kernel/machine.ts`).
+
+Main was not known to be affected: with narrowing the search
+that first reads those methods is not reached while specializing.
+
+**Test.** One new test, first in
+`next/ext/standard/specialized.test.ts`: a function written in
+the shape a parameter's form writes, with no type written on the
+value, specializes, answers as written, and a later run refuses
+as it did. Run with the first mend taken out it fails on the
+answer; with the second taken out it fails on the later run.
+
+**Figures**, steps a call, measured as that file measures:
+
+| | as written | specialized |
+|---|---|---|
+| the shape with no type written, one claim | 83 | 60 |
+| `add` with types, narrowed as on main | 157 | 44 |
+
+The two rows are not one function: the first claims one
+parameter and no answer. It is the first figure for a function
+specialized knowing only a conforming type. A function written
+by hand for it was not measured.
+
+**Left.** Narrowing is still in place. Taking it out is part 2
+of §4.

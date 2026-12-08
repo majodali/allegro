@@ -579,7 +579,10 @@ name.
   `next/kernel/machine.ts`: a search of a structure that is not
   known, called from a function written in place, did not end
   (`docs/records/book-pass/claim-knowledge.md` §9 and §10). A
-  second fault is found there and not mended.
+  second fault is mended with it: a value of the program first
+  worked out while a function made was specialized was taken by
+  the body around for one made there, and a later run read what
+  that left.
 - **2026-12-07 — What a claim teaches the specializer, proposed
   (B-174 (the book pass)).**
   `docs/records/book-pass/claim-knowledge.md`: narrowing goes; a
