@@ -4,7 +4,8 @@ Whose: the kernel stream (lane R). Opened 2026-12-08, on the
 maintainer's word that generic types are the biggest challenge to
 specialization by type, and are proposed before part 3 of
 `docs/records/book-pass/claim-knowledge.md`. A proposal, ruled the
-same day (§11). The second step of its order is built: §12.
+same day (§11). The second and third steps of its order are built:
+§12 and §13.
 
 ## 1. The outcome wanted
 
@@ -339,3 +340,86 @@ conversation ("All four approved"). They stand as written.
    bound" of `next/ext/standard/configuration.test.ts` expected 1
    to be of `Int` alone among the types handed, and now of `Any`
    too.
+
+## 13. Built, 2026-12-08: `Type.generic`
+
+The third step of §8.
+
+**`Box = Type.generic(T => {item: T})`** gives a generic type, and
+the binding names it. The function is handed a type and gives a
+spec, as `Type.define` takes one, or a type.
+
+- **`Box[Int]`** applies it. The type made is named `Box[Int]`, so
+  two uses give one type.
+- **Its member symbols are spelled from the generic type's name**:
+  `Box::item`. So every type `Box` gives holds the same symbols.
+- **It says `generic`**, the name `Box`, and `args`, what it was
+  applied to. Nothing reads them yet but `Array`'s own rule (§12).
+- **`Box[Int](3)`** makes a value, as a type defined does.
+- **`Box` alone makes no value** and no value conforms to it: it
+  holds no member.
+- **A generic type may give a type of bits**:
+  `Type.generic(T => T.where(f))`.
+
+**Conformance adds no rule.** `Box[Int]` conforms to `Box[Any]`
+because it holds a member under `Box::item` whose type conforms.
+`Box[PositiveInt]` conforms to `Box[Int]`, and `Box[Int]` does not
+conform to `Box[String]`. Two types `Array` gives are compared by
+what they are applied to (§12); two types a program's generic type
+gives are compared by their members.
+
+`at` on a type now hands the type's entry `at` the type and what
+stands in the brackets: the generic type's name is read when it is
+applied, after the binding named it.
+
+### 13.1 Measured
+
+Steps for one call, by the method of §12.1.
+
+| What is written at each call | Steps |
+|---|---|
+| a parameter `x: P`, `P` a type defined | 30 |
+| a parameter `x: Box[Int]` | 500 |
+| a parameter `x: BI`, with `BI = Box[Int]` bound once | 31 |
+| a parameter `x: Box[Any]` handed a `Box[Int]` | 985 |
+| `P(1).item - 1` | 446 |
+| `Box[Int](1).item - 1` | 943 |
+| `BI(1).item - 1` | 462 |
+
+- **Applying a generic type costs about 480 steps** each time it
+  is written: the function is applied and the type defined anew.
+  The name alone would decide most conformances, but the type is
+  made before its name is read: what the function gave is looked
+  at first, to refuse what is no spec and no type.
+- **Bound once, it costs what a type defined costs.**
+- **Conformance by members**, where the names differ, is the 485
+  more of `Box[Any]`.
+
+SPEC_PARAGRAPH
+
+### 13.2 Held back
+
+- **One type argument.** The brackets hold one expression.
+  `Pair[Int, String]` is not built. No text of the corpus writes a
+  generic type of two.
+- **A generic type that names itself**, as a list whose rest is a
+  list, is not tried.
+- **A type argument the members do not mention** changes the name
+  and nothing else: `Tag[Int]` conforms to `Tag[String]` where
+  neither holds a member of type `T`.
+- **A record of the types a generic type gave** is not kept: each
+  use makes the type anew, and two are one by their name.
+
+### 13.3 Asks
+
+1. **A function that gives a spec or a type.** The ruling wrote
+   `Type.generic(T => spec)`. A type is accepted too, so that a
+   generic type can draw another type or constrain one:
+   `T => Type.define({item: T}, Shown)`, `T => T.where(f)`.
+   Recommended.
+2. **The cost as written stands for now**: 480 steps each time
+   `Box[Int]` is written, and none where it is bound or
+   specialized. The type could be made only when a member is
+   read, at the cost that a function giving no spec is refused
+   late. Recommended: leave it, and decide when part 3 is
+   measured.

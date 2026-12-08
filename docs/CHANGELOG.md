@@ -574,6 +574,13 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — `Type.generic` (B-174 (the book pass)).** The
+  third step of `docs/records/book-pass/generic-types.md` §8,
+  built: §13. `Box = Type.generic(T => {item: T})` gives a generic
+  type; `Box[Int]` is a type named by both, whose member symbols
+  are spelled from `Box`. Conformance between two such types is
+  conformance of their members. Measured: 480 steps each time the
+  type is applied as written, none where it is bound once.
 - **2026-12-08 — `Any`, and `Array` applied to a type (B-174 (the
   book pass)).** The second step of
   `docs/records/book-pass/generic-types.md` §8, built: §12. `Any`

@@ -3892,6 +3892,11 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-08 — `Type.generic`** (the review session). The third
+  step of `docs/records/book-pass/generic-types.md` §8, built:
+  §13, with the figures and two asks. Part 3 of
+  `docs/records/book-pass/claim-knowledge.md`, a proposal, is
+  next.
 - **2026-12-08 — `Any`, and `Array` applied to a type** (the
   review session). The second step of
   `docs/records/book-pass/generic-types.md` §8, built: §12, with
