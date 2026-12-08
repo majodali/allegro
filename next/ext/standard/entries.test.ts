@@ -63,20 +63,23 @@ interface Program {
   readonly lines: readonly string[];
   /** Why the program specialized early does not answer, where it does not: the test of it is then one hoped for. */
   readonly earlyFails?: string;
+  /** From its entry: the most of the steps as written a call may take, and the most parts left. A tenth and 100 where not said. */
+  readonly entry?: { readonly part: number; readonly parts: number };
 }
 
-// Found 2026-12-08 with this harness. A function that calls a function already specialized, made of one with
-// types, is specialized in far more steps than its budget: `once(a, b) => fadd(a, b)` with `fadd = spec(add)` took
-// 543,000 steps and left 466,000 parts, where `add` took 9,000 and the same program from its entry 6,600 and 34.
-const OVER_A_SPECIALIZED = "a function that calls one already specialized, made of a function with types, does not fit its budget";
+// Found 2026-12-08 with this harness, and mended the same day: a function that calls a function already specialized,
+// made of one with types, did not fit its budget. Numbers and arrays, specialized early, gave no function. The
+// tests of the mend are in specialized.test.ts.
 
 const PROGRAMS: readonly Program[] = [
   // Numbers: a function with types that calls another.
-  { name: "numbers", lines: ["add(a: Int, b: Int): Int => a + b", "twice(a: Int, b: Int): Int => add(add(a, b), b)", "main(a: Int, b: Int): Int => twice(a, b) - b"], earlyFails: OVER_A_SPECIALIZED },
+  { name: "numbers", lines: ["add(a: Int, b: Int): Int => a + b", "twice(a: Int, b: Int): Int => add(add(a, b), b)", "main(a: Int, b: Int): Int => twice(a, b) - b"] },
   // A type the program defines: a value made in the body and read in a function that claims it.
   { name: "shapes", lines: ["Sq = Type.define({side: Int})", "area(s: Sq): Int => s.side * s.side", "grow(s: Sq, n: Int): Sq => Sq(s.side + n)", "main(a: Int, b: Int): Int => a + area(grow(Sq(b), 0))"] },
   // An array written out with items that are not known, handed to a function that claims its elements.
-  { name: "arrays", lines: ["total(xs: Array[Int]): Int => xs.reduce((s, x) => s + x, 0)", "main(a: Int, b: Int): Int => total([a, b, 0])"], earlyFails: OVER_A_SPECIALIZED },
+  { name: "arrays", lines: ["total(xs: Array[Int]): Int => xs.reduce((s, x) => s + x, 0)", "main(a: Int, b: Int): Int => total([a, b, 0])"] },
+  // A function that calls itself, as many times as an argument that is not known says.
+  { name: "counted", lines: ["count(n: Int, acc: Int): Int => if n == 0 then acc else count(n - 1, acc + 1)", "main(a: Int, b: Int): Int => count(b, a)"], entry: { part: 0.5, parts: 8000 } },
 ];
 
 let floor: number | undefined;
@@ -86,9 +89,17 @@ const row = (k: string, m: Measured): string => {
   return `${k} ${m.steps - none()} steps a call${s === undefined ? "" : ` (specialize: ${s.calls} calls, ${s.steps} steps, ${s.instances} instances, ${s.parts} parts)`}`;
 };
 
+// A program as written is measured once, for both of its tests.
+const writtenOf = new Map<Program, Measured>();
+const asWritten = (p: Program): Measured => {
+  let m = writtenOf.get(p);
+  if (m === undefined) writtenOf.set(p, (m = aCall([...p.lines, ENTRY], "entry")));
+  return m;
+};
+
 for (const p of PROGRAMS) {
   test(`${p.name}: specialized from its entry, the program answers as written, in a small part of the steps`, (t) => {
-    const written = aCall([...p.lines, ENTRY], "entry");
+    const written = asWritten(p);
     const entry = aCall([...p.lines, ENTRY, "fast = spec(entry)"], "fast");
     t.diagnostic(`${p.name}: ${row("written", written)}; ${row("entry", entry)}`);
     assert.equal(written.printed, '[["100"],[],null]');
@@ -99,18 +110,28 @@ for (const p of PROGRAMS) {
     assert.ok((entry.specializing?.instances ?? 0) > 0 && (entry.specializing?.parts ?? 0) > 0, JSON.stringify(entry.specializing));
     // Measured 2026-12-08, steps a call as written and from the entry: numbers 611 and 21; shapes 1,355 and 21;
     // arrays 1,124 and 20. `specialize` took 6,612, 7,365 and 5,266 steps, made 80, 92 and 64 instances, and left
-    // 33 or 34 parts: the count of one program differed by one between two runs.
-    assert.ok(entry.steps - none() < 0.1 * (written.steps - none()), `${entry.steps - none()} steps a call from the entry, ${written.steps - none()} as written`);
+    // 33 or 34 parts: the count of one program differed by one between two runs. With the mend of the same day,
+    // shapes and arrays leave 47. Counted, whose function calls itself: 771 and 345, 11,465 steps, 101 instances
+    // and 5,225 parts. Each turn of it checks the claims of its parameters again, and that is left.
+    const most = p.entry ?? { part: 0.1, parts: 100 };
+    assert.ok(entry.steps - none() < most.part * (written.steps - none()), `${entry.steps - none()} steps a call from the entry, ${written.steps - none()} as written`);
     assert.ok((entry.specializing?.steps ?? Infinity) < 15000, `specialize took ${entry.specializing?.steps} steps`);
-    assert.ok((entry.specializing?.parts ?? Infinity) < 100, `${entry.specializing?.parts} parts are left`);
+    assert.ok((entry.specializing?.parts ?? Infinity) < most.parts, `${entry.specializing?.parts} parts are left`);
   });
 
   test(`${p.name}: specialized early, and early and then from its entry, the program answers as written`, p.earlyFails === undefined ? {} : { todo: `hoped for; asks: ${p.earlyFails}` }, (t) => {
-    const written = aCall([...p.lines, ENTRY], "entry");
+    const written = asWritten(p);
     const first = aCall([...early([...p.lines, ENTRY])], "entry");
     const both = aCall([...early([...p.lines, ENTRY]), "fast = spec(entry)"], "fast");
     t.diagnostic(`${p.name}: ${row("early", first)}; ${row("both", both)}`);
     assert.equal(first.printed, written.printed, "early");
     assert.equal(both.printed, written.printed, "both");
+    // Measured 2026-12-08, steps a call early, and the steps all the specializations of the text took: numbers 21
+    // and 45,207; shapes 21 and 32,395; arrays 20 and 52,181; counted 199 and 37,780. Until the mend of that day
+    // numbers and arrays gave no function: a function over one already specialized did not fit its 100,000 steps.
+    for (const m of [first, both]) {
+      assert.ok(m.steps - none() < 0.5 * (written.steps - none()), `${m.steps - none()} steps a call specialized early, ${written.steps - none()} as written`);
+      assert.ok((m.specializing?.steps ?? Infinity) < 80000, `the specializations took ${m.specializing?.steps} steps`);
+    }
   });
 }

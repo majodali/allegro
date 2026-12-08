@@ -1282,12 +1282,7 @@ export const createMachine: CreateKernel = () => {
       const before = met.has(made);
       met.add(made);
       if (programs === undefined || programs.within !== 0) return made;
-      if (writtenInstances.has(v)) {
-        writtenInstances.add(made);
-        const more = writtenAsks.get(v);
-        if (more !== undefined) writtenAsks.set(made, more);
-        return made;
-      }
+      if (isWrittenInstance(v)) return made;
       if (captures(v, [])) programs.anew.add(made);
       // A function made is specialized where it is made: its body is evaluated now, with its
       // parameters unknown, under a budget of its own. One that does not fit stays as written.
@@ -1556,7 +1551,7 @@ export const createMachine: CreateKernel = () => {
         // is bound outside every body, and is called from anywhere. So its names are the whole's to write out,
         // whichever body evaluates the block: a call of one that stays a call may be read from another body.
         // One that holds an unknown of a body around it (an instance of a function made there) is that body's still.
-        const ofInstances = bindings.entries.length > 0 && bindings.entries.every(([, e]) => e instanceof Fn && writtenInstances.has(e) && !captures(e, []));
+        const ofInstances = bindings.entries.length > 0 && bindings.entries.every(([, e]) => e instanceof Fn && isWrittenInstance(e) && !captures(e, []));
         if (programs !== undefined && programs.within === 0) programs.scopes.set(inner, { owner: ofInstances ? undefined : programs.current, n: ++scopesNumbered, facts: programs.facts });
         for (const [k, e] of bindings.entries) {
           const name = k === null ? undefined : seen(k);
@@ -1750,7 +1745,7 @@ export const createMachine: CreateKernel = () => {
       // function is being opened: the value stands outside the calls that were open when it
       // was written, and a function that hands itself on in such a value would be opened
       // without end.
-      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && (opening.includes(fn) || writtenInstances.has(fn) || (forcing && programs !== undefined && programs.within === 0));
+      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && (opening.includes(fn) || isWrittenInstance(fn) || (forcing && programs !== undefined && programs.within === 0));
       if (observed() && !leftAsCall) tell(v, { kind: "call", function: out(fn) });
       if (!leftAsCall) reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
@@ -2508,7 +2503,7 @@ export const createMachine: CreateKernel = () => {
     // A specialized instance written out, met in another specialization: its body is what was left knowing
     // what it was made to know. Where the call knows no argument and nothing more of what the body
     // looks up, evaluating the body again would leave it as it is: the call stays a call of the instance.
-    const more = writtenAsks.get(fn);
+    const more = writtenAsks.get(writtenOf(fn));
     if (more !== undefined && args.every((a) => a === undefined) && knowing(p, places, more).text === "") return new Expr(asWritten, given);
     const sameArguments = (c: Specialized): boolean => c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameArgument(a, args[i] as V)));
     const argsFound = args;
@@ -3132,6 +3127,11 @@ export const createMachine: CreateKernel = () => {
    * (docs/records/book-pass/claim-knowledge.md section 9).
    */
   const writtenInstances = new WeakSet<Fn>();
+  /**
+   * True of a written instance and of each copy made of it: tied to the block that binds it, or written out
+   * again, under a name, by a specialization that left a call of it. A copy is what the instance was.
+   */
+  const isWrittenInstance = (f: Fn): boolean => writtenInstances.has(writtenOf(f));
   /** What a written instance's body looks up that it was not made knowing: only of these can a call know more. */
   const writtenAsks = new WeakMap<Fn, ReadonlySet<string>>();
   /** The functions being specialized where they were made, as written. */
