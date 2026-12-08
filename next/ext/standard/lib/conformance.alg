@@ -36,13 +36,9 @@ each_fits(v, t, i) => i == count(v) || fits_value(v[i], type_of(v[i]), t) && eac
 constraints_hold(v, have, asked, i) =>
   if i == members.size(asked) then true
   else if members.nth(asked, i).kind != `constraint then constraints_hold(v, have, asked, i + 1)
-  else (members.under(have, members.nth(asked, i).symbols[0], 0) >= 0 || each_held(have, members.nth(asked, i)) || apply(members.nth(asked, i).f, [v])) && constraints_hold(v, have, asked, i + 1)
+  else (members.under(have, members.nth(asked, i).symbols[0], 0) >= 0 || apply(members.nth(asked, i).f, [v])) && constraints_hold(v, have, asked, i + 1)
 constraints_held(have, asked, i) =>
-  i == members.size(asked) || (members.nth(asked, i).kind != `constraint || members.under(have, members.nth(asked, i).symbols[0], 0) >= 0 || each_held(have, members.nth(asked, i))) && constraints_held(have, asked, i + 1)
-// A constraint that each element conforms to a type is held where the value's type holds one whose type
-// conforms to it: an `Array[PositiveInt]` is an `Array[Int]` (generic-types.md section 4).
-each_held(have, a) => members.is_each(a) && each_in(have, a.each, 0)
-each_in(have, t, i) => i < members.size(have) && (members.is_each(members.nth(have, i)) && fits(members.nth(have, i).each, t) || each_in(have, t, i + 1))
+  i == members.size(asked) || (members.nth(asked, i).kind != `constraint || members.under(have, members.nth(asked, i).symbols[0], 0) >= 0) && constraints_held(have, asked, i + 1)
 // The kind of value: a type whose values are not structures says so in `values`, and both say the same or neither says.
 same_values(vt, t) => if says_values(t) then says_values(vt) && vt.values == t.values else !says_values(vt)
 says_values(t) => count(t) == 3 && key(t, 2) == `values

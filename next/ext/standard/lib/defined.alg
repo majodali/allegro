@@ -196,5 +196,5 @@ export applied_array = t =>
   if !has_type(t, Type) then refuse("what Array is applied to is no type")
   else if t.name == "Any" then Array
   else array_of("Array[" ++ t.name ++ "]", t)
-array_of(name, t) => {name: name, members: with_constraint(Array.members, members.each_of(v => each_conforms(v, t, 0), [members.member_symbol(name, `constraint)], t)), generic: "Array", args: [t]}
+array_of(name, t) => {name: name, members: with_constraint(Array.members, members.constraint_of(v => each_conforms(v, t, 0), [members.member_symbol(name, `constraint)])), generic: "Array", args: [t]}
 each_conforms(v, t, i) => i == count(v) || conforms(v[i], t) && each_conforms(v, t, i + 1)
