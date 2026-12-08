@@ -126,6 +126,10 @@ const HELPERS = [
   "  x = {rules: g, more: 1, grows: knot_grows(x, 0, [])}",
   "  x",
   "export knot_read(f, g) => count(f(g).grows) + f(g).more",
+  // A search of the entries of a structure that is not known, called from a function written in place (2026-12-08).
+  "entry_named(ms, name, i) => if i == count(ms) then [] else if key(ms, i) == name then ms[i] else entry_named(ms, name, i + 1)",
+  "member_of(p, name) => found_f(entry_named(p.members, name, 0))",
+  "found_f(e) => if count(e) == 0 then 0 - 1 else e.f",
   // Functions made in a body that is specialized (step 3 of docs/records/book-pass/one-evaluation-proposal.md, 2026-12-05).
   "count_to(n) => if n == 0 then 0 else 1 + count_to(n - 1)",
   "slow(p, t, at) => if p.k == `end then count_to(1500) + at else if byte(t, at) == p.b then slow(p.next, t, at + 1) else 0 - 1",
@@ -234,6 +238,8 @@ const CASES = {
   match_wide: ["t => match_wide(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '""']],
   match_ahead: ["t => match_ahead(pat, t, 0)", ['"//   x"', '"//x"', '"/ x"', '""']],
   hold: ["t => hold(t, 0)", ['"   x"', '"x"', '""']],
+  member_direct: ["p => member_of(p, `shown)", ["{members: {eq: {f: 5}, shown: {f: 7}}}", "{members: {shown: {f: 7}}}", "{members: {eq: {f: 5}}}", "{members: {}}"]],
+  member_in_place: ["p => (x => member_of(x, `shown))(p)", ["{members: {eq: {f: 5}, shown: {f: 7}}}", "{members: {shown: {f: 7}}}", "{members: {eq: {f: 5}}}", "{members: {}}"]],
 } as const satisfies Record<string, readonly [string, readonly string[]]>;
 type Name = keyof typeof CASES;
 
@@ -1029,4 +1035,16 @@ test("a choice of true where a comparison holds and false where it does not is t
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
   assert.ok(m.made <= 21 && m.parts <= 18, shown(m));
+});
+
+// ---- A specialized instance written out is not specialized again. docs/records/book-pass/claim-knowledge.md, section 9.
+
+test("a search of a structure that is not known ends the same called from a function written in place as called directly", (t) => {
+  // Before the mend the second did not end in any budget tried: the instance of the search, written out in the
+  // block of the function made in place, was specialized again where that block was evaluated, and its call to
+  // itself made a new instance there, knowing two facts more at each turn.
+  const [direct, inPlace] = [measure("member_direct", 2_000), measure("member_in_place", 2_000)];
+  t.diagnostic(`${shown(direct)}; in place: ${shown(inPlace)}`);
+  assert.ok(direct.ends && direct.same, shown(direct));
+  assert.ok(inPlace.ends && inPlace.same, shown(inPlace));
 });
