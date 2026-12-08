@@ -4555,21 +4555,29 @@ PR #283 on 2026-11-20, for the work after milestone 3.
   the ruleset needs no change.
   Measured in CI, on this change's own pull request. The last eight
   runs on main took 14 to 22 minutes, and the latest, at the merge of
-  PR #484, took 21. The first run of the new workflow made the records
-  and took 10 minutes 13 seconds: the records 2:19, the four shares 3:02,
-  3:38, 7:13 and 5:08. The second took the records kept by the first, in
-  15 seconds, and took 5 minutes 45 seconds: the shares 4:28, 4:11, 5:17
-  and 3:05. The four shares ran 1,670 tests, 1,661 passing and 9 marked
+  PR #484, took 21. Four runs of the new workflow:
+
+  | Run | Records | The four shares | Whole run |
+  |---|---|---|---|
+  | 1, the records made | 2:19 | 3:02, 3:38, 7:13, 5:08 | 10:13 |
+  | 2, the records kept | 0:15 | 4:28, 4:11, 5:17, 3:05 | 5:45 |
+  | 3, balanced by run 2's measure | 0:15 | 7:02, 5:59, 4:09, 4:18 | 7:28 |
+  | 4, with the kernel stream's PR #486 | 0:11 | 4:47, 6:31, 3:54, 4:03 | 6:53 |
+
+  The four shares ran 1,670 tests each time, 1,661 passing and 9 marked
   to do, none failing; run here one after another they gave the same
   counts.
   The measure. It was first taken on a development container, where one
   file took 532 seconds and seemed to set the floor. In CI that file
-  takes 240. A measure of one machine does not hold on another, so a
-  share now prints the seconds of each of its files after its tests, and
-  `next/tools/test-times.json` is the four logs of the second CI run put
-  together: 1,560 seconds over 56 files. Three files take about four
-  minutes each there, `next/ext/standard/specialized.test.ts` (251
-  seconds), `next/ext/standard.test.ts` (240) and
-  `next/ext/reading-score.test.ts` (235). A share cannot end before its
-  longest file does, so a run with the records kept takes five to six
-  minutes until those files are smaller. They are the kernel stream's.
+  took 240 seconds in run 2 and 323 in run 4. A measure of one machine
+  does not hold on another, and CI's machines differ from run to run by
+  a third: the 56 files took 1,560 seconds in run 2 and 1,911 in run 4.
+  So a share now prints the seconds of each of its files after its
+  tests, and `next/tools/test-times.json` is the four logs of run 2 put
+  together. Balancing by it did not shorten run 3. What sets a run's
+  length is its slowest machine and the three longest files, each three
+  to five minutes: `next/ext/standard.test.ts`,
+  `next/ext/standard/specialized.test.ts` and
+  `next/ext/reading-score.test.ts`. They are the kernel stream's. With
+  the records kept a run takes six to seven and a half minutes; one that
+  makes them takes about ten.
