@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-08 — Generic types, proposed and ruled (B-174 (the
+  book pass)).** `docs/records/book-pass/generic-types.md`: a
+  generic type is a function that gives a type; `Array[Int]` says
+  each element conforms to `Int`, and the path knows the exact
+  types; one set of member symbols for every type it gives. The
+  order of building is in its §8. A proposal; nothing is built.
 - **2026-12-08 — Narrowing goes (B-174 (the book pass)).** Part 2
   of `docs/records/book-pass/claim-knowledge.md` §4, built: §11.
   The form of a parameter keeps its claim and writes no type on
