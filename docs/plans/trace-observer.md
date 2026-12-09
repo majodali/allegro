@@ -1,6 +1,6 @@
 ---
 type: stream-plan
-status: draft
+status: active
 backlog: B-223
 lane: T
 merge: human-gated
@@ -15,9 +15,10 @@ reserves: [B-223]
 
 # A page that shows any evaluation against its source — the trace observer stream
 
-> **Status: draft** — a proposal, written 2026-12-09 at the
-> maintainer's request. Nothing of it is built. It becomes active when
-> the maintainer merges its pull request, which rules §6.
+> **Status: active** — proposed 2026-12-09 at the maintainer's
+> request and active since the maintainer merged its pull request,
+> #489, the same day, which ruled §6. Chunk T1 is at its pull request;
+> §7 holds the record.
 >
 > **Reader**: the maintainer, and the session that runs this stream.
 > The reader knows the kernel's interface file
@@ -46,7 +47,9 @@ many. The coarse scale is the debugger's: by line, into, over and out.
 The maintainer's words: "we also need to allow stepping through
 individual trace events, which may be much finer scale than lines."
 The fine scale is the base. The coarse one is built on it, and no
-filter or coarse step ever makes a thing told unreachable.
+filter or coarse step ever makes a thing told unreachable. The
+maintainer ratified the two names, fine scale and coarse scale, in
+session on 2026-12-09.
 
 The stream is done when chunk T5 lands. Each chunk before it leaves a
 page a person can use.
@@ -219,4 +222,47 @@ pull request merges.
 
 ## 7. Record
 
-Nothing has landed.
+**T1, a recorded run on a page — 2026-12-09, at its pull request.**
+
+What landed, all under `next/trace/`: the recording's form
+(`recording.ts`, version 1), the recorder (`record.ts`), the run
+(`run.ts`), the page (`page/`), the builder (`build.ts`), the command
+(`show.ts`), fourteen tests (`trace.test.ts`) and a `README.md`.
+
+What the oracle reported: `npm run typecheck:next` clean over seven
+projects, `next/trace` the seventh; this stream's tests 14 of 14. The
+pinned program is in Allegretto: the kernel tells 21 things of it, 17
+about its own text, and the test holds each line. A program prints the
+same in the same steps with the recorder and without.
+
+Measured on the page's two first runs. The six-line program of §2 in
+the standard language: 590 things, a page of 274 kB. The case
+`counted` of `next/ext/standard/specialization-cases.ts`: 15,528 things
+(9,042 of the specializer, 4,069 branches, 2,387 calls), 142 about the
+program's own text, recorded in 6 seconds, a page of 4.6 MB that opens
+in 0.2 seconds.
+
+What differed from the plan:
+
+- **One filter came forward from T2**: "only the program's own text".
+  With 142 things of 15,528 about the program, a page without it shows
+  the modules first and the program nowhere. The other filters stay in
+  T2. The filter hides nothing for good: a step from a hidden thing
+  goes on from where it stood, and a test holds that every thing told
+  is reached at the fine scale with no filter.
+- **Each snapshot is kept once, by what it reads as.** The specializer
+  copies a part for each instance, so keeping a snapshot for each value
+  told made the page of `counted` 27 MB. Two values that read the same
+  are one snapshot.
+- **A place is seven numbers** in a recording, and a source is named
+  by its position in a list: nearly every thing and value has a place.
+- **A part is cut from its text by line and column, not by the
+  place's index.** In a module's text with a character outside ASCII
+  the index of a place runs ahead of the characters: by 2 after one
+  `…` in `next/ext/standard/lib/standard.alg`. The interface file says
+  the index counts characters. The recorder works the index out again
+  from the line and the column, and a test holds it. The finding goes
+  to lane R in the pull request.
+- **The list is indented by the specializations and instance bodies
+  open, and not by the calls open.** The kernel does not tell a call's
+  end: need 2 of §5.1.

@@ -3753,6 +3753,17 @@ Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
 2026-12-09 with the plan; entries newest first, directly below this
 line.
 
+- **2026-12-09 — T1, a recorded run on a page (B-223 (a trace
+  observer and debugger for the new kernel)).**
+  `npx tsx next/trace/show.ts f.alg` runs a text on the new kernel and
+  writes one `.html` file: the text with the selected part marked,
+  every thing the kernel told in order, and the values each names with
+  their metadata fields. Next and Previous step one thing told at a
+  time. New under `next/trace/`: the recording's form, the recorder,
+  the page, the command and fourteen tests. The case `counted` records
+  as 15,528 things, 142 about the program's own text, in a page of
+  4.6 MB. The plan is active and its §7 holds the record.
+
 - **2026-12-09 — The plan (B-223 (a trace observer and debugger for
   the new kernel)).** Proposed at the maintainer's request: a web page
   that shows any evaluation on the new kernel against its source. A
