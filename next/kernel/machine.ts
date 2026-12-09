@@ -327,8 +327,16 @@ export const createMachine: CreateKernel = () => {
   }
   /** What an answer carries, by the name of each field known. */
   type Given = ReadonlyMap<string, { readonly field: Sym; readonly value: V }>;
-  /** The instance a name of one stands for. */
-  const instanceNamed = new WeakMap<Param, Specialized>();
+  /**
+   * The instance a name of one stands for, and the specialization it was made in. What an instance gives is said only
+   * inside that specialization: in another, the name is of a block evaluated elsewhere, and an instance made here
+   * for what it gives would be written out reading it.
+   */
+  const instancesNamed = new WeakMap<Param, { readonly instance: Specialized; readonly within: object }>();
+  const instanceNamed = (p: object, name: V | undefined): Specialized | undefined => {
+    const found = name instanceof Param ? instancesNamed.get(name) : undefined;
+    return found !== undefined && found.within === p ? found.instance : undefined;
+  };
   /** True while a value left unevaluated is evaluated ahead at the end of a specialization, outside any specialized instance's body. */
   let forcing = false;
   /** How many scopes have been numbered for writing out: a number is never used twice, so a function made and specialized again keeps its names apart. */
@@ -2335,7 +2343,7 @@ export const createMachine: CreateKernel = () => {
       }
       if (f instanceof KernelPrim && f.name === "if" && x.args.length === 3) return joined(givesOf(p, x.args[1], depth + 1), givesOf(p, x.args[2], depth + 1));
       if (f instanceof KernelPrim && f.name === "refuse") return undefined;
-      const instance = f instanceof Param ? instanceNamed.get(f) : undefined;
+      const instance = instanceNamed(p, f);
       // A call of an instance whose body is still open gives nothing here: a function that calls itself is section 6.
       return instance?.gives ?? NOTHING_GIVEN;
     }
@@ -2351,16 +2359,16 @@ export const createMachine: CreateKernel = () => {
     {
       name: "what an instance gives back",
       says: "the answer of a call of a specialized instance carries what the instance's body was found to give",
-      answers: (_p, q) => {
+      answers: (p, q) => {
         const w = leftOf(q.of);
         const f = w instanceof Expr ? leftOf(w.fn) : undefined;
-        const given = q.field === undefined || !(f instanceof Param) ? undefined : instanceNamed.get(f)?.gives?.get(q.field.fqn);
+        const given = q.field === undefined ? undefined : instanceNamed(p, f)?.gives?.get(q.field.fqn);
         return given === undefined ? undefined : { value: given.value, rests: [] };
       },
-      fields: (_p, of) => {
+      fields: (p, of) => {
         const w = leftOf(of);
         const f = w instanceof Expr ? leftOf(w.fn) : undefined;
-        return f instanceof Param ? [...(instanceNamed.get(f)?.gives?.values() ?? [])].map((g) => g.field) : [];
+        return [...(instanceNamed(p, f)?.gives?.values() ?? [])].map((g) => g.field);
       },
     },
     {
@@ -2557,6 +2565,13 @@ export const createMachine: CreateKernel = () => {
       if (observed()) did(site, { what: "left", function: out(fn), why: "written in the body" });
       return new Expr(asWritten, given);
     }
+    // A specialized instance written out, whose block was evaluated in an instance's body because another
+    // instance of the block holds an unknown of that body, may call that other by its name. An instance of
+    // it made here is bound outside the body and could not read the name. So the call stays a call.
+    if (bound !== undefined && isWrittenInstance(fn) && p.scopes.get(bound.scope)?.owner !== undefined) {
+      if (observed()) did(site, { what: "left", function: out(fn), why: "written in the body" });
+      return new Expr(asWritten, given);
+    }
     // Each argument is evaluated ahead, to learn whether it is known. It has no effect, and a
     // refutation it comes to is held until something needs the argument.
     for (const l of given) {
@@ -2731,7 +2746,7 @@ export const createMachine: CreateKernel = () => {
       });
       p.instancesMade.set(fn, [...(p.instancesMade.get(fn) ?? []), instance]);
       p.made.push(instance);
-      instanceNamed.set(instance.ref, instance);
+      instancesNamed.set(instance.ref, { instance, within: p });
       if (observed()) did(site, { what: "instance", function: out(fn), instance: p.made.length, knows: facts.map(factTold), ...(of === undefined ? {} : { beside: numberOfInstance(of) }) });
       let next = 0;
       const env = new Map(
@@ -3034,8 +3049,9 @@ export const createMachine: CreateKernel = () => {
         // value of the body that holds a function made there, which calls a function of the body's
         // block by its name. The instance is bound inside the function made of the whole, in reach
         // of all the body's block can read, so the name is written out in the instance as well.
-        // A name of one instance read from another body cannot be written out in either. No case
-        // is known. It is a fault of the specializer, and is said, not passed over.
+        // A name of one instance read from another body cannot be written out in either: a call of a
+        // written instance whose block is a body's stays a call (`specializedFor`). Any other case
+        // is a fault of the specializer, and is said, not passed over.
         if (made.owner !== body && made.owner !== undefined) throw new KernelFault(`specializing, the name ${ref.sym.fqn} of a block evaluated in one body is read from another`);
         const value = found.binding.value;
         const closed = value instanceof Fn ? close(value, found.scope) : undefined;
