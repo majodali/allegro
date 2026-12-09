@@ -827,3 +827,34 @@ call itself stays unfolded at every call of it, under any
 condition. What that risks is size, where a large function is
 called from many places. Nothing measured shows it. It is looked
 for when the parser engine over a grammar is measured.
+
+**A correction to §15.1, found on starting ask 1.** §15.1 says
+the nine are functions of the program that the kernel fails to
+see as such. That is wrong. The kernel does hold a value of the
+program first needed in a specialization as the program's, and
+that works. The nine reach the specialization another way: each
+is met while the language's own functions that apply a typed
+function are open inside the body of `entry`. To the kernel it
+is a function written in a body being specialized, the same as
+the one written in `total`.
+
+So the kernel cannot tell ask 1 from ask 2 by where a function
+is written. Three ways are open:
+
+- **Drop specializing where made altogether.** Measured above:
+  nothing is lost in the four programs. It loses the function
+  handed back as a value, which is not measured.
+- **Specialize a function when it is found left**, as a value or
+  in a call that stays, when the function made is written out.
+  It costs nothing where every call is opened or goes to an
+  instance. It is more to build.
+- **Tell the two apart by what the function holds**: one that
+  holds nothing of the body it is met in gains nothing from
+  being evaluated there, and is left. The nine hold nothing. The
+  function written in `total` holds nothing either, and gained
+  nothing.
+
+The third is the smallest and keeps what the first would lose:
+a function that holds an unknown or a value of the body is still
+specialized where it is made. It is the recommendation, in place
+of asks 1 and 2 as written.
