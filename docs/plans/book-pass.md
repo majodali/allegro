@@ -3892,6 +3892,9 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-09 — the one place, built** (the review session).
+  Step 1 of `docs/records/book-pass/what-is-known.md` §8: its
+  §12. Next: what an instance gives back, step 2.
 - **2026-12-09 — what is known, asked in one place** (the review
   session). Proposed in `docs/records/book-pass/what-is-known.md`,
   with seven asks: the first of the three things ruled in
