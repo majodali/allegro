@@ -561,6 +561,8 @@ export type Specializing =
   | { readonly what: "sent"; readonly function: Value; readonly instance: number; readonly how: "made" | "made before" | "open"; readonly applies: readonly FactTold[] }
   | { readonly what: "instance"; readonly function: Value; readonly instance: number; readonly knows: readonly FactTold[]; readonly beside?: number }
   | { readonly what: "done"; readonly function: Value; readonly instance: number; readonly gives: readonly FactTold[] }
+  /** The body of an instance is evaluated once more: it asked what a call of itself carries, and that is now found. */
+  | { readonly what: "again"; readonly function: Value; readonly instance: number; readonly gives: readonly FactTold[] }
   | { readonly what: "learnt"; readonly condition: Value; readonly held: boolean; readonly facts: number }
   | { readonly what: "used"; readonly rule: string; readonly fact: FactTold }
   | { readonly what: "field"; readonly field: string; readonly answered: boolean; readonly rule?: string };

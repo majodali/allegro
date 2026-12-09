@@ -324,6 +324,8 @@ export const createMachine: CreateKernel = () => {
     readonly knows: readonly string[];
     /** What the answer of any call of it carries, by the field's name: read off what its body left, once that is whole (`givesOf`). */
     gives?: Given;
+    /** True where something asked what a call of it carries while its body was open and nothing was known of that yet. */
+    askedOpen?: boolean;
   }
   /** What an answer carries, by the name of each field known. */
   type Given = ReadonlyMap<string, { readonly field: Sym; readonly value: V }>;
@@ -2330,20 +2332,30 @@ export const createMachine: CreateKernel = () => {
    * section 5.2). `undefined` is a part that gives no answer: it is refuted. A shape not read here gives nothing,
    * which is always right. The reading follows conditionals and nothing else that nests, and stops at a depth.
    */
-  const givesOf = (p: NonNullable<typeof programs>, v: V, depth = 0): Given | undefined => {
+  const givesOf = (p: NonNullable<typeof programs>, v: V, of: Specialized, facts: readonly Fact[], depth = 0): Given | undefined => {
     const x = leftOf(v);
     if (x === undefined || depth > 64) return NOTHING_GIVEN;
     if (x instanceof Refuted) return undefined;
+    if (x instanceof Param) {
+      // An unknown of the instance carries what the instance was made knowing of it: it is called only where that holds.
+      const known = new Map<string, { readonly field: Sym; readonly value: V }>();
+      for (const fact of facts) if (fact.field !== undefined && settledBefore(p, fact.value) && fieldKey(p, x, fact.field) === fact.key) known.set(fact.field.fqn, { field: fact.field, value: fact.value });
+      return known;
+    }
     if (x instanceof Expr) {
       const f = leftOf(x.fn);
       if (f instanceof Writer && x.args.length === 2) {
         const held = seen(x.args[1]);
         return settledBefore(p, held) ? new Map([[f.field.fqn, { field: f.field, value: held }]]) : NOTHING_GIVEN;
       }
-      if (f instanceof KernelPrim && f.name === "if" && x.args.length === 3) return joined(givesOf(p, x.args[1], depth + 1), givesOf(p, x.args[2], depth + 1));
+      if (f instanceof KernelPrim && f.name === "if" && x.args.length === 3) return joined(givesOf(p, x.args[1], of, facts, depth + 1), givesOf(p, x.args[2], of, facts, depth + 1));
+      if (f instanceof KernelPrim && f.name === "then" && x.args.length === 2) return givesOf(p, x.args[1], of, facts, depth + 1);
       if (f instanceof KernelPrim && f.name === "refuse") return undefined;
       const instance = instanceNamed(p, f);
-      // A call of an instance whose body is still open gives nothing here: a function that calls itself is section 6.
+      // A path whose answer is the answer of a call of the instance itself takes nothing away: what the paths that
+      // do not call again give, a call one deeper gives, and so this one does (section 6). A call of another
+      // instance whose body is still open gives nothing here.
+      if (instance === of) return undefined;
       return instance?.gives ?? NOTHING_GIVEN;
     }
     if (!(x instanceof Bits || x instanceof Struct || x instanceof Fn) || !settledBefore(p, x)) return NOTHING_GIVEN;
@@ -2361,7 +2373,9 @@ export const createMachine: CreateKernel = () => {
       answers: (p, q) => {
         const w = leftOf(q.of);
         const f = w instanceof Expr ? leftOf(w.fn) : undefined;
-        const given = q.field === undefined ? undefined : instanceNamed(p, f)?.gives?.get(q.field.fqn);
+        const instance = q.field === undefined ? undefined : instanceNamed(p, f);
+        if (instance !== undefined && instance.gives === undefined) instance.askedOpen = true;
+        const given = q.field === undefined ? undefined : instance?.gives?.get(q.field.fqn);
         return given === undefined ? undefined : { value: given.value, rests: [] };
       },
       fields: (p, of) => {
@@ -2396,6 +2410,23 @@ export const createMachine: CreateKernel = () => {
         if (key === undefined) return undefined;
         for (let i = p.facts.length - 1; i >= 0; i--) if (p.facts[i].key === key) return { value: p.facts[i].value, rests: [p.facts[i]] };
         return undefined;
+      },
+    },
+    {
+      name: "what both branches carry",
+      says: "a conditional not decided carries in a field what both its branches carry there alike; a branch refuted takes nothing away",
+      answers: (p, q) => {
+        const w = leftOf(q.of);
+        const f = w instanceof Expr ? leftOf(w.fn) : undefined;
+        if (q.field === undefined || !(w instanceof Expr) || !(f instanceof KernelPrim && f.name === "if") || w.args.length !== 3) return undefined;
+        const [a, b] = [w.args[1], w.args[2]].map((branch) => {
+          const left = leftOf(branch);
+          const head = left instanceof Expr ? leftOf(left.fn) : undefined;
+          return left instanceof Refuted || (head instanceof KernelPrim && head.name === "refuse") ? ("none" as const) : asked(p, { of: branch, field: q.field });
+        });
+        if (a === "none") return b === "none" ? undefined : b;
+        if (b === "none") return a;
+        return a !== undefined && b !== undefined && sameInformation(a.value, b.value) ? { value: a.value, rests: [...a.rests, ...b.rests] } : undefined;
       },
     },
   ];
@@ -2759,24 +2790,38 @@ export const createMachine: CreateKernel = () => {
       // The instance's body is a body: what it does first, it does whenever it is called. So the
       // conditions that enclose this call do not enclose it. And it knows what it was made
       // to know and nothing else of the branch that reached it: it is called from elsewhere.
-      const [was, wasCurrent, wasForcing, wasFacts] = [unsure, p.current, forcing, p.facts];
-      unsure = 0;
-      p.current = instance;
-      forcing = false;
-      p.facts = facts;
-      if (general) p.asking.push(instance);
-      return after(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), fn.params.map((_, i) => args[i] ?? UNKNOWN_ARGUMENT)), undefined), (left) => {
-        unsure = was;
-        p.current = wasCurrent;
-        forcing = wasForcing;
-        p.facts = wasFacts;
-        if (general) p.asking.splice(p.asking.lastIndexOf(instance), 1);
-        instance.left = left;
-        instance.whole = true;
-        instance.gives = givesOf(p, left) ?? NOTHING_GIVEN;
-        if (observed()) did(site, { what: "done", function: out(fn), instance: numberOfInstance(instance), gives: [...instance.gives.values()].map((g) => ({ about: out(left), value: out(g.value), field: g.field.fqn })) });
-        return then(instance);
-      });
+      const body = (again: boolean): Step => {
+        const [was, wasCurrent, wasForcing, wasFacts] = [unsure, p.current, forcing, p.facts];
+        unsure = 0;
+        p.current = instance;
+        forcing = false;
+        p.facts = facts;
+        if (general) p.asking.push(instance);
+        return after(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), fn.params.map((_, i) => args[i] ?? UNKNOWN_ARGUMENT)), undefined), (left) => {
+          unsure = was;
+          p.current = wasCurrent;
+          forcing = wasForcing;
+          p.facts = wasFacts;
+          if (general) p.asking.splice(p.asking.lastIndexOf(instance), 1);
+          const gives = givesOf(p, left, instance, facts) ?? NOTHING_GIVEN;
+          // What the body was found to give, every call of the instance gives: a call of itself inside it too.
+          // Where the body asked that of such a call and was told nothing, it is evaluated once more, now told
+          // (docs/records/book-pass/what-is-known.md, section 14). What is found is proved and not supposed, so
+          // nothing is checked after, and once more is enough: the second evaluation asks nothing the first did not.
+          if (!again && instance.askedOpen === true && gives.size > 0 && !(left instanceof Refuted)) {
+            instance.gives = gives;
+            if (observed()) did(site, { what: "again", function: out(fn), instance: numberOfInstance(instance), gives: [...gives.values()].map((g) => ({ about: out(left), value: out(g.value), field: g.field.fqn })) });
+            return body(true);
+          }
+          instance.left = left;
+          instance.whole = true;
+          // What the first evaluation proved stands, whatever shape the second left.
+          instance.gives = again ? new Map([...gives, ...(instance.gives ?? NOTHING_GIVEN)]) : gives;
+          if (observed()) did(site, { what: "done", function: out(fn), instance: numberOfInstance(instance), gives: [...instance.gives.values()].map((g) => ({ about: out(left), value: out(g.value), field: g.field.fqn })) });
+          return then(instance);
+        });
+      };
+      return body(false);
     };
     // A function is specialized first knowing nothing but its known arguments, and what its
     // body looks up is noted. Then, where knowledge applies to a call, an instance is made

@@ -546,3 +546,100 @@ call, shapes 7,365 and 21, arrays 5,266 and 20.
   §13.3: it faults with the mend off.
 
 The whole suite passes.
+
+## 14. Built, 2026-12-09: a function that calls itself
+
+Step 3 of §8. It is built simpler than §6.1 proposed it, and the
+difference is an ask of its pull request: §14.2.
+
+### 14.1 What is built
+
+- **A path that is a call of the instance itself takes nothing
+  from the join.** When the body of an instance is read, a branch
+  whose answer is the answer of a call of that same instance is
+  left out. What is read is what the paths that do not call again
+  give.
+- **Two more shapes are read.** An unknown of the instance gives
+  each field the instance was made knowing of it. One thing after
+  another gives what the last gives.
+- **A rule for a conditional.** Asked what a conditional not
+  decided carries in a field, the one place asks it of both
+  branches and answers where they answer alike. A branch refuted
+  takes nothing away. The rule is named "what both branches
+  carry".
+- **The body is evaluated once more, where it asked.** While a
+  body is open, a question of what a call of its own instance
+  carries is told nothing, and is noted. When the body is done
+  and is found to give something, and such a question was noted,
+  the body is evaluated a second time, now told. The trace says
+  so, in a line of a new kind.
+
+### 14.2 Where it differs from §6.1, and why
+
+§6.1 supposed what the instance gives, evaluated under the
+supposition, and dropped a field the second reading did not
+give, round after round.
+
+As built nothing is supposed, so nothing is dropped.
+
+- The first evaluation is told nothing of a call of the instance
+  itself. So what it leaves means what the body means, whatever
+  the instance gives.
+- What is read off it is then proved, by induction on the depth
+  of the calls: a path that does not call again gives it by its
+  shape, and a path that is a call of the instance gives it if a
+  call one deeper does.
+- The second evaluation is told a thing proved. It cannot make
+  it false. So there is no check after it, and no third
+  evaluation.
+
+The case §6.2 feared, `1.5 * f(n - 1)` over a base of `0`, is
+right without a check: the path that calls again is a call of
+the multiplication, not of `f`, so it is joined and not left
+out.
+
+Nothing §6.1 would have found is lost. It too began from the
+paths that do not call again, and could only keep or drop from
+what they give.
+
+**Ruled, 2026-12-09.** The maintainer confirmed the difference
+("Confirmed"). §6.1 is as §14.1 and this section have it.
+
+### 14.3 What is not built
+
+- A call of itself that stands inside something else, as the
+  value a field is written on (§6.1, step 2).
+- Several functions that call one another: a call of an open
+  instance that is not the one being read gives nothing.
+- The rest of §6.3, as it says.
+
+### 14.4 Measured
+
+`counted`, from its entry:
+
+| | before step 2 | with step 2 | with step 3 |
+|---|---|---|---|
+| steps a call | 267 | 80 | 49 |
+| steps to specialize | 17,008 | 25,864 | 18,511 |
+| parts left | 5,260 | 11,195 | 8,012 |
+
+The function as written takes 771 steps a call.
+
+The check of the answer's type, written `: Int` on `count`, is
+now decided inside the instance: its answer is a conditional of
+an unknown made knowing its type and a call of itself. Being
+decided, it is no longer left, which is why specializing costs
+less than with step 2 although the body is evaluated twice.
+
+### 14.5 Tests
+
+- The case `counted` has two more conditions on its trace: an
+  instance whose body calls it is evaluated once more, and a
+  field of a conditional is answered from its two branches. The
+  first fails with the second evaluation off.
+- Two cases are new. `summed` does work after the call, and
+  `swapped` changes two things of two types about at each call.
+  Of each the program answers as written and no body is
+  evaluated a second time.
+
+The whole suite passes.
