@@ -13,7 +13,7 @@ import { test } from "node:test";
 
 import { runFile } from "../ext/run.js";
 import { page } from "./build.js";
-import { isOwn, kept, marked, onLines, position, shown, sourceName, step, summary, where } from "./page/model.js";
+import { between, isOwn, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, stepOver, summary, where } from "./page/model.js";
 import { recorder } from "./record.js";
 import { RECORDING_VERSION, refusal, type Recording } from "./recording.js";
 import { recorded } from "./run.js";
@@ -182,6 +182,104 @@ test("the fine scale: a step is one thing shown, forward or back", () => {
   const reached: number[] = [];
   for (let at = step(all, undefined, 1); at !== undefined && at !== reached[reached.length - 1]; at = step(all, at, 1)) reached.push(at);
   assert.deepEqual(reached, all);
+});
+
+/** A recording made by hand: each entry a line of the program's text, a depth, and the steps where it tells them. */
+const made = (entries: readonly (readonly [line: number, depth: number, steps?: number, kind?: string, ahead?: boolean])[]): Recording => ({
+  version: RECORDING_VERSION,
+  program: 0,
+  sources: [{ name: "made.alg", text: "a\nb\nc\nd\n" }],
+  things: entries.map(([l, depth, steps, kind, ahead], i) => ({ kind: kind ?? "call", at: [0, 0, l, 1, 1, l, 2] as const, ahead: ahead ?? false, depth, text: `entry ${i} of ${kind ?? "call"}`, values: [], ...(steps === undefined ? {} : { steps }) })),
+  values: [],
+  ended: { printed: [], findings: [], steps: 0 },
+});
+
+test("the coarse scale, by line: a step goes to the next entry on another line, and back to the start of the line before", () => {
+  const r = pinned();
+  const all = shown(r, { own: false });
+  // The pinned program's entries by line: 6 6 2 2 2 2 2 2 2 6 - - 6 6 7 7 7 - - 7 7.
+  assert.deepEqual(all.map((i) => lineOf(r.things[i])?.split(":")[1] ?? "-").join(" "), "6 6 2 2 2 2 2 2 2 6 - - 6 6 7 7 7 - - 7 7");
+  assert.equal(stepLine(r, all, 0, 1), 2, "from line 6 to the first entry on line 2");
+  assert.equal(stepLine(r, all, 2, 1), 9, "past the seven entries on line 2");
+  assert.equal(stepLine(r, all, 9, 1), 10, "an entry with no place is a line of its own");
+  assert.equal(stepLine(r, all, 9, -1), 2, "back to the start of the run on line 2");
+  assert.equal(stepLine(r, all, 2, -1), 0, "and to the start of the run on line 6");
+  assert.equal(stepLine(r, all, 0, -1), 0, "the start holds");
+  assert.equal(stepLine(r, all, 20, 1), 20, "the end holds");
+  // Under the filter of the program's own text a step by line passes the entries of the modules.
+  const own = shown(r, { own: true });
+  assert.equal(stepLine(r, own, 9, 1), 14, "from line 6 to line 7: entries 10 and 11 are hidden, 12 and 13 are on line 6");
+  // Steps by line reach every line's first entry, forward and back alike.
+  const forward: number[] = [0];
+  while (stepLine(r, all, forward[forward.length - 1], 1) !== forward[forward.length - 1]) forward.push(stepLine(r, all, forward[forward.length - 1], 1) as number);
+  assert.deepEqual(forward, [0, 2, 9, 10, 12, 14, 17, 19, 20]);
+});
+
+test("the coarse scale, by depth: over passes what was opened from here, out leaves it", () => {
+  //                 0       1       2       3       4       5       6       7
+  const r = made([[1, 0], [1, 1], [2, 2], [2, 2], [3, 1], [3, 0], [4, 1], [4, 0]]);
+  const all = shown(r, { own: false });
+  assert.equal(stepOver(r, all, 0, 1), 5, "over from depth 0: the next entry at depth 0");
+  assert.equal(stepOver(r, all, 1, 1), 4, "over from depth 1 passes the two at depth 2");
+  assert.equal(stepOver(r, all, 2, 1), 3, "over at the deepest is the next entry");
+  assert.equal(stepOver(r, all, 4, -1), 1, "back over the two at depth 2");
+  assert.equal(stepOut(r, all, 3, 1), 4, "out of depth 2: the next entry at depth 1");
+  assert.equal(stepOut(r, all, 3, -1), 1, "out and back: the entry that opened it");
+  assert.equal(stepOut(r, all, 4, 1), 5);
+  assert.equal(stepOut(r, all, 0, 1), 7, "at depth 0 there is nothing to leave: the step runs to the end");
+  assert.equal(stepOut(r, all, 5, -1), 0, "and back to the start");
+  assert.equal(stepOver(r, all, undefined, 1), 0);
+  // The pinned program has no specialization: every entry is at depth 0, and over is the fine step.
+  const p = pinned();
+  const list = shown(p, { own: false });
+  for (const i of list) assert.equal(stepOver(p, list, i, 1), step(list, i, 1));
+});
+
+test("a run goes to the next entry on a marked line, forward or back, and to the end where there is none", () => {
+  const r = pinned();
+  const all = shown(r, { own: false });
+  const line2 = new Set([lineOf(r.things[2]) as string]);
+  assert.equal(runTo(r, all, 0, line2, 1), 2);
+  assert.equal(runTo(r, all, 2, line2, 1), 3, "each entry on the line is a stop");
+  assert.equal(runTo(r, all, 8, line2, 1), 20, "no further entry on it: the run goes to the end");
+  assert.equal(runTo(r, all, 20, line2, -1), 8);
+  assert.equal(runTo(r, all, 2, line2, -1), 0, "none before: the run goes to the start");
+  assert.equal(runTo(r, all, undefined, line2, 1), 2);
+  assert.equal(runTo(r, all, 5, new Set(), 1), 20, "with no line marked a run goes to the end");
+  // Calls only: the run stops at the calls on the line.
+  const calls = shown(r, { own: false, hidden: ["branch", "claim", "effect"] });
+  assert.deepEqual(calls, [0, 1, 3, 5, 7, 14, 15]);
+  assert.equal(runTo(r, calls, 0, line2, 1), 3);
+});
+
+test("the filters hide by kind, by what was evaluated ahead and by a word, and a step passes what is hidden", () => {
+  const r = made([[1, 0, undefined, "call"], [1, 0, undefined, "branch", true], [2, 0, undefined, "claim"], [2, 0, undefined, "call", true], [3, 0, undefined, "branch"]]);
+  assert.deepEqual(shown(r, { own: false }), [0, 1, 2, 3, 4]);
+  assert.deepEqual(shown(r, { own: false, hidden: ["branch"] }), [0, 2, 3]);
+  assert.deepEqual(shown(r, { own: false, done: true }), [0, 2, 4]);
+  assert.deepEqual(shown(r, { own: false, find: "OF CALL" }), [0, 3], "a word is found whatever the case of its letters");
+  assert.deepEqual(shown(r, { own: false, find: "  " }), [0, 1, 2, 3, 4], "an empty word hides nothing");
+  assert.deepEqual(shown(r, { own: false, hidden: ["call"], done: true, find: "entry" }), [2, 4]);
+  assert.deepEqual(shown(r, { own: true, hidden: [], done: false, find: "" }), [0, 1, 2, 3, 4]);
+  const few = shown(r, { own: false, hidden: ["branch"] });
+  assert.equal(step(few, 0, 1), 2);
+  assert.equal(stepLine(r, few, 0, 1), 2);
+  // In the pinned program a function's name finds its calls.
+  const p = pinned();
+  assert.deepEqual(shown(p, { own: false, find: "call of g" }), [15]);
+});
+
+test("a step says how many entries it passed and the steps spent between", () => {
+  const r = made([[1, 0], [1, 0, 100], [2, 0], [2, 0, 250], [3, 0], [3, 0, 400]]);
+  assert.deepEqual(between(r, 1, 3), { entries: 1, steps: 150, exact: true });
+  assert.deepEqual(between(r, 3, 1), { entries: 1, steps: 150, exact: true }, "the same back as forward");
+  assert.deepEqual(between(r, 1, 5), { entries: 3, steps: 300, exact: true });
+  assert.deepEqual(between(r, 2, 4), { entries: 1, steps: 150, exact: false }, "neither tells its steps: those of the nearest entries before");
+  assert.deepEqual(between(r, 1, 2), { entries: 0, exact: false }, "the same entry is nearest to both: not known");
+  assert.deepEqual(between(r, 0, 3), { entries: 2, exact: false }, "no entry before the first tells its steps");
+  assert.deepEqual(between(r, 3, 3), { entries: 0, steps: 0, exact: true });
+  // The pinned program tells no steps: only the count is known.
+  assert.deepEqual(between(pinned(), 0, 9), { entries: 8, exact: false });
 });
 
 test("when the view changes the selection stays, or moves to the nearest thing shown before it", () => {

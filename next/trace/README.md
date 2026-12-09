@@ -2,8 +2,8 @@
 
 A web page that shows a run of an Allegro program on the new kernel
 against its text. Stream T; the plan is
-`docs/plans/trace-observer.md`. What is here is its chunk T1: a
-recorded run on a page.
+`docs/plans/trace-observer.md`. What is here is its chunks T1 and
+T2: a recorded run on a page, stepped as a debugger steps.
 
 ## Use
 
@@ -39,11 +39,44 @@ an effect, a refutation, or one thing the specializer did.
   and its metadata fields. A place there shows where the value was
   written.
 
-**Next** and **Previous** (or Right and Left, or J and K) step one
-trace entry at a time. Home and End go to the first and the last.
-"Only the program's own text" hides the trace entries about a module's text;
-a step then passes them, and unticking the box shows them again where
-the selection stands.
+## Stepping
+
+Each step has a button to go back and one to go on, and two keys.
+
+| Step | Goes to | Keys |
+|---|---|---|
+| **Entry** | the next trace entry: the fine scale | Right or J; Left or K |
+| **Line** | the next entry on another line of the text; back, the first entry of the line before | L; Shift+L |
+| **Over** | the next entry no deeper than this one | O; Shift+O |
+| **Out** | the next entry less deep than this one | U; Shift+U |
+| **Mark** | the next entry on a marked line, or the end where there is none | M; Shift+M |
+
+Home and End go to the first and the last entry shown. After a step
+the page says how many trace entries the step passed, shown or not,
+and the steps the evaluation spent between the two, where the kernel
+told them.
+
+**Depth** is the specializations and instance bodies open. The kernel
+does not tell a call's end yet, so Over does not step over a call: in
+a run that specializes nothing every entry is at depth 0, and Over is
+Entry.
+
+**A marked line** is a breakpoint over the recording. Click a line's
+number in the text to mark it, and again to unmark it.
+
+## What is shown
+
+The second row hides entries. A step passes what is hidden, and
+nothing is hidden for good: untick a box and the entries are back
+where the selection stands.
+
+- **Only the program's own text** hides the entries about a module's
+  text.
+- **A box for each kind** hides the entries of that kind.
+- **Hide what was evaluated ahead** hides what the kernel evaluated
+  ahead of what is done, where nothing was performed.
+- **Find** keeps the entries whose line of words holds what is typed,
+  whatever the case of its letters: a function's name, `instance 7`.
 
 ## The parts
 
@@ -63,9 +96,11 @@ the selection stands.
 The recorder writes what the kernel tells today. Four things wait on
 the kernel stream (the plan's section 5.1):
 
-- The steps spent are told only with the kind "specializing".
+- The steps spent are told only with the kind "specializing". Between
+  two entries of another kind the page says "about", or nothing.
 - A call is told when its body is opened. Its end, and what it gave,
-  are not told. So the list is not indented by the calls open.
+  are not told. So the list is not indented by the calls open, and
+  Over and Out do not see calls.
 - A call's arguments are shown as written, not as handed.
 - No trace entry names a binding or its value.
 
