@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-09 — What an instance gives back (B-174 (the book
+  pass)).** Step 2 of `docs/records/book-pass/what-is-known.md`
+  §8: its §13. What the body of a specialized instance leaves is
+  read once by its shape, and the fields its answer carries are
+  kept on the instance. A call of the instance is answered from
+  them, by a rule of the one place. `counted` from its entry
+  falls from 267 steps a call to 80; specializing it rises from
+  17,008 steps to 25,864. A fault the step reached is mended: an
+  instance written out whose block is a body's stays called.
 - **2026-12-09 — What is known is asked in one place (B-174 (the
   book pass)).** Step 1 of
   `docs/records/book-pass/what-is-known.md` §8, ruled the same

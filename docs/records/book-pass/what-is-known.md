@@ -450,3 +450,99 @@ and 2 by a fact in force.
 
 No test is added: the step changes nothing a program does, and
 the present tests hold that. The whole suite passes.
+
+## 13. Built, 2026-12-09: what an instance gives back
+
+Step 2 of §8, as §5 proposed it. In `next/kernel/machine.ts`:
+`givesOf` reads what a body gives, `joined` is the join, and the
+rule "what an instance gives back" is the first of `RULES`.
+
+### 13.1 What is built
+
+- **What a body gives is kept on the instance.** When the body
+  of an instance is done, what is left of it is read once, by its
+  shape, and nothing is evaluated. The fields found, each with
+  its value, are the instance's.
+- **Five shapes are read**, of the table of §5.2: a known value;
+  a field written; a conditional not decided, by the join; a part
+  refuted or a refusal, which gives no answer and takes nothing
+  from the other branch; a call of an instance whose body is
+  done.
+- **Only a value that was there before is kept**: known, and not
+  made during the specialization. So what an instance gives
+  cannot grow.
+- **The rule.** Asked what a call of an instance carries in a
+  field, the one place answers from what the instance gives. The
+  answer rests on no fact. The rule lists the fields too, so a
+  call that hands such an answer over is made knowing them.
+- **The trace says it.** The line of an instance done reads
+  "its answer carries" and the fields. A lookup answered this way
+  names the rule.
+
+### 13.2 What is not built
+
+- A field written gives that field alone. What the value written
+  on gives for the other fields is not read.
+- An unknown with a fact of a field in force, and a block, give
+  nothing yet.
+- A call of the instance whose body is open gives nothing: §6.
+
+Each is a shape that gives nothing, which is always right.
+
+### 13.3 A fault found, and mended
+
+The step made the specializer fault on one program of the entry
+tests, the one with three functions each specialized where it is
+made. The cause was there before and no program had reached it.
+
+A function specialized early is written out as a block of
+instances. Evaluated again inside an instance of a later
+specialization, the block is that instance's body's where one of
+its instances holds an unknown of the body. A call of another
+instance of the block, with more known, then made a new instance.
+A new instance is bound outside every body. It called its
+neighbour by a name only the body can read.
+
+The mend: such a call stays a call of the instance as written.
+It loses what the new instance would have decided, in this case
+only.
+
+### 13.4 Measured
+
+`counted`, from its entry:
+
+| | before | with this step |
+|---|---|---|
+| steps a call | 267 | 80 |
+| steps to specialize | 17,008 | 25,864 |
+| instances | 103 | 108 |
+| parts left | 5,260 | 11,195 |
+
+The function as written takes 771 steps a call.
+
+What §5.4 expected happened. The call of `count` to itself goes
+to an instance made knowing the type of both things it hands
+over, and the check of each parameter is decided inside it.
+
+Specializing costs more, and more is left. An instance made
+knowing more is a second instance beside the one that knew
+nothing, and both are written out. This is the cost §7 is to
+weigh: the proposal of step 4 takes it up.
+
+The three other programs of the entry tests are as they were,
+from their entries: numbers 6,612 steps to specialize and 21 a
+call, shapes 7,365 and 21, arrays 5,266 and 20.
+
+### 13.5 Tests
+
+- The case `counted` has two more conditions on its trace, both
+  loose: some instance's answer is found to carry a field, and
+  the call of the function to itself goes to an instance made
+  knowing a field of each of the two things it hands over.
+- The share of steps a call that `counted` must stay under, from
+  its entry, stays 0.4 of the function as written. It takes 0.1;
+  the figure is told, not held.
+- The entry test of the program of shapes holds the mend of
+  §13.3: it faults with the mend off.
+
+The whole suite passes.

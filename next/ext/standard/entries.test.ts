@@ -117,6 +117,8 @@ for (const p of PROGRAMS) {
     // shapes and arrays leave 47. Counted, whose function calls itself: 771 and 345, 11,465 steps, 101 instances
     // and 5,225 parts. Each turn of it checks the claims of its parameters again, and that is left.
     // With a field fact across a call (the same day): counted takes 267 steps a call, in 17,000 steps of `specialize`.
+    // With what an instance gives back (2026-12-09): counted takes 80 steps a call, in 25,864 steps of `specialize`,
+    // and leaves 11,195 parts. Its bound on the share of the steps as written stays 0.4: the figure is told, not held.
     // Ruled 2026-12-09: a bound on the steps to specialize and on the parts left is a guard against a specializing
     // that runs away, and one loose bound serves every program. Until then each program had its own (15,000 steps
     // and 100 parts; 20,000 and 8,000 for counted). The figures are reported, and the gain is the condition.

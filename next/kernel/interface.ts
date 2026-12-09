@@ -543,7 +543,8 @@ export interface ArgumentTold {
  *              "done". `knows` are the facts it is made knowing; `beside`
  *              is the instance that knows nothing, where this one was
  *              made for a knowledge.
- *   "done"     the body of `instance` is evaluated.
+ *   "done"     the body of `instance` is evaluated. `gives` is what the
+ *              answer of any call of it carries, each a fact of a field.
  *   "learnt"   a branch under a condition not decided, or a claim, put
  *              `facts` facts in force: `condition` came out `held`.
  *   "used"     what `part` would have left was answered, by the rule
@@ -559,7 +560,7 @@ export type Specializing =
   | { readonly what: "left"; readonly function: Value; readonly why: "written in the body" | "nothing known" | "knows nothing more" }
   | { readonly what: "sent"; readonly function: Value; readonly instance: number; readonly how: "made" | "made before" | "open"; readonly applies: readonly FactTold[] }
   | { readonly what: "instance"; readonly function: Value; readonly instance: number; readonly knows: readonly FactTold[]; readonly beside?: number }
-  | { readonly what: "done"; readonly function: Value; readonly instance: number }
+  | { readonly what: "done"; readonly function: Value; readonly instance: number; readonly gives: readonly FactTold[] }
   | { readonly what: "learnt"; readonly condition: Value; readonly held: boolean; readonly facts: number }
   | { readonly what: "used"; readonly rule: string; readonly fact: FactTold }
   | { readonly what: "field"; readonly field: string; readonly answered: boolean; readonly rule?: string };

@@ -15,6 +15,9 @@ export const CASES: readonly SpecializationCase[] = [
     calls: ["1, 3", "5, 0"],
     trace: [
       { says: "a call written in the program goes to an instance made knowing a field of what it hands over", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.applies.some((f) => f.field !== undefined)) },
+      // Since 2026-12-09: what `n - 1` and `acc + 1` give is known of them where they are handed on (what an instance gives back).
+      { says: "an instance's answer is found to carry a field", holds: (lines) => lines.some((l) => l.did.what === "done" && l.did.gives.length > 0) },
+      { says: "the call of the function itself goes to an instance made knowing a field of each of the two things it hands over", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.applies.filter((f) => f.field !== undefined).length >= 2) },
       { says: "a call written in the program goes to an instance that knows nothing", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.applies.length === 0) },
       { says: "no call written in the program stays a call", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "left") },
     ],
