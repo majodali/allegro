@@ -1,0 +1,291 @@
+// The recorder: listens to a kernel while a program runs, and writes a recording.
+//
+// It is an observer (`Kernel.observe`). For each thing the kernel tells it keeps one `Thing`, with a
+// snapshot of every value the thing names. It only reads: it calls nothing of the kernel that evaluates,
+// advances or fills, and it does not read the bytes of a long bits value, which the kernel would count
+// against the program's steps. A test holds that a program prints the same, in the same steps, with the
+// recorder and without.
+//
+// The words of a line about the specializer are next/ext/trace.ts's: this file calls it, so one file words
+// them. The words of the other kinds are this file's.
+//
+// Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
+
+import type { Kernel, Observed, Place, Specializing, Value } from "../kernel/interface.js";
+import { tracer } from "../ext/trace.js";
+import { RECORDING_VERSION, type Ended, type Named, type Recording, type Snapshot, type Span, type Thing } from "./recording.js";
+
+export interface RecorderOptions {
+  /** How deep a value is read below a thing told: 3 where not said. */
+  readonly depth?: number;
+  /** How many entries of one structure are read: 32 where not said. */
+  readonly entries?: number;
+  /** How many things are kept: 200,000 where not said. Those after are counted and not kept. */
+  readonly limit?: number;
+}
+
+/** What listens, and the recording once the run has ended. */
+export interface Recorder {
+  readonly observer: (seen: Observed, k: Kernel) => void;
+  finish(ended: Ended): Recording;
+}
+
+/** A short value longer than this many characters is shown in part. */
+const LONG = 60;
+/** The bytes of a bits value are read only where it is no longer than this many bits. */
+const READ_BITS = 2048;
+
+const short = (s: string): string => (s.length > LONG ? `${s.slice(0, LONG - 1)}…` : s);
+
+/**
+ * `textOf` gives the text of a source where it is at hand: a part written there is shown as written, and
+ * the text goes into the recording. `program` is the name of the program's own text.
+ */
+export function recorder(textOf: (source: string) => string | undefined, program: string, options: RecorderOptions = {}): Recorder {
+  const [maxDepth, maxEntries, limit] = [options.depth ?? 3, options.entries ?? 32, options.limit ?? 200_000];
+  const things: Thing[] = [];
+  const values: Snapshot[] = [];
+  const sources: { name: string; text: string | null }[] = [{ name: program, text: textOf(program) ?? null }];
+  const sourceAt = new Map<string, number>([[program, 0]]);
+  /** Each snapshot once: two values that read the same are one snapshot, as a part written once is told many times. */
+  const interned = new Map<string, number>();
+  const intern = (s: Snapshot): number => {
+    const key = JSON.stringify(s);
+    let at = interned.get(key);
+    if (at === undefined) {
+      at = values.push(s) - 1;
+      interned.set(key, at);
+    }
+    return at;
+  };
+  const words = tracer(textOf, program);
+  let told = 0;
+
+  /** The place of a source in the recording; it is put there the first time it is named. */
+  const sourceOf = (name: string): number => {
+    let at = sourceAt.get(name);
+    if (at === undefined) {
+      at = sources.push({ name, text: textOf(name) ?? null }) - 1;
+      sourceAt.set(name, at);
+    }
+    return at;
+  };
+  const text = (source: string): string | undefined => sources[sourceOf(source)].text ?? undefined;
+  /** Where each line of a source starts, counted in the characters of its text as this host holds it. */
+  const lineStarts = new Map<number, number[]>();
+  /**
+   * A place as the recording holds it. Where the text is at hand, the two indexes are worked out again from
+   * the line and the column: a reader may count an index in other units than this host's characters (in a
+   * module's text with a character outside ASCII the two differ), and the page cuts the text by the index.
+   */
+  const span = (at: Place | undefined): Span | undefined => {
+    if (at === undefined) return undefined;
+    const source = sourceOf(at.source);
+    const t = sources[source].text;
+    if (t === null) return [source, at.start.index, at.start.line, at.start.column, at.end.index, at.end.line, at.end.column];
+    let starts = lineStarts.get(source);
+    if (starts === undefined) {
+      starts = [0];
+      for (let i = t.indexOf("\n"); i >= 0; i = t.indexOf("\n", i + 1)) starts.push(i + 1);
+      lineStarts.set(source, starts);
+    }
+    const index = (line: number, column: number, given: number): number => (line >= 1 && line <= starts.length ? Math.min(t.length, starts[line - 1] + column - 1) : given);
+    return [source, index(at.start.line, at.start.column, at.start.index), at.start.line, at.start.column, index(at.end.line, at.end.column, at.end.index), at.end.line, at.end.column];
+  };
+  const written = (at: Place | undefined): string | undefined => {
+    const s = span(at);
+    const t = s === undefined ? undefined : sources[s[0]].text;
+    return t === undefined || t === null || s === undefined ? undefined : t.slice(s[1], s[4]).replace(/\s+/g, " ");
+  };
+  /** A function by its name, where the text it was written in says it: `name(…) => …` or `name = …`. */
+  const named = (k: Kernel, f: Value): string => {
+    const at = k.placeOf(f);
+    const t = at === undefined ? undefined : text(at.source);
+    if (t === undefined || at === undefined) return at === undefined ? "a function" : `the function at ${at.start.line}:${at.start.column}`;
+    const s = span(at) as Span;
+    const name = /^\s*(?:export\s+)?([A-Za-z_][\w.]*)\s*(?:\(|=)/.exec(t.slice(t.lastIndexOf("\n", s[1] - 1) + 1, s[4]))?.[1];
+    return name ?? `the function at ${at.source === program ? "" : `${at.source}:`}${at.start.line}:${at.start.column}`;
+  };
+  const keyName = (k: Kernel, key: Value): string => {
+    if (k.kind(key) === "symbol") return k.symbolName(key);
+    if (k.isKey(key)) {
+      const d = k.keyOf(key);
+      return `key ${d.slot} of ${d.module.slice(0, 8)}`;
+    }
+    return k.kind(key);
+  };
+
+  /** Puts a snapshot of the value in the recording, read `deep` levels down, and gives its place there. */
+  const snap = (k: Kernel, v0: Value, deep: number): number => {
+    let v = v0;
+    let kind: string;
+    try {
+      v = k.current(v0);
+      kind = k.kind(v);
+    } catch {
+      return intern({ kind: "unreadable", short: "a value not evaluated" });
+    }
+    const below = (role: string, value: Value): Named => [role, snap(k, value, deep - 1)];
+    let at: Place | undefined;
+    try {
+      at = k.placeOf(v);
+    } catch {
+      at = undefined;
+    }
+    let said = "";
+    let entries: Named[] | undefined;
+    let parts: Named[] | undefined;
+    let cut = false;
+    try {
+      if (kind === "bits") {
+        const length = k.bitsOf(v).bitLength;
+        if (length > READ_BITS) said = `${length} bits`;
+        else {
+          const { bytes } = k.bitsOf(v);
+          if (length === 1) said = bytes[bytes.length - 1] % 2 === 1 ? "true" : "false";
+          else {
+            // Bits carry no kind of their own. Sixty-four of them are shown as an integer, unless all eight
+            // bytes are letters and the like: an integer that large is rare, and a name of eight letters is not.
+            const t = length % 8 === 0 && length > 0 ? new TextDecoder().decode(bytes) : undefined;
+            if (length === 64 && !(t !== undefined && /^[A-Za-z_][\w .-]{7}$/.test(t))) said = String(new DataView(bytes.buffer, bytes.byteOffset, 8).getBigInt64(0));
+            else said = t !== undefined && /^[\x20-\x7e\n\t]*$/.test(t) ? short(JSON.stringify(t)) : `${length} bits`;
+          }
+        }
+      } else if (kind === "symbol") said = k.symbolName(v);
+      else if (kind === "param") said = `the unknown ${k.paramName(v)}`;
+      else if (kind === "composed-function") {
+        said = named(k, v);
+        if (deep > 0) {
+          const { params, body } = k.composedFunctionOf(v);
+          parts = [...params.map((p, i) => below(`parameter ${i}`, p)), below("body", body)];
+        } else cut = true;
+      } else if (kind === "primitive-function") {
+        const d = k.primitiveFunctionOf(v) as { readonly name?: string; readonly capability?: string; readonly part?: string };
+        said = d.name ?? (d.capability === undefined ? "a primitive function" : `${d.capability}.${d.part ?? "?"}`);
+      } else if (kind === "expression") {
+        const { fn, args } = k.expressionOf(v);
+        said = written(at) ?? "";
+        if (deep > 0) parts = [below("function", fn), ...args.map((a, i) => below(`argument ${i}`, a))];
+        else cut = true;
+        if (said === "") said = parts === undefined ? "an expression" : `${values[parts[0][1]].short}(${parts.slice(1).map((p) => values[p[1]].short).join(", ")})`;
+      } else if (kind === "structure") {
+        const all = k.entriesOf(v);
+        said = written(at) ?? "";
+        if (deep > 0) {
+          entries = all.slice(0, maxEntries).map(([key, value], i) => below(key === null ? String(i) : keyName(k, key), value));
+          if (all.length > maxEntries) cut = true;
+        } else if (all.length > 0) cut = true;
+        if (said === "") said = entries === undefined || cut ? `a structure of ${all.length}` : `{${entries.map((e) => (/^\d+$/.test(e[0]) ? "" : `${e[0]}: `) + values[e[1]].short).join(", ")}}`;
+      } else {
+        said = kind; // a cell, a key, or a kind added since
+      }
+    } catch (e) {
+      said = said === "" ? `${kind}, not read: ${(e as Error).message}` : said;
+    }
+    let fields: Named[] | undefined;
+    let outcome: string | undefined;
+    let origin: number | undefined;
+    try {
+      const names = k.fieldsOf(v);
+      if (names.length > 0) {
+        if (deep > 0) fields = names.flatMap((f) => { const held = k.field(v, f); return held === undefined ? [] : [below(k.symbolName(f), held)]; });
+        else cut = true;
+      }
+      outcome = k.outcomeOf(v);
+      const from = k.originOf(v);
+      if (from !== undefined && deep > 0) origin = snap(k, from, 0);
+    } catch {
+      // What the kernel refused to read is left out.
+    }
+    return intern({
+      kind,
+      short: short(said),
+      ...(at === undefined ? {} : { at: span(at) }),
+      ...(entries === undefined ? {} : { entries }),
+      ...(parts === undefined ? {} : { parts }),
+      ...(fields === undefined || fields.length === 0 ? {} : { fields }),
+      ...(outcome === undefined ? {} : { outcome }),
+      ...(origin === undefined ? {} : { origin }),
+      ...(cut ? { cut: true } : {}),
+    });
+  };
+
+  /** The values a thing the specializer did names, and what it says that is no value. */
+  const specializing = (k: Kernel, d: Specializing): { values: Named[]; detail: Record<string, string | number | boolean> } => {
+    const named: Named[] = [];
+    const detail: Record<string, string | number | boolean> = { what: d.what };
+    const value = (role: string, v: Value): void => void named.push([role, snap(k, v, maxDepth)]);
+    const facts = (role: string, fs: readonly { readonly about: Value; readonly value: Value; readonly field?: string }[]): void =>
+      fs.forEach((f, i) => {
+        value(`${role} ${i + 1}: ${f.field === undefined ? "" : `${f.field} of `}about`, f.about);
+        value(`${role} ${i + 1}: is`, f.value);
+      });
+    for (const [key, held] of Object.entries(d)) if (typeof held === "string" || typeof held === "number" || typeof held === "boolean") detail[key] = held;
+    if ("function" in d) value("function", d.function);
+    if (d.what === "met") d.arguments.forEach((a, i) => (detail[`argument ${i}`] = `${a.known === "all" ? "known" : a.known === "none" ? "not known" : `known in part, ${a.unknowns} not known`}${a.fields.length === 0 ? "" : `, carrying ${a.fields.join(", ")}`}`));
+    if (d.what === "sent") facts("applies", d.applies);
+    if (d.what === "instance") facts("knows", d.knows);
+    if (d.what === "learnt") value("condition", d.condition);
+    if (d.what === "used") facts("fact", [d.fact]);
+    return { values: named, detail };
+  };
+
+  const observer = (seen: Observed, k: Kernel): void => {
+    told++;
+    // The words of the specializer's lines keep their own count of what is open, so they hear every thing.
+    const before = words.lines.length;
+    words.observer(seen, k);
+    if (things.length >= limit) {
+      words.lines.length = 0;
+      return;
+    }
+    const part: Named = ["part", snap(k, seen.part, maxDepth)];
+    const partShort = values[part[1]].short;
+    let line: string;
+    let depth = depthNow;
+    let detail: Record<string, string | number | boolean> = {};
+    let named: Named[] = [part];
+    switch (seen.kind) {
+      case "branch":
+        line = `branch ${seen.taken === "neither" ? "not taken" : seen.taken}: ${partShort}`;
+        detail = { taken: seen.taken };
+        break;
+      case "call": {
+        const fn = snap(k, seen.function, maxDepth);
+        line = `call of ${values[fn].short}: ${partShort}`;
+        named = [part, ["function", fn]];
+        break;
+      }
+      case "claim":
+        line = `claim ${seen.outcome}: ${partShort}`;
+        detail = { outcome: seen.outcome };
+        break;
+      case "effect":
+        line = `effect ${seen.capability}.${seen.operation}: ${partShort}`;
+        detail = { capability: seen.capability, operation: seen.operation };
+        break;
+      case "refutation":
+        line = `refuted: ${seen.reason}`;
+        detail = { reason: seen.reason };
+        break;
+      case "specializing": {
+        const l = words.lines[before];
+        line = l.text;
+        depth = l.depth;
+        depthNow = l.depth + (seen.did.what === "begun" || seen.did.what === "instance" ? 1 : 0);
+        const s = specializing(k, seen.did);
+        detail = s.detail;
+        named = [part, ...s.values];
+        break;
+      }
+    }
+    things.push({ kind: seen.kind, ...(seen.at === undefined ? {} : { at: span(seen.at) }), ahead: seen.ahead, ...("steps" in seen ? { steps: seen.steps } : {}), depth, text: line, ...(Object.keys(detail).length === 0 ? {} : { detail }), values: named });
+  };
+  /** The specializations and instance bodies open now. */
+  let depthNow = 0;
+
+  return {
+    observer,
+    finish: (ended) => ({ version: RECORDING_VERSION, program: 0, sources, things, values, ended, ...(told > things.length ? { told } : {}) }),
+  };
+}

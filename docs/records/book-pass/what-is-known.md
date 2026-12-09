@@ -602,6 +602,9 @@ Nothing §6.1 would have found is lost. It too began from the
 paths that do not call again, and could only keep or drop from
 what they give.
 
+**Ruled, 2026-12-09.** The maintainer confirmed the difference
+("Confirmed"). §6.1 is as §14.1 and this section have it.
+
 ### 14.3 What is not built
 
 - A call of itself that stands inside something else, as the
