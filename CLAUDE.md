@@ -132,7 +132,7 @@ of them runs the present tree's suite. CI runs the four marked below as
 one step, beside the present tree's gate.
 
 ```bash
-npm run typecheck:next              # typecheck of next/ (six projects) — IN CI
+npm run typecheck:next              # typecheck of next/ (seven projects) — IN CI
 npm run test:next                   # every next/**/*.test.ts, on the default kernel
                                     #   variant (~70s) — IN CI
 npm run test:next:reference         # this stream's tests again on the reference kernel
@@ -157,6 +157,10 @@ npm run allegro -- f.alg            # emit and run a text and what it imports, u
 npm run allegretto -- f.alg         # another name for npm run allegro
 npm run bench:next                  # the speed tests on the new kernel and against
                                     #   the present tree; gates nothing (minutes; --kernel <name>)
+npx tsx next/trace/show.ts f.alg    # the trace page of a run: one .html file with the
+                                    #   text, every thing the kernel told and the values
+                                    #   (--text '<lines>', --case <name>, --allegretto,
+                                    #   -o <page>, --json <recording>; next/trace/README.md)
 ```
 
 The first notation is `next/ext/allegretto/forms.md`. The lines a
