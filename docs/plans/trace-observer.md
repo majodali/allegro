@@ -227,10 +227,10 @@ pull request merges.
 What landed, all under `next/trace/`: the recording's form
 (`recording.ts`, version 1), the recorder (`record.ts`), the run
 (`run.ts`), the page (`page/`), the builder (`build.ts`), the command
-(`show.ts`), thirteen tests (`trace.test.ts`) and a `README.md`.
+(`show.ts`), fourteen tests (`trace.test.ts`) and a `README.md`.
 
 What the oracle reported: `npm run typecheck:next` clean over seven
-projects, `next/trace` the seventh; this stream's tests 13 of 13. The
+projects, `next/trace` the seventh; this stream's tests 14 of 14. The
 pinned program is in Allegretto: the kernel tells 21 things of it, 17
 about its own text, and the test holds each line. A program prints the
 same in the same steps with the recorder and without.
@@ -256,6 +256,13 @@ What differed from the plan:
   are one snapshot.
 - **A place is seven numbers** in a recording, and a source is named
   by its position in a list: nearly every thing and value has a place.
+- **A part is cut from its text by line and column, not by the
+  place's index.** In a module's text with a character outside ASCII
+  the index of a place runs ahead of the characters: by 2 after one
+  `…` in `next/ext/standard/lib/standard.alg`. The interface file says
+  the index counts characters. The recorder works the index out again
+  from the line and the column, and a test holds it. The finding goes
+  to lane R in the pull request.
 - **The list is indented by the specializations and instance bodies
   open, and not by the calls open.** The kernel does not tell a call's
   end: need 2 of §5.1.

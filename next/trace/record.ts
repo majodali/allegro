@@ -71,17 +71,39 @@ export function recorder(textOf: (source: string) => string | undefined, program
     return at;
   };
   const text = (source: string): string | undefined => sources[sourceOf(source)].text ?? undefined;
-  const span = (at: Place | undefined): Span | undefined => (at === undefined ? undefined : [sourceOf(at.source), at.start.index, at.start.line, at.start.column, at.end.index, at.end.line, at.end.column]);
+  /** Where each line of a source starts, counted in the characters of its text as this host holds it. */
+  const lineStarts = new Map<number, number[]>();
+  /**
+   * A place as the recording holds it. Where the text is at hand, the two indexes are worked out again from
+   * the line and the column: a reader may count an index in other units than this host's characters (in a
+   * module's text with a character outside ASCII the two differ), and the page cuts the text by the index.
+   */
+  const span = (at: Place | undefined): Span | undefined => {
+    if (at === undefined) return undefined;
+    const source = sourceOf(at.source);
+    const t = sources[source].text;
+    if (t === null) return [source, at.start.index, at.start.line, at.start.column, at.end.index, at.end.line, at.end.column];
+    let starts = lineStarts.get(source);
+    if (starts === undefined) {
+      starts = [0];
+      for (let i = t.indexOf("\n"); i >= 0; i = t.indexOf("\n", i + 1)) starts.push(i + 1);
+      lineStarts.set(source, starts);
+    }
+    const index = (line: number, column: number, given: number): number => (line >= 1 && line <= starts.length ? Math.min(t.length, starts[line - 1] + column - 1) : given);
+    return [source, index(at.start.line, at.start.column, at.start.index), at.start.line, at.start.column, index(at.end.line, at.end.column, at.end.index), at.end.line, at.end.column];
+  };
   const written = (at: Place | undefined): string | undefined => {
-    const t = at === undefined ? undefined : text(at.source);
-    return t === undefined || at === undefined ? undefined : t.slice(at.start.index, at.end.index).replace(/\s+/g, " ");
+    const s = span(at);
+    const t = s === undefined ? undefined : sources[s[0]].text;
+    return t === undefined || t === null || s === undefined ? undefined : t.slice(s[1], s[4]).replace(/\s+/g, " ");
   };
   /** A function by its name, where the text it was written in says it: `name(…) => …` or `name = …`. */
   const named = (k: Kernel, f: Value): string => {
     const at = k.placeOf(f);
     const t = at === undefined ? undefined : text(at.source);
     if (t === undefined || at === undefined) return at === undefined ? "a function" : `the function at ${at.start.line}:${at.start.column}`;
-    const name = /^\s*(?:export\s+)?([A-Za-z_][\w.]*)\s*(?:\(|=)/.exec(t.slice(t.lastIndexOf("\n", at.start.index - 1) + 1, at.end.index))?.[1];
+    const s = span(at) as Span;
+    const name = /^\s*(?:export\s+)?([A-Za-z_][\w.]*)\s*(?:\(|=)/.exec(t.slice(t.lastIndexOf("\n", s[1] - 1) + 1, s[4]))?.[1];
     return name ?? `the function at ${at.source === program ? "" : `${at.source}:`}${at.start.line}:${at.start.column}`;
   };
   const keyName = (k: Kernel, key: Value): string => {
@@ -121,10 +143,12 @@ export function recorder(textOf: (source: string) => string | undefined, program
         else {
           const { bytes } = k.bitsOf(v);
           if (length === 1) said = bytes[bytes.length - 1] % 2 === 1 ? "true" : "false";
-          else if (length === 64) said = String(new DataView(bytes.buffer, bytes.byteOffset, 8).getBigInt64(0));
           else {
+            // Bits carry no kind of their own. Sixty-four of them are shown as an integer, unless all eight
+            // bytes are letters and the like: an integer that large is rare, and a name of eight letters is not.
             const t = length % 8 === 0 && length > 0 ? new TextDecoder().decode(bytes) : undefined;
-            said = t !== undefined && /^[\x20-\x7e\n\t]*$/.test(t) ? short(JSON.stringify(t)) : `${length} bits`;
+            if (length === 64 && !(t !== undefined && /^[A-Za-z_][\w .-]{7}$/.test(t))) said = String(new DataView(bytes.buffer, bytes.byteOffset, 8).getBigInt64(0));
+            else said = t !== undefined && /^[\x20-\x7e\n\t]*$/.test(t) ? short(JSON.stringify(t)) : `${length} bits`;
           }
         }
       } else if (kind === "symbol") said = k.symbolName(v);

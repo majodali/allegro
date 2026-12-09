@@ -3741,7 +3741,7 @@ line.
   every thing the kernel told in order, and the values each names with
   their metadata fields. Next and Previous step one thing told at a
   time. New under `next/trace/`: the recording's form, the recorder,
-  the page, the command and thirteen tests. The case `counted` records
+  the page, the command and fourteen tests. The case `counted` records
   as 15,528 things, 142 about the program's own text, in a page of
   4.6 MB. The plan is active and its §7 holds the record.
 

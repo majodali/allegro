@@ -112,6 +112,16 @@ test("a program prints the same, in the same steps, with the recorder and withou
   assert.equal(rec.finish({ printed: withIt.lines, findings: [], steps: withIt.steps }).things.length, TOLD.length);
 });
 
+test("a part is cut from the text by its line and column, where a character outside ASCII comes before it", () => {
+  // The reader counts a place's index in other units than this host's characters: after `…` the two differ.
+  const text = ["capability output", "// one … two … three", "h(n) => if n == 0 then 1 else h(n - 1)", "output.write(int.text(h(1)))", ""].join("\n");
+  const r = recorded(FILE, text, { notation: "allegretto" });
+  assert.deepEqual(r.ended.printed, ["1"]);
+  const calls = r.things.filter((t) => t.kind === "call").map((t) => t.text);
+  assert.deepEqual(calls, ["call of a function: output.write(int.text(h(1)))", "call of h: h(1)", "call of h: h(n - 1)"]);
+  for (const t of r.things) if (t.at !== undefined) assert.equal(text.slice(t.at[1], t.at[4]).replace(/\s+/g, " "), r.values[t.values[0][1]].short);
+});
+
 test("the recorder keeps no more things than its limit, and says how many were told", () => {
   const r = recorded(FILE, TEXT, { notation: "allegretto", limit: 5 });
   assert.equal(r.things.length, 5);
