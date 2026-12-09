@@ -3308,12 +3308,18 @@ function listening() {
   const base = sayer();
   const { k } = base;
   const told: string[] = [];
+  const did: string[] = [];
   k.observe((seen) => {
+    // What the specializer did is told too, since 2026-12-09, and has a test of its own below.
+    if (seen.kind === "specializing") {
+      did.push(`${seen.did.what}${seen.did.what === "ended" ? ` ${seen.did.outcome}` : seen.did.what === "learnt" ? ` ${seen.did.held} ${seen.did.facts}` : seen.did.what === "left" ? ` ${seen.did.why}` : seen.did.what === "sent" ? ` ${seen.did.instance} ${seen.did.how}` : seen.did.what === "instance" || seen.did.what === "done" ? ` ${seen.did.instance}` : seen.did.what === "met" ? ` ${seen.did.conditions} ${seen.did.arguments.map((a) => a.known).join(",")}` : ""}`);
+      return;
+    }
     const where = seen.at === undefined ? "?" : `${seen.at.start.line}`;
     const what = seen.kind === "branch" ? seen.taken : seen.kind === "claim" ? seen.outcome : seen.kind === "effect" ? `${seen.capability}.${seen.operation}` : seen.kind === "refutation" ? seen.reason : "";
     told.push(`${seen.kind}@${where}${what === "" ? "" : " " + what}${seen.ahead ? " ahead" : ""}`);
   });
-  return { ...base, told };
+  return { ...base, told, did };
 }
 
 test("a host that listens is told each branch taken, call opened, claim decided and effect performed, with its place", () => {
@@ -3350,6 +3356,33 @@ test("the host is told which branches a specialization reached: both under an un
   told.length = 0;
   k.evaluate(k.expression(g, [k.param("unknown")], line(9)));
   assert.deepEqual(told, ["call@9", "branch@2 neither"]);
+});
+
+test("the host is told what the specializer did: a specialization begun and ended, what a branch learnt, and where a call under an unknown condition went", () => {
+  const { k, isZero, kp, call, did } = listening();
+  const [x, y] = [k.param("x"), k.param("y")];
+  const line = (n: number) => place("m.alg", n, 1, 10);
+  // down(x, y) = if isZero(x) then y else down(y, x): the call is met under a condition not decided. What the branch
+  // learnt is of `x`, which the call hands over second, and the body asks of its first: nothing applies.
+  const self: { f?: ReturnType<typeof k.composedFunction> } = {};
+  const name = k.symbol("down");
+  const body = k.expression(kp("if"), [call(isZero, x), y, k.expression(name, [y, x], line(3))], line(2));
+  const block = k.expression(kp("block"), [k.structure([[name, k.composedFunction([x, y], body, line(1))]]), name]);
+  self.f = k.current(k.evaluate(block).value) as never;
+  did.length = 0;
+  const made = k.evaluate(call(kp("specialize"), self.f as never, steps(k, 1_000)));
+  assert.equal(k.kind(k.current(made.value)), "composed-function");
+  // Where the two variants differ. The reference specializes without instances and tells nothing of this kind:
+  // a trace is the machine's (docs/records/book-pass/conforming-type.md, section 16).
+  if (!MACHINE) return assert.deepEqual(did, []);
+  // The first call makes the instance that knows nothing. Inside its body the same call is met, and goes to the instance open.
+  assert.deepEqual(did, ["begun", "learnt true 1", "learnt false 1", "met 1 none,none", "instance 1", "learnt true 1", "learnt false 1", "met 1 none,none", "sent 1 open", "done 1", "sent 1 made", "ended made"]);
+  // With no host listening nothing is told, and the specialization spends the same steps.
+  k.observe(undefined);
+  did.length = 0;
+  const again = k.evaluate(call(kp("specialize"), self.f as never, steps(k, 1_000)));
+  assert.deepEqual(did, []);
+  assert.equal(again.steps, made.steps);
 });
 
 test("the host is told of a claim that waits and of its outcome when the answer comes, and of what is looked at ahead", () => {
