@@ -1303,16 +1303,11 @@ export const createMachine: CreateKernel = () => {
       if (programs === undefined || programs.within !== 0) return made;
       if (isWrittenInstance(v)) return made;
       if (captures(v, [])) programs.anew.add(made);
-      // A function made is specialized where it is made: its body is evaluated now, with its
-      // parameters unknown, under a budget of its own. One that does not fit stays as written.
-      // It knows the facts in force where it was written. A function bound in a block is written
-      // where the block is, whoever reads its name first; any other is written where it is evaluated.
-      const known = writtenKnowing(programs, v, scope);
-      // One met before that nothing was made of is a value of the program. One that was itself made is not made again.
-      const fitted = before && (!whereMade.has(made) || whereMade.get(made) === made) ? made : specializedWhereMade(made, scope, known);
-      met.add(fitted);
-      if (fitted !== made && programs.anew.has(made)) programs.anew.add(fitted);
-      return fitted;
+      // A function made is not specialized where it is made (ruled 2026-12-09,
+      // docs/records/book-pass/what-is-known.md section 15.7): it stays as written. Where a call of it is met
+      // in the specialization, the call is opened there or goes to an instance, knowing all the body knows.
+      // Until then it was: its body evaluated here, its parameters unknown, in 2,000 steps of its own.
+      return made;
     }
     if (v instanceof Lazy) {
       if (v.done) {
