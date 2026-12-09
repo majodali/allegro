@@ -1309,7 +1309,7 @@ export const createMachine: CreateKernel = () => {
       // where the block is, whoever reads its name first; any other is written where it is evaluated.
       const known = writtenKnowing(programs, v, scope);
       // One met before that nothing was made of is a value of the program. One that was itself made is not made again.
-      const fitted = before && (!whereMade.has(made) || whereMade.get(made) === made) ? made : specializedWhereMade(made, scope, known);
+      const fitted = (before && (!whereMade.has(made) || whereMade.get(made) === made)) || (!programs.anew.has(made) && known.length === 0) ? made : specializedWhereMade(made, scope, known);
       met.add(fitted);
       if (fitted !== made && programs.anew.has(made)) programs.anew.add(fitted);
       return fitted;
