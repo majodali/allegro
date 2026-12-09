@@ -69,10 +69,10 @@ function start(): void {
 
   const rows = el("div", { class: "rows" });
   const scroller = el("div", { class: "things", tabindex: "0" }, rows);
-  const thingsPane = el("section", { class: "pane" }, el("header", {}, el("h2", {}, "Things told")), scroller);
+  const thingsPane = el("section", { class: "pane", "aria-label": "The trace" }, scroller);
 
   const valuesBody = el("div", { class: "values" });
-  const valuesPane = el("section", { class: "pane" }, el("header", {}, el("h2", {}, "The selected thing")), valuesBody);
+  const valuesPane = el("section", { class: "pane", "aria-label": "Selected" }, valuesBody);
 
   const printed = el("section", { class: "printed" }, el("h2", {}, "Printed"), el("pre", {}, ended.printed.length === 0 ? "(nothing)" : ended.printed.join("\n")));
   root.append(el("header", { class: "top" }, title, facts, bar), el("main", {}, sourcePane, thingsPane, valuesPane), printed);
