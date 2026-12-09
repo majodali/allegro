@@ -21,11 +21,22 @@ export interface SpecializationCase {
   /** 3. What is expected of the result: for each call, written as the arguments, the same line printed as the function as written prints. */
   readonly calls: readonly string[];
   /**
-   * 4. What is expected of the trace, where the test is of a decision: lines that must be there, and lines
-   * that must not, each a pattern over one line as `printed` writes it without the steps.
+   * 4. What is expected of the trace, where the test is of a decision: each a sentence, and what holds of the
+   * things told where the sentence is true. A condition reads what was done (`TraceLine.did`) and not the words
+   * a line is printed in, and says no more than the decision: ruled 2026-12-09, while the specializer and the
+   * tool's output are still being changed.
    */
-  readonly trace?: { readonly has?: readonly RegExp[]; readonly hasNot?: readonly RegExp[] };
+  readonly trace?: readonly TraceCondition[];
 }
+
+/** One thing expected of a trace. */
+export interface TraceCondition {
+  readonly says: string;
+  readonly holds: (lines: readonly TraceLine[]) => boolean;
+}
+
+/** True of a line about a part written in the case's own text, and not in a module. */
+export const own = (l: TraceLine): boolean => /^\d/.test(l.at);
 
 /** The file a case's program is the text of: a place in it is written `line:column`. */
 export const CASE_FILE = "case/main.alg";

@@ -18,8 +18,7 @@ for (const c of CASES) {
     assert.equal(r.made.lines.length, c.calls.length);
     assert.equal(r.made.specializing?.calls, 1);
     t.diagnostic(`${c.name}: ${r.trace.length} lines of trace; ${JSON.stringify(r.made.specializing)}`);
-    for (const p of c.trace?.has ?? []) assert.ok(r.trace.some((l) => p.test(l)), `no line of the trace is ${p}`);
-    for (const p of c.trace?.hasNot ?? []) assert.ok(!r.trace.some((l) => p.test(l)), `a line of the trace is ${p}`);
+    for (const x of c.trace ?? []) assert.ok(x.holds(r.lines), `not so of the trace: ${x.says}`);
   });
 }
 

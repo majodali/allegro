@@ -10,7 +10,7 @@
 // the steps spent. `--only` keeps the kinds of line named (`Specializing` of next/kernel/interface.ts).
 // `--own` keeps the lines about a part written in the program itself, and leaves out the modules'.
 // `--case` prints a test said in the one form (`standard/specialization-cases.ts`), by its name:
-// its program, its trace, and what it expects of the trace with whether each line was found.
+// its program, its trace, and what it expects of the trace with whether each is so.
 //
 // Whose: the kernel stream (lane R). The form of a line is `trace.ts`'s.
 
@@ -42,8 +42,7 @@ if (named !== undefined) {
   const r = ranCase(c);
   console.log(`${numbered(r.text)}\n\nspecialized: ${c.specialized}\n\n${printed(kept(r.lines), { steps })}\n`);
   console.log(`printed as written: ${JSON.stringify(r.written.lines)}\nprinted specialized: ${JSON.stringify(r.made.lines)}\nspecializing: ${JSON.stringify(r.made.specializing)}\n`);
-  for (const p of c.trace?.has ?? []) console.log(`${r.trace.some((l) => p.test(l)) ? "found   " : "MISSING "} ${p}`);
-  for (const p of c.trace?.hasNot ?? []) console.log(`${r.trace.some((l) => p.test(l)) ? "PRESENT " : "absent  "} ${p}`);
+  for (const x of c.trace ?? []) console.log(`${x.holds(r.lines) ? "so      " : "NOT SO  "} ${x.says}`);
 }
 
 const FILE = "trace/main.alg";

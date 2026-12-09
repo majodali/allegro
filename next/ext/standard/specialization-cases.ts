@@ -3,7 +3,7 @@
 //
 // Whose: the kernel stream (lane R).
 
-import type { SpecializationCase } from "./specialization-case.js";
+import { own, type SpecializationCase } from "./specialization-case.js";
 
 export const CASES: readonly SpecializationCase[] = [
   {
@@ -13,16 +13,11 @@ export const CASES: readonly SpecializationCase[] = [
     program: ["count(n: Int, acc: Int): Int => if n == 0 then acc else count(n - 1, acc + 1)", "main(a: Int, b: Int): Int => count(b, a)", "entry(a, b) => main(value.typed(a, Int), value.typed(b, Int))"],
     specialized: "entry",
     calls: ["1, 3", "5, 0"],
-    trace: {
-      has: [
-        /^\s*1:63 {2}call of applied met under 1 condition not decided; arguments 0: known; 1: known in part, 2 not known, carrying type$/,
-        /^\s*1:63 {2}-> instance \d+ \(made for this call\), knowing type of .* is \{name: "Int"/,
-        /^\s*1:57 {2}call of applied met under 1 condition not decided; arguments 0: known; 1: not known$/,
-        /^\s*1:57 {2}-> instance \d+ \(made for this call\), knowing nothing$/,
-      ],
-      // The call of `count` is never left a call of `applied` as written.
-      hasNot: [/^\s*1:57 {2}-> stays a call/],
-    },
+    trace: [
+      { says: "a call written in the program goes to an instance made knowing a field of what it hands over", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.applies.some((f) => f.field !== undefined)) },
+      { says: "a call written in the program goes to an instance that knows nothing", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.applies.length === 0) },
+      { says: "no call written in the program stays a call", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "left") },
+    ],
   },
   {
     // A value handed down a recursion: the structure is known where the first call is opened, and the call inside
@@ -31,8 +26,9 @@ export const CASES: readonly SpecializationCase[] = [
     program: ["Sq = Type.define({side: Int})", "walk(s: Sq, n: Int): Int => if n == 0 then s.side else walk(s, n - 1)", "walked(a, b) => walk(Sq(a), value.typed(b, Int))"],
     specialized: "walked",
     calls: ["7, 2", "9, 0"],
-    trace: {
-      has: [/^\s*2:56 {2}call of applied met under 1 condition not decided; arguments 0: known; 1: known in part, 1 not known$/, /^\s*2:56 {2}-> instance \d+ \(its body is open\), knowing nothing$/, /^\s*2:56 {2}-> instance \d+ \(made before\), knowing nothing$/],
-    },
+    trace: [
+      { says: "a call written in the program meets the instance whose body is open", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.how === "open") },
+      { says: "a call written in the program meets an instance made before", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.how === "made before") },
+    ],
   },
 ];

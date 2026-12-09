@@ -909,7 +909,7 @@ not, is to be looked at with what an instance gives back.
 | The program | `program` | the lines, in the standard language |
 | What is specialized | `specialized`, `budget` | the name of a function of the program, and the steps given. Nothing is known at its entry but what the text says |
 | What is expected of the result | `calls` | the arguments of each call. Each must print as the function as written prints |
-| What is expected of the trace | `trace.has`, `trace.hasNot` | patterns, each over one line of the trace: one that must be there, or must not |
+| What is expected of the trace | `trace` | conditions, each a sentence and what must hold of the things told (§17) |
 
 The cases are in `next/ext/standard/specialization-cases.ts`:
 `counted` and `walked`. The form has no bound on steps yet, by
@@ -954,3 +954,35 @@ recommended.
    steps and dropped, taken with the two held items?** It costs
    4,000 of 17,034 steps in `counted`. Recommended: yes, since
    when a function is opened in place decides it.
+
+## 17. Ruled, 2026-12-09
+
+The maintainer ruled the asks of §16.7 and of the pull request.
+
+| Ask | Ruling |
+|---|---|
+| The change to the kernel test's listener | Accepted. |
+| The specializing of a function where it is made, with the two held items | Yes: the three are dealt with at one time. |
+| The trace is the machine's only | Yes. |
+
+The maintainer's remark on the first: while the tool's output and
+the specializer are still changed at every step, a test's
+conditions on a trace stay loose and say what the program does,
+so that they do not change at every step too. Done in the same
+pull request:
+
+- A condition on a trace is a sentence and a check of what was
+  done, not a pattern over the words of a line.
+  `SpecializationCase.trace` is a list of these. The cases say
+  only the decision: for `counted`, that a call written in the
+  program goes to an instance made knowing a field of what it
+  hands over, that one goes to an instance that knows nothing,
+  and that none stays a call.
+- The kernel's test no longer lists every thing told in order. It
+  holds that the specialization is told from its beginning to its
+  end, with what the branch learnt, the call met, and that it was
+  sent to an instance.
+
+Next: the three things at one time. What an instance gives back;
+when a call is unfolded where it is written; and whether a
+function is specialized where it is made.
