@@ -3737,6 +3737,19 @@ this line.
   reference-definitions trial) showed. Draft until its pull request
   merges.
 
+## Stream T — the trace observer
+
+Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
+2026-12-09 with the plan; entries newest first, directly below this
+line.
+
+- **2026-12-09 — The plan (B-223 (a trace observer and debugger for
+  the new kernel)).** Proposed at the maintainer's request: a web page
+  that shows any evaluation on the new kernel against its source. A
+  draft until its pull request merges. It proposes lane T
+  (`next/trace/**`), five chunks, five rulings, and seven needs asked
+  of the kernel stream. Nothing is built.
+
 ## Unstreamed
 
 Work outside any stream: per-chunk gated lanes and one-off chunks.
