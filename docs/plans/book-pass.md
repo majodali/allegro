@@ -3896,7 +3896,8 @@ its approval.
   session). Proposed in `docs/records/book-pass/what-is-known.md`,
   with seven asks: the first of the three things ruled in
   `docs/records/book-pass/conforming-type.md` §17, and the place
-  the other two ask through. Next, where ruled so: its §8.
+  the other two ask through. Ruled the same day, all yes: its
+  §11. Next: its §8, the one place first.
 - **2026-12-09 — the trace of the specializer** (the review
   session). Ruled in `docs/records/book-pass/conforming-type.md`
   §15 and built: §16, with four asks. Next: what an instance gives

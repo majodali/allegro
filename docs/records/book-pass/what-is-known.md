@@ -1,7 +1,7 @@
 # What is known, asked in one place — a proposal
 
-Whose: the kernel stream (lane R). Opened 2026-12-09. A proposal;
-nothing of it is built. It follows
+Whose: the kernel stream (lane R). Opened 2026-12-09. A proposal,
+ruled the same day (§11); nothing of it is built yet. It follows
 `docs/records/book-pass/conforming-type.md` §13.3 and §17: the
 three things taken at one time, of which this record designs the
 first, and the place the other two will ask through. What it says
@@ -349,3 +349,62 @@ condition on the trace.
 - **What an instance gives**: the fields the answer of any call
   of the instance carries, with the value of each.
 - **The join** of two branches: what both give alike.
+
+## 11. Ruled, 2026-12-09
+
+The maintainer ruled all seven asks of §9 yes, and ratified the
+four terms of §10. ("Yes to all seven asks, terms ratified, go
+ahead and build.") The order of §8 is the order of building.
+
+The maintainer's remarks on what the sketch leaves open, kept
+here because the later steps rest on them:
+
+- **The aim is the common cases.** Inference of this kind is not
+  decidable in general. The approach covers many common cases,
+  and cases and rules are added as a program needs them. A
+  structure that grows can be decided with a broader language of
+  types.
+- **All that is known of a value, not its type alone.** "Type" in
+  the sketch stands for everything known of a value.
+- **Entries and exact types first.** An answer said in terms of
+  the arguments, for the instance that knows nothing, waits until
+  it is needed.
+- **Putting off is not handled by the sketch** and must be. A
+  recursive structure given out may come to be treated as an
+  effect, and read where it is consumed. Effects and events are
+  to be analysed too. Each is taken up when a use asks for it.
+- **Reordering is an optimization**, optional, and always keeps
+  the order of effects.
+- **A path unfolds only the functions that are mutually recursive
+  with the function it is a path of.**
+- **Dispatch through a type's members** is where a member's
+  record of the members that override it comes in. Where the
+  function called cannot be determined, the path branches on the
+  overrides.
+- **Instances made by specializing do call one another**, as the
+  parser engine over a grammar shows. The aim is the most general
+  handling that what is built allows, with declarations to fill
+  the gap.
+- **Paths multiply only where they are recursive.** A path or a
+  call that is not recursive need not be expanded. Answered in
+  §11.1.
+- **Lawful rewriting is needed**: associativity, and the rest.
+
+### 11.1 Counting only the recursive paths
+
+The maintainer asked what becomes of the concern that paths
+multiply when only recursive paths are counted. Most of it goes.
+
+- What a body gives is read over the body as it is left (§5.2): a
+  conditional is joined where it stands. No path is listed, and
+  the reading is as long as the body.
+- A call that is not recursive is an instance with an answer of
+  its own. The conditionals inside it split nothing outside it.
+- What is kept across a recursive call belongs to the place of
+  the call, not to a path. There are as many as there are places
+  where the function calls itself.
+
+So paths are listed for a person to read, and nothing is worked
+out by listing them. What still multiplies is dispatch: a call
+that may be any of several overriding members is as many places
+as there are members that call back.
