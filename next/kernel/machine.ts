@@ -322,7 +322,13 @@ export const createMachine: CreateKernel = () => {
     readonly general?: Specialized;
     /** What it was made knowing something of, as `knowing` says each: nothing more can be learned of these at a call. */
     readonly knows: readonly string[];
+    /** What the answer of any call of it carries, by the field's name: read off what its body left, once that is whole (`givesOf`). */
+    gives?: Given;
   }
+  /** What an answer carries, by the name of each field known. */
+  type Given = ReadonlyMap<string, { readonly field: Sym; readonly value: V }>;
+  /** The instance a name of one stands for. */
+  const instanceNamed = new WeakMap<Param, Specialized>();
   /** True while a value left unevaluated is evaluated ahead at the end of a specialization, outside any specialized instance's body. */
   let forcing = false;
   /** How many scopes have been numbered for writing out: a number is never used twice, so a function made and specialized again keeps its names apart. */
@@ -2297,7 +2303,66 @@ export const createMachine: CreateKernel = () => {
     /** The fields of a value the rule can answer for, where it can list them: what a call asks of each thing it hands over. */
     readonly fields?: (p: NonNullable<typeof programs>, of: V) => readonly Sym[];
   }
+  const NOTHING_GIVEN: Given = new Map();
+  /** True of a value that cannot grow without end: known, and there before the specialization. What a fact or an answer may hold. */
+  const settledBefore = (p: NonNullable<typeof programs>, x: V): boolean =>
+    !(x instanceof Refuted || x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV) && known(x) && !(typeof x === "object" && x !== null && p.anew.has(x));
+  /** What two branches give alike: the fields both give, with the same value. A branch that gives no answer at all (`undefined`) takes nothing away. */
+  const joined = (a: Given | undefined, b: Given | undefined): Given | undefined => {
+    if (a === undefined) return b;
+    if (b === undefined) return a;
+    const both = new Map<string, { readonly field: Sym; readonly value: V }>();
+    for (const [name, g] of a) {
+      const other = b.get(name);
+      if (other !== undefined && sameInformation(g.value, other.value)) both.set(name, g);
+    }
+    return both;
+  };
+  /**
+   * What a part left gives, read by its shape and evaluating nothing (docs/records/book-pass/what-is-known.md,
+   * section 5.2). `undefined` is a part that gives no answer: it is refuted. A shape not read here gives nothing,
+   * which is always right. The reading follows conditionals and nothing else that nests, and stops at a depth.
+   */
+  const givesOf = (p: NonNullable<typeof programs>, v: V, depth = 0): Given | undefined => {
+    const x = leftOf(v);
+    if (x === undefined || depth > 64) return NOTHING_GIVEN;
+    if (x instanceof Refuted) return undefined;
+    if (x instanceof Expr) {
+      const f = leftOf(x.fn);
+      if (f instanceof Writer && x.args.length === 2) {
+        const held = seen(x.args[1]);
+        return settledBefore(p, held) ? new Map([[f.field.fqn, { field: f.field, value: held }]]) : NOTHING_GIVEN;
+      }
+      if (f instanceof KernelPrim && f.name === "if" && x.args.length === 3) return joined(givesOf(p, x.args[1], depth + 1), givesOf(p, x.args[2], depth + 1));
+      if (f instanceof KernelPrim && f.name === "refuse") return undefined;
+      const instance = f instanceof Param ? instanceNamed.get(f) : undefined;
+      // A call of an instance whose body is still open gives nothing here: a function that calls itself is section 6.
+      return instance?.gives ?? NOTHING_GIVEN;
+    }
+    if (!(x instanceof Bits || x instanceof Struct || x instanceof Fn) || !settledBefore(p, x)) return NOTHING_GIVEN;
+    const carried = new Map<string, { readonly field: Sym; readonly value: V }>();
+    for (const [field, held] of carriedBy(x) ?? []) {
+      const value = seen(held);
+      if (settledBefore(p, value)) carried.set(field.fqn, { field, value });
+    }
+    return carried;
+  };
   const RULES: readonly Rule[] = [
+    {
+      name: "what an instance gives back",
+      says: "the answer of a call of a specialized instance carries what the instance's body was found to give",
+      answers: (_p, q) => {
+        const w = leftOf(q.of);
+        const f = w instanceof Expr ? leftOf(w.fn) : undefined;
+        const given = q.field === undefined || !(f instanceof Param) ? undefined : instanceNamed.get(f)?.gives?.get(q.field.fqn);
+        return given === undefined ? undefined : { value: given.value, rests: [] };
+      },
+      fields: (_p, of) => {
+        const w = leftOf(of);
+        const f = w instanceof Expr ? leftOf(w.fn) : undefined;
+        return f instanceof Param ? [...(instanceNamed.get(f)?.gives?.values() ?? [])].map((g) => g.field) : [];
+      },
+    },
     {
       name: "a field written in view",
       says: "a value a writer of the field was applied to carries what the writer wrote, whatever the value comes to",
@@ -2666,6 +2731,7 @@ export const createMachine: CreateKernel = () => {
       });
       p.instancesMade.set(fn, [...(p.instancesMade.get(fn) ?? []), instance]);
       p.made.push(instance);
+      instanceNamed.set(instance.ref, instance);
       if (observed()) did(site, { what: "instance", function: out(fn), instance: p.made.length, knows: facts.map(factTold), ...(of === undefined ? {} : { beside: numberOfInstance(of) }) });
       let next = 0;
       const env = new Map(
@@ -2693,7 +2759,8 @@ export const createMachine: CreateKernel = () => {
         if (general) p.asking.splice(p.asking.lastIndexOf(instance), 1);
         instance.left = left;
         instance.whole = true;
-        if (observed()) did(site, { what: "done", function: out(fn), instance: numberOfInstance(instance) });
+        instance.gives = givesOf(p, left) ?? NOTHING_GIVEN;
+        if (observed()) did(site, { what: "done", function: out(fn), instance: numberOfInstance(instance), gives: [...instance.gives.values()].map((g) => ({ about: out(left), value: out(g.value), field: g.field.fqn })) });
         return then(instance);
       });
     };
