@@ -8,7 +8,7 @@
 // 2026-11-20 with no change (docs/plans/book-pass.md section 9). The
 // reference kernel's evaluator is next/kernel/kernel.ts.
 
-import type { Cell, ClaimRecord, Declaration, Entry, Kernel, KeyDescription, Kind, Location, Observed, Outcome, Place, Rest, Value } from "./interface.js";
+import type { Cell, ClaimRecord, Declaration, Entry, Kernel, KeyDescription, Kind, Location, Observed, Outcome, Place, Rest, Specializing, Value } from "./interface.js";
 import { InterfaceError } from "./interface.js";
 import { sha256Text } from "./hash.js";
 import { walked, type Walk } from "./walk.js";
@@ -759,7 +759,7 @@ export const createCore = () => {
   /** True while a host listens: what is told is only put together then. */
   const observed = (): boolean => observer !== undefined;
   /** Tells the host that listens one thing the kernel did, with the part it is about and the part's place. */
-  const tell = (part: V, what: { kind: "branch"; taken: "then" | "else" | "both" | "neither" } | { kind: "call"; function: Value } | { kind: "claim"; outcome: Outcome | "waiting" } | { kind: "effect"; capability: string; operation: string } | { kind: "refutation"; reason: string }): void => {
+  const tell = (part: V, what: { kind: "branch"; taken: "then" | "else" | "both" | "neither" } | { kind: "call"; function: Value } | { kind: "claim"; outcome: Outcome | "waiting" } | { kind: "effect"; capability: string; operation: string } | { kind: "refutation"; reason: string } | { kind: "specializing"; steps: number; did: Specializing }): void => {
     if (observer === undefined) return;
     const at = part instanceof Expr || part instanceof Fn || part instanceof Struct ? part.at : undefined;
     observer({ part: out(part), ...(at === undefined ? {} : { at }), ahead: aheadNow(), ...what } as Observed);

@@ -3892,6 +3892,11 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-09 — the trace of the specializer** (the review
+  session). Ruled in `docs/records/book-pass/conforming-type.md`
+  §15 and built: §16, with four asks. Next: what an instance gives
+  back, and when a call is unfolded where it is written, both read
+  with the trace.
 - **2026-12-08 — a field fact of one value across a call** (the
   review session). Step 2 of
   `docs/records/book-pass/conforming-type.md` §8, built in part:

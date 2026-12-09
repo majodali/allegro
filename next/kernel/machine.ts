@@ -59,7 +59,7 @@
 // and gives a function whose body is what is left. `sample` evaluates a
 // claim on the cases it is given, and records it as sampled.
 
-import type { Advance, Cell, CreateKernel, Kernel, Limits, Place, PrimitiveContext, Rest, Result, Untouched, Value } from "./interface.js";
+import type { Advance, ArgumentTold, Cell, CreateKernel, FactTold, Kernel, Limits, Place, PrimitiveContext, Rest, Result, Specializing, Untouched, Value } from "./interface.js";
 import { INTERFACE_VERSION, InterfaceError, KernelFault, LimitFailure, Refusal } from "./interface.js";
 import { createCore } from "./core.js";
 import { walked, type Walk } from "./walk.js";
@@ -1517,9 +1517,9 @@ export const createMachine: CreateKernel = () => {
             // Each branch is evaluated knowing how the condition came out.
             const p = programs;
             const before = p?.facts;
-            if (p !== undefined && before !== undefined) p.facts = [...before, ...learnt(p, condition, true)];
+            if (p !== undefined && before !== undefined) p.facts = [...before, ...learns(p, condition, true)];
             return after(evaluate(v.args[1], scope), (yes) => {
-              if (p !== undefined && before !== undefined) p.facts = [...before, ...learnt(p, condition, false)];
+              if (p !== undefined && before !== undefined) p.facts = [...before, ...learns(p, condition, false)];
               return after(evaluate(v.args[2], scope), (no) => {
                 if (p !== undefined && before !== undefined) p.facts = before;
                 unsure--;
@@ -1766,7 +1766,7 @@ export const createMachine: CreateKernel = () => {
         const home = scope.call === undefined ? scope : scope.call.parent;
         return bounce(() => evaluate(fn.body, new ScopeV(home, env)));
       }
-      if (leftAsCall) return programs !== undefined && programs.within === 0 ? specializedFor(programs, fn, given, scope, v.fn) : new Expr(fn, given);
+      if (leftAsCall) return programs !== undefined && programs.within === 0 ? specializedFor(programs, fn, given, scope, v.fn, v) : new Expr(fn, given);
       return new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined);
     }
     if (!(fn instanceof Prim)) {
@@ -1906,7 +1906,7 @@ export const createMachine: CreateKernel = () => {
       const p = programs;
       const known_before = p?.facts;
       const claim = leftOf(first);
-      if (p !== undefined && known_before !== undefined && claim instanceof Expr && leftOf(claim.fn) === CLAIM) p.facts = [...known_before, ...learnt(p, claim.args[0], true)];
+      if (p !== undefined && known_before !== undefined && claim instanceof Expr && leftOf(claim.fn) === CLAIM) p.facts = [...known_before, ...learns(p, claim.args[0], true)];
       try {
         const s = evaluate(v.args[1], scope);
         second = s instanceof Call ? yield s : s;
@@ -2112,6 +2112,15 @@ export const createMachine: CreateKernel = () => {
     p.keys.set(x, key);
     return key;
   };
+  /** Tells a host that listens one thing the specializer did. Called only where `observed()`: what is told is put together only then. */
+  const did = (part: V, what: Specializing): void => tell(part, { kind: "specializing", steps: spent, did: what });
+  const factTold = (f: Fact): FactTold => ({ about: out(f.about), value: out(f.value), ...(f.field === undefined ? {} : { field: f.field.fqn }) });
+  /** What a branch or a claim learns, told to a host that listens. */
+  const learns = (p: NonNullable<typeof programs>, condition: V, held: boolean): Fact[] => {
+    const facts = learnt(p, condition, held);
+    if (observed()) did(condition, { what: "learnt", condition: out(leftOf(condition) ?? condition), held, facts: facts.length });
+    return facts;
+  };
   /** What a branch learns: from the condition as it was left, and how it came out. */
   const learnt = (p: NonNullable<typeof programs>, condition: V, held: boolean): Fact[] => {
     const c = leftOf(condition);
@@ -2285,6 +2294,7 @@ export const createMachine: CreateKernel = () => {
     for (let i = p.facts.length - 1; i >= 0; i--) {
       if (p.facts[i].key !== key) continue;
       for (const used of p.using) used.add(p.facts[i]);
+      if (observed()) did(x, { what: "used", fact: factTold(p.facts[i]) });
       return p.facts[i].value;
     }
     return r;
@@ -2311,8 +2321,10 @@ export const createMachine: CreateKernel = () => {
     for (let i = p.facts.length - 1; i >= 0; i--) {
       if (p.facts[i].key !== key) continue;
       for (const used of p.using) used.add(p.facts[i]);
+      if (observed()) did(value, { what: "field", field: field.fqn, answered: true });
       return p.facts[i].value;
     }
+    if (observed()) did(value, { what: "field", field: field.fqn, answered: false });
     return undefined;
   };
   /**
@@ -2427,7 +2439,8 @@ export const createMachine: CreateKernel = () => {
    * With no argument left known, the specialized instance is the function as written, and the call stays a
    * call to it.
    */
-  const specializedFor = (p: NonNullable<typeof programs>, fn: Fn, given: readonly V[], scope: ScopeV, callee?: V): Step => {
+  const specializedFor = (p: NonNullable<typeof programs>, fn: Fn, given: readonly V[], scope: ScopeV, callee?: V, site: V = fn): Step => {
+    const numberOfInstance = (c: Specialized): number => p.made.indexOf(c) + 1;
     // A call that stays a call of the function as written goes by the function's name, where the name
     // is of a block made during the specialization: the name is written out bound to the function
     // made of it (`specializedWhereMade`), whether that was made before this call was met or after.
@@ -2437,7 +2450,10 @@ export const createMachine: CreateKernel = () => {
     const asWritten: V = closed !== undefined && (closed === fn || whereMade.get(closed) === fn) ? (named as V) : fn;
     // A function written during the specialization may read the unknowns of the body it was
     // written in. A specialized instance of it, bound outside that body, could not: it gets none.
-    if (p.anew.has(fn)) return new Expr(asWritten, given);
+    if (p.anew.has(fn)) {
+      if (observed()) did(site, { what: "left", function: out(fn), why: "written in the body" });
+      return new Expr(asWritten, given);
+    }
     // Each argument is evaluated ahead, to learn whether it is known. It has no effect, and a
     // refutation it comes to is held until something needs the argument.
     for (const l of given) {
@@ -2557,13 +2573,30 @@ export const createMachine: CreateKernel = () => {
       const key = f === undefined ? undefined : fieldKey(p, l, f.field);
       if (f !== undefined && key !== undefined) carried.push({ key, value: f.held, about: l, field: f.field });
     }
-    if (p.facts.length === 0 && carried.length === 0 && args.every((a) => a === undefined)) return new Expr(asWritten, given);
+    if (observed()) {
+      const told = given.map((l, i): ArgumentTold => {
+        const handed = args[i] === undefined ? [l] : (partsGiven.get(i) ?? []);
+        return { known: args[i] === undefined ? "none" : partsGiven.has(i) ? "part" : "all", unknowns: handed.length, fields: handed.flatMap((h) => fieldOf(h)?.field.fqn ?? []) };
+      });
+      did(site, { what: "met", function: out(fn), conditions: unsure, arguments: told });
+    }
+    if (p.facts.length === 0 && carried.length === 0 && args.every((a) => a === undefined)) {
+      if (observed()) did(site, { what: "left", function: out(fn), why: "nothing known" });
+      return new Expr(asWritten, given);
+    }
     const places = rest.map((a) => keyOf(p, a));
     // A specialized instance written out, met in another specialization: its body is what was left knowing
     // what it was made to know. Where the call knows no argument and nothing more of what the body
     // looks up, evaluating the body again would leave it as it is: the call stays a call of the instance.
     const more = writtenAsks.get(writtenOf(fn));
-    if (more !== undefined && args.every((a) => a === undefined) && knowing(p, places, more, carried).text === "") return new Expr(asWritten, given);
+    if (more !== undefined && args.every((a) => a === undefined) && knowing(p, places, more, carried).text === "") {
+      if (observed()) did(site, { what: "left", function: out(fn), why: "knows nothing more" });
+      return new Expr(asWritten, given);
+    }
+    const sent = (to: Specialized, how: "made" | "made before" | "open", applies: readonly Fact[]): Step => {
+      if (observed()) did(site, { what: "sent", function: out(fn), instance: numberOfInstance(to), how, applies: applies.map(factTold) });
+      return new Expr(to.ref, rest);
+    };
     const sameArguments = (c: Specialized): boolean => c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameArgument(a, args[i] as V)));
     const argsFound = args;
     // Evaluates the body of a new instance, knowing the facts given and no others.
@@ -2596,6 +2629,7 @@ export const createMachine: CreateKernel = () => {
       });
       p.instancesMade.set(fn, [...(p.instancesMade.get(fn) ?? []), instance]);
       p.made.push(instance);
+      if (observed()) did(site, { what: "instance", function: out(fn), instance: p.made.length, knows: facts.map(factTold), ...(of === undefined ? {} : { beside: numberOfInstance(of) }) });
       let next = 0;
       const env = new Map(
         fn.params.map((q, i) => {
@@ -2622,6 +2656,7 @@ export const createMachine: CreateKernel = () => {
         if (general) p.asking.splice(p.asking.lastIndexOf(instance), 1);
         instance.left = left;
         instance.whole = true;
+        if (observed()) did(site, { what: "done", function: out(fn), instance: numberOfInstance(instance) });
         return then(instance);
       });
     };
@@ -2630,15 +2665,20 @@ export const createMachine: CreateKernel = () => {
     // for that knowledge. An instance made with one knowledge is never called where another applies.
     const chosen = (general: Specialized): Step => {
       const applies = knowing(p, places, general.asks, carried);
-      if (applies.text === "") return new Expr(general.ref, rest);
+      if (applies.text === "") return sent(general, wasMade === general ? "made" : "made before", []);
       const found = (p.instancesMade.get(fn) ?? []).find((c) => c.knowing === applies.text && sameArguments(c));
-      if (found !== undefined) return new Expr(found.ref, rest);
-      return made(applies.text, applies.facts, false, (instance) => new Expr(instance.ref, rest), general, applies.about);
+      if (found !== undefined) return sent(found, "made before", applies.facts);
+      return made(applies.text, applies.facts, false, (instance) => sent(instance, "made", applies.facts), general, applies.about);
     };
+    let wasMade: Specialized | undefined;
     const general = (p.instancesMade.get(fn) ?? []).find((c) => c.knowing === "" && sameArguments(c));
-    if (general === undefined) return made("", [], true, chosen);
+    if (general === undefined)
+      return made("", [], true, (instance) => {
+        wasMade = instance;
+        return chosen(instance);
+      });
     // Met while its own body is still being evaluated, the instance that knows nothing serves: it is right anywhere.
-    return general.whole ? chosen(general) : new Expr(general.ref, rest);
+    return general.whole ? chosen(general) : sent(general, "open", []);
   };
   /**
    * True of a value made anew that holds nothing unknown: bits, or a structure whose every
@@ -2769,6 +2809,8 @@ export const createMachine: CreateKernel = () => {
     const body = substitute(f.body, new Map(f.params.map((p, i) => [p, params[i]] as const)), new Map());
     opening.push(f);
     openingWith.push(undefined);
+    if (observed()) did(f, { what: "begun", function: out(f), allowed });
+    let outcome: "made" | "limit" | "as written" | "refuted" | undefined;
     let left: V;
     try {
       left = run(evaluate(body, scope));
@@ -2834,10 +2876,12 @@ export const createMachine: CreateKernel = () => {
         }
         if (!any) break;
       }
+      outcome = !(left instanceof Refuted) ? "made" : where === "made" ? "as written" : "refuted";
     } catch (e) {
       // The budget of the specialization ran out: the answer is "limit", as an attempt's is.
       if ((e instanceof LimitReached && spent < outer) || e instanceof RangeError) {
         // A function made that does not fit its budget stays as written, and that is no limit of the whole.
+        outcome = where === "made" ? "as written" : "limit";
         if (where === "made") return f;
         rest({ kind: "limit" });
         return failure("limit");
@@ -2860,6 +2904,7 @@ export const createMachine: CreateKernel = () => {
       openingWith.pop();
       // Counted whether it ended or not: a specialization that ran out of budget spent its steps too.
       specializing.instances += mine.made.length;
+      if (outcome !== undefined && observed()) did(f, { what: "ended", function: out(f), outcome, spent: spent - spentBefore, instances: mine.made.length });
       if (wasPrograms === undefined) {
         specializing.calls += 1;
         specializing.steps += spent - spentBefore;

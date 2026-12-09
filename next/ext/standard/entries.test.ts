@@ -31,6 +31,8 @@ import { HANDED, LANGUAGE } from "./configuration.js";
 
 const MORE = ["spec(f) => specialize(f, 100000)", "import value", ""].join("\n");
 const COMMON = ["first(a, b) => a", "turns(f, n, acc) => if n == 0 then acc else turns(f, n - 1, f(acc, 1))", ""].join("\n");
+/** The guard against a specializing that runs away, for every program: half the steps `spec` gives, and a count of parts no program here comes near. */
+const GUARD = { steps: 50_000, parts: 20_000 };
 const ENTRY = "entry(a, b) => main(value.typed(a, Int), value.typed(b, Int))";
 
 /** Each function of the lines specialized by itself and bound to its name. A function's calls of itself stay calls of the function as written. */
@@ -64,8 +66,8 @@ interface Program {
   readonly lines: readonly string[];
   /** Why the program specialized early does not answer, where it does not: the test of it is then one hoped for. */
   readonly earlyFails?: string;
-  /** From its entry: the most of the steps as written a call may take, the most parts left, and the most steps to specialize. A tenth, 100 and 15,000 where not said. */
-  readonly entry?: { readonly part: number; readonly parts: number; readonly steps: number };
+  /** From its entry: the most of the steps as written a call may take. A tenth where not said. */
+  readonly entry?: { readonly part: number };
 }
 
 // Found 2026-12-08 with this harness, and mended the same day: a function that calls a function already specialized,
@@ -80,7 +82,7 @@ const PROGRAMS: readonly Program[] = [
   // An array written out with items that are not known, handed to a function that claims its elements.
   { name: "arrays", lines: ["total(xs: Array[Int]): Int => xs.reduce((s, x) => s + x, 0)", "main(a: Int, b: Int): Int => total([a, b, 0])"] },
   // A function that calls itself, as many times as an argument that is not known says.
-  { name: "counted", lines: ["count(n: Int, acc: Int): Int => if n == 0 then acc else count(n - 1, acc + 1)", "main(a: Int, b: Int): Int => count(b, a)"], entry: { part: 0.4, parts: 8000, steps: 20000 } },
+  { name: "counted", lines: ["count(n: Int, acc: Int): Int => if n == 0 then acc else count(n - 1, acc + 1)", "main(a: Int, b: Int): Int => count(b, a)"], entry: { part: 0.4 } },
 ];
 
 let floor: number | undefined;
@@ -115,7 +117,11 @@ for (const p of PROGRAMS) {
     // shapes and arrays leave 47. Counted, whose function calls itself: 771 and 345, 11,465 steps, 101 instances
     // and 5,225 parts. Each turn of it checks the claims of its parameters again, and that is left.
     // With a field fact across a call (the same day): counted takes 267 steps a call, in 17,000 steps of `specialize`.
-    const most = p.entry ?? { part: 0.1, parts: 100, steps: 15000 };
+    // Ruled 2026-12-09: a bound on the steps to specialize and on the parts left is a guard against a specializing
+    // that runs away, and one loose bound serves every program. Until then each program had its own (15,000 steps
+    // and 100 parts; 20,000 and 8,000 for counted). The figures are reported, and the gain is the condition.
+    t.diagnostic(`${p.name}: specialize took ${entry.specializing?.steps} steps and left ${entry.specializing?.parts} parts`);
+    const most = { part: p.entry?.part ?? 0.1, parts: GUARD.parts, steps: GUARD.steps };
     assert.ok(entry.steps - none() < most.part * (written.steps - none()), `${entry.steps - none()} steps a call from the entry, ${written.steps - none()} as written`);
     assert.ok((entry.specializing?.steps ?? Infinity) < most.steps, `specialize took ${entry.specializing?.steps} steps`);
     assert.ok((entry.specializing?.parts ?? Infinity) < most.parts, `${entry.specializing?.parts} parts are left`);

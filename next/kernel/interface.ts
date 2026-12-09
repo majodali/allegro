@@ -489,13 +489,78 @@ export interface Place {
  *             condition, a function nothing called, a value nothing
  *             read. It is one entry of the result's `refutations`, told
  *             when it is found.
+ *   "specializing" one thing the specializer did (`Specializing`), with
+ *             the steps the evaluation had spent when it did it. Added
+ *             on 2026-12-09; it changes no call and no other kind. The
+ *             machine tells it; the reference kernel tells none.
  */
 export type Observed =
   | { readonly kind: "branch"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly taken: "then" | "else" | "both" | "neither" }
   | { readonly kind: "call"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly function: Value }
   | { readonly kind: "claim"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly outcome: Outcome | "waiting" }
   | { readonly kind: "effect"; readonly part: Value; readonly at?: Place; readonly ahead: false; readonly capability: string; readonly operation: string }
-  | { readonly kind: "refutation"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly reason: string };
+  | { readonly kind: "refutation"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly reason: string }
+  | { readonly kind: "specializing"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly steps: number; readonly did: Specializing };
+
+/** A fact as a host is told it: what it is about, as that was left, the value known of it, and the field where it is a fact of a field. */
+export interface FactTold {
+  readonly about: Value;
+  readonly value: Value;
+  readonly field?: string;
+}
+
+/**
+ * What is known of one argument of a call met while a function is
+ * specialized: all of it, none, or a part (a structure made anew with
+ * entries not known). `unknowns` counts what the call hands over in its
+ * place, and `fields` names the fields those carry that are known.
+ */
+export interface ArgumentTold {
+  readonly known: "all" | "none" | "part";
+  readonly unknowns: number;
+  readonly fields: readonly string[];
+}
+
+/**
+ * One thing the specializer did. An instance is told by its number, from
+ * 1, among the instances of the specialization it was made in; `begun`
+ * and `ended` enclose a specialization, and one may be told inside
+ * another: a function written in a body, specialized where it was made.
+ *   "begun"    a specialization began: of `function`, with `allowed` steps.
+ *   "ended"    it ended. "made": a function was made. "limit": the steps
+ *              did not cover it. "as written": a function written in a
+ *              body did not fit its steps or was refuted, and stays as
+ *              written. "refuted": the body is refuted whatever it is given.
+ *   "met"      a call of a function being opened, or of an instance
+ *              written out, was met under `conditions` conditions not
+ *              decided. `arguments` says what is known of each.
+ *   "left"     the call met stays a call, and why.
+ *   "sent"     the call met goes to `instance`. `how` says whether the
+ *              instance was made for this call, was made before, or is
+ *              the one whose body is open now. `applies` are the facts
+ *              the instance was made knowing.
+ *   "instance" the body of a new instance is evaluated from here to its
+ *              "done". `knows` are the facts it is made knowing; `beside`
+ *              is the instance that knows nothing, where this one was
+ *              made for a knowledge.
+ *   "done"     the body of `instance` is evaluated.
+ *   "learnt"   a branch under a condition not decided, or a claim, put
+ *              `facts` facts in force: `condition` came out `held`.
+ *   "used"     a fact in force answered what `part` would have left.
+ *   "field"    a field of a value not known was read. `answered` says
+ *              whether a fact of the field said what it holds.
+ */
+export type Specializing =
+  | { readonly what: "begun"; readonly function: Value; readonly allowed: number }
+  | { readonly what: "ended"; readonly function: Value; readonly outcome: "made" | "limit" | "as written" | "refuted"; readonly spent: number; readonly instances: number }
+  | { readonly what: "met"; readonly function: Value; readonly conditions: number; readonly arguments: readonly ArgumentTold[] }
+  | { readonly what: "left"; readonly function: Value; readonly why: "written in the body" | "nothing known" | "knows nothing more" }
+  | { readonly what: "sent"; readonly function: Value; readonly instance: number; readonly how: "made" | "made before" | "open"; readonly applies: readonly FactTold[] }
+  | { readonly what: "instance"; readonly function: Value; readonly instance: number; readonly knows: readonly FactTold[]; readonly beside?: number }
+  | { readonly what: "done"; readonly function: Value; readonly instance: number }
+  | { readonly what: "learnt"; readonly condition: Value; readonly held: boolean; readonly facts: number }
+  | { readonly what: "used"; readonly fact: FactTold }
+  | { readonly what: "field"; readonly field: string; readonly answered: boolean };
 
 /** What `Kernel.keyOf` reads of a key. */
 export interface KeyDescription {

@@ -798,3 +798,191 @@ can be found. So the question is open whether a bound for each
 program belongs among a test's conditions at all. Until it is
 ruled, the bounds stand as they are and no new one is added for a
 program of its own.
+
+## 16. Built, 2026-12-09: the trace, and the one form of a test
+
+Ruled in §15. The specializer tells a host what it does, a tool
+prints it, and two tests are said in the one form of §14.4. One
+ask of §14.5 was still open, and is ruled in §16.6.
+
+### 16.1 What the kernel tells
+
+`Kernel.observe` tells one more kind of thing, "specializing"
+(`Specializing` in `next/kernel/interface.ts`). Each is told with
+the part of the program it is about, the part's place, and the
+steps the evaluation had spent.
+
+| Told | Says |
+|---|---|
+| begun | a specialization began: the function, and the steps allowed |
+| ended | it ended: made, at its limit, left as written, or refuted; the steps spent and the instances made |
+| met | a call of a function being opened was met under conditions not decided: how many, and for each argument whether it is known, not known, or known in part, with the fields its unknowns carry |
+| left | the call stays a call, and which of three reasons |
+| sent | the call goes to an instance: its number, whether it was made for this call, made before, or is open, and the facts it was made knowing |
+| instance | the body of a new instance is evaluated from here: its number, what it knows, and the instance it was made beside |
+| done | that body is evaluated |
+| learnt | a branch or a claim put facts in force: the condition, how it came out, how many facts |
+| used | a fact in force answered what an expression would have left |
+| field | a field of a value not known was read, and whether a fact answered |
+
+Nothing is put together where no host listens. A test holds that
+the program prints the same, in the same steps, with the same
+counts, with a host listening and without.
+
+The machine tells this kind. The reference kernel does not: it
+specializes without the machine's instances, and a trace of it
+would be another trace. The kernel's test says so where the two
+differ.
+
+Two things of the table in §14.2 are told otherwise than proposed.
+"An instance met again" is the `sent` line, which says how the
+instance was come by. "A function made that did not fit" is the
+`ended` line with the outcome "as written".
+
+### 16.2 The tool
+
+    npx tsx next/ext/show-trace.ts --own '<the lines of a program; separated>'
+    npx tsx next/ext/show-trace.ts --own --case counted
+
+One line for each thing told, indented by the specializations and
+instance bodies open, with the place as line and column. A part
+written in a text is shown as written; a function by its name.
+`--steps` begins each line with the steps spent. `--own` keeps the
+lines about a part of the program's own text and leaves out the
+modules'. `--only` keeps the kinds named. `--case` prints a test
+of §16.4 with its trace, and says of each line it expects whether
+it was found.
+
+### 16.3 What the trace of `counted` shows
+
+The whole trace of `counted` specialized from its entry is 9,018
+lines, of which 6,733 say what a branch learnt. The lines about
+the program's own text are 38. They begin:
+
+    3:1  specializing entry, with 100000 steps
+      2:1  specializing main, with 2000 steps
+      2:1  ended, as written: 2000 steps, 26 instances
+      1:1  specializing count, with 2000 steps
+      1:1  ended, as written: 2000 steps, 26 instances
+      1:63  call of applied met under 1 condition not decided; arguments 0: known; 1: known in part, 2 not known, carrying type
+      1:63  instance 2 of applied, knowing nothing
+      1:63  instance 2 done
+      1:63  instance 7 of applied, knowing type of write(value, t) is {name: "Int", ...}, beside instance 2
+      1:63  instance 7 done
+      1:63  -> instance 7 (made for this call), knowing type of write(value, t) is {name: "Int", ...}
+      ...
+      1:57  call of applied met under 1 condition not decided; arguments 0: known; 1: not known
+      1:57  instance 12 of applied, knowing nothing
+      1:57  instance 12 done
+      1:57  -> instance 12 (made for this call), knowing nothing
+
+Three things are read off it.
+
+- **The finding of §13.3 is two lines.** At column 63, `n - 1`
+  hands over `n` carrying its type, and its instance is made
+  knowing it. At column 57, the call of `count` hands over what
+  two instances gave, and nothing is known of it.
+- **4,000 of the 17,034 steps make nothing.** `main` and `count`
+  are each specialized where they are made, with 2,000 steps, and
+  each ends at that limit and stays as written. Each made 26
+  instances that are dropped. This was not known before the trace.
+- **Most of the work is in the modules.** 8,980 of the 9,018 lines
+  are about a part of the standard language's own modules:
+  conformance, members, types.
+
+The trace of `walked` (§13.4) shows one thing more. At the call of
+`walk` inside `walk`, the structure `s` is counted known, and the
+call goes to one instance that knows nothing. No fact of a field
+is used there. The gain measured in §13.2 for that program is at
+`n - 1`, as in `counted`. The comment on the test of §13.4 said
+the instance was made knowing the type of `s`; it is corrected.
+Whether `s` should count as known there, holding a value that is
+not, is to be looked at with what an instance gives back.
+
+### 16.4 The one form of a test
+
+`SpecializationCase` in
+`next/ext/standard/specialization-case.ts`:
+
+| Part | Field | Says |
+|---|---|---|
+| The program | `program` | the lines, in the standard language |
+| What is specialized | `specialized`, `budget` | the name of a function of the program, and the steps given. Nothing is known at its entry but what the text says |
+| What is expected of the result | `calls` | the arguments of each call. Each must print as the function as written prints |
+| What is expected of the trace | `trace` | conditions, each a sentence and what must hold of the things told (§17) |
+
+The cases are in `next/ext/standard/specialization-cases.ts`:
+`counted` and `walked`. The form has no bound on steps yet, by
+the remark of §15.
+
+### 16.5 Tests
+
+- `next/kernel/kernel.test.ts`: the host is told what the
+  specializer did, in order, for a function of three lines; and
+  nothing where none listens, in the same steps.
+- `next/ext/standard/specialization-case.test.ts`: the two cases;
+  a trace is whole (each thing begun is ended, the steps never go
+  down, the steps said at the end are the steps counted);
+  listening changes nothing.
+
+One test was changed. The listener of the kernel's tests of
+`observe` collected every kind told as a line, and a test of it
+lists the lines exactly. It now keeps what the specializer did in
+a list of its own. The lines that test expects are as they were.
+
+### 16.6 Ruled while this was built, 2026-12-09
+
+The maintainer confirmed both asks left open in §15, as
+recommended.
+
+- **New tests are written in the one form first.** A present
+  measured test moves to it when it is next touched.
+- **One loose bound serves every program, as a guard.** The
+  measured figures are reported and no condition is set on them.
+  So `next/ext/standard/entries.test.ts` no longer bounds the
+  steps to specialize and the parts left for each program (15,000
+  and 100; 20,000 and 8,000 for `counted`). One guard holds for
+  all: 50,000 steps, half of what `spec` gives, and 20,000 parts.
+  The share of the steps as written that a call may take stays a
+  condition for each program: it says that specializing gained.
+
+### 16.7 Asks
+
+1. **Is the change to the kernel test's listener accepted?** It
+   keeps the new kind apart; no line expected is changed.
+2. **Is the specializing of a function where it is made, at 2,000
+   steps and dropped, taken with the two held items?** It costs
+   4,000 of 17,034 steps in `counted`. Recommended: yes, since
+   when a function is opened in place decides it.
+
+## 17. Ruled, 2026-12-09
+
+The maintainer ruled the asks of §16.7 and of the pull request.
+
+| Ask | Ruling |
+|---|---|
+| The change to the kernel test's listener | Accepted. |
+| The specializing of a function where it is made, with the two held items | Yes: the three are dealt with at one time. |
+| The trace is the machine's only | Yes. |
+
+The maintainer's remark on the first: while the tool's output and
+the specializer are still changed at every step, a test's
+conditions on a trace stay loose and say what the program does,
+so that they do not change at every step too. Done in the same
+pull request:
+
+- A condition on a trace is a sentence and a check of what was
+  done, not a pattern over the words of a line.
+  `SpecializationCase.trace` is a list of these. The cases say
+  only the decision: for `counted`, that a call written in the
+  program goes to an instance made knowing a field of what it
+  hands over, that one goes to an instance that knows nothing,
+  and that none stays a call.
+- The kernel's test no longer lists every thing told in order. It
+  holds that the specialization is told from its beginning to its
+  end, with what the branch learnt, the call met, and that it was
+  sent to an instance.
+
+Next: the three things at one time. What an instance gives back;
+when a call is unfolded where it is written; and whether a
+function is specialized where it is made.

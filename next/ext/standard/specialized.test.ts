@@ -229,8 +229,8 @@ test("functions specialized one over another, four deep, each fit the budget: th
 
 test("a field a value carries in view is known in the instance a call of it is sent to", (t) => {
   // `walk` hands `s` on to itself under a condition that is not decided, so the call goes to a specialized
-  // instance. `s` is not known there, and the type written on it in view is: the instance is made knowing it, and
-  // reads `s.side` with no search. Until 2026-12-08 the instance knew nothing of `s`.
+  // instance. Corrected 2026-12-09 from the trace (`show-trace.ts --case walked`): `s` is counted known at that
+  // call, and the field fact is used at `n - 1`, whose instance is made knowing the type written on `n`.
   const none = aCallOfNothing();
   const [written, made] = [aCall("", "walked"), aCall("fast = spec(walked)\n", "fast")];
   t.diagnostic(`steps for one call: a value passed down two turns ${written.steps - none.steps} as written, ${made.steps - none.steps} specialized`);
