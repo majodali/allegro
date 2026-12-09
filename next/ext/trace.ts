@@ -112,9 +112,9 @@ export function tracer(textOf: (source: string) => string | undefined, own?: str
       case "learnt":
         return `learnt ${d.facts} fact${d.facts === 1 ? "" : "s"}: ${shown(k, d.condition)} is ${d.held}`;
       case "used":
-        return `used: ${fact(k, d.fact)}`;
+        return `answered by ${d.rule}: ${fact(k, d.fact)}`;
       case "field":
-        return `field ${d.field} read of a value not known: ${d.answered ? "a fact answered" : "no fact"}`;
+        return `field ${d.field} read of a value not known: ${d.answered ? `answered by ${d.rule ?? "a rule"}` : "nothing says"}`;
     }
   };
   const observer = (seen: Observed, k: Kernel): void => {

@@ -408,3 +408,45 @@ So paths are listed for a person to read, and nothing is worked
 out by listing them. What still multiplies is dispatch: a call
 that may be any of several overriding members is as many places
 as there are members that call back.
+
+## 12. Built, 2026-12-09: the one place
+
+Step 1 of §8. `asked` in `next/kernel/machine.ts` is the one place,
+and `RULES` beside it is the table.
+
+### 12.1 What is built
+
+- **Two rules**, tried in this order: a field written in view,
+  and a fact in force. Each has a name and a sentence.
+- **Three readers go through it.** The lookup of an expression
+  left (`consulted`). The primitive that reads a field, which had
+  the first rule written into it and a lookup of its own
+  (`fieldKnown`, now gone). And the call that asks which fields
+  its arguments carry (`fieldOf`, now `fieldsOf`), which asks
+  each rule that can list fields.
+- **What the instance that knows nothing notes.** As before, with
+  one thing said outright: an answer that rests on no fact is not
+  noted. It is the same wherever the function is called, so no
+  knowledge of a caller's bears on it.
+- **The trace names the rule.** A line reads "answered by a fact
+  in force" or "answered by a field written in view".
+
+### 12.2 What is not built
+
+§4.4 in full. A call is made knowing the facts in force that
+match what the body asked, and the fields its arguments carry, as
+before. Both now come through the one place. An answer a rule
+would derive for something the body asked that is neither is not
+found yet, and no rule yet derives one.
+
+### 12.3 Measured
+
+Nothing changes. `counted` specialized from its entry takes
+17,008 steps, makes 103 instances and leaves 5,260 parts, before
+and after. In its trace 13 answers are by a field written in view
+and 2 by a fact in force.
+
+### 12.4 Tests
+
+No test is added: the step changes nothing a program does, and
+the present tests hold that. The whole suite passes.

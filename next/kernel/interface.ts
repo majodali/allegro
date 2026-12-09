@@ -546,9 +546,11 @@ export interface ArgumentTold {
  *   "done"     the body of `instance` is evaluated.
  *   "learnt"   a branch under a condition not decided, or a claim, put
  *              `facts` facts in force: `condition` came out `held`.
- *   "used"     a fact in force answered what `part` would have left.
+ *   "used"     what `part` would have left was answered, by the rule
+ *              named, from the fact told.
  *   "field"    a field of a value not known was read. `answered` says
- *              whether a fact of the field said what it holds.
+ *              whether anything said what it holds, and `rule` which
+ *              rule did. The rules are listed in the machine (`RULES`).
  */
 export type Specializing =
   | { readonly what: "begun"; readonly function: Value; readonly allowed: number }
@@ -559,8 +561,8 @@ export type Specializing =
   | { readonly what: "instance"; readonly function: Value; readonly instance: number; readonly knows: readonly FactTold[]; readonly beside?: number }
   | { readonly what: "done"; readonly function: Value; readonly instance: number }
   | { readonly what: "learnt"; readonly condition: Value; readonly held: boolean; readonly facts: number }
-  | { readonly what: "used"; readonly fact: FactTold }
-  | { readonly what: "field"; readonly field: string; readonly answered: boolean };
+  | { readonly what: "used"; readonly rule: string; readonly fact: FactTold }
+  | { readonly what: "field"; readonly field: string; readonly answered: boolean; readonly rule?: string };
 
 /** What `Kernel.keyOf` reads of a key. */
 export interface KeyDescription {
