@@ -18,6 +18,9 @@ export const CASES: readonly SpecializationCase[] = [
       // Since 2026-12-09: what `n - 1` and `acc + 1` give is known of them where they are handed on (what an instance gives back).
       { says: "an instance's answer is found to carry a field", holds: (lines) => lines.some((l) => l.did.what === "done" && l.did.gives.length > 0) },
       { says: "the call of the function itself goes to an instance made knowing a field of each of the two things it hands over", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.applies.filter((f) => f.field !== undefined).length >= 2) },
+      // Since 2026-12-09: the instance of the call of `count` asks what a call of itself carries, and is evaluated once more when that is found (a function that calls itself).
+      { says: "an instance whose body calls it is evaluated once more, a call of itself found to carry a field", holds: (lines) => lines.some((l) => l.did.what === "again" && l.did.gives.length > 0) },
+      { says: "a field of a conditional not decided is answered from its two branches", holds: (lines) => lines.some((l) => l.did.what === "field" && l.did.answered && l.did.rule === "what both branches carry") },
       { says: "a call written in the program goes to an instance that knows nothing", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.applies.length === 0) },
       { says: "no call written in the program stays a call", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "left") },
     ],
@@ -33,5 +36,23 @@ export const CASES: readonly SpecializationCase[] = [
       { says: "a call written in the program meets the instance whose body is open", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.how === "open") },
       { says: "a call written in the program meets an instance made before", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.how === "made before") },
     ],
+  },
+  {
+    // Work done after the call: the path that calls again is not the call's own answer, so nothing is said of
+    // what the function gives, and no body is evaluated a second time.
+    name: "summed",
+    program: ["sum(n: Int): Int => if n == 0 then 0 else n + sum(n - 1)", "summed(a) => sum(value.typed(a, Int))"],
+    specialized: "summed",
+    calls: ["4", "0"],
+    trace: [{ says: "no instance is evaluated once more", holds: (lines) => !lines.some((l) => l.did.what === "again") }],
+  },
+  {
+    // Two things that change places at each call, of two types: the call inside is not a call of the same
+    // instance, and what the function gives is not taken from the path that does not call again.
+    name: "swapped",
+    program: ["Sq = Type.define({side: Int})", "pick(n: Int, a, b) => if n == 0 then a else pick(n - 1, b, a)", "swapped(n, a) => pick(value.typed(n, Int), value.typed(a, Int), Sq(a))"],
+    specialized: "swapped",
+    calls: ["2, 7", "3, 7"],
+    trace: [{ says: "no instance is evaluated once more", holds: (lines) => !lines.some((l) => l.did.what === "again") }],
   },
 ];
