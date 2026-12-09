@@ -671,7 +671,8 @@ each specialized from its entry:
   made. Each call of them is opened where it is written, or goes
   to an instance, and both evaluate the body again, knowing more.
 
-**Why the nine do not fit.** Each is typed. With nothing known
+**Why the nine do not fit**, as far as the trace shows. Each is
+typed. With nothing known
 of an argument, the check of each parameter's type and the
 choice of each operation stay open, and the language's own text
 that makes them is unfolded under conditions not decided until
@@ -682,7 +683,8 @@ made by the specialization. These nine are met as if they were:
 each is first needed while `entry` is specialized, so the line
 that defines it is evaluated then. The kernel already holds that
 a function bound by a name of the program is the program's; it
-does not yet see these as such.
+does not yet see these as such. This is read from one run, and
+is confirmed when it is built.
 
 **Proposed.**
 
@@ -727,10 +729,10 @@ when it is found to be left, not when it is met.
   call is opened where it is written. Each takes 20 or 21 steps a
   call, against 611 to 1,355 as written.
 - `counted` makes 54 instances. They are of functions that call
-  themselves: 7 of the function that applies one thing to
-  another, and the rest of the language's own walks over a list
-  of members or parameters, one instance for each place in a
-  list that is known.
+  themselves: the function that applies one thing to another,
+  and the language's own walks over a list of members or
+  parameters, one instance for each place in a list that is
+  known.
 - Of the 54, 50 are put in place of their call or dropped when
   the function is written out. Four stay called by a name. What
   is written is about 230 parts.
