@@ -298,8 +298,12 @@ export const createMachine: CreateKernel = () => {
    * the specialized instance in what is left until the function made is put together, where it becomes the
    * name the specialized instance is bound to; `left` is what is left of the body, once it is evaluated.
    */
-  /** One thing a branch has learned: the expression of this key has this value. */
-  interface Fact { readonly key: number; readonly value: V; readonly about: V }
+  /**
+   * One thing a branch has learned: the expression of this key has this value. A field fact says of a
+   * value not known what it carries in a field: `about` is the value, `field` the field, and the key is
+   * of the two together (`fieldKey`), so no expression's key is the same.
+   */
+  interface Fact { readonly key: number; readonly value: V; readonly about: V; readonly field?: Sym }
   interface Specialized {
     readonly fn: Fn;
     readonly args: readonly (V | undefined)[];
@@ -1469,6 +1473,10 @@ export const createMachine: CreateKernel = () => {
             const [w, field] = [leftOf(value), seen(name)];
             const writer = w instanceof Expr ? leftOf(w.fn) : undefined;
             if (w instanceof Expr && writer instanceof Writer && field instanceof Sym && writer.field.fqn === field.fqn) return evaluate(w.args[1], scope);
+            // And a value not known of which a field fact is in force carries what the fact says: an argument
+            // that carried the field where the instance now evaluated was called.
+            const said = field instanceof Sym && !known(value) && !(value instanceof Refuted) ? fieldKnown(programs, value, field) : undefined;
+            if (said !== undefined) return said;
           }
           // What is left names what is given where the field is not carried. While a function is specialized that is
           // evaluated now, ahead: left unevaluated, two readings of one field of one value would not be seen to be one.
@@ -2281,6 +2289,32 @@ export const createMachine: CreateKernel = () => {
     }
     return r;
   };
+  /** The key of what a value carries in a field: of the value's key and the field's name together. */
+  const fieldKey = (p: NonNullable<typeof programs>, value: V, field: Sym): number | undefined => {
+    const k = keyOf(p, value);
+    return k === undefined ? undefined : numberOfShape(`field ${field.fqn} ${k}`);
+  };
+  /**
+   * What a value that is not known carries in a field, where a field fact in force says. The fact is noted
+   * as used, and the instance that knows nothing notes that its body read the field, as `consulted` does
+   * of an expression.
+   */
+  const fieldKnown = (p: NonNullable<typeof programs>, value: V, field: Sym): V | undefined => {
+    if (p.facts.length === 0 && p.asking.length === 0) return undefined;
+    const key = fieldKey(p, value, field);
+    if (key === undefined) return undefined;
+    const asker = p.asking[p.asking.length - 1];
+    if (asker !== undefined) {
+      const text = saidIn(p, [], value, asker.params)[0];
+      if (text !== undefined) asker.asks.add(`${field.fqn}@${text}`);
+    }
+    for (let i = p.facts.length - 1; i >= 0; i--) {
+      if (p.facts[i].key !== key) continue;
+      for (const used of p.using) used.add(p.facts[i]);
+      return p.facts[i].value;
+    }
+    return undefined;
+  };
   /**
    * An expression said in the terms of a function called: with the place of each unknown
    * argument where that argument stands, so that two calls that hand over different things
@@ -2361,12 +2395,13 @@ export const createMachine: CreateKernel = () => {
    * each place it has passed. With the facts goes which arguments are one and the same
    * expression, since what is known of one is then known of the other.
    */
-  const knowing = (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], asks: ReadonlySet<string>): { text: string; facts: Fact[]; about: string[] } => {
+  const knowing = (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], asks: ReadonlySet<string>, carried: readonly Fact[] = []): { text: string; facts: Fact[]; about: string[] } => {
     const lines = new Set<string>();
     const facts: Fact[] = [];
     const about: string[] = [];
-    for (const f of p.facts) {
-      const texts = saidIn(p, places, f.about);
+    for (const f of carried.length === 0 ? p.facts : [...p.facts, ...carried]) {
+      // A field fact is said as the field of what its value is said as.
+      const texts = saidIn(p, places, f.about).map((t) => (f.field === undefined ? t : `${f.field.fqn}@${t}`));
       const value = keyOf(p, f.value);
       if (texts.length === 0 || value === undefined || !texts.some((t) => asks.has(t))) continue;
       lines.add(`${texts[0]}=${value}`);
@@ -2440,12 +2475,26 @@ export const createMachine: CreateKernel = () => {
         })
       );
     };
+    // What a value not known carries in a field, where a writer was applied to it in view and what the field
+    // holds cannot grow without end, as an argument that stays known cannot: a value that was there before
+    // the specialization.
+    const fieldOf = (l: V): { field: Sym; held: V } | undefined => {
+      const w = leftOf(l);
+      const writer = w instanceof Expr ? leftOf(w.fn) : undefined;
+      if (!(w instanceof Expr && writer instanceof Writer && w.args.length === 2)) return undefined;
+      const held = seen(w.args[1]);
+      if (held instanceof Refuted || held instanceof Lazy || held instanceof Expr || held instanceof NameRef || held instanceof Param || held instanceof Sym || held instanceof CellV || !known(held)) return undefined;
+      if (typeof held === "object" && held !== null && p.anew.has(held)) return undefined;
+      return { field: writer.field, held };
+    };
     const partsGiven = new Map<number, V[]>();
     const inPart = (x: V, i: number): V | undefined => {
       if (!(x instanceof Struct) || settled.has(x)) return undefined;
       const unknown: V[] = [];
       const holes: Param[] = [];
       let knownEntries = 0;
+      // An entry that is not known and carries a field that is: something is known of it too.
+      let fieldedEntries = 0;
       const entries = x.entries.map(([key, e]) => {
         if (e instanceof Lazy && !e.done && !e.busy && !finals?.has(e)) {
           collectors.push(new Map());
@@ -2469,11 +2518,12 @@ export const createMachine: CreateKernel = () => {
           return [key, y] as const;
         }
         const hole = new Param(`${fn.params[i].name}.${key instanceof Sym ? key.fqn : unknown.length}`);
+        if (fieldOf(e) !== undefined) fieldedEntries++;
         unknown.push(e);
         holes.push(hole);
         return [key, hole as V] as const;
       });
-      if (knownEntries === 0 || unknown.length === 0) return undefined;
+      if ((knownEntries === 0 && fieldedEntries === 0) || unknown.length === 0) return undefined;
       const template = new Struct(entries);
       templates.set(template, holes);
       // Met inside a call of the same function, the structure is known in part only as it was there: the
@@ -2498,13 +2548,22 @@ export const createMachine: CreateKernel = () => {
     });
     const rest = given.flatMap((l, i) => (args[i] === undefined ? [l] : (partsGiven.get(i) ?? [])));
     // With nothing known of the arguments and nothing known around the call, the call stays a call of the function as written.
-    if (p.facts.length === 0 && args.every((a) => a === undefined)) return new Expr(asWritten, given);
+    // What is handed over and not known may still carry a field that is: an argument, or an entry of a
+    // structure known in part. That is a field fact of it, in force at this call and no further: the
+    // instance made for the call knows the field of its unknown.
+    const carried: Fact[] = [];
+    for (const l of rest) {
+      const f = fieldOf(l);
+      const key = f === undefined ? undefined : fieldKey(p, l, f.field);
+      if (f !== undefined && key !== undefined) carried.push({ key, value: f.held, about: l, field: f.field });
+    }
+    if (p.facts.length === 0 && carried.length === 0 && args.every((a) => a === undefined)) return new Expr(asWritten, given);
     const places = rest.map((a) => keyOf(p, a));
     // A specialized instance written out, met in another specialization: its body is what was left knowing
     // what it was made to know. Where the call knows no argument and nothing more of what the body
     // looks up, evaluating the body again would leave it as it is: the call stays a call of the instance.
     const more = writtenAsks.get(writtenOf(fn));
-    if (more !== undefined && args.every((a) => a === undefined) && knowing(p, places, more).text === "") return new Expr(asWritten, given);
+    if (more !== undefined && args.every((a) => a === undefined) && knowing(p, places, more, carried).text === "") return new Expr(asWritten, given);
     const sameArguments = (c: Specialized): boolean => c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameArgument(a, args[i] as V)));
     const argsFound = args;
     // Evaluates the body of a new instance, knowing the facts given and no others.
@@ -2570,7 +2629,7 @@ export const createMachine: CreateKernel = () => {
     // body looks up is noted. Then, where knowledge applies to a call, an instance is made
     // for that knowledge. An instance made with one knowledge is never called where another applies.
     const chosen = (general: Specialized): Step => {
-      const applies = knowing(p, places, general.asks);
+      const applies = knowing(p, places, general.asks, carried);
       if (applies.text === "") return new Expr(general.ref, rest);
       const found = (p.instancesMade.get(fn) ?? []).find((c) => c.knowing === applies.text && sameArguments(c));
       if (found !== undefined) return new Expr(found.ref, rest);
@@ -2700,9 +2759,9 @@ export const createMachine: CreateKernel = () => {
     const usedOfHanded = new Set<Fact>();
     if (known.length > 0) mine.using.push(usedOfHanded);
     for (const fact of known) {
-      const key = keyOf(mine, fact.about);
+      const key = fact.field === undefined ? keyOf(mine, fact.about) : fieldKey(mine, fact.about, fact.field);
       if (key === undefined) continue;
-      const mineOf: Fact = { key, value: fact.value, about: fact.about };
+      const mineOf: Fact = { key, value: fact.value, about: fact.about, field: fact.field };
       handed.set(mineOf, fact);
       mine.facts.push(mineOf);
     }

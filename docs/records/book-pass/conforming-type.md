@@ -563,3 +563,238 @@ ruling, and are held for after step 2:
    across a call, which those steps build.
 2. **Is step 2 of §8 next?** Recommended: a field fact of one
    value across a call.
+
+## 13. Built, 2026-12-08: a field fact of one value, across a call
+
+Step 2 of §8, in part. An instance now knows a field that its
+argument carried in view. The gain on a function that calls itself
+is small, and §13.3 says why: what unlocks the rest is two things
+that were held for after this step.
+
+### 13.1 What is built
+
+All of it is in `next/kernel/machine.ts`.
+
+- **A field fact.** A fact may now say of a value that is not
+  known what it carries in a field. It is held with the path's
+  other facts, under a key of the value and the field together.
+- **Where it comes from.** At a call that goes to a specialized
+  instance: an argument that is not known, to which a writer was
+  applied in view, carries what the writer wrote. So does an entry
+  of a structure made anew, handed over as an argument. The
+  standard language hands every call's arguments over in such a
+  structure, so the entries are the case that matters.
+- **A structure with nothing known but such a field is now known
+  in part.** Before, a structure whose entries were all unknown
+  was handed over whole, and its shape was lost with it.
+- **What the field holds must be a value that was there before
+  the specialization**, as an argument that stays known must. A
+  type made anew, as `Array[Int]` is where it is written, makes no
+  fact yet.
+- **Where it is used.** A read of the field (`carried`) of a value
+  not known is what the fact says. The instance that knows nothing
+  notes that its body read the field, so an instance is made for
+  the fact only where the body would use it.
+
+**Not built: the registration saying when two values of a field
+are one.** Two facts are one where what they hold is one value.
+`Box[Int]` written twice is two values, but a type made anew makes
+no fact yet, so no case needs the rule today. It is asked below.
+
+### 13.2 Measured
+
+Steps a call, specialized from the entry:
+
+| Program | Before | With the field fact |
+|---|---|---|
+| counted (§12.3) | 345 | 267 |
+| a shape passed down two turns, types written | 319 | 242 |
+| the same, no types written | 563 | 485 |
+
+Numbers, shapes and arrays are as they were, to the step: 21, 21
+and 20 steps a call, and the same steps to specialize.
+
+Counted takes 17,000 steps to specialize where it took 11,465.
+The instance that knows nothing is still made first, and then one
+for the fact.
+
+### 13.3 Why the gain is small
+
+Counted with no types written at all takes 276 steps a call from
+its entry (345 with them). So the claims are the small part. The
+cost is the search for the methods of `==`, `-` and `+` at each
+turn.
+
+In the standard language every operation is a call of one
+function of the library, `applied`: `n - 1` is
+`applied(sub, [n, 1])`. A function's body is itself reached
+through `applied`, so inside any body `applied` is a function
+being opened. Under a condition that is not decided, a call of a
+function being opened goes to a specialized instance. So `n - 1`,
+in the branch of `if n == 0`, is a call of an instance. Even the
+`1` is one, with no unknown.
+
+Nothing is known of what an instance gives back. So at the call
+`count(n - 1, acc + 1)` neither argument carries a type in view,
+and no field fact is made for the turn's own instance. The fact
+does cross where a value is handed on as it is: `s` in
+`walk(s, n - 1)`.
+
+Two things would unlock it. Both were held for after this step
+(§12.6):
+
+- **What an instance gives back.** An instance whose body is
+  evaluated, and ends in a value with a field written in view,
+  gives a value that carries that field.
+- **When a call is unfolded where it is written.** `applied` with
+  `sub` is not the open call of `applied` with `count` coming
+  round again: what is known of it differs. The simplest rule was
+  tried: unfold where the known arguments differ from those of
+  every open call of the function. It did not end in the budget of
+  100,000 steps, so it wants design and not a patch.
+
+### 13.4 Tests
+
+- `next/ext/standard/specialized.test.ts`, one new test: a shape
+  passed down the turns of a function takes 218 steps a call
+  specialized, under a bound of 240. With the field fact off it
+  takes 261, and the test fails.
+- `next/ext/standard/entries.test.ts`: counted from its entry is
+  held to four tenths of the steps as written, where it was half.
+
+**One condition is weakened**, and is asked: counted from its
+entry may take 20,000 steps to specialize, where every program
+was held to 15,000.
+
+### 13.5 Asks
+
+1. **Is counted's bound on the steps to specialize raised to
+   20,000?** It takes 17,000, for 78 steps fewer at each call.
+   Recommended, until the instance that knows nothing is no longer
+   left beside the one made for the fact.
+2. **Is the registration's rule for when two values of a field
+   are one left until a type made anew makes a fact?**
+   Recommended: it has no case today, and it belongs with
+   `Array[Int]` and element facts (step 4).
+3. **Are the two things of §13.3 taken next, before lists (step
+   3)?** Recommended. Without them a field fact does not reach the
+   turns of a function that calls itself, and lists would be built
+   on knowledge that does not arrive. This is the discussion the
+   maintainer set for after step 2.
+
+## 14. Proposed: a trace of the specializer, and a standard test of it
+
+Asked by the maintainer on 2026-12-08: to review what the
+specializer does step by step, and a standard way to describe a
+test of it. Nothing of this section is built.
+
+### 14.1 Why
+
+§13.3 was found by adding lines to the kernel that print, by
+hand, and taking them out again. Four questions were asked of it,
+and each is a question a reviewer would ask too:
+
+- Which calls went to a specialized instance, and what did each
+  hand over?
+- Which knowledge applied at the call, and which instance was
+  chosen or made?
+- Which reads of a field found a fact, and which found none?
+- Which calls of a function being opened were met, and under how
+  many conditions not decided?
+
+### 14.2 What the kernel tells
+
+The kernel already tells a host what it does, one thing at a time
+(`Kernel.observe`): a branch and the side taken, a call opened, a
+claim and its outcome, an effect, a refutation. Each names the
+part of the program it is about and the place it was written at.
+
+The trace adds what is particular to specializing:
+
+| Told | Says |
+|---|---|
+| a call left as a call | the function, and why: nothing is known, or it is an instance that knows nothing more |
+| a call sent to an instance | the function; each argument as known, not known, or known in part; the field facts and the facts that apply |
+| an instance made | its number, the function, what it was made knowing, and the instance it was made beside |
+| an instance met again | its number |
+| a fact learnt | the condition, and the side |
+| a fact used | the fact, and what it decided |
+| a field read | the field, and whether a fact answered |
+| a function made that did not fit | the function, and the steps it was given |
+
+Each is told only while an observer is set. With none, nothing is
+built and nothing is counted, as today.
+
+### 14.3 The form a person reads
+
+One line for each thing told, indented by the depth of the calls
+open, with the place in the program's text. A sketch for the
+second turn of `count`, written by hand from what the lines of
+§14.1 showed, and not the output of a tool:
+
+    count  3:38  call of applied (open), 1 condition not decided
+      arguments: count (known); [n - 1, acc + 1] (known in part: 2 entries, 0 known)
+        entry 0: a call of instance 7. Nothing is known of what it gives.
+        entry 1: a call of instance 11. Nothing is known of what it gives.
+      facts that apply: none
+      -> instance 4 (knows nothing), met again
+
+The line "nothing is known of what it gives" is the finding of
+§13.3, and here it is read off the trace.
+
+A value is shown short: a number or a text as itself, a type by
+its name, a function by its name where it has one, anything else
+by its kind. The steps spent so far stand at the start of a line
+where asked for.
+
+### 14.4 A standard test of the specializer
+
+A test says four things, in one form:
+
+1. **The program**, as text.
+2. **What is specialized, and what is known at its entry.**
+3. **What is expected of the result**: that it answers as written
+   on the arguments given; the steps a call; the steps to
+   specialize, the instances and the parts.
+4. **What is expected of the trace**, where the test is of a
+   decision: a few lines that must be there, or must not. For the
+   test of §13.4: "the call of `walk` is sent to an instance made
+   knowing the type of entry 0".
+
+The measured tests of `specialized.test.ts` and `entries.test.ts`
+say 1 to 3 today, each in its own way. They would be said in this
+one form, and a tool would print any of them with its whole trace
+for review, as `next/ext/show-experiment.ts` prints an experiment
+with what was made of it.
+
+### 14.5 Asks
+
+1. **Is the trace built this way**: more things told through
+   `Kernel.observe`, and a tool that prints them?
+2. **Is it built before the two things of §13.3**, so that those
+   are designed and reviewed with it? Recommended.
+3. **Are the present measured tests moved to the one form**, or
+   only new ones written in it? Recommended: new ones first, and
+   the present ones when each is next touched.
+
+## 15. Ruled, 2026-12-09
+
+The maintainer ruled the asks of §13.5 and §14.5.
+
+| Ask | Ruling |
+|---|---|
+| §13.5, 1: the bound on the steps to specialize `counted` from its entry is 20,000 | Raised. See the remark below. |
+| §13.5, 2: the rule that two values of one field are one waits for element facts | It waits, since no test case asks for it now. |
+| §13.5, 3: what an instance gives back, and when a call is unfolded in place, come before lists | Yes. |
+| §14.5, 1: the trace is more things told through `Kernel.observe`, and a tool that prints them | Yes. |
+| §14.5, 2: the trace is built before the two things of §13.3 | Yes. |
+| §14.5, 3: which tests are said in the one form | Open. The maintainer asked what the one form is; the answer is §14.4, and the ask is carried to the pull request that builds the trace. |
+
+The maintainer's remark on the first: a bound on steps is a
+protection against a specializing that runs away, and little more.
+The review of the research found bounds of little use in
+themselves, and better controls against running away than a bound
+can be found. So the question is open whether a bound for each
+program belongs among a test's conditions at all. Until it is
+ruled, the bounds stand as they are and no new one is added for a
+program of its own.
