@@ -858,3 +858,29 @@ The third is the smallest and keeps what the first would lose:
 a function that holds an unknown or a value of the body is still
 specialized where it is made. It is the recommendation, in place
 of asks 1 and 2 as written.
+
+**The third way, tried against the suite, in a run not kept.**
+A function was left where it holds no unknown of the body and no
+fact is in force. The kernel's own tests pass, 1,212. Of the
+language's, five fail, and they answer the maintainer's question
+of what specializing where made is for.
+
+- Two are tests of `next/ext/specialize.test.ts` that hold it:
+  a function made in a body and written in a structure, and one
+  that reads values of the body around it. As written a call of
+  each takes more than 80 steps; specialized where made, fewer
+  than 30. With the rule tried, the first gains nothing (85 and
+  85) and the second less (66 of 103). Neither holds an unknown.
+  Each holds a value of the body that is known.
+- Three are the entry tests of numbers, shapes and arrays. They
+  ask that some instance is made, and with the rule none is: 613
+  steps and no instance. That condition would be changed, which
+  is an ask when it is built.
+
+So the rule as first said is too wide, and ask 2 is justified by
+tests the suite already holds. The rule is to be: a function
+that holds nothing of the body it is met in, neither an unknown
+nor a value the body knows, is not specialized where it is made.
+The nine are such: each is the program's own text, unchanged.
+How the kernel tells this is found when it is built, and the two
+tests above hold what must be kept.
