@@ -3892,6 +3892,11 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-09 — what is known, asked in one place** (the review
+  session). Proposed in `docs/records/book-pass/what-is-known.md`,
+  with seven asks: the first of the three things ruled in
+  `docs/records/book-pass/conforming-type.md` §17, and the place
+  the other two ask through. Next, where ruled so: its §8.
 - **2026-12-09 — the trace of the specializer** (the review
   session). Ruled in `docs/records/book-pass/conforming-type.md`
   §15 and built: §16, with four asks. Next: what an instance gives
