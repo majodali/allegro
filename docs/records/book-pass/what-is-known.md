@@ -640,3 +640,146 @@ less than with step 2 although the body is evaluated twice.
   evaluated a second time.
 
 The whole suite passes.
+
+## 15. Proposed, 2026-12-09: the two other things
+
+Step 4 of §8: a proposal, from what the trace shows now that §5
+and §6 are built. Nothing here is built. The asks are §15.4.
+
+### 15.1 Whether a function is specialized where it is made
+
+**What is done today.** A function first met as a value while a
+specialization runs is specialized there, with its parameters
+unknown, in 2,000 steps of its own. One that does not fit stays
+as written.
+
+**What the trace shows.** The four programs of the entry tests,
+each specialized from its entry:
+
+| Program | Specialized where made | Their steps | All steps | Outcome |
+|---|---|---|---|---|
+| numbers | `main`, `twice`, `add` | 6,000 | 6,612 | each as written |
+| shapes | `main`, `area`, `grow` | 6,000 | 7,365 | each as written |
+| arrays | `main`, `total` | 4,000 | 5,266 | each as written |
+| arrays | the function written in `total` | 182 | | made |
+| counted | `main`, `count` | 4,000 | 18,511 | each as written |
+
+- Every function written with a name at the top of the program
+  spends all 2,000 steps and is left as written. Nine of nine.
+- The one function written inside a body is made, in 182 steps.
+- Nothing in the four programs uses what the nine would have
+  made. Each call of them is opened where it is written, or goes
+  to an instance, and both evaluate the body again, knowing more.
+
+**Why the nine do not fit.** Each is typed. With nothing known
+of an argument, the check of each parameter's type and the
+choice of each operation stay open, and the language's own text
+that makes them is unfolded under conditions not decided until
+the steps run out.
+
+**Why they are met at all.** A function of the program is not
+made by the specialization. These nine are met as if they were:
+each is first needed while `entry` is specialized, so the line
+that defines it is evaluated then. The kernel already holds that
+a function bound by a name of the program is the program's; it
+does not yet see these as such.
+
+**Proposed.**
+
+1. A function written at the top of the program or of a module
+   is not specialized where it is made, whenever it is first
+   needed. Where a call of it is left, or it is left as a value,
+   it is the function as written, as it is in all nine cases
+   today.
+2. A function written in a body being specialized is specialized
+   where it is made, as today. It holds what the body knows, and
+   the one measured fits.
+
+Expected, to be measured: numbers specialized in about 600 steps
+in place of 6,612, shapes in about 1,400, arrays in about 1,300,
+counted in about 14,500. No change in the steps a call takes.
+
+**What it gives up.** A named function with nothing known that
+would fit in 2,000 steps, and is left as a value. None is
+measured. If a program shows one, the answer is to specialize it
+when it is found to be left, not when it is met.
+
+### 15.2 When a call is unfolded where it is written
+
+**What is done today**, as the kernel has it:
+
+1. A call of a function that is not already being opened is
+   opened where it stands, whatever is known and under whatever
+   conditions. So a function that does not come to call itself
+   is always unfolded.
+2. A call of a function that is being opened, met under a
+   condition not decided, goes to a specialized instance. So do a
+   call of an instance written out before, and a call in a part
+   that was put off.
+3. When the function made is written out, an instance is put in
+   place of its call where it is called from one place, or is
+   small (8 parts), and does not call itself. An instance nothing
+   calls is not written.
+
+**What the trace shows.**
+
+- numbers, shapes and arrays make no instance at the top. Every
+  call is opened where it is written. Each takes 20 or 21 steps a
+  call, against 611 to 1,355 as written.
+- `counted` makes 54 instances. They are of functions that call
+  themselves: 7 of the function that applies one thing to
+  another, and the rest of the language's own walks over a list
+  of members or parameters, one instance for each place in a
+  list that is known.
+- Of the 54, 50 are put in place of their call or dropped when
+  the function is written out. Four stay called by a name. What
+  is written is about 230 parts.
+- Three of the 54 leave a plain value as their answer.
+- Three instances are made beside one that knew nothing, for a
+  call that knows more.
+
+So the maintainer's view of §7 holds in what is measured:
+instances arise only where a function calls itself, and several
+instances of one function arise from what each call knows. And
+little is left for a new rule of unfolding to gain here.
+
+**Proposed.**
+
+3. **A known answer is the value** (§5.5). Where the body of an
+   instance leaves a value that is known and was there before
+   the specialization, a call of the instance is that value while
+   the specialization still runs. Whoever reads it can then
+   decide more. Three instances of 54 in `counted`.
+4. **No other change to when a call is unfolded, now.** The case
+   to hold against the present rules is the parser engine
+   specialized over a grammar (§7). It is measured, with the
+   trace, before any rule is proposed for it.
+
+### 15.3 A figure that misleads
+
+"Parts left" counts what is left of the body and of every
+instance before the function is written out. For `counted` it
+says 8,012. What is written is about 230 parts, since 50 of 54
+instances are put in place or dropped.
+
+5. Proposed: the parts written are counted and told beside the
+   parts left, in the same place.
+
+### 15.4 Asks
+
+1. A function written at the top of the program or of a module
+   is not specialized where it is made (§15.1, 1). Recommended:
+   yes.
+2. A function written in a body being specialized still is
+   (§15.1, 2). Recommended: yes.
+3. A known answer is the value (§15.2, 3). Recommended: yes.
+4. No other change to unfolding until the parser engine over a
+   grammar is measured (§15.2, 4). Recommended: yes.
+5. The parts written are told beside the parts left (§15.3).
+   Recommended: yes.
+6. The order: ask 1 first, as it is most of the cost; then 5;
+   then 3; then the measuring of ask 4. Recommended: yes.
+
+### 15.5 Terms introduced
+
+No terms introduced.
