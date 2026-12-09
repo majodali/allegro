@@ -67,6 +67,12 @@ page a person can use.
   when it was told: its kind, its content to a stated depth, its
   metadata fields, its outcome and its place. A snapshot is data. It
   holds no reference into the kernel.
+- <a id="def-trace-entry"></a>**Trace entry**: one thing the kernel
+  told, as a [recording](#def-recording) holds it. It is the word the
+  [trace page](#def-trace-page) and the command's messages use, by the
+  maintainer's ruling of 2026-12-09 ("590 trace entries"). This plan's
+  prose written before the ruling says "thing told", and the
+  recording's field and type names keep `things` and `Thing` for now.
 - <a id="def-trace-page"></a>**Trace page**: the web page. It reads a
   recording, or in chunk T4 a [live session](#def-live-session).
 - <a id="def-live-session"></a>**Live session**: a run that is under
@@ -263,6 +269,15 @@ What differed from the plan:
   the index counts characters. The recorder works the index out again
   from the line and the column, and a test holds it. The finding goes
   to lane R in the pull request.
+- **After the merge, by the maintainer's notes of 2026-12-09** (a
+  small pull request of its own, before T2). A claim's line says what
+  is claimed: an annotation's claim read as the whole function's text,
+  because the standard language's reader gives an expression it makes
+  the place of the function it made it for. Such an expression is now
+  shown by its function and arguments, as
+  `standard.conforms(write(value, t), Int)`. The page and the command
+  say "trace entry" where they said "thing". The list and the selected
+  pane have no titles.
 - **The list is indented by the specializations and instance bodies
   open, and not by the calls open.** The kernel does not tell a call's
   end: need 2 of §5.1.

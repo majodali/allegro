@@ -14,29 +14,34 @@ npx tsx next/trace/show.ts --case counted        # a test of next/ext/standard/s
 npx tsx next/trace/show.ts --allegretto f.alg    # a file of Allegretto
 ```
 
-The command runs the text, prints what was told in a line, and prints
+The command runs the text, prints the count of trace entries, and prints
 the path of one `.html` file. Open the file in a browser. It needs
 nothing beside it and asks nothing of a network. `-o <file>` says where
 the page goes; `--json <file>` also writes the recording alone.
 
 ## The page
 
-- **Text**: the program's text, with the part of the selected thing
-  marked. The small number beside a line says how many of the things
-  shown start on it. The list above the text chooses another source: a
-  module's text is there where a thing told is about a part of it.
-- **Things told**: every thing the kernel told, one line each, in
+A **trace entry** is one thing the kernel told while the program ran
+(`Observed` of `next/kernel/interface.ts`): a branch, a call, a claim,
+an effect, a refutation, or one thing the specializer did.
+
+- **Text**, on the left: the program's text, with the part of the
+  selected trace entry marked. The small number beside a line says how
+  many of the trace entries shown start on it. The list above the text
+  chooses another source: a module's text is there where a trace entry
+  is about a part of it.
+- **The trace**, in the middle: every trace entry, one line each, in
   order: its number, its kind, where its part was written, and the
-  thing in words. A line is indented by the specializations and
-  instance bodies open.
-- **The selected thing**: what the kernel told of it, and the values
-  it names. A value opens to its entries, its function and arguments,
+  entry in words. A claim's line says what is claimed. A line is
+  indented by the specializations and instance bodies open.
+- **The selected trace entry**, on the right: what the kernel told of
+  it, and the values it names. A value opens to its entries, its function and arguments,
   and its metadata fields. A place there shows where the value was
   written.
 
 **Next** and **Previous** (or Right and Left, or J and K) step one
-thing told at a time. Home and End go to the first and the last.
-"Only the program's own text" hides the things about a module's text;
+trace entry at a time. Home and End go to the first and the last.
+"Only the program's own text" hides the trace entries about a module's text;
 a step then passes them, and unticking the box shows them again where
 the selection stands.
 
@@ -62,9 +67,9 @@ the kernel stream (the plan's section 5.1):
 - A call is told when its body is opened. Its end, and what it gave,
   are not told. So the list is not indented by the calls open.
 - A call's arguments are shown as written, not as handed.
-- No thing told names a binding or its value.
+- No trace entry names a binding or its value.
 
 Two limits are the recorder's own. A value is read three levels down
 (`--depth`), and a snapshot says where the reading stopped. No more
-than 200,000 things are kept (`--limit`); the page says how many the
+than 200,000 trace entries are kept (`--limit`); the page says how many the
 kernel told.
