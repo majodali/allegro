@@ -776,3 +776,25 @@ with what was made of it.
 3. **Are the present measured tests moved to the one form**, or
    only new ones written in it? Recommended: new ones first, and
    the present ones when each is next touched.
+
+## 15. Ruled, 2026-12-09
+
+The maintainer ruled the asks of §13.5 and §14.5.
+
+| Ask | Ruling |
+|---|---|
+| §13.5, 1: the bound on the steps to specialize `counted` from its entry is 20,000 | Raised. See the remark below. |
+| §13.5, 2: the rule that two values of one field are one waits for element facts | It waits, since no test case asks for it now. |
+| §13.5, 3: what an instance gives back, and when a call is unfolded in place, come before lists | Yes. |
+| §14.5, 1: the trace is more things told through `Kernel.observe`, and a tool that prints them | Yes. |
+| §14.5, 2: the trace is built before the two things of §13.3 | Yes. |
+| §14.5, 3: which tests are said in the one form | Open. The maintainer asked what the one form is; the answer is §14.4, and the ask is carried to the pull request that builds the trace. |
+
+The maintainer's remark on the first: a bound on steps is a
+protection against a specializing that runs away, and little more.
+The review of the research found bounds of little use in
+themselves, and better controls against running away than a bound
+can be found. So the question is open whether a bound for each
+program belongs among a test's conditions at all. Until it is
+ruled, the bounds stand as they are and no new one is added for a
+program of its own.
