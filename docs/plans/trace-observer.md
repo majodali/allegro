@@ -38,6 +38,16 @@ web page, show the source being evaluated and the values/metadata of
 bindings, step through a trace - eventually adding debugger like
 features like step, run, breakpoints and re-evaluate."
 
+**Two scales of stepping, as the maintainer ruled on 2026-12-09.**
+The page steps at two scales, and a person chooses between them at any
+moment. The fine scale is one thing told: every step shows the next
+thing the kernel told, whatever it is, and a line of text may hold
+many. The coarse scale is the debugger's: by line, into, over and out.
+The maintainer's words: "we also need to allow stepping through
+individual trace events, which may be much finer scale than lines."
+The fine scale is the base. The coarse one is built on it, and no
+filter or coarse step ever makes a thing told unreachable.
+
 The stream is done when chunk T5 lands. Each chunk before it leaves a
 page a person can use.
 
@@ -161,8 +171,8 @@ to add, on request.
 
 | Chunk | Deliverable | Needs first | Oracle |
 |---|---|---|---|
-| T1 | **A recorded run on a page.** The recording's form, with a version. The recorder. A command: `npx tsx next/trace/show.ts f.alg` runs the text, writes one self-contained `.html` file and prints its path. The page has three panes: the text, with the part of the selected thing marked; the things told, one line each, indented by the calls and specializations open; the values the selected thing names, each as its snapshot with its metadata fields. Next and previous step through it | pull request #488 merged | the three tests of §3; the maintainer opens the page on a case of `next/ext/standard/specialization-cases.ts` and on a plain run |
-| T2 | **Stepping as a debugger does, over a recording.** Step into, over and out, by depth. Run to the next thing told at a marked line, forward or back: a breakpoint over a recording. Filters: by kind, by the program's own text, by what was evaluated ahead. Search by a function's name. The steps spent between two things | T1 | the stepping functions' tests; the maintainer steps through `counted` (38 of its own lines among 9,018) |
+| T1 | **A recorded run on a page.** The recording's form, with a version. The recorder. A command: `npx tsx next/trace/show.ts f.alg` runs the text, writes one self-contained `.html` file and prints its path. The page has three panes: the text, with the part of the selected thing marked; the things told, one line each, indented by the calls and specializations open; the values the selected thing names, each as its snapshot with its metadata fields. Next and previous step through it one thing told at a time, the fine scale of §1 | pull request #488 merged | the three tests of §3; the maintainer opens the page on a case of `next/ext/standard/specialization-cases.ts` and on a plain run |
+| T2 | **Stepping as a debugger does, over a recording.** The coarse scale of §1, beside the fine one: step by line, and into, over and out, by depth. The fine scale stays one key away, and a coarse step says how many things told it passed. Run to the next thing told at a marked line, forward or back: a breakpoint over a recording. Filters: by kind, by the program's own text, by what was evaluated ahead. Search by a function's name. The steps spent between two things | T1 | the stepping functions' tests; the maintainer steps through `counted` (38 of its own lines among 9,018) |
 | T3 | **Bindings and results.** The values pane shows the bindings in scope at the selected thing, each with its value and its metadata, and what each call gave back | lane R: requests 1 to 4 of §5.1 | a recording of a pinned program holds each binding's value; the page shows them |
 | T4 | **A live session.** The page drives a run under way: step, run, pause, breakpoints at a line. Everything of T1 to T3 works on the part of the run already done | lane R: requests 5 and 6; ruling R3 | a pinned program paused at a marked line shows the pinned bindings; run to the end prints what a plain run prints, in the same steps |
 | T5 | **Evaluate again.** Edit the text in the page, run again, and see the two recordings side by side with the first thing that differs. At a pause, evaluate an expression in the scope there, performing nothing | lane R: request 7, for the second half | two recordings of a pinned pair differ at the pinned thing; an expression at a pause gives the pinned value and the run then goes on unchanged |
@@ -183,7 +193,7 @@ rule 2).
 | 2 | The end of a call: told when a composed function's body has given its value, with the value | T3 | "call" tells the opening only. Depth and a call's result cannot be read for a plain run |
 | 3 | What a call was handed: the arguments as the body receives them | T3 | "call" carries the function and the call as written |
 | 4 | A binding evaluated: its name, its value, its place. Or one call that reads the names in scope and their values at a thing told | T3 | nothing tells a binding |
-| 5 | A pause the host asks for at a thing told: the evaluation stops there and `advance` goes on | T4 | a slice (`Limits.slice`) pauses after about a number of steps, and nothing says where it stopped. The observer may not evaluate, advance or fill |
+| 5 | A pause the host asks for at a thing told, any thing told and not only one at the start of a line: the evaluation stops there and `advance` goes on | T4 | a slice (`Limits.slice`) pauses after about a number of steps, and nothing says where it stopped. The observer may not evaluate, advance or fill |
 | 6 | At a pause: the part being evaluated, the calls open, and the bindings of each | T4 | nothing |
 | 7 | At a pause: evaluate an expression in the scope there, ahead, so that nothing is performed and nothing of it stays | T5 | `Limits.speculative` evaluates ahead, but only an expression the host built, with no scope of a pause |
 
@@ -193,8 +203,11 @@ run under the project's phases, and an `npm run` name for the tool.
 
 ## 6. Rulings
 
-Merging this plan's pull request takes each recommendation, unless the
-maintainer says otherwise.
+The maintainer took each recommendation in session on 2026-12-09,
+approved the lane's entry in `scripts/analyze/lanes.json` and the
+backlog item, ratified the five terms of §1, and sent the seven needs
+of §5.1 to the kernel stream as stated. The plan is active when its
+pull request merges.
 
 | # | Ruling | Options | Recommended |
 |---|---|---|---|
