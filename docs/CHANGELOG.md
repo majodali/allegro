@@ -3753,6 +3753,13 @@ Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
 2026-12-09 with the plan; entries newest first, directly below this
 line.
 
+- **2026-12-09 — After T1: what a claim says, and "trace entry"
+  (B-223 (a trace observer and debugger for the new kernel)).** By the
+  maintainer's notes on the page. A claim's line says what is claimed,
+  `claim decided: standard.conforms(write(value, t), Int)`, where it
+  showed the text of the whole function the claim was written in. The
+  page and the command say "trace entry" for one thing the kernel
+  told. The list and the selected pane lose their titles.
 - **2026-12-09 — T1, a recorded run on a page (B-223 (a trace
   observer and debugger for the new kernel)).**
   `npx tsx next/trace/show.ts f.alg` runs a text on the new kernel and

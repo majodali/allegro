@@ -33,17 +33,17 @@ const TOLD = [
   "2:31 call | call of f: f(n - 1)",
   "2:9 branch | branch then: if n == 0 then 0 else f(n - 1)",
   "6:1 effect | effect output.write: output.write(int.text(f(3)))",
-  "- branch | branch then: if(same(kind(the unknown p0), structure), if(same(an expres…",
-  "- branch | branch then: if(same(count(the unknown p0), 0), false, if(same(an expres…",
+  "- branch | branch then: if(same(kind(the unknown p0), structure), if(same(count(the…",
+  "- branch | branch then: if(same(count(the unknown p0), 0), false, if(same(kind(…), …",
   "6:1 branch | branch else: output.write(int.text(f(3)))",
-  "6:1 claim | claim decided: output.write(int.text(f(3)))",
+  "6:1 claim | claim decided: if(a function(output.write(int.text(f(3)))), false, true)",
   "7:1 call | call of a function: output.write(int.text(g(4)))",
   "7:23 call | call of g: g(4)",
   "7:1 effect | effect output.write: output.write(int.text(g(4)))",
-  "- branch | branch then: if(same(kind(the unknown p0), structure), if(same(an expres…",
-  "- branch | branch then: if(same(count(the unknown p0), 0), false, if(same(an expres…",
+  "- branch | branch then: if(same(kind(the unknown p0), structure), if(same(count(the…",
+  "- branch | branch then: if(same(count(the unknown p0), 0), false, if(same(kind(…), …",
   "7:1 branch | branch else: output.write(int.text(g(4)))",
-  "7:1 claim | claim decided: output.write(int.text(g(4)))",
+  "7:1 claim | claim decided: if(a function(output.write(int.text(g(4)))), false, true)",
 ];
 
 const pinned = (): Recording => recorded(FILE, TEXT, { notation: "allegretto" });
@@ -119,7 +119,8 @@ test("a part is cut from the text by its line and column, where a character outs
   assert.deepEqual(r.ended.printed, ["1"]);
   const calls = r.things.filter((t) => t.kind === "call").map((t) => t.text);
   assert.deepEqual(calls, ["call of a function: output.write(int.text(h(1)))", "call of h: h(1)", "call of h: h(n - 1)"]);
-  for (const t of r.things) if (t.at !== undefined) assert.equal(text.slice(t.at[1], t.at[4]).replace(/\s+/g, " "), r.values[t.values[0][1]].short);
+  // A line of a call, a branch or an effect ends with its part as written.
+  for (const t of r.things) if (t.at !== undefined && t.kind !== "claim") assert.ok(t.text.endsWith(`: ${text.slice(t.at[1], t.at[4]).replace(/\s+/g, " ")}`), t.text);
 });
 
 test("the recorder keeps no more things than its limit, and says how many were told", () => {
@@ -144,6 +145,14 @@ test("a text of the standard language is recorded in its usual configuration", (
   const s = summary(r);
   assert.ok(s.own > 0 && s.own < s.things, "some things are about the program's own text, and most are about the modules'");
   assert.ok(r.sources.length > 1, "the modules' texts are in the recording");
+  // A claim's line says what is claimed. An annotation's claim is made by the reader with the place of the
+  // whole function: the line says the claim, and not the function's text.
+  const claims = r.things.filter((t) => t.kind === "claim");
+  assert.ok(claims.some((t) => /^claim (decided|waiting): standard\.conforms\(.*, Int\)$/.test(t.text)), claims.map((t) => t.text).join(" | "));
+  assert.ok(!claims.some((t) => t.text.includes("twice(n: Int)")), "no claim is said as the function it was written in");
+  const claim = r.values[claims.find((t) => t.text.includes("standard.conforms"))!.values[0][1]];
+  assert.match(claim.short, /^standard\.claim_that\(standard\.conforms\(/);
+  assert.equal(r.values[claim.parts![0][1]].short, "standard.claim_that");
   // A typed value carries its type as a metadata field, and the snapshot shows it.
   assert.ok(r.values.some((v) => v.fields?.some(([name]) => name === "type")), "a snapshot holds a metadata field");
 });

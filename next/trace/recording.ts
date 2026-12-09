@@ -52,7 +52,10 @@ export interface Snapshot {
   readonly cut?: boolean;
 }
 
-/** One thing the kernel told. */
+/**
+ * One thing the kernel told: a trace entry, as the page and the command's messages call it. The names of
+ * this type and of `Recording.things` stay for now (the maintainer, 2026-12-09).
+ */
 export interface Thing {
   /** The kind, as `Observed` has it: branch, call, claim, effect, refutation, specializing. */
   readonly kind: string;

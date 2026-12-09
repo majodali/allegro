@@ -5,10 +5,10 @@
 //   npx tsx next/trace/show.ts --case counted             a test of next/ext/standard/specialization-cases.ts
 //   npx tsx next/trace/show.ts --allegretto f.alg         a file of Allegretto
 //
-// It prints the path of one .html file. Open it in a browser: the text, the things the kernel told in
-// order, and the values each names. `-o <file>` says where the page is written; without it the page goes
+// It prints the path of one .html file. Open it in a browser: the text, the trace entries in order,
+// and the values each names. `-o <file>` says where the page is written; without it the page goes
 // under the system's temporary directory. `--json <file>` writes the recording alone as well.
-// `--depth <n>` is how deep a value is read (3), `--limit <n>` how many things are kept (200,000).
+// `--depth <n>` is how deep a value is read (3), `--limit <n>` how many trace entries are kept (200,000).
 // The lines of `--text` are separated by `;`. One space after a `;` is dropped; any more indent the line.
 //
 // Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
@@ -72,7 +72,7 @@ function main(): void {
   if (json !== undefined) fs.writeFileSync(json, JSON.stringify(recording));
   const s = summary(recording);
   const e = recording.ended;
-  console.log(`${s.things} things told${s.told > s.things ? ` and kept, of ${s.told}` : ""}, ${s.own} about the program's own text (${Object.entries(s.byKind).map(([k, n]) => `${k} ${n}`).join(", ")})`);
+  console.log(`${s.things} trace ${s.things === 1 ? "entry" : "entries"}${s.told > s.things ? ` kept, of ${s.told} the kernel told` : ""}, ${s.own} about the program's own text (${Object.entries(s.byKind).map(([k, n]) => `${k} ${n}`).join(", ")})`);
   console.log(`printed: ${JSON.stringify(e.printed)}${e.findings.length === 0 ? "" : `; not loaded: ${JSON.stringify(e.findings)}`}${e.refuted === undefined ? "" : `; refuted: ${e.refuted}`}`);
   console.log(path.resolve(to));
 }
