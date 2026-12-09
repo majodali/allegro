@@ -108,7 +108,7 @@ export function tracer(textOf: (source: string) => string | undefined, own?: str
       case "instance":
         return `instance ${d.instance} of ${named(k, d.function)}, knowing ${facts(k, d.knows)}${d.beside === undefined ? "" : `, beside instance ${d.beside}`}`;
       case "done":
-        return `instance ${d.instance} done`;
+        return `instance ${d.instance} done${d.gives.length === 0 ? "" : `; its answer carries ${d.gives.map((g) => `${g.field} ${shown(k, g.value)}`).join(", ")}`}`;
       case "learnt":
         return `learnt ${d.facts} fact${d.facts === 1 ? "" : "s"}: ${shown(k, d.condition)} is ${d.held}`;
       case "used":
