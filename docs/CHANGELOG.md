@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-09 — What is known, asked in one place: proposed
+  (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md`. One function answers
+  what the specializer asks of what is known, by a fact or by a
+  rule from a listed table. The first rule added says what a call
+  of a specialized instance gives back; a function that calls
+  itself is read from the paths that do not call again and then
+  checked. Nothing is built. Seven asks.
 - **2026-12-09 — A trace of the specializer, and the one form of a
   test of it (B-174 (the book pass)).**
   `docs/records/book-pass/conforming-type.md` §16. `Kernel.observe`
