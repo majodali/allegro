@@ -574,6 +574,17 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-09 — A trace of the specializer, and the one form of a
+  test of it (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §16. `Kernel.observe`
+  tells one more kind of thing, "specializing": a specialization
+  begun and ended, a call met and where it went, an instance made,
+  a fact learnt or used, a field read. `next/ext/show-trace.ts`
+  prints it, one line for each. `SpecializationCase` says a test of
+  the specializer in four parts, the fourth being lines the trace
+  must hold. The trace of the recursive program of the measure
+  shows that 4,000 of its 17,034 steps specialize two functions
+  that are then left as written.
 - **2026-12-08 — A field fact of one value across a call (B-174
   (the book pass)).** Step 2 of
   `docs/records/book-pass/conforming-type.md` §8, in part: §13. A
