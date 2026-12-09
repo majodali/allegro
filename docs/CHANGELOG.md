@@ -574,6 +574,13 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-09 — What is known is asked in one place (B-174 (the
+  book pass)).** Step 1 of
+  `docs/records/book-pass/what-is-known.md` §8, ruled the same
+  day: its §12. One function, `asked`, answers what the
+  specializer asks of what is known, from a table of rules with
+  two rules in it. Three readers that each looked for themselves
+  go through it. Nothing a program does or costs changes.
 - **2026-12-09 — What is known, asked in one place: proposed
   (B-174 (the book pass)).**
   `docs/records/book-pass/what-is-known.md`. One function answers

@@ -1470,13 +1470,11 @@ export const createMachine: CreateKernel = () => {
           // While a function is specialized, a value not known that a writer of this field was applied to
           // carries what the writer wrote: it is known in that field, whatever the value comes to.
           if (programs !== undefined && known(name)) {
-            const [w, field] = [leftOf(value), seen(name)];
-            const writer = w instanceof Expr ? leftOf(w.fn) : undefined;
-            if (w instanceof Expr && writer instanceof Writer && field instanceof Sym && writer.field.fqn === field.fqn) return evaluate(w.args[1], scope);
-            // And a value not known of which a field fact is in force carries what the fact says: an argument
-            // that carried the field where the instance now evaluated was called.
-            const said = field instanceof Sym && !known(value) && !(value instanceof Refuted) ? fieldKnown(programs, value, field) : undefined;
-            if (said !== undefined) return said;
+            // Or a field fact is in force of it: an argument that carried the field where the instance now evaluated
+            // was called. Either way the one place says, and what it says is evaluated: a writer's is as written.
+            const field = seen(name);
+            const said = field instanceof Sym ? asked(programs, { of: value, field }) : undefined;
+            if (said !== undefined) return evaluate(said.value, scope);
           }
           // What is left names what is given where the field is not carried. While a function is specialized that is
           // evaluated now, ahead: left unevaluated, two readings of one field of one value would not be seen to be one.
@@ -2277,55 +2275,95 @@ export const createMachine: CreateKernel = () => {
     const [y, n] = [seen(then), seen(otherwise)];
     return y instanceof Bits && n instanceof Bits && sameInformation(y, TRUE) && sameInformation(n, FALSE);
   };
-  /** What is known of an expression left, where a fact in force says: its value, and the fact is noted as used. Otherwise the expression. */
+  // ---- What is known, asked in one place (docs/records/book-pass/what-is-known.md) --------------------
+  //
+  // The specializer asks what is known here and nowhere else. There are two questions: what an expression
+  // left comes to, and what a value that is not known carries in a field. The answer is a value with the
+  // facts it rests on, or nothing, which is always right. It comes from a rule of `RULES`, tried in order.
+  //
+  // A rule is held to four things. It is right: its answer is what evaluating gives, wherever evaluating
+  // gives anything. It ends, and searches for nothing: one look at the question, and at most a fixed number
+  // of questions of its own. It says what it rests on. And it is told: the trace names the rule.
+
+  /** A question: of `of`, what it comes to, or with `field`, what it carries there. */
+  interface Question { readonly of: V; readonly field?: Sym }
+  /** An answer. `value` may be a part not evaluated yet: who asks evaluates it, or takes it only where it is a value that cannot grow. */
+  interface Answer { readonly value: V; readonly rests: readonly Fact[] }
+  interface Rule {
+    readonly name: string;
+    /** What the rule concludes, in a sentence. */
+    readonly says: string;
+    readonly answers: (p: NonNullable<typeof programs>, q: Question) => Answer | undefined;
+    /** The fields of a value the rule can answer for, where it can list them: what a call asks of each thing it hands over. */
+    readonly fields?: (p: NonNullable<typeof programs>, of: V) => readonly Sym[];
+  }
+  const RULES: readonly Rule[] = [
+    {
+      name: "a field written in view",
+      says: "a value a writer of the field was applied to carries what the writer wrote, whatever the value comes to",
+      answers: (_p, q) => {
+        const w = leftOf(q.of);
+        const writer = w instanceof Expr ? leftOf(w.fn) : undefined;
+        return q.field !== undefined && w instanceof Expr && writer instanceof Writer && w.args.length === 2 && writer.field.fqn === q.field.fqn ? { value: w.args[1], rests: [] } : undefined;
+      },
+      fields: (_p, of) => {
+        const w = leftOf(of);
+        const writer = w instanceof Expr ? leftOf(w.fn) : undefined;
+        return w instanceof Expr && writer instanceof Writer && w.args.length === 2 ? [writer.field] : [];
+      },
+    },
+    {
+      name: "a fact in force",
+      says: "what a branch, a claim or the call an instance was made for put in force of exactly this",
+      answers: (p, q) => {
+        if (p.facts.length === 0) return undefined;
+        if (q.field !== undefined && (known(q.of) || q.of instanceof Refuted)) return undefined;
+        const x = q.field === undefined ? leftOf(q.of) : q.of;
+        if (x === undefined || (q.field === undefined && !(x instanceof Expr))) return undefined;
+        const key = q.field === undefined ? keyOf(p, x) : fieldKey(p, x, q.field);
+        if (key === undefined) return undefined;
+        for (let i = p.facts.length - 1; i >= 0; i--) if (p.facts[i].key === key) return { value: p.facts[i].value, rests: [p.facts[i]] };
+        return undefined;
+      },
+    },
+  ];
+  /**
+   * The one place. What is known of the question, by the first rule that answers; nothing where none does. The
+   * instance that knows nothing, while its body is evaluated, notes what is asked, in its own terms: only of
+   * that can knowledge apply to the function. What an answer rests on is noted as used.
+   */
+  const asked = (p: NonNullable<typeof programs>, q: Question): Answer | undefined => {
+    let [answer, by]: [Answer | undefined, Rule | undefined] = [undefined, undefined];
+    for (const rule of RULES) {
+      answer = rule.answers(p, q);
+      by = rule;
+      if (answer !== undefined) break;
+    }
+    // An answer that rests on nothing is the same wherever the function is called: no knowledge of a caller's bears on it.
+    const asker = answer !== undefined && answer.rests.length === 0 ? undefined : p.asking[p.asking.length - 1];
+    if (asker !== undefined && !(q.field !== undefined && (known(q.of) || q.of instanceof Refuted))) {
+      const x = q.field === undefined ? leftOf(q.of) : q.of;
+      const text = x === undefined || (q.field === undefined && !(x instanceof Expr)) || (q.field === undefined ? keyOf(p, x) : fieldKey(p, x, q.field)) === undefined ? undefined : saidIn(p, [], x, asker.params)[0];
+      if (text !== undefined) asker.asks.add(q.field === undefined ? text : `${q.field.fqn}@${text}`);
+    }
+    if (answer === undefined || by === undefined) {
+      if (q.field !== undefined && observed() && !known(q.of) && !(q.of instanceof Refuted)) did(q.of, { what: "field", field: q.field.fqn, answered: false });
+      return undefined;
+    }
+    for (const fact of answer.rests) for (const used of p.using) used.add(fact);
+    if (observed()) did(q.of, q.field === undefined ? { what: "used", rule: by.name, fact: factTold(answer.rests[0] ?? { key: 0, value: answer.value, about: q.of }) } : { what: "field", field: q.field.fqn, answered: true, rule: by.name });
+    return answer;
+  };
+  /** What is known of an expression left: its value, where the one place says. Otherwise the expression. */
   const consulted = (r: V): V => {
     const p = programs;
     if (p === undefined || (p.facts.length === 0 && p.asking.length === 0) || r instanceof Refuted) return r;
-    const x = leftOf(r);
-    if (!(x instanceof Expr)) return r;
-    const key = keyOf(p, x);
-    if (key === undefined) return r;
-    // The instance that knows nothing, while its body is evaluated, notes what is looked up.
-    const asker = p.asking[p.asking.length - 1];
-    if (asker !== undefined) {
-      const text = saidIn(p, [], x, asker.params)[0];
-      if (text !== undefined) asker.asks.add(text);
-    }
-    for (let i = p.facts.length - 1; i >= 0; i--) {
-      if (p.facts[i].key !== key) continue;
-      for (const used of p.using) used.add(p.facts[i]);
-      if (observed()) did(x, { what: "used", fact: factTold(p.facts[i]) });
-      return p.facts[i].value;
-    }
-    return r;
+    return asked(p, { of: r })?.value ?? r;
   };
   /** The key of what a value carries in a field: of the value's key and the field's name together. */
   const fieldKey = (p: NonNullable<typeof programs>, value: V, field: Sym): number | undefined => {
     const k = keyOf(p, value);
     return k === undefined ? undefined : numberOfShape(`field ${field.fqn} ${k}`);
-  };
-  /**
-   * What a value that is not known carries in a field, where a field fact in force says. The fact is noted
-   * as used, and the instance that knows nothing notes that its body read the field, as `consulted` does
-   * of an expression.
-   */
-  const fieldKnown = (p: NonNullable<typeof programs>, value: V, field: Sym): V | undefined => {
-    if (p.facts.length === 0 && p.asking.length === 0) return undefined;
-    const key = fieldKey(p, value, field);
-    if (key === undefined) return undefined;
-    const asker = p.asking[p.asking.length - 1];
-    if (asker !== undefined) {
-      const text = saidIn(p, [], value, asker.params)[0];
-      if (text !== undefined) asker.asks.add(`${field.fqn}@${text}`);
-    }
-    for (let i = p.facts.length - 1; i >= 0; i--) {
-      if (p.facts[i].key !== key) continue;
-      for (const used of p.using) used.add(p.facts[i]);
-      if (observed()) did(value, { what: "field", field: field.fqn, answered: true });
-      return p.facts[i].value;
-    }
-    if (observed()) did(value, { what: "field", field: field.fqn, answered: false });
-    return undefined;
   };
   /**
    * An expression said in the terms of a function called: with the place of each unknown
@@ -2494,15 +2532,14 @@ export const createMachine: CreateKernel = () => {
     // What a value not known carries in a field, where a writer was applied to it in view and what the field
     // holds cannot grow without end, as an argument that stays known cannot: a value that was there before
     // the specialization.
-    const fieldOf = (l: V): { field: Sym; held: V } | undefined => {
-      const w = leftOf(l);
-      const writer = w instanceof Expr ? leftOf(w.fn) : undefined;
-      if (!(w instanceof Expr && writer instanceof Writer && w.args.length === 2)) return undefined;
-      const held = seen(w.args[1]);
-      if (held instanceof Refuted || held instanceof Lazy || held instanceof Expr || held instanceof NameRef || held instanceof Param || held instanceof Sym || held instanceof CellV || !known(held)) return undefined;
-      if (typeof held === "object" && held !== null && p.anew.has(held)) return undefined;
-      return { field: writer.field, held };
-    };
+    const fieldsOf = (l: V): { field: Sym; held: V }[] =>
+      RULES.flatMap((rule) => rule.fields?.(p, l) ?? []).flatMap((field) => {
+        const a = RULES.map((rule) => rule.answers(p, { of: l, field })).find((x) => x !== undefined);
+        const held = a === undefined ? undefined : seen(a.value);
+        if (held === undefined || held instanceof Refuted || held instanceof Lazy || held instanceof Expr || held instanceof NameRef || held instanceof Param || held instanceof Sym || held instanceof CellV || !known(held)) return [];
+        if (typeof held === "object" && held !== null && p.anew.has(held)) return [];
+        return [{ field, held }];
+      });
     const partsGiven = new Map<number, V[]>();
     const inPart = (x: V, i: number): V | undefined => {
       if (!(x instanceof Struct) || settled.has(x)) return undefined;
@@ -2534,7 +2571,7 @@ export const createMachine: CreateKernel = () => {
           return [key, y] as const;
         }
         const hole = new Param(`${fn.params[i].name}.${key instanceof Sym ? key.fqn : unknown.length}`);
-        if (fieldOf(e) !== undefined) fieldedEntries++;
+        if (fieldsOf(e).length > 0) fieldedEntries++;
         unknown.push(e);
         holes.push(hole);
         return [key, hole as V] as const;
@@ -2568,15 +2605,15 @@ export const createMachine: CreateKernel = () => {
     // structure known in part. That is a field fact of it, in force at this call and no further: the
     // instance made for the call knows the field of its unknown.
     const carried: Fact[] = [];
-    for (const l of rest) {
-      const f = fieldOf(l);
-      const key = f === undefined ? undefined : fieldKey(p, l, f.field);
-      if (f !== undefined && key !== undefined) carried.push({ key, value: f.held, about: l, field: f.field });
-    }
+    for (const l of rest)
+      for (const f of fieldsOf(l)) {
+        const key = fieldKey(p, l, f.field);
+        if (key !== undefined) carried.push({ key, value: f.held, about: l, field: f.field });
+      }
     if (observed()) {
       const told = given.map((l, i): ArgumentTold => {
         const handed = args[i] === undefined ? [l] : (partsGiven.get(i) ?? []);
-        return { known: args[i] === undefined ? "none" : partsGiven.has(i) ? "part" : "all", unknowns: handed.length, fields: handed.flatMap((h) => fieldOf(h)?.field.fqn ?? []) };
+        return { known: args[i] === undefined ? "none" : partsGiven.has(i) ? "part" : "all", unknowns: handed.length, fields: handed.flatMap((h) => fieldsOf(h).map((f) => f.field.fqn)) };
       });
       did(site, { what: "met", function: out(fn), conditions: unsure, arguments: told });
     }
