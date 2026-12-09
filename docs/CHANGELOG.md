@@ -574,6 +574,16 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-09 — A function that calls itself (B-174 (the book
+  pass)).** Step 3 of `docs/records/book-pass/what-is-known.md`
+  §8: its §14. A path that is a call of the instance itself
+  takes nothing from what the body is found to give; a
+  conditional carries what both its branches carry; and a body
+  that asked what a call of itself carries is evaluated once
+  more when that is found. `counted` from its entry falls from
+  80 steps a call to 49, and specializing it from 25,864 steps
+  to 18,511. Built simpler than proposed: nothing is supposed,
+  so no field is ever dropped.
 - **2026-12-09 — What an instance gives back (B-174 (the book
   pass)).** Step 2 of `docs/records/book-pass/what-is-known.md`
   §8: its §13. What the body of a specialized instance leaves is
