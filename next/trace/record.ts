@@ -115,8 +115,63 @@ export function recorder(textOf: (source: string) => string | undefined, program
     return k.kind(key);
   };
 
+  const samePlace = (a: Place | undefined, b: Place | undefined): boolean => a !== undefined && b !== undefined && a.source === b.source && a.start.line === b.start.line && a.start.column === b.start.column && a.end.line === b.end.line && a.end.column === b.end.column;
+  const placeOf = (k: Kernel, v: Value): Place | undefined => {
+    try {
+      return k.placeOf(v);
+    } catch {
+      return undefined;
+    }
+  };
+  /**
+   * An expression in a few words. One written in a text is shown as written. One a reader made around a
+   * part is not: a reader gives what it makes the place of the part it made it for, so a claim that an
+   * annotation stands for carries the place of the whole function, and so does the `conforms` inside it.
+   * Such an expression has the place of its own function or of an argument, or of the expression it is a
+   * part of (`under`), and is shown by its function and its arguments, `levels` deep. So is one with no
+   * place. A member read, `get(a, b)` with `b` a symbol, is shown `a.b`, without the `use ` the first
+   * notation names an import with.
+   */
+  const expressionSaid = (k: Kernel, v: Value, levels: number, under?: Place): string => {
+    const { fn, args } = k.expressionOf(v);
+    const at = placeOf(k, v);
+    const made = at === undefined || samePlace(at, under) || [fn, ...args].some((p) => samePlace(at, placeOf(k, p)));
+    if (!made) return written(at) ?? "an expression";
+    if (levels <= 0) return "…";
+    const brief = (p0: Value): string => {
+      let p = p0;
+      try {
+        p = k.current(p0);
+        if (k.kind(p) === "expression") return expressionSaid(k, p, levels - 1, at);
+      } catch {
+        return "a value not evaluated";
+      }
+      return values[snap(k, p, 0)].short;
+    };
+    try {
+      const f = k.current(fn);
+      if (k.kind(f) === "primitive-function" && (k.primitiveFunctionOf(f) as { readonly name?: string }).name === "get" && args.length === 2 && k.kind(k.current(args[1])) === "symbol") return `${brief(args[0]).replace(/^use /, "")}.${k.symbolName(k.current(args[1]))}`;
+    } catch {
+      // Shown as any other call.
+    }
+    return `${brief(fn)}(${args.map(brief).join(", ")})`;
+  };
+  /** What a claim claims: the argument of the call the claim is, where it is one. */
+  const claimed = (k: Kernel, part: Value): string | undefined => {
+    try {
+      const p = k.current(part);
+      if (k.kind(p) !== "expression") return undefined;
+      const { args } = k.expressionOf(p);
+      if (args.length !== 1) return undefined;
+      const a = k.current(args[0]);
+      return short(k.kind(a) === "expression" ? expressionSaid(k, a, 4, placeOf(k, p)) : values[snap(k, a, 0)].short);
+    } catch {
+      return undefined;
+    }
+  };
+
   /** Puts a snapshot of the value in the recording, read `deep` levels down, and gives its place there. */
-  const snap = (k: Kernel, v0: Value, deep: number): number => {
+  const snap = (k: Kernel, v0: Value, deep: number, under?: Place): number => {
     let v = v0;
     let kind: string;
     try {
@@ -125,7 +180,7 @@ export function recorder(textOf: (source: string) => string | undefined, program
     } catch {
       return intern({ kind: "unreadable", short: "a value not evaluated" });
     }
-    const below = (role: string, value: Value): Named => [role, snap(k, value, deep - 1)];
+    const below = (role: string, value: Value): Named => [role, snap(k, value, deep - 1, kind === "expression" ? at : undefined)];
     let at: Place | undefined;
     try {
       at = k.placeOf(v);
@@ -164,10 +219,9 @@ export function recorder(textOf: (source: string) => string | undefined, program
         said = d.name ?? (d.capability === undefined ? "a primitive function" : `${d.capability}.${d.part ?? "?"}`);
       } else if (kind === "expression") {
         const { fn, args } = k.expressionOf(v);
-        said = written(at) ?? "";
+        said = expressionSaid(k, v, 4, under);
         if (deep > 0) parts = [below("function", fn), ...args.map((a, i) => below(`argument ${i}`, a))];
         else cut = true;
-        if (said === "") said = parts === undefined ? "an expression" : `${values[parts[0][1]].short}(${parts.slice(1).map((p) => values[p[1]].short).join(", ")})`;
       } else if (kind === "structure") {
         const all = k.entriesOf(v);
         said = written(at) ?? "";
@@ -240,7 +294,8 @@ export function recorder(textOf: (source: string) => string | undefined, program
       return;
     }
     const part: Named = ["part", snap(k, seen.part, maxDepth)];
-    const partShort = values[part[1]].short;
+    // A line says the part as it was written, where it was: the values pane shows what a reader made of it.
+    const partShort = written(seen.at) === undefined ? values[part[1]].short : short(written(seen.at) as string);
     let line: string;
     let depth = depthNow;
     let detail: Record<string, string | number | boolean> = {};
@@ -257,7 +312,7 @@ export function recorder(textOf: (source: string) => string | undefined, program
         break;
       }
       case "claim":
-        line = `claim ${seen.outcome}: ${partShort}`;
+        line = `claim ${seen.outcome}: ${claimed(k, seen.part) ?? partShort}`;
         detail = { outcome: seen.outcome };
         break;
       case "effect":

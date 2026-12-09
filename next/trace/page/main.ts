@@ -48,14 +48,14 @@ function start(): void {
   const facts = el(
     "p",
     { class: "facts" },
-    `${counts.things.toLocaleString()} things told, ${counts.own.toLocaleString()} about the program's own text`,
+    `${counts.things.toLocaleString()} trace ${counts.things === 1 ? "entry" : "entries"}, ${counts.own.toLocaleString()} about the program's own text`,
     counts.told > counts.things ? ` (the kernel told ${counts.told.toLocaleString()}; the rest were not kept)` : "",
     ` · ${ended.steps.toLocaleString()} steps with the loading`,
     ended.refuted === undefined ? "" : ` · refuted: ${ended.refuted}`,
     ended.findings.length === 0 ? "" : ` · not loaded: ${ended.findings.join("; ")}`,
   );
-  const previous = el("button", { type: "button", title: "The thing told before (Left, or K)" }, "◀ Previous");
-  const next = el("button", { type: "button", title: "The thing told next (Right, or J)" }, "Next ▶");
+  const previous = el("button", { type: "button", title: "The trace entry before (Left, or K)" }, "◀ Previous");
+  const next = el("button", { type: "button", title: "The next trace entry (Right, or J)" }, "Next ▶");
   const standing = el("span", { class: "standing" });
   const ownBox = el("input", { type: "checkbox", id: "own" });
   ownBox.checked = view.own;
@@ -69,10 +69,10 @@ function start(): void {
 
   const rows = el("div", { class: "rows" });
   const scroller = el("div", { class: "things", tabindex: "0" }, rows);
-  const thingsPane = el("section", { class: "pane" }, el("header", {}, el("h2", {}, "Things told")), scroller);
+  const thingsPane = el("section", { class: "pane", "aria-label": "The trace" }, scroller);
 
   const valuesBody = el("div", { class: "values" });
-  const valuesPane = el("section", { class: "pane" }, el("header", {}, el("h2", {}, "The selected thing")), valuesBody);
+  const valuesPane = el("section", { class: "pane", "aria-label": "Selected" }, valuesBody);
 
   const printed = el("section", { class: "printed" }, el("h2", {}, "Printed"), el("pre", {}, ended.printed.length === 0 ? "(nothing)" : ended.printed.join("\n")));
   root.append(el("header", { class: "top" }, title, facts, bar), el("main", {}, sourcePane, thingsPane, valuesPane), printed);
@@ -93,7 +93,7 @@ function start(): void {
     marked(text, here).forEach((line, i) => {
       const count = told.get(i + 1);
       const code = el("code", {}, line.before, line.inside !== "" && el("mark", {}, line.inside), line.after);
-      const row = el("div", { class: `line${line.inside !== "" ? " on" : ""}` }, el("span", { class: "number" }, String(i + 1)), el("span", { class: "count", title: count === undefined ? "" : `${count} of the things shown start on this line` }, count === undefined ? "" : String(count)), code);
+      const row = el("div", { class: `line${line.inside !== "" ? " on" : ""}` }, el("span", { class: "number" }, String(i + 1)), el("span", { class: "count", title: count === undefined ? "" : `${count} of the trace entries shown start on this line` }, count === undefined ? "" : String(count)), code);
       if (line.inside !== "" && first === undefined) first = row;
       sourceBody.append(row);
     });
@@ -189,8 +189,8 @@ function start(): void {
       el(
         "dl",
         {},
-        el("dt", {}, "Told"),
-        el("dd", {}, `number ${selected + 1} of ${r.things.length}`),
+        el("dt", {}, "Trace entry"),
+        el("dd", {}, `${(selected + 1).toLocaleString()} of ${r.things.length.toLocaleString()}`),
         el("dt", {}, "Written at"),
         el("dd", {}, placeLink(t.at) ?? "no place"),
         el("dt", {}, "Evaluated ahead"),
