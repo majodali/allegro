@@ -618,7 +618,7 @@ what they give.
 |---|---|---|---|
 | steps a call | 267 | 80 | 49 |
 | steps to specialize | 17,008 | 25,864 | 18,511 |
-| parts left | 5,260 | 11,195 | 8,019 |
+| parts left | 5,260 | 11,195 | 8,012 |
 
 The function as written takes 771 steps a call.
 
