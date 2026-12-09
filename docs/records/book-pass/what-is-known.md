@@ -785,3 +785,42 @@ instances are put in place or dropped.
 ### 15.5 Terms introduced
 
 No terms introduced.
+
+### 15.6 Ruled, 2026-12-09, and two questions answered
+
+The maintainer agreed asks 1, 3, 5 and 6, agreed ask 2 if it is
+justified, and asked what ask 4 means.
+
+**Ask 1, measured ahead of building.** With specializing where
+made turned off altogether, in a run not kept: numbers is
+specialized in 613 steps in place of 6,612, arrays in 1,123 in
+place of 5,266, `counted` in 14,512 in place of 18,511. The
+steps a call are the same in each: 21, 20 and 49.
+
+**Ask 2, is it justified.** Not by what is measured. One case is
+measured, the function written in `total` of arrays. It is made
+in 182 steps, and the program takes 20 steps a call with it or
+without it: the call that uses it is opened where it is written
+and evaluates its body again.
+
+The case it is for is a function handed back as a value, which
+nothing calls while the specialization runs. Where it is made is
+then the only place its body is evaluated knowing what the body
+around it knows. No such program is measured yet. So ask 2
+stands as today's behaviour, kept, and one such program is
+measured when ask 1 is built. If it gains nothing there either,
+the proposal becomes to drop it.
+
+**Ask 3, is it what already happens.** Not while the
+specialization runs. When the function is written out, a small
+instance is put in place of its call, so the value does end up
+there. But by then nothing more is decided. While the
+specialization runs, whoever reads the call's answer sees a
+call. Since §13 it can be told a field the answer carries; it
+cannot be told the answer. Ask 3 gives it the answer.
+
+**Ask 4, what it means.** Yes: a function that does not come to
+call itself stays unfolded at every call of it, under any
+condition. What that risks is size, where a large function is
+called from many places. Nothing measured shows it. It is looked
+for when the parser engine over a grammar is measured.
