@@ -884,3 +884,40 @@ nor a value the body knows, is not specialized where it is made.
 The nine are such: each is the program's own text, unchanged.
 How the kernel tells this is found when it is built, and the two
 tests above hold what must be kept.
+
+### 15.7 Ruled, 2026-12-09: from the entry only
+
+The maintainer confirmed ask 4: a function that does not come to
+call itself is always unfolded. And asked of ask 2: is
+specializing where a function is written better than
+specializing from the entry alone? "If not, I recommend using
+entry driven specialization only for all functions."
+
+**Measured.** The three functions of `next/ext/specialize.test.ts`
+that are made in a body, each with the function that uses it put
+under one entry, and the entry specialized. Steps a call:
+
+| The function made | As written | The maker specialized, where made on | The entry specialized, where made on | The entry specialized, where made off |
+|---|---|---|---|---|
+| handed back, holding the body's unknown | 102 | 14 | 12 | 12 |
+| written in a structure | 86 | 16 | 10 | 10 |
+| reads values of the body around it | 104 | 16 | 13 | 13 |
+
+From the entry alone is as good with specializing where made off
+as with it on, and better than specializing the maker by itself.
+The call of the function made is opened where it is written, in
+the entry, knowing all the maker knew.
+
+**So it is not better, and the ruling is: from the entry only.**
+No function is specialized where it is made. This replaces asks
+1 and 2 of §15.4 and the three ways of §15.6.
+
+**What it gives up.** A maker specialized by itself, whose
+function is then called from outside any specialization. That
+function is as written. Four tests of
+`next/ext/specialize.test.ts` hold exactly this and no longer
+hold; they are said again from an entry, which is an ask of the
+pull request that builds it. The entry tests' condition that
+some instance is made goes too.
+
+The order of §15.4, ask 6, stands with this as its first step.
