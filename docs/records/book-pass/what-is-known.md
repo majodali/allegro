@@ -540,7 +540,8 @@ call, shapes 7,365 and 21, arrays 5,266 and 20.
   the call of the function to itself goes to an instance made
   knowing a field of each of the two things it hands over.
 - The share of steps a call that `counted` must stay under, from
-  its entry, falls from 0.4 to 0.2 of the function as written.
+  its entry, stays 0.4 of the function as written. It takes 0.1;
+  the figure is told, not held.
 - The entry test of the program of shapes holds the mend of
   §13.3: it faults with the mend off.
 
