@@ -329,8 +329,7 @@ export const createMachine: CreateKernel = () => {
   type Given = ReadonlyMap<string, { readonly field: Sym; readonly value: V }>;
   /**
    * The instance a name of one stands for, and the specialization it was made in. What an instance gives is said only
-   * inside that specialization: in another, the name is of a block evaluated elsewhere, and an instance made here
-   * for what it gives would be written out reading it.
+   * inside that specialization. Said in another it may be as right; no program asks it, so it is not said.
    */
   const instancesNamed = new WeakMap<Param, { readonly instance: Specialized; readonly within: object }>();
   const instanceNamed = (p: object, name: V | undefined): Specialized | undefined => {
