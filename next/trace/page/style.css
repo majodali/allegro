@@ -52,6 +52,17 @@ button { font: inherit; color: var(--ink); background: var(--panel); border: 1px
 button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: 0.45; cursor: default; }
 button:focus-visible, select:focus-visible, .things:focus-visible, .text:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.group { display: inline-flex; align-items: center; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); overflow: hidden; }
+.group button { border: 0; border-radius: 0; padding: 4px 8px; background: transparent; }
+.group button:hover:not(:disabled) { background: var(--select); }
+.group .name { padding: 0 2px; min-width: 3.2em; text-align: center; font-weight: 600; font-size: 13px; }
+.passed { color: var(--quiet); font-variant-numeric: tabular-nums; }
+.filters { margin-top: 8px; font-size: 13px; }
+.filters label { white-space: nowrap; }
+.filters .kind { width: auto; font-size: 12px; }
+input[type="search"] { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 3px 8px; width: 19em; max-width: 100%; }
+input[type="search"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.marks { color: var(--quiet); }
 .standing { color: var(--quiet); font-variant-numeric: tabular-nums; min-width: 11em; }
 select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 2px 6px; max-width: 100%; }
 
@@ -64,7 +75,9 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .text { flex: 1; overflow: auto; font: 13px/20px var(--mono); padding: 6px 0; }
 .line { display: flex; white-space: pre; min-width: max-content; }
 .line.on { background: color-mix(in srgb, var(--mark) 25%, transparent); }
-.number { flex: none; width: 3.5em; text-align: right; color: var(--quiet); padding-right: 6px; user-select: none; }
+.line .number { flex: none; width: 3.5em; text-align: right; color: var(--quiet); padding: 0 6px 0 0; user-select: none; border: 0; border-radius: 0; background: transparent; font: inherit; line-height: inherit; cursor: pointer; }
+.line .number:hover { color: var(--ink); background: var(--select); }
+.line.marked .number { color: var(--panel); background: var(--refutation); font-weight: 600; }
 .count { flex: none; width: 2.6em; text-align: right; color: var(--accent); padding-right: 10px; font-size: 11px; user-select: none; }
 .line code { font: inherit; padding-right: 12px; }
 mark { background: var(--mark); color: inherit; border-radius: 2px; }

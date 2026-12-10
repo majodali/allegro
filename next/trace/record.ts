@@ -279,6 +279,7 @@ export function recorder(textOf: (source: string) => string | undefined, program
     if (d.what === "met") d.arguments.forEach((a, i) => (detail[`argument ${i}`] = `${a.known === "all" ? "known" : a.known === "none" ? "not known" : `known in part, ${a.unknowns} not known`}${a.fields.length === 0 ? "" : `, carrying ${a.fields.join(", ")}`}`));
     if (d.what === "sent") facts("applies", d.applies);
     if (d.what === "instance") facts("knows", d.knows);
+    if (d.what === "again") facts("gives", d.gives);
     if (d.what === "learnt") value("condition", d.condition);
     if (d.what === "used") facts("fact", [d.fact]);
     return { values: named, detail };

@@ -4194,7 +4194,8 @@ table and the stream plans.
 - [ ] **B-223** (a trace observer and debugger for the new kernel) ·
   T-tooling · Filed 2026-12-09 at the maintainer's request, with the
   plan `docs/plans/trace-observer.md` (stream T, active since PR
-  #489 merged). Chunk T1, a recorded run on a page, is at its pull
+  #489 merged). Chunk T1, a recorded run on a page, merged at PR
+  #493; chunk T2, stepping as a debugger does, is at its pull
   request. The specializer's trace
   (`next/ext/show-trace.ts`) explains one kind of evaluation as lines
   of text. The maintainer's words: "it needs a wrapper that helps
