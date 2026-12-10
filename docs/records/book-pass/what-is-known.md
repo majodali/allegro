@@ -1034,3 +1034,45 @@ of them together.
 Each entry test now asks that something is written out, and that
 it is under the same loose guard as the parts left. The figures
 are told, not held.
+
+## 18. Built, 2026-12-10: a known answer is the value
+
+Ask 3 of §15.4, ruled 2026-12-09.
+
+### 18.1 What is built
+
+Where the body of an instance left a value, and the value is
+known and was there before the specialization, a call of the
+instance is that value. The call is not written. Whoever reads
+the value can decide more with it.
+
+The body left the value needing nothing of what the call hands
+over. An argument is evaluated only where it is needed, so
+nothing the call would have done is lost.
+
+It holds only of an instance whose body is done. A call met while
+the body is open stays a call.
+
+The trace says it on the line of the call: the call goes to the
+instance, its answer is known, and the call is that value.
+
+### 18.2 Measured
+
+`counted`, from its entry:
+
+| | before | now |
+|---|---|---|
+| steps a call | 49 | 33 |
+| steps to specialize | 14,512 | 8,028 |
+| instances | 54 | 56 |
+| parts left | 8,024 | 3,910 |
+| parts written | 174 | 81 |
+
+Numbers, shapes and arrays make no instance and are as they
+were.
+
+### 18.3 Test
+
+The case `counted` has one condition more: some call of an
+instance whose answer is known is that value. It was seen to
+fail with the rule off.
