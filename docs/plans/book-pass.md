@@ -3892,6 +3892,15 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-10 — a known answer holds no entry unevaluated** (the
+  review session). `docs/records/book-pass/what-is-known.md` §24,
+  no asks: a fault found while preparing lists, mended and held
+  by a test. Next: lists, as a proposal
+  (`docs/records/book-pass/conforming-type.md` §8, step 3).
+- **2026-12-10 — more told to an observer: built** (the review
+  session). Ruled in `docs/records/book-pass/told-to-an-observer.md`
+  §9 and merged in PR #507. The item below on the function made
+  of `facts` is closed by what-is-known §23.8.
 - **2026-12-10 — more told to an observer: proposed** (the
   review session). `docs/records/book-pass/told-to-an-observer.md`,
   five asks: the tool stream's first four requests

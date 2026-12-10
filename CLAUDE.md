@@ -128,13 +128,19 @@ npm run check-deployed              # audit live site vs origin/main (needs site
 ### The new tree (`next/`)
 
 The rebuild's code (`docs/plans/rebuild.md`) has its own commands. None
-of them runs the present tree's suite. CI runs the four marked below as
-one step, beside the present tree's gate.
+of them runs the present tree's suite. CI runs those marked below in
+jobs of their own, beside the present tree's gate
+(`.github/workflows/ci.yml`).
 
 ```bash
 npm run typecheck:next              # typecheck of next/ (seven projects) — IN CI
 npm run test:next                   # every next/**/*.test.ts, on the default kernel
-                                    #   variant (~70s) — IN CI
+                                    #   variant (about 13 minutes) — IN CI, as four shares
+npm run test:next:shard -- 2/4      # one share of those files (--list 4 prints the
+                                    #   shares); every file is in exactly one — IN CI
+npm run build:next                  # the records the tests and the standard language
+                                    #   start from (dist/next-built/), made once: minutes
+                                    #   in a fresh checkout — IN CI, before the shares
 npm run test:next:reference         # this stream's tests again on the reference kernel
                                     #   (next/launch/reference-run.ts loads them); a change
                                     #   passes on both variants — IN CI
