@@ -1795,3 +1795,73 @@ So the function made is 5 in 100 faster than the function as
 written, and the item of ask 3 is closed: there is nothing to
 look into. The rest of §23.4 stands; the steps of `specialize`,
 927 and 4,462, do not rest on this measure.
+
+## 24. Found and mended, 2026-12-10: a structure with an entry left unevaluated was taken for a known answer
+
+A fault of mine, on `main` since §18 was built. A function made
+answered wrongly. It is mended here and held by a test.
+
+### 24.1 What was seen
+
+The program, in the standard language:
+
+```
+Sq = Type.define({side: Int})
+Rect = Type.define({side: Int, other: Int})
+either(n: Int, a: Int) => if n == 0 then Sq(a) else Rect(a, a)
+picked(n, a) => either(value.typed(n, Int), value.typed(a, Int)).side + 1
+fast = spec(picked)
+```
+
+As written, `picked(1, 5)` gives 6 and `picked(0, 4)` gives 5.
+The function made, `fast`, printed nothing for either.
+
+### 24.2 The cause
+
+§18 writes a call's answer in where the call stands, when the
+instance's body came to a value that is known. The test asked
+that the answer be a value settled before the call. It did not
+ask what the value holds.
+
+A structure can be made with its entries not yet evaluated. Each
+such entry is an expression over what that instance was handed.
+The structure itself is a value, so the test took it for a known
+answer. The next call of the instance was handed something else,
+and was given the first call's structure.
+
+Seen directly: in the run above, one answer was taken as known
+that held an entry not evaluated. It was a structure of two
+entries, both unevaluated expressions. With the rule of §18
+switched off, the function made prints 6 and 5.
+
+### 24.3 The mend
+
+In `next/kernel/machine.ts`, where an answer is taken as known:
+the answer must also be known in full. A structure is known in
+full when every entry is evaluated and is itself known in full.
+The kernel had this test already (`knownInFull`), and uses it for
+an argument.
+
+### 24.4 Measured
+
+The parser engine is specialized as before: 176,649 steps of
+`specialize`, and the function made takes 392,592 steps over the
+twelve texts. Nothing there relied on such an answer.
+
+### 24.5 The test
+
+`next/ext/standard/specialized.test.ts`: "a function made answers
+as written where a branch gives a structure made of what it was
+handed". It runs the program above, as written and as made, with
+both branches. It fails with the mend taken out.
+
+No condition of a test before this one is changed.
+
+### 24.6 Asks
+
+No asks. The mend narrows a rule to what §18 states: a known
+answer.
+
+### 24.7 Terms introduced
+
+No terms introduced.

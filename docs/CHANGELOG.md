@@ -574,6 +574,21 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — A structure with an entry left unevaluated is
+  not a known answer (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §24, no asks. A fault
+  on `main` since a known answer became the value (§18): a
+  function made answered wrongly where a branch gave a structure
+  made of what the function was handed. The answer must now be
+  known in full. A test holds it. The parser engine's figures are
+  unchanged.
+- **2026-12-10 — More is told to an observer (B-174 (the book
+  pass)).** `docs/records/book-pass/told-to-an-observer.md`,
+  ruled in its §9. Every kind carries the steps taken so far; a
+  call carries what it was handed; a call's end is told with its
+  value, kind "result"; a binding's evaluation is told, kind
+  "bound". Both kernels. The interface's version stays 3. This
+  entry was owed by the build's own PR #507.
 - **2026-12-10 — In a value evaluated after, only a function in
   a ring of calls stays a call (B-174 (the book pass)).**
   `docs/records/book-pass/what-is-known.md` §23, three asks. The
