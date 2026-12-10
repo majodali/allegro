@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — A known answer is the value (B-174 (the book
+  pass)).** Ask 3 of `docs/records/book-pass/what-is-known.md`
+  §15.4; built, its §18. Where an instance's body left a known
+  value that was there before the specialization, a call of the
+  instance is that value. `counted` takes 33 steps a call in
+  place of 49, and 8,028 steps to specialize in place of 14,512.
 - **2026-12-10 — The parts written, beside the parts left (B-174
   (the book pass)).** Ask 5 of
   `docs/records/book-pass/what-is-known.md` §15.4; built, its

@@ -2747,8 +2747,13 @@ export const createMachine: CreateKernel = () => {
       return new Expr(asWritten, given);
     }
     const sent = (to: Specialized, how: "made" | "made before" | "open", applies: readonly Fact[]): Step => {
-      if (observed()) did(site, { what: "sent", function: out(fn), instance: numberOfInstance(to), how, applies: applies.map(factTold) });
-      return new Expr(to.ref, rest);
+      // A known answer is the value (docs/records/book-pass/what-is-known.md, section 15.2): where the instance's
+      // body left a value that is known and was there before the specialization, a call of it is that value, and
+      // whoever reads it can decide more. The body left it needing none of what the call hands over.
+      const answer = to.whole && to.left !== undefined ? leftOf(to.left) : undefined;
+      const answered = answer !== undefined && (answer instanceof Bits || answer instanceof Struct || answer instanceof Fn) && settledBefore(p, answer);
+      if (observed()) did(site, { what: "sent", function: out(fn), instance: numberOfInstance(to), how, applies: applies.map(factTold), answered });
+      return answered ? (answer as V) : new Expr(to.ref, rest);
     };
     const sameArguments = (c: Specialized): boolean => c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameArgument(a, args[i] as V)));
     const argsFound = args;

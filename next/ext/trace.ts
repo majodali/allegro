@@ -104,7 +104,7 @@ export function tracer(textOf: (source: string) => string | undefined, own?: str
       case "left":
         return `-> stays a call of ${named(k, d.function)}: ${d.why === "written in the body" ? "the function was written in the body being specialized" : d.why === "nothing known" ? "nothing is known of its arguments or around it" : "it is an instance, and nothing more is known here"}`;
       case "sent":
-        return `-> instance ${d.instance} (${d.how === "made" ? "made for this call" : d.how === "made before" ? "made before" : "its body is open"}), knowing ${facts(k, d.applies)}`;
+        return `-> instance ${d.instance} (${d.how === "made" ? "made for this call" : d.how === "made before" ? "made before" : "its body is open"}), knowing ${facts(k, d.applies)}${d.answered ? "; its answer is known, and the call is that value" : ""}`;
       case "instance":
         return `instance ${d.instance} of ${named(k, d.function)}, knowing ${facts(k, d.knows)}${d.beside === undefined ? "" : `, beside instance ${d.beside}`}`;
       case "done":

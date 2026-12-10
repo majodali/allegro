@@ -21,6 +21,8 @@ export const CASES: readonly SpecializationCase[] = [
       // Since 2026-12-09: the instance of the call of `count` asks what a call of itself carries, and is evaluated once more when that is found (a function that calls itself).
       { says: "an instance whose body calls it is evaluated once more, a call of itself found to carry a field", holds: (lines) => lines.some((l) => l.did.what === "again" && l.did.gives.length > 0) },
       { says: "a field of a conditional not decided is answered from its two branches", holds: (lines) => lines.some((l) => l.did.what === "field" && l.did.answered && l.did.rule === "what both branches carry") },
+      // Since 2026-12-10: an instance whose body left a known value is that value where it is called (a known answer is the value).
+      { says: "a call of an instance whose answer is known is that value", holds: (lines) => lines.some((l) => l.did.what === "sent" && l.did.answered) },
       { says: "a call written in the program goes to an instance that knows nothing", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.applies.length === 0) },
       { says: "no call written in the program stays a call", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "left") },
     ],
