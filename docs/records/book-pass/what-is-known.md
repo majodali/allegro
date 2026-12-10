@@ -1149,27 +1149,47 @@ decide. A rule of unfolding does not remove it.
 
 ### 19.5 One thing found
 
-A function that does not call itself can still stay a call. It
-happens where the call is written in an argument, and the
-argument is not needed while the body it was handed to is
-specialized. The argument is evaluated after, standing outside
-the calls that were open when it was written. There every call
-stays a call or goes to an instance, whether or not the function
-is being opened (the kernel's rule for a value left
-unevaluated).
+A function that does not call itself can still stay a call. Two
+causes were found. (The first telling of this section named only
+the first, and gave it for both. Corrected the same day, from a
+count of which test of the kernel leaves each call.)
 
-In the engine: the function that reads one byte of the text does
-not call itself. It is written in an argument, goes to an
-instance that knows nothing, and the function made calls it 125
-times over the one text. The function that gives the greater of
-two numbers stays a call at 524 places.
+**An argument evaluated after.** A call written in an argument
+that nothing needs while the body is specialized is evaluated
+after, standing outside the calls that were open when it was
+written. There every call stays a call, whether or not the
+function is being opened (the kernel's rule for a value left
+unevaluated). The function that gives the greater of two numbers
+stays a call at 524 places so.
 
-This departs from the ruling that a function which does not call
-itself is always unfolded (2026-12-09). The rule is there for a
-reason: in such a value the kernel cannot tell from the open
-calls whether a function hands itself on, and opening it could
-go on without end. What unfolding these would gain is not
-measured.
+**An argument evaluated inside the function it was handed to.**
+An argument is evaluated when it is first needed, and that is
+inside the body of the function it was handed to. Where the
+argument itself calls that function, the call is met while the
+function's body is open. The kernel takes a call of a function
+whose body is open for a function that calls itself, and sends
+it to an instance. The function that reads one byte of the text
+is taken so 126 times, and the function made calls its instance
+125 times over the one text.
+
+Both depart from the ruling that a function which does not call
+itself is always unfolded (2026-12-09).
+
+**A mend tried, and not kept.** An argument is evaluated with the
+calls that were open where it was written, in place of those
+open where it is needed. Measured on the engine only:
+
+| | as it is | with the mend |
+|---|---|---|
+| the byte function taken for calling itself | 126 | 0 |
+| instances | 1,001 | 899 |
+| steps to specialize | 183,651 | 156,154 |
+| steps, twelve texts, the function made | 396,119 | 397,610 |
+
+The function is then unfolded and specializing costs less. The
+function made is no faster: an instance that knows nothing is
+the function's own body, and calling it costs about what the
+body in place costs. The suite was not run on the mend.
 
 ### 19.6 The size
 
@@ -1181,10 +1201,11 @@ it: 744 instances are written in 32,646 parts, about 44 each.
 
 1. No new rule of unfolding is proposed from this case (§19.3,
    §19.4). Recommended: confirm.
-2. The call that stays in an argument evaluated after (§19.5):
-   measure what unfolding it gains, with a rule that still ends,
-   and propose from the figure. Recommended: yes, as a small step
-   after the clean-up of §16.4.
+2. The call that stays a call though its function does not call
+   itself (§19.5): measure what unfolding it gains, with a rule
+   that still ends, and propose from the figure. Measured the
+   same day, in §19.5: no gain in steps. Recommended now: not
+   pursued for steps.
 3. After that, the older order: lists, what is known of an
    element, a program's exact types, the bound on a path's facts.
    Recommended: yes.
@@ -1213,8 +1234,16 @@ calls none of them:
 
     byte(text, at) => if at * 8 >= bits.length(text) then -1 else byte_at(text, at)
 
-Inside the instance of `blank`, the call of `byte` is an
-argument. It is evaluated when `blank_on` first compares `b`,
-after the call it was written in was opened. There it goes to an
-instance of `byte` that knows nothing, and is not unfolded. The
-function made calls that instance 125 times over the one text.
+The first telling here said the call of `byte` inside the
+instance of `blank` is evaluated after the call it was written
+in. That was wrong: see §19.5, the second cause. A call of `byte`
+is taken for a function calling itself where an argument of
+`byte` holds another call of `byte`, as in `byte(text, p)` with
+`p` given as `blank(text, at)`.
+
+**The maintainer's question, 2026-12-10**: would `blank` written
+as one function, with `b = byte(text, at)` bound in its body,
+specialize to fewer steps? Measured: no. The twelve texts take
+396,119 steps either way, and specializing 183,651. A name bound
+in a body is evaluated when first needed, as an argument is, so
+the two forms are the same to the specializer.
