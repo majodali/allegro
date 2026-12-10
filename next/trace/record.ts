@@ -136,7 +136,9 @@ export function recorder(textOf: (source: string) => string | undefined, program
     const { fn, args } = k.expressionOf(v);
     const at = placeOf(k, v);
     const made = at === undefined || samePlace(at, under) || [fn, ...args].some((p) => samePlace(at, placeOf(k, p)));
-    if (!made) return written(at) ?? "an expression";
+    // Written in a text that is at hand: shown as written. Where the text is not at hand it is built, as one made is.
+    const text = made ? undefined : written(at);
+    if (text !== undefined) return text;
     if (levels <= 0) return "…";
     const brief = (p0: Value): string => {
       let p = p0;
@@ -155,6 +157,18 @@ export function recorder(textOf: (source: string) => string | undefined, program
       // Shown as any other call.
     }
     return `${brief(fn)}(${args.map(brief).join(", ")})`;
+  };
+  /** True of an expression a reader made around a part: it has the place of its own function or of an argument. */
+  const madeAround = (k: Kernel, part: Value): boolean => {
+    try {
+      const p = k.current(part);
+      if (k.kind(p) !== "expression") return false;
+      const at = placeOf(k, p);
+      const { fn, args } = k.expressionOf(p);
+      return at !== undefined && [fn, ...args].some((x) => samePlace(at, placeOf(k, x)));
+    } catch {
+      return false;
+    }
   };
   /** What a claim claims: the argument of the call the claim is, where it is one. */
   const claimed = (k: Kernel, part: Value): string | undefined => {
@@ -338,10 +352,20 @@ export function recorder(textOf: (source: string) => string | undefined, program
           const call = open[at];
           ends = call.thing;
           // An argument not evaluated when the call was told may be evaluated by now: it is read again.
-          call.given.forEach((a, i) => {
+          const ended = call.given.map((a, i) => {
             const now = snap(k, a, maxDepth);
             if (now !== call.snapped[i]) named.push([`argument ${i}, at the end`, now]);
+            return now;
           });
+          // A call with no place of its own was worded from what it was handed, and an argument not evaluated
+          // then read as the expression it was. Now that the call has ended it is worded by the values: the
+          // standard language's call of `area` reads `area(3, 4)`, and not `area(literal(int, 3), …)`.
+          if (seen.at === undefined && call.thing < things.length) {
+            const fn = values[snap(k, seen.function, 0)].short;
+            const said = callSaid(fn, `${fn}(${ended.map((at) => values[at].short).join(", ")})`);
+            things[call.thing].text = said;
+            line = `${said} = ${values[value].short}`;
+          }
           open.length = at;
           depth = open.length + depthNow;
           within = open[open.length - 1]?.thing;
@@ -391,7 +415,7 @@ export function recorder(textOf: (source: string) => string | undefined, program
         // A kind this recorder does not know yet is passed over.
         return;
     }
-    things.push({ kind: seen.kind, ...(seen.at === undefined ? {} : { at: span(seen.at) }), ahead: seen.ahead, steps: seen.steps, depth, ...(within === undefined ? {} : { within }), ...(ends === undefined ? {} : { ends }), text: line, ...(Object.keys(detail).length === 0 ? {} : { detail }), values: named });
+    things.push({ kind: seen.kind, ...(seen.at === undefined ? {} : { at: span(seen.at) }), ...(madeAround(k, seen.part) ? { made: true } : {}), ahead: seen.ahead, steps: seen.steps, depth, ...(within === undefined ? {} : { within }), ...(ends === undefined ? {} : { ends }), text: line, ...(Object.keys(detail).length === 0 ? {} : { detail }), values: named });
   };
   /** The specializations and instance bodies open now. */
   let depthNow = 0;
