@@ -330,6 +330,11 @@ export const createMachine: CreateKernel = () => {
   /** What an answer carries, by the name of each field known. */
   type Given = ReadonlyMap<string, { readonly field: Sym; readonly value: V }>;
   /**
+   * The structures made by evaluating one written out in a body: its keys are those written, so it cannot grow from
+   * call to call (docs/records/book-pass/conforming-type.md, section 18).
+   */
+  const writtenOut = new WeakSet<object>();
+  /**
    * The instance a name of one stands for, and the specialization it was made in. What an instance gives is said only
    * inside that specialization. Said in another it may be as right; no program asks it, so it is not said.
    */
@@ -1399,6 +1404,7 @@ export const createMachine: CreateKernel = () => {
       if (settled.has(v) || built.has(v)) return v;
       const r = new Struct(v.entries.map(([k, e]) => [k, later(e, scope, "entry")] as const));
       built.add(r);
+      writtenOut.add(r);
       if (programs !== undefined && programs.within === 0) programs.anew.add(r);
       return r;
     }
@@ -2784,9 +2790,12 @@ export const createMachine: CreateKernel = () => {
       // Met inside a call of the same function, the structure is known in part only as it was there: the
       // same entries, the same ones known. A structure that grows from call to call would otherwise make
       // an instance for every size it reaches.
+      // A structure written out has the keys written, whatever call it is met in, and is not held to this:
+      // every call of the standard language goes through one function, so a call written inside another
+      // with another count of arguments was known in no part.
       const was = open === undefined ? undefined : seen(open[i]);
       const sameKeys = (o: Struct): boolean => o.entries.length === x.entries.length && o.entries.every(([k], j) => k === x.entries[j][0] || (k !== null && x.entries[j][0] !== null && sameInformation(k, x.entries[j][0] as V)));
-      if (open !== undefined && !(was instanceof Struct && sameKeys(was))) return undefined;
+      if (open !== undefined && !writtenOut.has(x) && !(was instanceof Struct && sameKeys(was))) return undefined;
       built.add(template);
       p.anew.add(template);
       templates.set(template, holes);
