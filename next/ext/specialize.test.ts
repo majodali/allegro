@@ -1072,3 +1072,44 @@ test("a search of a structure that is not known ends the same called from a func
   assert.ok(direct.ends && direct.same, shown(direct));
   assert.ok(inPlace.ends && inPlace.same, shown(inPlace));
 });
+
+// ---- A call is a call of the function itself only where it is written in that function's body.
+
+test("a function handed an argument that calls it is not taken for one that calls itself", () => {
+  // `byte` calls no function of the program. Its second argument here is a call of `blank`, which calls `byte`.
+  // An argument is evaluated when it is first needed, and that is inside `byte`'s body: until 2026-12-10 the call
+  // of `byte` written in `blank` was met while `byte` was being opened, was taken for `byte` calling itself, and
+  // went to an instance. A value put off is now evaluated among the calls that were open where it was written
+  // (docs/records/book-pass/what-is-known.md, section 21).
+  const program = [
+    "capability output",
+    "byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))",
+    "blank(t, at) => blank_on(t, at, byte(t, at))",
+    "blank_on(t, at, b) => if b == 32 then blank(t, at + 1) else at",
+    "export peek = t => if byte(t, 0) == 32 then byte(t, blank(t, 1)) else 0 - 1",
+    "",
+  ];
+  const e = emitted(program.join("\n"), "next/ext/lib/self_call_cases.alg");
+  if ("findings" in e) throw new Error(e.findings.join("; "));
+  const k = createKernel();
+  const byHash = new Map([...shippedByName.values()].map((p) => [p.hash, p] as const));
+  const prims = new Map([...e.imports, e.program].flatMap((d) => d.needs).map((n) => [n.hash, k.primitiveFunction(byHash.get(n.hash)!)] as const));
+  const m = k.current(k.evaluate(k.expression(load(k, e.program, prims), [k.structure([])]), { steps: 1e7 }).value);
+  const peek = k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === "peek")![1];
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 100_000);
+  // The line each function an instance is made of was written on: `byte` is on line 2 and `blank` on line 3.
+  const instancesOf: number[] = [];
+  k.observe((seen) => {
+    if (seen.kind === "specializing" && seen.did.what === "instance") instancesOf.push(k.placeOf(seen.did.function)?.start.line ?? -1);
+  });
+  const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [peek, k.bits(b)]), { steps: 1e7 }).value;
+  k.observe(undefined);
+  assert.equal(k.kind(k.current(made)), "composed-function");
+  assert.ok(instancesOf.includes(3), `blank calls itself, and no instance of it was made: ${instancesOf.join(",")}`);
+  assert.ok(!instancesOf.includes(2), `an instance was made of byte, which does not call itself: ${instancesOf.join(",")}`);
+  for (const text of ["  x", " ", "x", "    "]) {
+    const answers = [peek, made].map((f) => Buffer.from(k.bitsOf(k.current(k.evaluate(k.expression(f, [k.bits(new TextEncoder().encode(text))])).value)).bytes).toString("hex"));
+    assert.equal(answers[1], answers[0], JSON.stringify(text));
+  }
+});
