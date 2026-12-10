@@ -167,6 +167,13 @@
         "package.json",
         ".github/workflows/ci.yml"
       ]
+    },
+    "T": {
+      "name": "the trace observer",
+      "globs": [
+        "next/trace/**",
+        "docs/records/trace-observer/**"
+      ]
     }
   }
 }

@@ -1,0 +1,988 @@
+# The conforming type, and the list of exact types — a proposal
+
+Whose: the kernel stream (lane R). Opened 2026-12-08. This is part
+3 of `docs/records/book-pass/claim-knowledge.md` §4, and step 4 of
+the order of `docs/records/book-pass/generic-types.md` §8. A
+proposal, ruled the same day (§9). The first step of its order is
+built: §11. What it says of the kernel was read in
+`next/kernel/machine.ts` on 2026-12-08.
+
+## 1. The outcome wanted
+
+A function with types, specialized, finds its methods without a
+search wherever the path can know the type, and says what it
+assumed wherever it could not.
+
+Three cases are not served today:
+
+- a value whose type the path knows only to conform to `T`;
+- a value that is one of several exact types, by a choice on data
+  not known;
+- a collection whose elements are of one exact type, or of a few.
+
+The maintainer's direction, which this proposal takes as given
+(`claim-knowledge.md` §8, `generic-types.md` §4 and §8):
+
+- one mechanism in the kernel for a value that is one of several
+  exact types and for a collection whose elements are;
+- several exact types at one place are specialized case by case;
+- a test for the exact type and a record of overrides are
+  combined, and each is measured;
+- the hypothesis: every exact type is found on a path from an
+  entry, so early specialization may add nothing;
+- the facts of a path are bounded, the bound set by tests, and
+  what is dropped is a strategy to define;
+- a recursive call does not forget what is known of types;
+- controls and facts are an annotation layer that never changes
+  an answer;
+- code specialized on "no other type" says what it assumed, and
+  is specialized again from kept source at a later phase.
+
+## 2. What is there
+
+**How an exact type is known today.** Only by its shape. A value
+with a type written on it in view is the expression "the writer
+applied to a value and a type". `carried` of that expression reads
+the type back. Nothing else is known of a field: a value that is
+not known, and is not that expression, has no fact about what it
+carries.
+
+**What a path learns.** A fact is an expression's key and a
+value. The path learns:
+
+- that a whole condition is true, or false;
+- that an expression equals a value written out, from `same` on
+  the true side. This rule is off wherever a field is registered,
+  so it is off in the standard language;
+- nothing from "this or that". An `||` is a choice whose second
+  branch is not a truth, so only the whole is learned.
+
+**A choice on a condition not known** specializes both branches,
+each knowing the condition its way. A read pushed onto a choice
+whose branches are known goes into both. So a value that is one of
+two types by an `if` in view is already handled, by shape.
+
+**An instance of a function** is made for what is known of its
+arguments, and for the facts its body looked up. A recursive call
+keeps a value made during the specialization only where it equals
+what the open call was given.
+
+**Not there:**
+
+- a fact about a field of a value that is not known;
+- a fact that a value is one of several;
+- anything known of the elements of a structure that is not
+  present entry by entry;
+- a choice the specializer writes that the source did not;
+- a count of the instances made, reported: the kernel keeps it and
+  does not say it;
+- a program specialized from its entry. Only the primitive
+  `specialize` and a function made inside a body begin one
+  (`docs/records/book-pass/one-evaluation-proposal.md` §14 to
+  §17).
+
+## 3. The mechanism: a field fact
+
+**One new sort of fact.** Of an expression that is not known, the
+path may hold: *its field `f` is one of these values*. The list is
+short. A list of one is an exact type.
+
+**One more for a collection.** Of an expression that is not known,
+the path may hold: *the field `f` of each of its elements is one
+of these values*.
+
+That is the whole of what the kernel learns to carry. The kernel
+does not know what a type is: it knows a registered field and a
+list of values.
+
+**Two values of a field are told apart as the field says.** A type
+is known by its name, and `Box[Int]` written twice is two
+structures of one name (`generic-types.md` §13). So the kernel
+cannot compare two types by what they hold. The registration of a
+field gives the function that says whether two of its values are
+one: for `type`, that their names are equal. See the asks.
+
+### 3.1 Where a field fact comes from
+
+| Where | What is learned |
+|---|---|
+| a value made in view | its type, as today |
+| an argument at a call | the instance's parameter has the fact the argument had |
+| a choice whose branches each know the field | the two lists as one |
+| a read by place from a collection with an element fact | that list |
+| an array written out | an element fact: the types of its items |
+| a test for the type, on its true side | a list of one |
+| the same test, on its false side | the list without that one |
+| a claim that the value conforms to `T` | see §4 |
+
+**Not learned, until type variables** (step 5 of the order): what
+`map` gives. Its function's answer has a type the method cannot
+say.
+
+**An effect's answer** has no field fact. The maintainer's reading
+is that the code under an effect makes values of exact types from
+plain data; then the fact comes from that code, where it is in
+view. Where it is host code, nothing is known.
+
+### 3.2 What a field fact is used for
+
+**A read of the field.** Where the path holds a list of one, the
+read is that value. The search for a method then runs while
+specializing, as it does today for a value made in view.
+
+**Case by case.** Where the list is longer, the specializer writes
+a choice the source did not: a test of the field against each
+value but the last, and the rest of the body specialized once for
+each. The last case has no test.
+
+- The split is made where the field is first read, and covers
+  what follows in that function's body.
+- It is made only for a list no longer than a bound. Over the
+  bound, nothing is split and the search stays.
+- A loop over a collection with an element fact is the same split
+  inside the function the loop applies. For one type there is one
+  case and no test.
+
+**The size.** A function that reads the fields of `k` values, each
+one of `n` types, has `n` to the `k` cases at worst. The bound on
+a list, and the budget `specialize` has, are what holds it. It is
+the first thing to measure.
+
+## 4. A conforming type
+
+A claim that a value conforms to `T` gives no list by itself. Two
+ways give one, and the maintainer ruled they are combined.
+
+**The exact types of a program.** While specializing from the
+entries, the specializer records each value a field was written
+with. For `type` that is every type a value was made of. Call it
+the program's exact types.
+
+- A value that conforms to `T` is then one of the program's exact
+  types that conform to `T`. That is a list, and §3.2 applies.
+- The list is complete only where every entry was specialized to
+  its end, and no value's type came from where the specializer
+  could not see.
+
+**The record of overrides.** Of that list, the types that hold
+their own method under one symbol are few: most hold the one they
+drew. Cases with one method are one case. So where no type of the
+list overrides `add`, there is one case and no test, however long
+the list.
+
+**The test for the exact type.** Where the list is not complete,
+or is over the bound, the specializer may still write one test,
+for the type the claim names, with the search as the other case.
+
+**What is assumed is said.** Code specialized on a list taken from
+the program's exact types carries that list as what it assumed. A
+later phase that brings a type the list does not hold, at
+deployment or at launch, finds the assumption broken, and
+specializes that function again from its source, which is kept.
+
+Building the later phases is the acceptance stream's, in
+`next/launch/`. This proposal builds the record of what was
+assumed, and a function that checks it against a list of types.
+
+## 5. Bounds, and what is dropped
+
+- **A list has a bound.** Proposed to start at 4 and be set by
+  tests.
+- **Field facts do not make the instances endless.** Every list
+  is drawn from the program's exact types, which are finitely
+  many. So a recursive call may keep them, as the maintainer
+  prefers.
+- **The facts of a path have a bound**, set by tests. Proposed
+  order of what goes first where it is reached:
+  1. a fact about an expression the rest of the body cannot read;
+  2. a truth of a whole condition, the oldest first;
+  3. the longest list, which becomes "not known";
+  4. a list of one, last.
+- Each drop is counted, so a test can say what a bound cost.
+
+## 6. An annotation layer
+
+A control or a fact written beside the code never changes an
+answer. It may only let the specializer decide sooner. Three are
+in view:
+
+- a fact that a value is of an exact type, which the specializer
+  checks where it can and tests where it cannot;
+- a bound for one function's lists;
+- a mark that a function is to be specialized at an entry.
+
+A claim left undecided in what is exported is reported, so that an
+assistant can look for the smallest fact that decides it. None of
+this is built by this proposal: it says only that the mechanism
+leaves room for it.
+
+## 7. What to measure
+
+For each step: the steps of a call as written, specialized and by
+hand; the steps `specialize` took; the parts of what was made; the
+instances made.
+
+**The hypothesis, three ways.** One program is specialized early
+only, from its entries only, and both. Each reports the steps
+`specialize` took, the steps of the run, and the size of what was
+made.
+
+This needs a program specialized from its entry, which is not
+built and was ruled to belong to a later build. Proposed: a
+harness in the tests of `next/ext/`, which specializes the
+function a program's text binds as its entry. It is a measuring
+tool and no feature of a build.
+
+**The three figures of `generic-types.md` §7**, which wait on
+this: the types a program makes; the instances of a function over
+a collection; a loop over an array of one exact type and of two.
+
+## 8. The order of building
+
+Each its own pull request.
+
+1. **The counts.** `specialize` reports the instances it made.
+   The harness of §7, and the three-way measure on programs as
+   they are today. This tests the hypothesis before anything is
+   added.
+2. **A field fact of one value, across a call.** The exact type
+   of a parameter, from its argument. The registration says when
+   two values of a field are one.
+3. **Lists.** The choice with a field known in each branch; the
+   split, with its bound; the test's two sides.
+4. **Element facts.** An array written out; a read by place; the
+   function a loop applies.
+5. **The program's exact types, and overrides.** The conforming
+   type as a list; one case where no type overrides; what was
+   assumed, recorded and checked.
+6. **The bound on a path's facts**, and the order of dropping,
+   by tests.
+
+Step 1 may show that specializing from the entries finds every
+exact type in the programs there are. Then steps 5 and 6 shrink:
+a conforming type is met only at an effect.
+
+## 9. Asks
+
+All eight were approved by the maintainer on 2026-12-08, in
+conversation ("All eight approved"). They stand as written, and
+the four terms of §10 are ratified.
+
+1. **One mechanism: the field fact of §3**, a list of values for
+   a field of a value not known, and the same for each element.
+   Recommended.
+2. **The registration of a field says when two of its values are
+   one.** For `type`: equal names. Recommended. The other course
+   is that the standard language keeps one structure for each
+   type name, which `Array[Int]` and `Box[Int]` do not do today.
+3. **The bound on a list starts at 4**, and tests set it.
+4. **The order of dropping of §5.**
+5. **The record of what was assumed is built here; the phases
+   that check it later are the acceptance stream's.**
+6. **A harness in the tests of `next/ext/` that specializes a
+   program from its entry**, to measure with. It is no feature of
+   a build.
+7. **The order of §8**, with the counts and the three-way measure
+   first.
+8. **Ratify or strike the terms of §10.**
+
+## 10. Terms introduced
+
+- **Field fact** — what a path knows of a value that is not
+  known: that a field it carries is one of a list of values.
+- **Element fact** — the same, of each element of a collection
+  that is not known.
+- **Exact types of a program** — the types a value was made of on
+  the paths from the program's entries.
+- **Case split** — a choice the specializer writes that the
+  source did not: a test of a field against each value of a list,
+  and the body specialized for each.
+
+## 11. Built, 2026-12-08: the counts, and the three-way measure
+
+The first step of §8.
+
+**The counts.** An evaluation that specialized says what every
+`specialize` in it took together (`Result.specializing` in
+`next/kernel/interface.ts`, and the same on what a run gives in
+`next/ext/run.ts`):
+
+- `calls`: the specializations asked for, not counting one begun
+  inside another;
+- `steps`: what they spent;
+- `instances`: the specialized instances made;
+- `parts`: the expressions left in the functions made, each
+  counted once. A value held in what is left is walked too, so a
+  type held there adds the functions of its members.
+
+**The harness** is `next/ext/standard/entries.test.ts`. A program
+is a list of lines and an entry. The entry stands for the code
+under an effect: it is handed two values nothing is known of,
+writes the type `Int` on each, and calls the program. Four texts
+are made:
+
+- *written*: the lines as they are;
+- *early*: each function specialized by itself where it is bound,
+  knowing nothing, before any that calls it;
+- *entry*: the lines as they are, and the entry specialized;
+- *both*: early, and then the entry specialized.
+
+### 11.1 Measured
+
+Three programs: numbers (a function with types that calls
+another), shapes (a type defined, a value made and read), arrays
+(an array written out with items not known, handed to a function
+that claims its elements).
+
+Steps for one call, over a function that hands back its argument:
+
+| | written | early | entry | both |
+|---|---|---|---|---|
+| numbers | 611 | no answer | 21 | no answer |
+| shapes | 1,355 | 21 | 21 | 21 |
+| arrays | 1,124 | no answer | 20 | no answer |
+
+What `specialize` took:
+
+| | steps | instances | parts |
+|---|---|---|---|
+| numbers, entry | 6,612 | 80 | 33 or 34 |
+| shapes, entry | 7,365 | 92 | 34 |
+| arrays, entry | 5,266 | 64 | 33 or 34 |
+| shapes, early | 32,395 | 299 | 22,026 |
+| shapes, both | 32,434 | 299 | 22,099 |
+| numbers, early | over 109,000, and no function | | |
+| arrays, early | over 110,000, and no function | | |
+
+The parts of one program differed by one between two runs. The
+cause is not looked for.
+
+### 11.2 What it shows
+
+- **From the entry alone, each program is specialized whole.**
+  About 21 steps a call, which is a thirtieth to a sixtieth of the
+  code as written, for 5,000 to 7,400 steps of `specialize`.
+- **Early added nothing where it worked.** Shapes took the same 21
+  steps a call each way. Early cost four times the steps of
+  `specialize` and left 650 times the parts.
+- **Early broke two of three.** See the fault below.
+
+For these three programs the maintainer's hypothesis holds: every
+exact type was found on the path from the entry, and specializing
+early improved nothing. Three small programs do not settle it.
+None has a value of several types, a collection of several, or a
+recursive function: those are where it was said it may fail
+(`claim-knowledge.md` §8).
+
+### 11.3 A fault found
+
+**A function that calls a function already specialized, made of
+one with types, does not fit its budget.** The smallest case:
+
+    add(a: Int, b: Int): Int => a + b
+    fadd = spec(add)
+    once(a, b) => fadd(a, b)
+    f = spec(once)
+
+`spec(add)` takes about 9,000 steps. `spec(once)` does not end in
+100,000. Given 3,000,000 it ends, in 543,000 steps, and leaves
+466,000 parts. With `add` written with no types it takes 9,500. So
+it is growth, and not a search without end.
+
+It is not mended here. The cause is not looked for yet. Two tests
+of the harness hold what is hoped for, as tests to do.
+
+It matters for the phases after the first: code specialized once
+and specialized again at deployment or at launch (§4) is this
+case.
+
+### 11.4 Asks
+
+Both were approved by the maintainer on 2026-12-08, in
+conversation ("Both approved"). The fault of §11.3 is mended
+next, before step 2 of §8.
+
+1. **Is the fault of §11.3 mended next**, before step 2 of §8?
+   Recommended. A later phase that specializes again what was
+   specialized needs it, and the cause may bear on how a field
+   fact crosses a call.
+2. **More programs for the measure**: one with a value of two
+   types by a choice, one with an array of two types, one with a
+   recursive function. Proposed to be added with the steps that
+   build what each needs (steps 3 and 4), and the recursive one
+   with the mend.
+
+## 12. Mended, 2026-12-08: a function over one already specialized
+
+The fault of §11.3 is mended. A function that calls a function
+already specialized now fits its budget. The measure has a fourth
+program, with a function that calls itself.
+
+### 12.1 The cause
+
+A function that `specialize` makes is a block around a body. The
+block binds each specialized instance to a name. The body and the
+instances call the instances by those names.
+
+When another specialization opens that function, it evaluates the
+block. A call met while specializing is opened where it is met,
+unless its function is being opened already. An instance was not
+being opened, so each call of an instance opened the instance's
+body again. That happened under conditions not decided as well.
+The instances call one another, so one body was written in again
+along each way that leads to it. An instance that calls itself was
+then made anew: once knowing nothing, and once for each knowledge.
+
+Nothing new was known at any of those calls. The work was done
+again, and what it left was many times larger.
+
+### 12.2 The mend
+
+All of it is in `next/kernel/machine.ts`.
+
+1. **A call of a written instance, under a condition not decided,
+   is not opened where it is met.** It goes the way a call of a
+   function being opened goes (`specializedFor`). Under a decided
+   condition it is opened as before, as a run would open it.
+2. **The call stays a call where it knows nothing more.** That is:
+   it knows no argument, and no fact in force is about anything
+   the instance's body looks up that the instance was not made
+   knowing. Each written instance keeps that list (`writtenAsks`).
+   Where the call does know more, an instance is made for it, as
+   before.
+3. **The mark follows a copy.** A written instance is copied when
+   it is tied to its block, and when a second specialization
+   writes it out again under a name. A copy is still a written
+   instance (`isWrittenInstance`). Without this, the third
+   function over one that calls itself took 583,000 steps.
+4. **A block of written instances is the whole function's to
+   write out**, whichever body evaluated it. An instance holds
+   nothing of the body it is evaluated in. Without this, a call
+   that stays a call can be read from another body, and the kernel
+   faults: one test of `next/ext/specialize.test.ts` showed it. A
+   block with an instance that holds an unknown of a body around
+   it stays that body's.
+
+### 12.3 Measured
+
+The smallest case of §11.3, steps of `specialize` and parts left:
+
+| | Before | After |
+|---|---|---|
+| `spec(add)` | 9,235 steps, 6,620 parts | 9,068 steps, 6,455 parts |
+| `spec(once)`, over it | 545,000 steps, 459,000 parts | 3,511 steps, 2,623 parts |
+
+Four functions, each over the one before, the last an entry that
+gives its arguments their types: 9,068, 16,167, 13,939 and 338
+steps. Before, the second did not end in 100,000.
+
+A function that calls itself, a function over it, and an entry
+over that: 18,090 steps, then 12,734, then 3,128.
+
+The measure of §11.1, steps a call, and the steps all the
+specializations of the text took:
+
+| Program | Written | From its entry | Early | Early, steps to specialize |
+|---|---|---|---|---|
+| numbers | 611 | 21 | 21 | 45,207 |
+| shapes | 1,355 | 21 | 21 | 32,395 |
+| arrays | 1,124 | 20 | 20 | 52,181 |
+| counted | 771 | 345 | 199 | 37,780 |
+
+"Counted" is the new program:
+
+    count(n: Int, acc: Int): Int => if n == 0 then acc else count(n - 1, acc + 1)
+    main(a: Int, b: Int): Int => count(b, a)
+
+Early and then from the entry gives the same steps a call as early
+alone, for every program.
+
+From its entry, shapes and arrays now leave 47 parts where they
+left 33 or 34. Their steps a call are as they were. The cause was
+not looked for.
+
+### 12.4 What it shows
+
+- **Specializing early now answers for every program.** For three
+  of the four it reaches the steps a call that the entry reaches.
+  It takes five to ten times the steps to specialize: each level
+  does part of the work again.
+- **A function that calls itself is specialized poorly from its
+  entry.** 345 steps a call of 771, and 5,225 parts left. Each
+  turn checks the claims of its parameters again: the type of
+  `n - 1` is not known to the instance the turn calls. Specialized
+  early it takes 199. Why early does better was not looked for.
+  This is a case for steps 2 to 4 of §8, and is not mended here.
+- **Where a call does know more, the instance's body is evaluated
+  again**: once knowing nothing, then once for the knowledge. The
+  second of four levels takes 16,167 steps where the first took
+  9,068. It fits, and is not mended here.
+
+### 12.5 Tests
+
+Two new tests in `next/ext/standard/specialized.test.ts`: the
+smallest case, and the four levels. In
+`next/ext/standard/entries.test.ts` the two tests that were to do
+(numbers and arrays, specialized early) are tests now, and each
+test of a program specialized early also holds its measured steps.
+Run with the mend off, both new tests fail, and three of the four
+programs specialized early fail. Shapes passes with the mend off,
+as it did before.
+
+No condition was weakened. The bounds of a program from its entry
+are now said for each program. They are as they were for the three
+programs of §11, and wider for counted: half the steps as written,
+and 8,000 parts.
+
+### 12.6 Asks
+
+Both were approved by the maintainer on 2026-12-08, in
+conversation ("I agree, merge, then step 2, then we'll take
+another look at this program"). Three things were said with the
+ruling, and are held for after step 2:
+
+- **Instances of a function that calls itself.** The maintainer's
+  view: more than one specialized instance of one function should
+  be made only when a call is devirtualized and unfolded where it
+  is written. Today an instance that knows nothing is made first,
+  and one more for each knowledge. A rule is proposed with the
+  figures of step 2: an instance is made for the knowledge at the
+  call that enters the function from outside, and a call from
+  inside goes to it where its knowledge is the same.
+- **What an instance gives back.** The maintainer has a simple
+  rule in mind for the answer's claim, not complete, that serves
+  most practical cases. It is discussed after step 2.
+- **A standard way to describe a test of the specializer, and a
+  trace.** The maintainer wants to review what the specializer
+  does step by step: each test it makes, each action and each
+  result, logged while it specializes. A proposal is owed.
+
+1. **Is the recursive program's result from its entry left as a
+   finding for steps 2 to 4 of §8**, and not mended before them?
+   Recommended. What is missing there is knowledge of a value
+   across a call, which those steps build.
+2. **Is step 2 of §8 next?** Recommended: a field fact of one
+   value across a call.
+
+## 13. Built, 2026-12-08: a field fact of one value, across a call
+
+Step 2 of §8, in part. An instance now knows a field that its
+argument carried in view. The gain on a function that calls itself
+is small, and §13.3 says why: what unlocks the rest is two things
+that were held for after this step.
+
+### 13.1 What is built
+
+All of it is in `next/kernel/machine.ts`.
+
+- **A field fact.** A fact may now say of a value that is not
+  known what it carries in a field. It is held with the path's
+  other facts, under a key of the value and the field together.
+- **Where it comes from.** At a call that goes to a specialized
+  instance: an argument that is not known, to which a writer was
+  applied in view, carries what the writer wrote. So does an entry
+  of a structure made anew, handed over as an argument. The
+  standard language hands every call's arguments over in such a
+  structure, so the entries are the case that matters.
+- **A structure with nothing known but such a field is now known
+  in part.** Before, a structure whose entries were all unknown
+  was handed over whole, and its shape was lost with it.
+- **What the field holds must be a value that was there before
+  the specialization**, as an argument that stays known must. A
+  type made anew, as `Array[Int]` is where it is written, makes no
+  fact yet.
+- **Where it is used.** A read of the field (`carried`) of a value
+  not known is what the fact says. The instance that knows nothing
+  notes that its body read the field, so an instance is made for
+  the fact only where the body would use it.
+
+**Not built: the registration saying when two values of a field
+are one.** Two facts are one where what they hold is one value.
+`Box[Int]` written twice is two values, but a type made anew makes
+no fact yet, so no case needs the rule today. It is asked below.
+
+### 13.2 Measured
+
+Steps a call, specialized from the entry:
+
+| Program | Before | With the field fact |
+|---|---|---|
+| counted (§12.3) | 345 | 267 |
+| a shape passed down two turns, types written | 319 | 242 |
+| the same, no types written | 563 | 485 |
+
+Numbers, shapes and arrays are as they were, to the step: 21, 21
+and 20 steps a call, and the same steps to specialize.
+
+Counted takes 17,000 steps to specialize where it took 11,465.
+The instance that knows nothing is still made first, and then one
+for the fact.
+
+### 13.3 Why the gain is small
+
+Counted with no types written at all takes 276 steps a call from
+its entry (345 with them). So the claims are the small part. The
+cost is the search for the methods of `==`, `-` and `+` at each
+turn.
+
+In the standard language every operation is a call of one
+function of the library, `applied`: `n - 1` is
+`applied(sub, [n, 1])`. A function's body is itself reached
+through `applied`, so inside any body `applied` is a function
+being opened. Under a condition that is not decided, a call of a
+function being opened goes to a specialized instance. So `n - 1`,
+in the branch of `if n == 0`, is a call of an instance. Even the
+`1` is one, with no unknown.
+
+Nothing is known of what an instance gives back. So at the call
+`count(n - 1, acc + 1)` neither argument carries a type in view,
+and no field fact is made for the turn's own instance. The fact
+does cross where a value is handed on as it is: `s` in
+`walk(s, n - 1)`.
+
+Two things would unlock it. Both were held for after this step
+(§12.6):
+
+- **What an instance gives back.** An instance whose body is
+  evaluated, and ends in a value with a field written in view,
+  gives a value that carries that field.
+- **When a call is unfolded where it is written.** `applied` with
+  `sub` is not the open call of `applied` with `count` coming
+  round again: what is known of it differs. The simplest rule was
+  tried: unfold where the known arguments differ from those of
+  every open call of the function. It did not end in the budget of
+  100,000 steps, so it wants design and not a patch.
+
+### 13.4 Tests
+
+- `next/ext/standard/specialized.test.ts`, one new test: a shape
+  passed down the turns of a function takes 218 steps a call
+  specialized, under a bound of 240. With the field fact off it
+  takes 261, and the test fails.
+- `next/ext/standard/entries.test.ts`: counted from its entry is
+  held to four tenths of the steps as written, where it was half.
+
+**One condition is weakened**, and is asked: counted from its
+entry may take 20,000 steps to specialize, where every program
+was held to 15,000.
+
+### 13.5 Asks
+
+1. **Is counted's bound on the steps to specialize raised to
+   20,000?** It takes 17,000, for 78 steps fewer at each call.
+   Recommended, until the instance that knows nothing is no longer
+   left beside the one made for the fact.
+2. **Is the registration's rule for when two values of a field
+   are one left until a type made anew makes a fact?**
+   Recommended: it has no case today, and it belongs with
+   `Array[Int]` and element facts (step 4).
+3. **Are the two things of §13.3 taken next, before lists (step
+   3)?** Recommended. Without them a field fact does not reach the
+   turns of a function that calls itself, and lists would be built
+   on knowledge that does not arrive. This is the discussion the
+   maintainer set for after step 2.
+
+## 14. Proposed: a trace of the specializer, and a standard test of it
+
+Asked by the maintainer on 2026-12-08: to review what the
+specializer does step by step, and a standard way to describe a
+test of it. Nothing of this section is built.
+
+### 14.1 Why
+
+§13.3 was found by adding lines to the kernel that print, by
+hand, and taking them out again. Four questions were asked of it,
+and each is a question a reviewer would ask too:
+
+- Which calls went to a specialized instance, and what did each
+  hand over?
+- Which knowledge applied at the call, and which instance was
+  chosen or made?
+- Which reads of a field found a fact, and which found none?
+- Which calls of a function being opened were met, and under how
+  many conditions not decided?
+
+### 14.2 What the kernel tells
+
+The kernel already tells a host what it does, one thing at a time
+(`Kernel.observe`): a branch and the side taken, a call opened, a
+claim and its outcome, an effect, a refutation. Each names the
+part of the program it is about and the place it was written at.
+
+The trace adds what is particular to specializing:
+
+| Told | Says |
+|---|---|
+| a call left as a call | the function, and why: nothing is known, or it is an instance that knows nothing more |
+| a call sent to an instance | the function; each argument as known, not known, or known in part; the field facts and the facts that apply |
+| an instance made | its number, the function, what it was made knowing, and the instance it was made beside |
+| an instance met again | its number |
+| a fact learnt | the condition, and the side |
+| a fact used | the fact, and what it decided |
+| a field read | the field, and whether a fact answered |
+| a function made that did not fit | the function, and the steps it was given |
+
+Each is told only while an observer is set. With none, nothing is
+built and nothing is counted, as today.
+
+### 14.3 The form a person reads
+
+One line for each thing told, indented by the depth of the calls
+open, with the place in the program's text. A sketch for the
+second turn of `count`, written by hand from what the lines of
+§14.1 showed, and not the output of a tool:
+
+    count  3:38  call of applied (open), 1 condition not decided
+      arguments: count (known); [n - 1, acc + 1] (known in part: 2 entries, 0 known)
+        entry 0: a call of instance 7. Nothing is known of what it gives.
+        entry 1: a call of instance 11. Nothing is known of what it gives.
+      facts that apply: none
+      -> instance 4 (knows nothing), met again
+
+The line "nothing is known of what it gives" is the finding of
+§13.3, and here it is read off the trace.
+
+A value is shown short: a number or a text as itself, a type by
+its name, a function by its name where it has one, anything else
+by its kind. The steps spent so far stand at the start of a line
+where asked for.
+
+### 14.4 A standard test of the specializer
+
+A test says four things, in one form:
+
+1. **The program**, as text.
+2. **What is specialized, and what is known at its entry.**
+3. **What is expected of the result**: that it answers as written
+   on the arguments given; the steps a call; the steps to
+   specialize, the instances and the parts.
+4. **What is expected of the trace**, where the test is of a
+   decision: a few lines that must be there, or must not. For the
+   test of §13.4: "the call of `walk` is sent to an instance made
+   knowing the type of entry 0".
+
+The measured tests of `specialized.test.ts` and `entries.test.ts`
+say 1 to 3 today, each in its own way. They would be said in this
+one form, and a tool would print any of them with its whole trace
+for review, as `next/ext/show-experiment.ts` prints an experiment
+with what was made of it.
+
+### 14.5 Asks
+
+1. **Is the trace built this way**: more things told through
+   `Kernel.observe`, and a tool that prints them?
+2. **Is it built before the two things of §13.3**, so that those
+   are designed and reviewed with it? Recommended.
+3. **Are the present measured tests moved to the one form**, or
+   only new ones written in it? Recommended: new ones first, and
+   the present ones when each is next touched.
+
+## 15. Ruled, 2026-12-09
+
+The maintainer ruled the asks of §13.5 and §14.5.
+
+| Ask | Ruling |
+|---|---|
+| §13.5, 1: the bound on the steps to specialize `counted` from its entry is 20,000 | Raised. See the remark below. |
+| §13.5, 2: the rule that two values of one field are one waits for element facts | It waits, since no test case asks for it now. |
+| §13.5, 3: what an instance gives back, and when a call is unfolded in place, come before lists | Yes. |
+| §14.5, 1: the trace is more things told through `Kernel.observe`, and a tool that prints them | Yes. |
+| §14.5, 2: the trace is built before the two things of §13.3 | Yes. |
+| §14.5, 3: which tests are said in the one form | Open. The maintainer asked what the one form is; the answer is §14.4, and the ask is carried to the pull request that builds the trace. |
+
+The maintainer's remark on the first: a bound on steps is a
+protection against a specializing that runs away, and little more.
+The review of the research found bounds of little use in
+themselves, and better controls against running away than a bound
+can be found. So the question is open whether a bound for each
+program belongs among a test's conditions at all. Until it is
+ruled, the bounds stand as they are and no new one is added for a
+program of its own.
+
+## 16. Built, 2026-12-09: the trace, and the one form of a test
+
+Ruled in §15. The specializer tells a host what it does, a tool
+prints it, and two tests are said in the one form of §14.4. One
+ask of §14.5 was still open, and is ruled in §16.6.
+
+### 16.1 What the kernel tells
+
+`Kernel.observe` tells one more kind of thing, "specializing"
+(`Specializing` in `next/kernel/interface.ts`). Each is told with
+the part of the program it is about, the part's place, and the
+steps the evaluation had spent.
+
+| Told | Says |
+|---|---|
+| begun | a specialization began: the function, and the steps allowed |
+| ended | it ended: made, at its limit, left as written, or refuted; the steps spent and the instances made |
+| met | a call of a function being opened was met under conditions not decided: how many, and for each argument whether it is known, not known, or known in part, with the fields its unknowns carry |
+| left | the call stays a call, and which of three reasons |
+| sent | the call goes to an instance: its number, whether it was made for this call, made before, or is open, and the facts it was made knowing |
+| instance | the body of a new instance is evaluated from here: its number, what it knows, and the instance it was made beside |
+| done | that body is evaluated |
+| learnt | a branch or a claim put facts in force: the condition, how it came out, how many facts |
+| used | a fact in force answered what an expression would have left |
+| field | a field of a value not known was read, and whether a fact answered |
+
+Nothing is put together where no host listens. A test holds that
+the program prints the same, in the same steps, with the same
+counts, with a host listening and without.
+
+The machine tells this kind. The reference kernel does not: it
+specializes without the machine's instances, and a trace of it
+would be another trace. The kernel's test says so where the two
+differ.
+
+Two things of the table in §14.2 are told otherwise than proposed.
+"An instance met again" is the `sent` line, which says how the
+instance was come by. "A function made that did not fit" is the
+`ended` line with the outcome "as written".
+
+### 16.2 The tool
+
+    npx tsx next/ext/show-trace.ts --own '<the lines of a program; separated>'
+    npx tsx next/ext/show-trace.ts --own --case counted
+
+One line for each thing told, indented by the specializations and
+instance bodies open, with the place as line and column. A part
+written in a text is shown as written; a function by its name.
+`--steps` begins each line with the steps spent. `--own` keeps the
+lines about a part of the program's own text and leaves out the
+modules'. `--only` keeps the kinds named. `--case` prints a test
+of §16.4 with its trace, and says of each line it expects whether
+it was found.
+
+### 16.3 What the trace of `counted` shows
+
+The whole trace of `counted` specialized from its entry is 9,018
+lines, of which 6,733 say what a branch learnt. The lines about
+the program's own text are 38. They begin:
+
+    3:1  specializing entry, with 100000 steps
+      2:1  specializing main, with 2000 steps
+      2:1  ended, as written: 2000 steps, 26 instances
+      1:1  specializing count, with 2000 steps
+      1:1  ended, as written: 2000 steps, 26 instances
+      1:63  call of applied met under 1 condition not decided; arguments 0: known; 1: known in part, 2 not known, carrying type
+      1:63  instance 2 of applied, knowing nothing
+      1:63  instance 2 done
+      1:63  instance 7 of applied, knowing type of write(value, t) is {name: "Int", ...}, beside instance 2
+      1:63  instance 7 done
+      1:63  -> instance 7 (made for this call), knowing type of write(value, t) is {name: "Int", ...}
+      ...
+      1:57  call of applied met under 1 condition not decided; arguments 0: known; 1: not known
+      1:57  instance 12 of applied, knowing nothing
+      1:57  instance 12 done
+      1:57  -> instance 12 (made for this call), knowing nothing
+
+Three things are read off it.
+
+- **The finding of §13.3 is two lines.** At column 63, `n - 1`
+  hands over `n` carrying its type, and its instance is made
+  knowing it. At column 57, the call of `count` hands over what
+  two instances gave, and nothing is known of it.
+- **4,000 of the 17,034 steps make nothing.** `main` and `count`
+  are each specialized where they are made, with 2,000 steps, and
+  each ends at that limit and stays as written. Each made 26
+  instances that are dropped. This was not known before the trace.
+- **Most of the work is in the modules.** 8,980 of the 9,018 lines
+  are about a part of the standard language's own modules:
+  conformance, members, types.
+
+The trace of `walked` (§13.4) shows one thing more. At the call of
+`walk` inside `walk`, the structure `s` is counted known, and the
+call goes to one instance that knows nothing. No fact of a field
+is used there. The gain measured in §13.2 for that program is at
+`n - 1`, as in `counted`. The comment on the test of §13.4 said
+the instance was made knowing the type of `s`; it is corrected.
+Whether `s` should count as known there, holding a value that is
+not, is to be looked at with what an instance gives back.
+
+### 16.4 The one form of a test
+
+`SpecializationCase` in
+`next/ext/standard/specialization-case.ts`:
+
+| Part | Field | Says |
+|---|---|---|
+| The program | `program` | the lines, in the standard language |
+| What is specialized | `specialized`, `budget` | the name of a function of the program, and the steps given. Nothing is known at its entry but what the text says |
+| What is expected of the result | `calls` | the arguments of each call. Each must print as the function as written prints |
+| What is expected of the trace | `trace` | conditions, each a sentence and what must hold of the things told (§17) |
+
+The cases are in `next/ext/standard/specialization-cases.ts`:
+`counted` and `walked`. The form has no bound on steps yet, by
+the remark of §15.
+
+### 16.5 Tests
+
+- `next/kernel/kernel.test.ts`: the host is told what the
+  specializer did, in order, for a function of three lines; and
+  nothing where none listens, in the same steps.
+- `next/ext/standard/specialization-case.test.ts`: the two cases;
+  a trace is whole (each thing begun is ended, the steps never go
+  down, the steps said at the end are the steps counted);
+  listening changes nothing.
+
+One test was changed. The listener of the kernel's tests of
+`observe` collected every kind told as a line, and a test of it
+lists the lines exactly. It now keeps what the specializer did in
+a list of its own. The lines that test expects are as they were.
+
+### 16.6 Ruled while this was built, 2026-12-09
+
+The maintainer confirmed both asks left open in §15, as
+recommended.
+
+- **New tests are written in the one form first.** A present
+  measured test moves to it when it is next touched.
+- **One loose bound serves every program, as a guard.** The
+  measured figures are reported and no condition is set on them.
+  So `next/ext/standard/entries.test.ts` no longer bounds the
+  steps to specialize and the parts left for each program (15,000
+  and 100; 20,000 and 8,000 for `counted`). One guard holds for
+  all: 50,000 steps, half of what `spec` gives, and 20,000 parts.
+  The share of the steps as written that a call may take stays a
+  condition for each program: it says that specializing gained.
+
+### 16.7 Asks
+
+1. **Is the change to the kernel test's listener accepted?** It
+   keeps the new kind apart; no line expected is changed.
+2. **Is the specializing of a function where it is made, at 2,000
+   steps and dropped, taken with the two held items?** It costs
+   4,000 of 17,034 steps in `counted`. Recommended: yes, since
+   when a function is opened in place decides it.
+
+## 17. Ruled, 2026-12-09
+
+The maintainer ruled the asks of §16.7 and of the pull request.
+
+| Ask | Ruling |
+|---|---|
+| The change to the kernel test's listener | Accepted. |
+| The specializing of a function where it is made, with the two held items | Yes: the three are dealt with at one time. |
+| The trace is the machine's only | Yes. |
+
+The maintainer's remark on the first: while the tool's output and
+the specializer are still changed at every step, a test's
+conditions on a trace stay loose and say what the program does,
+so that they do not change at every step too. Done in the same
+pull request:
+
+- A condition on a trace is a sentence and a check of what was
+  done, not a pattern over the words of a line.
+  `SpecializationCase.trace` is a list of these. The cases say
+  only the decision: for `counted`, that a call written in the
+  program goes to an instance made knowing a field of what it
+  hands over, that one goes to an instance that knows nothing,
+  and that none stays a call.
+- The kernel's test no longer lists every thing told in order. It
+  holds that the specialization is told from its beginning to its
+  end, with what the branch learnt, the call met, and that it was
+  sent to an instance.
+
+Next: the three things at one time. What an instance gives back;
+when a call is unfolded where it is written; and whether a
+function is specialized where it is made.
