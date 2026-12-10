@@ -3892,6 +3892,11 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-10 — more told to an observer: proposed** (the
+  review session). `docs/records/book-pass/told-to-an-observer.md`,
+  five asks: the tool stream's first four requests
+  (`docs/plans/trace-observer.md` §5.1). Next: its ruling, then
+  the build.
 - **2026-12-10 — a ring of calls told as written** (the review
   session). `docs/records/book-pass/what-is-known.md` §23, three
   asks. Next: the tool stream's first four requests

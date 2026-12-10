@@ -232,7 +232,7 @@ export const createKernel: CreateKernel = () => {
     restored, thenGroups, localKey, keep, writtenOf, tallies, waitingAt, waitingClaims, counted, tallyOf,
     tallied, claimRecords, supply, tie, close, substitute, heldByClaim, oneStep, sameInformation,
     carriedBy, registered, written, ruled, asksRules,
-    truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites, asBody, tell, observed, aheadIs,
+    truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites, asBody, tell, observed, aheadIs, stepsAre,
     shared,
   } = core;
   const roots: Root[] = [];
@@ -285,6 +285,7 @@ export const createKernel: CreateKernel = () => {
   /** Set by `waitsOn` when it passes a `then` that waits for work its first part started. */
   let sawGroup = false;
   aheadIs(() => ahead);
+  stepsAre(() => spent);
   const rest = (r: Rest): void => {
     for (const c of collectors) c.set(localKey(r), r);
   };
@@ -344,6 +345,8 @@ export const createKernel: CreateKernel = () => {
         found.binding.memo = r;
         found.binding.rests = rests;
       }
+      // Told where the binding was evaluated: a name read again, its value remembered, is not told again.
+      if (observed() && !(r instanceof Refuted)) tell(found.binding.value as V, { kind: "bound", name: v.sym.fqn, value: out(r) });
       return r;
     }
     if (v instanceof CellV) {
@@ -936,13 +939,20 @@ export const createKernel: CreateKernel = () => {
       // not make it. A call a run would make is opened as a run would open it, a function that
       // calls itself among them, so a claim that rests on such a call is decided or refuted.
       const leftAsCall = ahead && (reaching === undefined || unsure > 0) && opening.includes(fn);
-      if (observed() && !leftAsCall) tell(v, { kind: "call", function: out(fn) });
+      // While a host listens, the end of the call is told too, with the value its body gave
+      // (docs/records/book-pass/told-to-an-observer.md, section 2.3). A call refuted on the way has no end told.
+      const telling = observed() && !leftAsCall;
+      if (telling) tell(v, { kind: "call", function: out(fn), arguments: given.map((a) => out(a as V)) });
+      const ended = (value: V): V => {
+        if (telling && !(value instanceof Refuted)) tell(v, { kind: "result", function: out(fn), value: out(value) });
+        return value;
+      };
       if (!leftAsCall) reaching?.opened.add(fn);
-      if (!ahead) return evaluate(substitute(fn.body, env, new Map()), scope);
+      if (!ahead) return ended(evaluate(substitute(fn.body, env, new Map()), scope));
       if (leftAsCall) return new Expr(fn, given);
       opening.push(fn);
       try {
-        return evaluate(substitute(fn.body, env, new Map()), scope);
+        return ended(evaluate(substitute(fn.body, env, new Map()), scope));
       } finally {
         opening.pop();
       }

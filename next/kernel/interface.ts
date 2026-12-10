@@ -477,12 +477,28 @@ export interface Place {
  * evaluated ahead of what is done: while a function is specialized, for
  * what a `then` or a waiting claim holds back, and after a refutation.
  * Nothing is performed there.
+ * `steps` is the steps the evaluation had spent when the thing was told.
  *   "branch"  a conditional's condition was evaluated. `taken` says which
  *             branch was then evaluated: "then", "else", "both" where the
  *             condition is unknown and a function is being specialized,
  *             or "neither" where it is unknown and nothing is.
  *   "call"    a composed function's body was opened. `function` is the
- *             function.
+ *             function. `arguments` is what the body receives, in the
+ *             order of the parameters, each as it stands: one not
+ *             evaluated yet is an expression, and reading it does not
+ *             evaluate it.
+ *   "result"  the body of a composed function gave its value. `part` is
+ *             the call, as in its "call". The value is as it stands: a
+ *             structure in it may hold entries not evaluated yet. To
+ *             tell it the kernel keeps each call open while a host
+ *             listens, so a function that calls itself as the value of
+ *             its body takes memory by its turns then, and the ends are
+ *             told innermost first. A call that is refuted on the way,
+ *             or that the evaluation's limit cuts off, has none.
+ *   "bound"   a name bound in a block was evaluated. `part` is what the
+ *             name is bound to, `name` the name. A name read again,
+ *             its value remembered, is not told again. A parameter is
+ *             not told: its value is an argument of the "call".
  *   "claim"   an evaluation of a claim came out. `part` is the claim as
  *             written. "waiting" says it is not decided yet.
  *   "effect"  a part of a capability was performed.
@@ -491,17 +507,21 @@ export interface Place {
  *             condition, a function nothing called, a value nothing
  *             read. It is one entry of the result's `refutations`, told
  *             when it is found.
- *   "specializing" one thing the specializer did (`Specializing`), with
- *             the steps the evaluation had spent when it did it. Added
+ *   "specializing" one thing the specializer did (`Specializing`). Added
  *             on 2026-12-09; it changes no call and no other kind. The
  *             machine tells it; the reference kernel tells none.
+ * `steps` on every kind, `arguments`, "result" and "bound" were added on
+ * 2026-12-10 (docs/records/book-pass/told-to-an-observer.md). A run takes
+ * the same steps with a host listening as without.
  */
 export type Observed =
-  | { readonly kind: "branch"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly taken: "then" | "else" | "both" | "neither" }
-  | { readonly kind: "call"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly function: Value }
-  | { readonly kind: "claim"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly outcome: Outcome | "waiting" }
-  | { readonly kind: "effect"; readonly part: Value; readonly at?: Place; readonly ahead: false; readonly capability: string; readonly operation: string }
-  | { readonly kind: "refutation"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly reason: string }
+  | { readonly kind: "branch"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly steps: number; readonly taken: "then" | "else" | "both" | "neither" }
+  | { readonly kind: "call"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly steps: number; readonly function: Value; readonly arguments: readonly Value[] }
+  | { readonly kind: "result"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly steps: number; readonly function: Value; readonly value: Value }
+  | { readonly kind: "bound"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly steps: number; readonly name: string; readonly value: Value }
+  | { readonly kind: "claim"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly steps: number; readonly outcome: Outcome | "waiting" }
+  | { readonly kind: "effect"; readonly part: Value; readonly at?: Place; readonly ahead: false; readonly steps: number; readonly capability: string; readonly operation: string }
+  | { readonly kind: "refutation"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly steps: number; readonly reason: string }
   | { readonly kind: "specializing"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly steps: number; readonly did: Specializing };
 
 /** A fact as a host is told it: what it is about, as that was left, the value known of it, and the field where it is a fact of a field. */
