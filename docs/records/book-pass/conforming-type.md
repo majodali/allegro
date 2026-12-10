@@ -1220,3 +1220,47 @@ parser engine:
 ### 19.7 Terms introduced
 
 No terms introduced. "Field fact" and "case split" are of §10.
+
+### 19.8 Ruled, 2026-12-10
+
+The maintainer ruled the four asks, in conversation.
+
+| Ask | Ruling |
+|---|---|
+| 1. Two parts | Yes: "let's return the 'list', in this case a union of types, and then step two implement the split." |
+| 2. A fact told holds its values | Yes, as recommended. |
+| 3. Part two proposed on its own | Yes, as recommended. |
+| 4. A list makes instances apart | Yes, as recommended. |
+
+The maintainer's remarks:
+
+- **The word.** What §19 calls a list the maintainer calls a set,
+  an unordered collection, or a union, a thing defined as A or B.
+  It is no list of the language. From here the records say **set**
+  for the values a field may hold; the build's pull request asks
+  for the term.
+- **The field.** The field of §19 is `type`, which a value carries
+  beside what it holds. It is not `side`. The program reads `side`
+  from what `pick` gives, and that read asks the type first.
+- **The read after it.** "The `side` field is keyed by different
+  symbols in the two types, so we need the set of results to be
+  transformed across multiple operations." A set of types gives,
+  at the search for a member, a set of members; at the read, a
+  set of what is read. Part one carries a set of a field's values
+  and no more; this is what part two has to settle.
+- **Where the split is not needed.** Were `Sq` and `Rect` of one
+  base type `Poly` with a field `side`, one search would serve
+  both, and a split would be right and not needed. This is the
+  record of overrides of §4. "At this point the split is the best
+  path forward."
+- **Code grown twice.** "If we find redundant code growth a
+  problem, we'll introduce common subexpression elimination."
+- **Terms.** "We likely need a set of terminology for describing
+  PE results with unions and other logical operations on metadata
+  fields." Not drafted here.
+- **The plan behind it.** The maintainer's first plan was to give
+  an expression's result a value "unknown", and to keep all that
+  is known of it beside it as logical expressions; evaluation
+  would then work on unknown values and make new ones, known or
+  not, with new knowledge from the old. "We should try this when
+  we've built a formal logic engine."
