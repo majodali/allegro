@@ -342,8 +342,6 @@ export const createMachine: CreateKernel = () => {
   let forcing = false;
   /** How many scopes have been numbered for writing out: a number is never used twice, so a function made and specialized again keeps its names apart. */
   let scopesNumbered = 0;
-  /** For each function being opened ahead, in step with `opening`: what its call was given, where a call opened it. */
-  const openingWith: (readonly V[] | undefined)[] = [];
   /**
    * Notes that the values made between two counts are the program's: they were made while a value of the
    * program was worked out. It is noted for the specialization at hand and for each one around it: a value
@@ -391,15 +389,30 @@ export const createMachine: CreateKernel = () => {
     tell(part, { kind: "refutation", reason: r.reason });
   };
   /** The functions being opened while evaluating ahead. */
-  const opening: Fn[] = [];
+  /**
+   * The functions being opened ahead, innermost first: each with what its call was given, where a call opened it,
+   * and the one it was opened in. Kept as a chain and not a list, so that a value put off can hold the chain as
+   * it stood where the value was written at no cost.
+   */
+  interface Opened {
+    readonly fn: Fn;
+    readonly given: readonly V[] | undefined;
+    readonly up: Opened | undefined;
+  }
+  let opened: Opened | undefined;
+  const isOpening = (fn: Fn): boolean => {
+    for (let o = opened; o !== undefined; o = o.up) if (o.fn === fn) return true;
+    return false;
+  };
   /**
    * For a value put off while a function is specialized: the functions that were being opened where it was
    * written. It is evaluated among those, wherever it is first needed: an argument is needed inside the
-   * function it was handed to, and a call written in the argument is not a call that function makes.
+   * function it was handed to, and a call written in the argument is not a call that function makes
+   * (docs/records/book-pass/what-is-known.md, section 21).
    */
-  const openWhere = new WeakMap<Lazy, readonly [readonly Fn[], readonly (readonly V[] | undefined)[]]>();
+  const openWhere = new WeakMap<Lazy, { readonly opened: Opened | undefined }>();
   const putOff = <T extends V>(l: T): T => {
-    if (l instanceof Lazy && programs !== undefined && ahead) openWhere.set(l, [opening.slice(), openingWith.slice()]);
+    if (l instanceof Lazy && programs !== undefined && ahead) openWhere.set(l, { opened });
     return l;
   };
   /** The sequences whose first part is being evaluated now, outermost first. */
@@ -1399,20 +1412,14 @@ export const createMachine: CreateKernel = () => {
     const written = v.value;
     p?.using.push(used);
     const where = p !== undefined ? openWhere.get(v) : undefined;
-    const [wasOpening, wasOpeningWith] = where === undefined ? [undefined, undefined] : [opening.splice(0), openingWith.splice(0)];
-    if (where !== undefined) {
-      opening.push(...where[0]);
-      openingWith.push(...where[1]);
-    }
+    const wasOpened = opened;
+    if (where !== undefined) opened = where.opened;
     try {
       const c = framed(passGen(() => evaluate(v.value, v.scope)), { pass: true });
       c.collector = mine;
       r = yield c;
     } finally {
-      if (wasOpening !== undefined && wasOpeningWith !== undefined) {
-        opening.splice(0, opening.length, ...wasOpening);
-        openingWith.splice(0, openingWith.length, ...wasOpeningWith);
-      }
+      opened = wasOpened;
       v.busy = false;
       if (counted) p.within--;
       if (outermost) unsure = unsureAround;
@@ -1758,7 +1765,7 @@ export const createMachine: CreateKernel = () => {
       // function is being opened: the value stands outside the calls that were open when it
       // was written, and a function that hands itself on in such a value would be opened
       // without end.
-      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && (opening.includes(fn) || isWrittenInstance(fn) || (forcing && programs !== undefined && programs.within === 0));
+      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && (isOpening(fn) || isWrittenInstance(fn) || (forcing && programs !== undefined && programs.within === 0));
       if (observed() && !leftAsCall) tell(v, { kind: "call", function: out(fn) });
       if (!leftAsCall) reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
@@ -2617,7 +2624,7 @@ export const createMachine: CreateKernel = () => {
       }
     }
     let open: readonly V[] | undefined;
-    for (let i = opening.length - 1; i >= 0 && open === undefined; i--) if (opening[i] === fn) open = openingWith[i];
+    for (let o = opened; o !== undefined && open === undefined; o = o.up) if (o.fn === fn) open = o.given;
     // A function written as an argument is handed over tied to its scope and not put off: nothing has
     // evaluated it, so it has not been asked whether it holds an unknown of the body it is written in (see
     // `evaluate` of a function). It is evaluated here, as an argument put off is above. Before, it counted as known, and a
@@ -2917,7 +2924,7 @@ export const createMachine: CreateKernel = () => {
   const captures = (v: V, own: readonly Param[]): boolean => walked(capturesWalk(v, withParams(new Map(), own, 1)));
   /** The kernel's primitives whose value is a value made anew. */
   const ANEW = new Set(["join", "slice", "put", "build", "length", "count", "same", "kind", "key", "symbol", "spelling"]);
-  /** In `openingWith`, an argument of a specialized instance that is not known: the same as no value. */
+  /** In what an opened function was given, an argument of a specialized instance that is not known: the same as no value. */
   const UNKNOWN_ARGUMENT = new Param("kernel.unknown");
 
   /**
@@ -2963,8 +2970,8 @@ export const createMachine: CreateKernel = () => {
     // function, as a call to itself that was not opened, and the two must not share theirs.
     const params = f.params.map((p) => new Param(p.name));
     const body = substitute(f.body, new Map(f.params.map((p, i) => [p, params[i]] as const)), new Map());
-    opening.push(f);
-    openingWith.push(undefined);
+    const openedBefore = opened;
+    opened = { fn: f, given: undefined, up: openedBefore };
     if (observed()) did(f, { what: "begun", function: out(f), allowed });
     let outcome: "made" | "limit" | "as written" | "refuted" | undefined;
     let left: V;
@@ -3049,8 +3056,7 @@ export const createMachine: CreateKernel = () => {
       unsure = wasUnsure;
       programs = wasPrograms;
       forcing = wasForcing;
-      opening.pop();
-      openingWith.pop();
+      opened = openedBefore;
       // Counted whether it ended or not: a specialization that ran out of budget spent its steps too.
       specializing.instances += mine.made.length;
       if (outcome !== undefined && observed()) did(f, { what: "ended", function: out(f), outcome, spent: spent - spentBefore, instances: mine.made.length });
@@ -3438,14 +3444,13 @@ export const createMachine: CreateKernel = () => {
     return new Expr(fn, [r, steps]);
   };
   const openingGen = function* (fn: Fn, body: () => Step, given?: readonly V[]): Gen {
-    opening.push(fn);
-    openingWith.push(given);
+    const openedBefore = opened;
+    opened = { fn, given, up: openedBefore };
     try {
       const s = body();
       return s instanceof Call ? yield s : s;
     } finally {
-      opening.pop();
-      openingWith.pop();
+      opened = openedBefore;
     }
   };
 
