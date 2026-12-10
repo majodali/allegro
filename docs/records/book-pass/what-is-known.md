@@ -1407,3 +1407,10 @@ that reads a byte; now it makes none.
 
 No terms introduced. "A call of the function itself" is used as
 §21.1 says.
+
+### 21.8 Ruled, 2026-12-10
+
+All three asks are confirmed by the maintainer: the test of
+§21.1 stands; what `counted` costs to specialize is accepted; and
+the rule for an argument evaluated after (§21.4) is taken up
+next, as a proposal of its own.
