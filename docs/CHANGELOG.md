@@ -3828,6 +3828,14 @@ Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
 2026-12-09 with the plan; entries newest first, directly below this
 line.
 
+- **2026-12-10 — The recorder holds before and after the kernel
+  tells more (B-223 (a trace observer and debugger for the new
+  kernel)).** The kernel stream's pull request #507 builds needs 1 to
+  4 of the plan's §5.1: steps on every kind, a call's arguments, the
+  end of a call, a binding evaluated. `next/trace/record.ts` passes
+  over the two new kinds and keeps steps for the specializer's kind
+  only, so its tests and typecheck hold on `main` and on that branch.
+  Chunk T3 takes the new things up after #507 merges.
 - **2026-12-10 — T2's rulings recorded (B-223 (a trace observer and
   debugger for the new kernel)).** The maintainer ruled the four asks
   of T2's pull request, #497, with its merge: Over and Out go by the
