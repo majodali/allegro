@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-09 — The two other things: proposed (B-174 (the book
+  pass)).** Step 4 of `docs/records/book-pass/what-is-known.md`
+  §8: its §15, with six asks. A function written at the top of a
+  program is not to be specialized where it is made: in the four
+  entry programs that is 4,000 to 6,000 steps each, and all nine
+  such functions are left as written. For unfolding, one small
+  addition and no other change until the parser engine over a
+  grammar is measured. Nothing is built.
 - **2026-12-09 — A function that calls itself (B-174 (the book
   pass)).** Step 3 of `docs/records/book-pass/what-is-known.md`
   §8: its §14. A path that is a call of the instance itself
