@@ -756,13 +756,18 @@ export const createCore = () => {
   const aheadIs = (reader: () => boolean): void => {
     aheadNow = reader;
   };
+  /** The steps the evaluation has spent, as the kernel that counts them reads it. */
+  let stepsNow: () => number = () => 0;
+  const stepsAre = (reader: () => number): void => {
+    stepsNow = reader;
+  };
   /** True while a host listens: what is told is only put together then. */
   const observed = (): boolean => observer !== undefined;
   /** Tells the host that listens one thing the kernel did, with the part it is about and the part's place. */
-  const tell = (part: V, what: { kind: "branch"; taken: "then" | "else" | "both" | "neither" } | { kind: "call"; function: Value } | { kind: "claim"; outcome: Outcome | "waiting" } | { kind: "effect"; capability: string; operation: string } | { kind: "refutation"; reason: string } | { kind: "specializing"; steps: number; did: Specializing }): void => {
+  const tell = (part: V, what: { kind: "branch"; taken: "then" | "else" | "both" | "neither" } | { kind: "call"; function: Value; arguments: readonly Value[] } | { kind: "result"; function: Value; value: Value } | { kind: "bound"; name: string; value: Value } | { kind: "claim"; outcome: Outcome | "waiting" } | { kind: "effect"; capability: string; operation: string } | { kind: "refutation"; reason: string } | { kind: "specializing"; did: Specializing }): void => {
     if (observer === undefined) return;
     const at = part instanceof Expr || part instanceof Fn || part instanceof Struct ? part.at : undefined;
-    observer({ part: out(part), ...(at === undefined ? {} : { at }), ahead: aheadNow(), ...what } as Observed);
+    observer({ part: out(part), ...(at === undefined ? {} : { at }), ahead: aheadNow(), steps: stepsNow(), ...what } as Observed);
   };
 
   /** Records how one evaluation of a claim came out. `from` is what was evaluated: the claim, or what an earlier evaluation left of it. */
@@ -1825,7 +1830,7 @@ export const createCore = () => {
     asData, blockNames, freeNames, utf8, intern, kindOf, wrong, bitsOf, symbolName, entriesOf, hex,
     contentOf, enclosing, markAll, identityOf, declarationsFor, closedFor, claimKey, text, number,
     numberOf, bitList, partOf, sameBits, whole, packed, count64, countOf, textOf, data, failure, list, build, closed,
-    restored, thenGroups, localKey, keep, writtenOf, asBody, tell, observed, aheadIs, tallies, waitingAt, waitingClaims, counted, tallyOf,
+    restored, thenGroups, localKey, keep, writtenOf, asBody, tell, observed, aheadIs, stepsAre, tallies, waitingAt, waitingClaims, counted, tallyOf,
     tallied, claimRecords, supply, tie, close, capturedIn, substitute, heldByClaim, oneStep, sameInformation,
     truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites,
     fieldsExist, carriedBy, registered, written, ruled, asksRules,
