@@ -110,7 +110,9 @@ for (const p of PROGRAMS) {
     // What `specialize` took is said where a run specialized, and not where it did not.
     assert.equal(written.specializing, undefined);
     assert.equal(entry.specializing?.calls, 1);
-    assert.ok((entry.specializing?.instances ?? 0) > 0 && (entry.specializing?.parts ?? 0) > 0, JSON.stringify(entry.specializing));
+    // Until 2026-12-10 this asked that some instance was made too. Those were of the functions specialized where
+    // they were made; a program whose every call is opened where it is written makes none.
+    assert.ok((entry.specializing?.parts ?? 0) > 0, JSON.stringify(entry.specializing));
     // Measured 2026-12-08, steps a call as written and from the entry: numbers 611 and 21; shapes 1,355 and 21;
     // arrays 1,124 and 20. `specialize` took 6,612, 7,365 and 5,266 steps, made 80, 92 and 64 instances, and left
     // 33 or 34 parts: the count of one program differed by one between two runs. With the mend of the same day,

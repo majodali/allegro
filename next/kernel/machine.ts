@@ -1779,7 +1779,18 @@ export const createMachine: CreateKernel = () => {
     }
     if (!(fn instanceof Prim)) {
       if (known(fn)) return new Refuted("a call on something that is not a function", fn);
-      return new Expr(fn, v.args.map((a) => later(a, scope)));
+      const given = v.args.map((a) => later(a, scope));
+      // While a function is specialized, a call of a conditional not decided is the conditional of the two calls:
+      // the condition is evaluated once and first either way, and an argument is evaluated when needed. Each
+      // call is then met in its branch, knowing the condition (docs/records/book-pass/what-is-known.md, section 16).
+      const chosen = programs !== undefined && programs.within === 0 ? leftOf(fn) : undefined;
+      const head = chosen instanceof Expr ? leftOf(chosen.fn) : undefined;
+      if (chosen instanceof Expr && head instanceof KernelPrim && head.name === "if" && chosen.args.length === 3)
+        return evaluate(new Expr(head, [chosen.args[0], new Expr(chosen.args[1], given), new Expr(chosen.args[2], given)]), scope);
+      // And a call of one thing after another is the first, and then the call of the second: after a claim, knowing it.
+      if (chosen instanceof Expr && head instanceof KernelPrim && head.name === "then" && chosen.args.length === 2)
+        return evaluate(new Expr(head, [chosen.args[0], new Expr(chosen.args[1], given)]), scope);
+      return new Expr(fn, given);
     }
     // A primitive function needs every argument, in full: its host code cannot evaluate, so
     // a structure it is handed has every entry evaluated first. The arguments are started

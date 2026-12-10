@@ -141,6 +141,8 @@ const HELPERS = [
   "export made_around(t) =>\n  k = power(2, 5)\n  b = byte(t, 0)\n  x => x + k + b + run(prog, x)",
   "export made_around_long(t) =>\n  big = slow(pat_slow, t, 0)\n  x => x + big + byte(t, 0) + run(prog, x)",
   "export made_use(f, t, x) => f(t)(x)",
+  // A maker and what uses its function, under one entry (2026-12-10): `specialize` is given the function this makes.
+  "export under_entry(f, use) => (t, x) => use(f, t, x)",
   "export made_use_structure(f, t, x) => f(0).a(x) + f(0).b(x, 1)",
   "export made_text = \" a\"",
   "export made_blanks = \"    a\"",
@@ -808,6 +810,25 @@ const madeWhereMade = (name: string, user: string, text: string, x: string): { e
   const ends = k.kind(k.current(done.value)) === "composed-function";
   return { ends, steps: done.steps, original: called(member(name)), made: ends ? called(done.value) : { answer: "none", steps: 0 } };
 };
+/**
+ * The same, from an entry (2026-12-10): the maker and the function that uses what it makes are under one function,
+ * and that function is specialized. Since no function is specialized where it is made
+ * (docs/records/book-pass/what-is-known.md section 15.7), a function made is made fast where its call is met.
+ */
+const madeFromEntry = (name: string, user: string, text: string, x: string): ReturnType<typeof madeWhereMade> => {
+  const { k, member } = kernelWith();
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 100_000);
+  const entry = k.evaluate(k.expression(member("under_entry"), [member(name), member(user)]), { steps: 1e6 }).value;
+  const done = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [entry, k.bits(b)]), { steps: 1e6 });
+  const called = (f: Value): { answer: string; steps: number } => {
+    const r = k.evaluate(k.expression(f, [member(text), member(x)]), { steps: 1e6 });
+    const v = k.current(r.value);
+    return { answer: k.kind(v) === "bits" ? Buffer.from(k.bitsOf(v).bytes).toString("hex") : k.kind(v), steps: r.steps };
+  };
+  const ends = k.kind(k.current(done.value)) === "composed-function";
+  return { ends, steps: done.steps, original: called(entry), made: ends ? called(done.value) : { answer: "none", steps: 0 } };
+};
 const shownMade = (m: ReturnType<typeof madeWhereMade>): string => `specializing took ${m.steps} steps; a call of what it makes takes ${m.made.steps} steps where the original's takes ${m.original.steps}`;
 
 for (const [what, name, user, most] of [
@@ -816,8 +837,9 @@ for (const [what, name, user, most] of [
   ["that reads values of the body around it, first needed inside it", "made_around", "made_use", 30],
   ["that reads a value of the body around it which takes more steps than the function's own budget", "made_around_long", "made_use", 60],
 ] as const) {
-  test(`a function made in the body, ${what}, is specialized where it is made`, (t) => {
-    const m = madeWhereMade(name, user, "made_text", "made_number");
+  // Until 2026-12-10 these read "is specialized where it is made", and specialized the maker by itself.
+  test(`a function made in the body, ${what}, is made fast from an entry that holds its maker and its use`, (t) => {
+    const m = madeFromEntry(name, user, "made_text", "made_number");
     t.diagnostic(shownMade(m));
     assert.ok(m.ends, "specializing does not end");
     assert.equal(m.made.answer, m.original.answer);
@@ -933,7 +955,9 @@ for (const [what, name] of [
   test(`a function made ${what}`, (t) => {
     // Without the knowledge the function made tests the condition again at every call and keeps
     // both branches: a call of it took 21 or 22 steps. Knowing it, the test and the other branch are gone.
-    const m = madeWhereMade(name, "made_use", "made_text", "made_number");
+    // Since 2026-12-10 from an entry that holds the maker and its use: the call of the function made is opened
+    // in the branch, where the condition is known.
+    const m = madeFromEntry(name, "made_use", "made_text", "made_number");
     t.diagnostic(shownMade(m));
     assert.ok(m.ends, "specializing does not end");
     assert.equal(m.made.answer, m.original.answer);
