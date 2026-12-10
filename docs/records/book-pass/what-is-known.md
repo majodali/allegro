@@ -1076,3 +1076,112 @@ were.
 The case `counted` has one condition more: some call of an
 instance whose answer is known is that value. It was seen to
 fail with the rule off.
+
+## 19. Measured, 2026-12-10: the parser engine over a grammar
+
+Ask 4 of §15.4, ruled 2026-12-09: measured before any new rule
+of unfolding is proposed.
+
+### 19.1 What was measured
+
+The reader that is the engine with Allegretto's whole grammar
+prepared, and what `specialize` makes of that reader. Twelve
+texts of the corpus (`next/corpus/allegretto/m2/`) are read by
+both. The trace of the specialization is counted by kind and by
+function. A run of each reader over one text is counted by the
+calls it opens.
+
+### 19.2 Figures
+
+| | the engine | the function made |
+|---|---|---|
+| steps, twelve texts | 683,234 | 396,119 |
+| steps, one text | 38,965 | 22,393 |
+| calls opened, one text | 6,539 | 2,258 |
+| conditionals evaluated, one text | 7,263 | 3,883 |
+
+Both give the same tree for all twelve. The function made takes
+58 in a hundred of the engine's steps.
+
+Specializing takes 183,651 steps. It makes 1,001 instances, of
+60 functions. 744 are written out by a name and 257 are put in
+place of their call or dropped. 34,289 parts are left and 32,646
+are written.
+
+The three steps built since §15 change none of these figures:
+`main` gives the same.
+
+### 19.3 What the trace shows
+
+- **One instance for each function and each part of the grammar
+  it is given.** The functions that read a sequence and link its
+  items have 252 and 200 instances; the two that read one item
+  have 81 and 77. Every instance but one knows nothing but its
+  known arguments. The instances call one another as the rules
+  do. This is the case §7 named, and it is as §7 said.
+- **Of 6,131 calls met, 4,634 go to an instance.** 1,001 are made
+  for the call, 3,404 meet an instance made before, and 229 meet
+  one whose body is open.
+- **1,497 stay a call because nothing is known.** Nearly all are
+  of functions that walk a list of results: the results of a
+  reading are not known until a text is read. Staying a call is
+  right for these.
+- **No instance leaves a known answer**, and no body is evaluated
+  once more.
+
+### 19.4 Where the steps left go
+
+Of the 2,258 calls the function made opens over one text, 1,145
+are of instances. The others are of functions as written. Most
+walk results: one puts a result before a list of results (333
+calls), others lay out or reverse the values of a result.
+Nothing of the grammar is in them.
+
+So what is left is work on results, which the grammar does not
+decide. A rule of unfolding does not remove it.
+
+### 19.5 One thing found
+
+A function that does not call itself can still stay a call. It
+happens where the call is written in an argument, and the
+argument is not needed while the body it was handed to is
+specialized. The argument is evaluated after, standing outside
+the calls that were open when it was written. There every call
+stays a call or goes to an instance, whether or not the function
+is being opened (the kernel's rule for a value left
+unevaluated).
+
+In the engine: the function that reads one byte of the text does
+not call itself. It is written in an argument, goes to an
+instance that knows nothing, and the function made calls it 125
+times over the one text. The function that gives the greater of
+two numbers stays a call at 524 places.
+
+This departs from the ruling that a function which does not call
+itself is always unfolded (2026-12-09). The rule is there for a
+reason: in such a value the kernel cannot tell from the open
+calls whether a function hands itself on, and opening it could
+go on without end. What unfolding these would gain is not
+measured.
+
+### 19.6 The size
+
+§15.6 said always unfolding a function that does not call itself
+risks size, and that it would be looked for here. Nothing shows
+it: 744 instances are written in 32,646 parts, about 44 each.
+
+### 19.7 Asks
+
+1. No new rule of unfolding is proposed from this case (§19.3,
+   §19.4). Recommended: confirm.
+2. The call that stays in an argument evaluated after (§19.5):
+   measure what unfolding it gains, with a rule that still ends,
+   and propose from the figure. Recommended: yes, as a small step
+   after the clean-up of §16.4.
+3. After that, the older order: lists, what is known of an
+   element, a program's exact types, the bound on a path's facts.
+   Recommended: yes.
+
+### 19.8 Terms introduced
+
+No terms introduced.
