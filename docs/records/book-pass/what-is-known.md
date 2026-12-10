@@ -1756,3 +1756,16 @@ before, and is still.
 ### 23.6 Terms introduced
 
 No terms introduced.
+
+### 23.7 Ruled, 2026-12-10
+
+The maintainer: "All asks confirmed as recommended".
+
+So: the bound on the first case is 52 steps; the second test
+allows 20,000 steps; why the function made of `facts` is slower
+than the function as written is looked into as its own item.
+
+Ruled with it, from the session: the tool stream's first four
+requests (`docs/plans/trace-observer.md` §5.1) are taken up
+next, ahead of lists, in one proposal and one pull request; its
+last three wait for a proposal of their own.
