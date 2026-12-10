@@ -23,8 +23,93 @@ export interface View {
   readonly find?: string;
 }
 
-/** True of a thing about a part written in the program's own text. */
-export const isOwn = (r: Recording, t: Thing): boolean => t.at !== undefined && t.at[0] === r.program;
+/**
+ * True of a thing about a part written in the program's own text. A binding told with no place is taken for
+ * the program's own where the call it was told within is, or where it was told within none: the kernel does
+ * not yet tell where a binding was written (ruled 2026-12-10, to be built by the kernel stream).
+ */
+export const isOwn = (r: Recording, t: Thing): boolean => {
+  if (t.at !== undefined) return t.at[0] === r.program;
+  // A call with no place of its own, and its result, are the program's where the function called is written in it.
+  if (t.kind === "call" || t.kind === "result") {
+    const fn = t.values.find(([role]) => role === "function");
+    return fn !== undefined && r.values[fn[1]].at?.[0] === r.program;
+  }
+  if (t.kind !== "bound") return false;
+  return t.within === undefined || isOwn(r, r.things[t.within]);
+};
+
+/** One call open at a trace entry: where the call was told, and the bindings told within it, each a place in `Recording.things`. */
+export interface Frame {
+  readonly call: number;
+  readonly bindings: readonly number[];
+}
+
+const boundWithin = new WeakMap<Recording, Map<number, number[]>>();
+/** The bindings told within each call, and under -1 those told within none. */
+function bindings(r: Recording): Map<number, number[]> {
+  let found = boundWithin.get(r);
+  if (found === undefined) {
+    found = new Map();
+    r.things.forEach((t, i) => {
+      if (t.kind !== "bound") return;
+      const key = owner(r, i);
+      found!.set(key, [...(found!.get(key) ?? []), i]);
+    });
+    boundWithin.set(r, found);
+  }
+  return found;
+}
+
+const inside = (inner: Span | undefined, outer: Span | undefined): boolean => inner !== undefined && outer !== undefined && inner[0] === outer[0] && inner[1] >= outer[1] && inner[4] <= outer[4];
+
+/**
+ * The call a binding belongs to. A binding is told where it is first read, which may be deep inside other
+ * calls. Where it carries a place, it belongs to the innermost call open around it whose function, or whose
+ * part, was written around that place: the call whose body the binding is written in. One written in no
+ * call's body belongs to none (-1): a binding of the program's top. A binding with no place belongs to the
+ * call it was told within.
+ */
+function owner(r: Recording, bound: number): number {
+  const b = r.things[bound];
+  if (b.at === undefined) return b.within ?? -1;
+  for (let call = b.within; call !== undefined; call = r.things[call].within) {
+    const c = r.things[call];
+    const fn = c.values.find(([role]) => role === "function");
+    if (inside(b.at, c.at) || (fn !== undefined && inside(b.at, r.values[fn[1]].at))) return call;
+  }
+  return -1;
+}
+
+/**
+ * The calls open at a trace entry, innermost first, each with its bindings. A call's own entry counts the
+ * call as open, and so does its result. The bindings are every one of the call's told in the whole run: one
+ * told after the entry has a place after it, and the page says so.
+ */
+export function frames(r: Recording, entry: number): Frame[] {
+  const t = r.things[entry];
+  const out: Frame[] = [];
+  for (let call = t.kind === "call" ? entry : t.kind === "result" && t.ends !== undefined ? t.ends : t.within; call !== undefined; call = r.things[call].within) out.push({ call, bindings: bindings(r).get(call) ?? [] });
+  return out;
+}
+
+/**
+ * How far an entry's line is set in: the calls it was told within that are shown, and the specializations
+ * and instance bodies open. A call that a filter hides sets nothing in, so that the program's own calls
+ * stand under one another however many calls of the modules lie between them.
+ */
+export function indent(r: Recording, isShown: (entry: number) => boolean, entry: number): number {
+  const t = r.things[entry];
+  let [all, seen] = [0, 0];
+  for (let call = t.within; call !== undefined; call = r.things[call].within) {
+    all++;
+    if (isShown(call)) seen++;
+  }
+  return seen + Math.max(0, t.depth - all);
+}
+
+/** The bindings told within no call: those of the program's top. */
+export const topBindings = (r: Recording): readonly number[] => bindings(r).get(-1) ?? [];
 
 /** The things shown under a view, as their places in `Recording.things`, in order. */
 export function shown(r: Recording, view: View): number[] {
@@ -76,8 +161,8 @@ export function stepLine(r: Recording, list: readonly number[], selected: number
 
 /**
  * One step over: the next entry shown that is no deeper than the selected one, so that what was opened
- * from here is passed. The depth is the specializations and instance bodies open: the kernel does not yet
- * tell a call's end (the plan's need 2), so a call is not stepped over.
+ * from here is passed. The depth is the calls, specializations and instance bodies open: over a call the
+ * step lands on its result.
  */
 export function stepOver(r: Recording, list: readonly number[], selected: number | undefined, by: 1 | -1): number | undefined {
   if (selected === undefined) return step(list, selected, by);
@@ -102,25 +187,11 @@ export function runTo(r: Recording, list: readonly number[], selected: number | 
 
 /**
  * What lies between two trace entries: how many entries the kernel told between them, shown or not, and
- * the steps the evaluation spent from one to the other. The kernel tells the steps only with some kinds
- * (the plan's need 1). Where either entry carries none, the steps are those between the nearest entries
- * before each that do, and `exact` is false; where there is none before, or the same entry is nearest to
- * both, the steps are not known.
+ * the steps the evaluation spent from one to the other.
  */
-export function between(r: Recording, a: number, b: number): { readonly entries: number; readonly steps?: number; readonly exact: boolean } {
+export function between(r: Recording, a: number, b: number): { readonly entries: number; readonly steps: number } {
   const [from, to] = a <= b ? [a, b] : [b, a];
-  const entries = Math.max(0, to - from - 1);
-  const stepsAt = (i: number): { steps: number; at: number } | undefined => {
-    for (let p = i; p >= 0; p--) {
-      const s = r.things[p].steps;
-      if (s !== undefined) return { steps: s, at: p };
-    }
-    return undefined;
-  };
-  const [x, y] = [stepsAt(from), stepsAt(to)];
-  // Where the same entry stands for both, nothing is known of the steps between them.
-  if (x === undefined || y === undefined || (x.at === y.at && from !== to)) return { entries, exact: false };
-  return { entries, steps: y.steps - x.steps, exact: x.at === from && y.at === to };
+  return { entries: Math.max(0, to - from - 1), steps: r.things[to].steps - r.things[from].steps };
 }
 
 /** Where in an ascending list a thing stands: the first position whose thing is not before it. */

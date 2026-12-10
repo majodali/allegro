@@ -2,8 +2,9 @@
 
 A web page that shows a run of an Allegro program on the new kernel
 against its text. Stream T; the plan is
-`docs/plans/trace-observer.md`. What is here is its chunks T1 and
-T2: a recorded run on a page, stepped as a debugger steps.
+`docs/plans/trace-observer.md`. What is here is its chunks T1 to T3:
+a recorded run on a page, stepped as a debugger steps, with the calls
+open, their results and their bindings.
 
 ## Use
 
@@ -22,8 +23,9 @@ the page goes; `--json <file>` also writes the recording alone.
 ## The page
 
 A **trace entry** is one thing the kernel told while the program ran
-(`Observed` of `next/kernel/interface.ts`): a branch, a call, a claim,
-an effect, a refutation, or one thing the specializer did.
+(`Observed` of `next/kernel/interface.ts`): a branch, a call, the
+result of a call, a binding evaluated, a claim, an effect, a
+refutation, or one thing the specializer did.
 
 - **Text**, on the left: the program's text, with the part of the
   selected trace entry marked. The small number beside a line says how
@@ -32,12 +34,40 @@ an effect, a refutation, or one thing the specializer did.
   is about a part of it.
 - **The trace**, in the middle: every trace entry, one line each, in
   order: its number, its kind, where its part was written, and the
-  entry in words. A claim's line says what is claimed. A line is
-  indented by the specializations and instance bodies open.
+  entry in words. A claim's line says what is claimed. A line is set
+  in by the calls shown around it, and by the specializations and
+  instance bodies open: a call hidden by a filter sets nothing in.
 - **The selected trace entry**, on the right: what the kernel told of
-  it, and the values it names. A value opens to its entries, its function and arguments,
+  it, the values it names, and the calls open at it. A value opens to its entries, its function and arguments,
   and its metadata fields. A place there shows where the value was
   written.
+
+## Calls, results and bindings
+
+A **call** names the function called and what it was handed. Its
+**result** is a trace entry of its own, at the call's end, with the
+value the body gave. Each links to the other. A call refuted or cut
+off on the way has no result.
+
+A **binding** is told when its name is first read, with its value. A
+binding nothing reads is never evaluated and never told.
+
+Under the selected entry, **Calls open** lists the calls open at it,
+innermost first. Each shows:
+
+- the function, and where the call was written; click it to go to the
+  call;
+- each argument. An argument is handed as it stands, so one not
+  evaluated yet is an expression when the call is told. Where it was
+  evaluated by the call's end, the list shows that value;
+- what the call gave. Where that comes after the selected entry it is
+  dimmed, with a link to the result;
+- the call's bindings, each with its value. One evaluated after the
+  selected entry is dimmed, with a link to where it was evaluated.
+
+**Bindings of the program's top** follow: those written in no call's
+body. With "only the program's own text" ticked, the calls of the
+modules are left out of the list and counted.
 
 ## Stepping
 
@@ -56,10 +86,9 @@ the page says how many trace entries the step passed, shown or not,
 and the steps the evaluation spent between the two, where the kernel
 told them.
 
-**Depth** is the specializations and instance bodies open. The kernel
-does not tell a call's end yet, so Over does not step over a call: in
-a run that specializes nothing every entry is at depth 0, and Over is
-Entry.
+**Depth** is the calls, specializations and instance bodies open. Over
+a call lands on its result; Out of a call's body lands on the call's
+result.
 
 **A marked line** is a breakpoint over the recording. Click a line's
 number in the text to mark it, and again to unmark it.
@@ -93,16 +122,19 @@ where the selection stands.
 
 ## What a recording does not hold yet
 
-The recorder writes what the kernel tells today. Four things wait on
-the kernel stream (the plan's section 5.1):
+The recorder writes what the kernel tells today. Two things wait on
+the kernel stream:
 
-- The steps spent are told only with the kind "specializing". Between
-  two entries of another kind the page says "about", or nothing.
-- A call is told when its body is opened. Its end, and what it gave,
-  are not told. So the list is not indented by the calls open, and
-  Over and Out do not see calls.
-- A call's arguments are shown as written, not as handed.
-- No trace entry names a binding or its value.
+- **A binding carries no place**, unless it binds a function. So the
+  page cannot mark a binding in the text. It lists a binding under the
+  call that first read it, which may be a call deep in a module and
+  not the call whose body the binding is written in. The page is
+  built for the place: once the kernel tells it, a binding is listed
+  under the call it is written in, and a top-level one under the
+  program's top.
+- **A parameter's first evaluation is not told.** The page reads a
+  call's arguments again at its result, which gives their values for
+  a call that ended.
 
 Two limits are the recorder's own. A value is read three levels down
 (`--depth`), and a snapshot says where the reading stopped. No more
