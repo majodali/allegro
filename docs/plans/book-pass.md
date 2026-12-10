@@ -3894,8 +3894,8 @@ its approval.
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
 - **2026-12-10 — the set of a field's values is carried** (the
   review session). `docs/records/book-pass/conforming-type.md`
-  §20, three asks: part one of §19, in part. Next, if so ruled:
-  how what is known of a value is said, so that a parameter handed
+  §20, three asks, ruled yes the same day: part one of §19, in
+  part. Next: how what is known of a value is said, so that a parameter handed
   on unchanged is the same knowledge at the next call (§20.4);
   then the split.
 - **2026-12-10 — lists, in two parts: proposed** (the review
