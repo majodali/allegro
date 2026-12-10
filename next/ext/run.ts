@@ -24,7 +24,7 @@ import { FAILURE_FUNCTIONS, KERNEL_NAMES, SHIPPED_NAMES, STREAM_FUNCTIONS } from
 import { plainValue, type Plain } from "../launch/launcher.js";
 import { outputWrite } from "../launch/output.js";
 import { createKernel } from "../kernel/create.js";
-import type { Declaration, Kernel, Value } from "../kernel/interface.js";
+import type { Declaration, Kernel, Observed, Result, Value } from "../kernel/interface.js";
 import { load } from "../kernel/saved-program.js";
 import { shippedByName } from "../prims/index.js";
 import { declarationsOf, platform as builtPlatform, type Platform } from "./built.js";
@@ -47,7 +47,7 @@ export interface Ran {
   /** The steps of loading and of the run together. */
   readonly steps: number;
   /** What every `specialize` of the run took together, where the run specialized: the kernel's `Result.specializing`. */
-  readonly specializing?: { readonly calls: number; readonly steps: number; readonly instances: number; readonly parts: number };
+  readonly specializing?: { readonly calls: number; readonly steps: number; readonly instances: number; readonly parts: number; readonly written: number };
 }
 
 const encoder = new TextEncoder();
@@ -226,7 +226,11 @@ export function start(built: Platform = builtPlatform()): Started {
 let shared: Started | undefined;
 
 /** Loads the text of a file through `readText` and runs it. `inputs` are handed at the start. */
-export function runFile(file: string, readText: ReadText, inputs: Readonly<Record<string, Plain>> = {}, made?: (m: Made) => void, language: readonly string[] = [], handed?: string): Ran {
+/**
+ * `observer`, where given, is told what the kernel does while the program runs (`Kernel.observe`), with the
+ * kernel to read the values told. It is not told of the loading.
+ */
+export function runFile(file: string, readText: ReadText, inputs: Readonly<Record<string, Plain>> = {}, made?: (m: Made) => void, language: readonly string[] = [], handed?: string, observer?: (seen: Observed, k: Kernel) => void): Ran {
   // One kernel loads for every run: starting it is most of the time of a short one. It starts from what is
   // shipped built: the platform's modules, and the standard language's (next/ext/shipped.ts).
   const l = (shared ??= start(shipped()));
@@ -243,7 +247,13 @@ export function runFile(file: string, readText: ReadText, inputs: Readonly<Recor
     else if (d.role === "input" && Object.hasOwn(inputs, d.name)) args.push(plainValue(k, inputs[d.name]));
     else return { lines, findings: [`${file}: this runner hands no ${d.role} ${d.name}`], identity: loaded.identity, steps: steps() };
   }
-  const ran = k.evaluate(k.expression(loaded.module, args), { steps: 100_000_000 });
+  if (observer !== undefined) k.observe((seen) => observer(seen, k));
+  let ran: Result;
+  try {
+    ran = k.evaluate(k.expression(loaded.module, args), { steps: 100_000_000 });
+  } finally {
+    if (observer !== undefined) k.observe(undefined);
+  }
   return { lines, findings: [], identity: loaded.identity, steps: steps() + ran.steps, ...(ran.specializing === undefined ? {} : { specializing: ran.specializing }), ...(ran.refuted ? { refuted: k.reasonOf(ran.value) ?? "refuted" } : {}) };
 }
 

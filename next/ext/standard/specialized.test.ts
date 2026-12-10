@@ -49,6 +49,9 @@ const TEXT = [
   "Box = Type.generic(T => {item: T})",
   "item_of(x: Box[Int]): Int => x.item",
   "generic_boxed(a, b) => item_of(Box[Int](a))",
+  // A value passed down the turns of a function that calls itself (conforming-type.md section 13).
+  "walk(s: Sq, n: Int): Int => if n == 0 then s.side else walk(s, n - 1)",
+  "walked(a, b) => walk(Sq(a), value.typed(b, Int))",
   "",
 ].join("\n");
 const ran = (lines: string): Ran => runFile("specialized/main.alg", (f) => (f === "specialized/main.alg" ? TEXT + lines : undefined), {}, undefined, LANGUAGE, HANDED + MORE);
@@ -222,4 +225,17 @@ test("functions specialized one over another, four deep, each fit the budget: th
   assert.equal(runs[3].specializing?.calls, 4);
   // Measured 2026-12-08: see the diagnostic. Before, the second level did not end in its 100,000 steps.
   for (const s of steps) assert.ok(s < 25000, `a level took ${s} steps`);
+});
+
+test("a field a value carries in view is known in the instance a call of it is sent to", (t) => {
+  // `walk` hands `s` on to itself under a condition that is not decided, so the call goes to a specialized
+  // instance. Corrected 2026-12-09 from the trace (`show-trace.ts --case walked`): `s` is counted known at that
+  // call, and the field fact is used at `n - 1`, whose instance is made knowing the type written on `n`.
+  const none = aCallOfNothing();
+  const [written, made] = [aCall("", "walked"), aCall("fast = spec(walked)\n", "fast")];
+  t.diagnostic(`steps for one call: a value passed down two turns ${written.steps - none.steps} as written, ${made.steps - none.steps} specialized`);
+  assert.equal(made.printed, written.printed);
+  // Measured 2026-12-08: 972 as written and 218 specialized, where it was 261 with nothing known of `s`. The rest
+  // is the turn's own arithmetic: `n - 1` is a call of an instance, and nothing is known of what that gives.
+  assert.ok(made.steps - none.steps < 240, `${made.steps - none.steps} steps a call specialized, ${written.steps - none.steps} as written`);
 });

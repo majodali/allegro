@@ -83,6 +83,7 @@ The grouping below comes from co-change measurement over the last 40
 | **K — kernel hygiene** (added 2026-10-30, B-167 (lane K for kernel hygiene)) | The M1 residue, the L0 band that is ratchet and audit work: B-104 (retire the dunder convention), B-110, B-113, B-114, B-118, B-119, B-123, B-124, B-126, B-128 b onward, B-132, B-135/B-137 (the host-plane declaration), B-143, B-147. Each stream plan in K reserves the items it takes; none blocks a rung | **Runs alongside A, C, P and S.** The L0 unit files (`src/structure.ts`, `src/slot-accessors.ts`, `src/metadata.ts`, `src/symbols.ts`, `src/scope.ts`), the boundary battery and its baseline, `scripts/analyze/`, the Allegretto chapters and `docs/book/units.md`. Overlaps D in the evaluator, the primitives and the type files — taken only when D is not in them (the P rule), and a coordinating service refuses the overlap at dispatch. B-104 is the wide one: its stream plan's `boundary` widens per chunk and its PRs need D idle. Globs in `scripts/analyze/lanes.json`, declared from this band, refined when a stream plan opens |
 | **P — performance stream** (added 2026-10-27; B-157 closed 2026-10-29; **stream P, the recursion cutoff restored**, plan `docs/plans/recursive-precompile.md`, filed 2026-10-30, **closed 2026-11-01**) | The follow-ons of B-157 (the performance stream): ~~B-159 (precompile and termination analysis of recursive definitions)~~ closed 2026-11-01 by stream P, the gate's work down about 95%, with ~~B-087 (totality-analyzer performance)~~ closed as superseded; B-160 (Bits decoded to strings per member lookup), B-161 (the CLI's module loading); each needs its own one-chunk plan with an oracle before it runs; ~~B-183 (a trailing comment breaks a contract body's parse)~~ closed 2026-11-07 by the one-chunk human-gated plan `docs/plans/trailing-comment-dedent.md`, chunk PF1 of the pilot-findings stream run in this lane, the plan closing at its PR's merge | **Runs alongside A, C and D.** `src/grammar2/` and `bench/` are disjoint from lane D's monoliths; items in `src/runtime.ts`, `src/evaluator.ts` or `src/totality.ts` are taken only when lane D is not in those files. Oracle: deterministic counts (`npm run lint:load`; `ALLEGRO_EVAL_STATS=1` for evaluation), every `// expect:` pin unchanged, outputs identical over the corpus. The first autonomous lane: ten chunks merged on green (R3, 2026-10-28), implementation delegated per chunk, every diff read before its merge, two stops for a ruling (P6, P10) |
 | **Q — the rebuild's acceptance side** (added 2026-11-13 with the rebuild program, plan `docs/plans/rebuild.md`; **stream Q, the acceptance stream**, plan `docs/plans/rebuild-acceptance.md`, run by the orchestrating session) | B-196 (the rebuild's acceptance side): the acceptance corpus, the bootstrap, the comparison harness, the launcher, the capabilities, the phases, the tools and the models, all in the new tree `next/`; reserves B-197 (evidence against a ruled decision), which is the hand-off item to the review session, B-198 (first out-of-scope finding of the acceptance stream) and B-199 (second out-of-scope finding of the acceptance stream) | Merge on green where a chunk's row says so. Disjoint from lane R by path; the two share `next/decisions.json`, each its own rows |
+| **T — the trace observer** (added 2026-12-09 with the plan `docs/plans/trace-observer.md`, active since PR #489 merged that day; **stream T, the trace observer**) | B-223 (a trace observer and debugger for the new kernel): a web page that shows any evaluation on the new kernel against its source, from a recording first and a live run later | Human-gated. `next/trace/**` and `docs/records/trace-observer/**`, disjoint from lanes R and Q by path; it reads the kernel's interface file and edits no file of either. What it needs of the kernel it asks of lane R in a pull request's "For the other stream" part |
 
 **The freeze (2026-11-13).** The maintainer ruled that the code is
 rebuilt in a new tree, `next/`, beside the present one
@@ -4190,6 +4191,21 @@ table and the stream plans.
   namespace. It is needed for exports, and perhaps for every
   top-level binding of a module. Done when two types of one written
   name in two modules do not conform to each other.
+- [ ] **B-223** (a trace observer and debugger for the new kernel) ·
+  T-tooling · Filed 2026-12-09 at the maintainer's request, with the
+  plan `docs/plans/trace-observer.md` (stream T, active since PR
+  #489 merged). Chunk T1, a recorded run on a page, merged at PR
+  #493; chunk T2, stepping as a debugger does, merged at PR
+  #497. Chunk T3, bindings and results, waits on lane R for needs 1
+  to 4 of the plan's §5.1. The specializer's trace
+  (`next/ext/show-trace.ts`) explains one kind of evaluation as lines
+  of text. The maintainer's words: "it needs a wrapper that helps
+  explain the output in the context of the source itself, for any
+  evaluation, not just specialization", and "it should be
+  interactive, run in a web page, show the source being evaluated and
+  the values/metadata of bindings, step through a trace - eventually
+  adding debugger like features like step, run, breakpoints and
+  re-evaluate." Done when chunk T5 of the plan lands.
 - [x] **B-149** · T-tooling · L0 · **The unit DAG joins the gate.** LANDED
   2026-10-25: `npm run lint:units` (`scripts/analyze/index.ts units
   --check`) holds `scripts/analyze/units-baseline.json` — 2 violations
