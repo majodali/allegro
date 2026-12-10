@@ -337,7 +337,8 @@ instance, made for one call, with one call in its own body sent back
 to it. In a headless browser the page of the test case `counted`
 shows 110 lines, one specialization and 109 instances.
 
-What differed from the proposal:
+What differed from the proposal. The maintainer confirmed these in
+session on 2026-12-10 and sent need 10 of §5.1 to the kernel stream:
 
 - **The call an instance was made for is told after the instance's
   body is done**, not before it. The tree ties the two by the
