@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — The set of a field's values, in a join and in
+  what an instance gives back (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §20, three asks.
+  Where two branches give a field two values, both are kept, up to
+  4. A read is answered only by a set of one, so no function made
+  changes. A fact told to an observer gains `values`; `value`
+  stays, one of them. A function that hands a value on unchanged
+  shows no set yet (§20.4).
 - **2026-12-10 — Lists, in two parts: proposed (B-174 (the book
   pass)).** `docs/records/book-pass/conforming-type.md` §19, four
   asks. A proposal; nothing is built. A field of a value not known

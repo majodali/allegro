@@ -1264,3 +1264,115 @@ The maintainer's remarks:
   would then work on unknown values and make new ones, known or
   not, with new knowledge from the old. "We should try this when
   we've built a formal logic engine."
+
+## 20. Built, 2026-12-10: the set of a field's values, in a join and in what an instance gives back
+
+Part one of §19, in part. Ruled in §19.8. Three asks.
+
+### 20.1 What is built
+
+In `next/kernel/machine.ts`.
+
+- **A set.** Where the specializer kept one value of a field in
+  what an answer carries, it keeps a set of at most 4 (`SET_BOUND`).
+  Two values are one where they are the same information.
+- **The join of two branches** keeps each field both give, with
+  the values either gives. A field one branch does not give is
+  not known. Over the bound it is not known.
+- **What an instance gives back** is a set for each field.
+- **A read** is answered only by a set of one. A read that meets a
+  set of two or more is told so, with how many (`among`).
+
+In `next/kernel/interface.ts`, as ruled 2026-12-10 ("I agree with
+the transition phase, both `value` and `values` fields, with
+`value` always containing one of the items in `values`"):
+
+- `FactTold` gains `values`. `value` stays and is one of them.
+- The thing told of a read, `"field"`, gains `among`, where the
+  field is one of two or more values.
+- The interface's version stays 3.
+
+`next/ext/trace.ts` prints a set as "one of a, b", and a read that
+meets one as "it is one of 2 values, and which is not known".
+
+### 20.2 Not built
+
+**What a parameter has from its argument is still one value or
+none.** A fact in force is one value under one key, and that is
+read in many places. No program there is hands a value with a set
+on to an instance and reads it there. It is asked below.
+
+### 20.3 The program that shows a set
+
+```
+grow(n: Int, a: Int) => if n == 0 then Sq(a + 0) else if n == 1 then Rect(a + 0, a + 1) else grow(n - 2, a + 1)
+shown(n, a) => grow(value.typed(n, Int), value.typed(a, Int)).side + 1
+```
+
+The trace: the instance's answer "carries type one of" the two
+types, and the read of the type of what `grow` gives "is one of 2
+values, and which is not known".
+
+### 20.4 The program of §19.1 shows none
+
+`pick` of §19.1 hands `a` on as it was handed it. Seen by prints
+in the kernel, taken out again:
+
+- At the first call, what is known of `a` is said of "the value a
+  type was written on". At the call inside, `a` is the instance's
+  own parameter. The two are said differently, so the call inside
+  does not meet the instance whose body is open. It goes to
+  another, whose body is a plain call of `pick`. Nothing is known
+  of what that gives.
+- Inside an instance, a call that is handed the instance's own
+  parameter does not carry the field fact the instance has of it.
+  So `Sq(a)` there gives nothing known.
+
+**Tried and taken out:** a rule that hands such a field fact on
+with the parameter. `pick` then came nearer, and `counted` took
+199 steps a call for 31, with its case failing: its call of
+itself no longer met the open instance. `walked` took 208 for 57.
+
+So the two things are one question: how what is known of a value
+is said, so that a parameter handed on unchanged is the same
+knowledge at the next call. It is asked below.
+
+### 20.5 Measured
+
+No figure a test of `next/ext/` tells moved. The case added,
+`grown`: 23,009 steps of `specialize`, 227 instances.
+
+Reads that meet a set, in the cases in the one form and the
+parser engine: none but in `grown`. Every other program's
+functions that call themselves give one type, or are not read.
+So the split of part two has one program to be measured on, and
+§20.4 is what stands before more.
+
+### 20.6 Tests
+
+`next/ext/standard/specialization-cases.ts`, the case `grown`: the
+program answers as written at three calls; an instance's answer
+carries a field with a set of two values; a read written in the
+program is told the field is one of two; each fact told holds its
+`value` among its `values`. It fails with the bound set to 1.
+
+Whole suite: 1,213 pass and 1 to-do; 425 pass and 8 to-dos; 36
+pass. No condition of a test before this one is changed.
+
+### 20.7 Asks
+
+1. **Is the term "set" ratified** for the values a field of a
+   value not known may hold, with "union of types" where the
+   field is `type`? §19.8 records the maintainer's words.
+2. **What is next: the question of §20.4, before the split?**
+   Recommended: yes. Without it a function that hands a value on
+   unchanged shows no set, and that is the common shape. It would
+   be looked into and proposed on its own.
+3. **Is a parameter's set from its argument (§20.2) left until a
+   program needs it?** Recommended: yes.
+
+### 20.8 Terms introduced
+
+- **Set** — the values a field of a value not known may hold: it
+  holds one of them, and which is not known where there are two
+  or more. Asked in §20.7.

@@ -3892,6 +3892,12 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-10 — the set of a field's values is carried** (the
+  review session). `docs/records/book-pass/conforming-type.md`
+  §20, three asks: part one of §19, in part. Next, if so ruled:
+  how what is known of a value is said, so that a parameter handed
+  on unchanged is the same knowledge at the next call (§20.4);
+  then the split.
 - **2026-12-10 — lists, in two parts: proposed** (the review
   session). `docs/records/book-pass/conforming-type.md` §19, four
   asks, ruled yes the same day (§19.8): the set of a field's
