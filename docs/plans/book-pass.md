@@ -3892,6 +3892,11 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-10 — known structures alike taken as the same
+  argument** (the review session).
+  `docs/records/book-pass/what-is-known.md` §22.5 and §22.6.
+  Next: a direct probe of the reading in §22.6, then a proposal
+  for the rule for an argument evaluated after.
 - **2026-12-10 — why the rule for an argument evaluated after
   cannot yet go** (the review session).
   `docs/records/book-pass/what-is-known.md` §22, two asks. Next:

@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — Two known structures whose entries are alike
+  are the same argument (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §22.5, ruled. An
+  instance made before now serves a call that hands over a
+  structure like the one it was made for. Specializing the parser
+  engine makes 797 instances in place of 899, in 154,503 steps in
+  place of 156,154; the function made is the same. §22.6 records
+  where the steps go with the rule for an argument evaluated
+  after dropped, as far as traced.
 - **2026-12-10 — Why the rule for an argument evaluated after
   cannot yet go: found (B-174 (the book pass)).**
   `docs/records/book-pass/what-is-known.md` §22, two asks. Two

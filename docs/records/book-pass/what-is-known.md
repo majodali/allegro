@@ -1463,3 +1463,71 @@ and whether it would end, is not traced.
 ### 22.4 Terms introduced
 
 No terms introduced.
+
+### 22.5 Ruled and built, 2026-12-10
+
+The maintainer confirmed both asks: "Both asks confirmed, go
+ahead".
+
+Built in `next/kernel/machine.ts`, beside the test for the same
+argument. Two known structures are the same argument where they
+have the same keys in the same order and, under each, the same
+information or structures alike in turn. The comparison goes
+four structures deep. Below that two structures are the same
+only where they are one.
+
+One limit is stated, not mended. An entry that nothing has
+evaluated yet is the same only as itself. A nested structure
+written in place is such an entry, so `{h: 1, t: []}` written
+twice is still two arguments. Bits written in place are compared.
+
+Measured, specializing the parser engine over Allegretto's
+grammar:
+
+| | before | after |
+|---|---|---|
+| instances made | 899 | 797 |
+| steps of `specialize` | 156,154 | 154,503 |
+| steps of the function made, twelve texts | 397,610 | 397,610 |
+
+Comparing the empty structures alone gives the same figures as
+comparing entry by entry: in the engine the structures handed
+over alike are all empty lists.
+
+The test is in `next/ext/specialize.test.ts`: a function that
+calls itself is called five times, twice with an empty list,
+twice with structures whose entries are alike and once with one
+that differs. Three instances are made. Without the build five
+are made and the test fails.
+
+### 22.6 Traced so far, 2026-12-10: where the steps go with the rule dropped
+
+Measured on a copy with §22.5 built and the rule dropped. Nothing
+of the copy is kept.
+
+- No new instances are behind it. Of 39,737 calls sent to an
+  instance in the first million steps, 38,870 go to one made
+  before.
+- The steps go to the values evaluated after the body. With the
+  rule kept, 4,930 such values are evaluated, in 113,250 of the
+  154,503 steps. With the rule dropped, 40,012 are evaluated in
+  the first million steps, and those take 958,909 of them.
+- One written expression is evaluated many times, at the same
+  cost each time. The body of `body_of` in
+  `next/ext/lib/engine.alg` is evaluated 67 times so, and 3,826
+  steps is the cost met most often.
+- Calls are met under as many as fourteen conditions not decided.
+
+My reading, not yet shown by a direct probe: with the rule kept,
+a call in such a value goes to one instance of the function,
+which all its callers share. With the rule dropped the function
+is unfolded at each call, and so is each function its body
+calls, and the arguments left in what is unfolded are evaluated
+after in their turn. The work then grows with the number of
+paths through the calls, not with the number of functions.
+
+Whether it ends is not known. A run with a budget of forty
+million steps was stopped after 26 minutes without an end.
+
+Next: show or refute that reading with a direct probe, then
+bring a proposal for the rule.
