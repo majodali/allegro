@@ -2505,9 +2505,6 @@ export const createMachine: CreateKernel = () => {
         for (let i = p.facts.length - 1; i >= 0; i--) if (p.facts[i].key === key) return { value: p.facts[i].value, rests: [p.facts[i]] };
         return undefined;
       },
-      // A field fact in force of a value is handed on with it: an unknown of an instance, handed to a call in the
-      // instance's body, carries there what the instance was made knowing of it.
-      fields: (p, of) => p.facts.flatMap((fact) => (fact.field !== undefined && !known(of) && !(of instanceof Refuted) && fieldKey(p, of, fact.field) === fact.key ? [fact.field] : [])),
     },
     {
       name: "what both branches carry",
