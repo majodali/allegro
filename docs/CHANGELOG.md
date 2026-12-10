@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — A fact about an entry makes a structure known in
+  part (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §21, two asks. The
+  question of §20.4. Inside an instance, a list whose entry is the
+  instance's own parameter counted as not known, though a fact in
+  force says a field of the parameter. It now counts as known in
+  part, so a function that hands a value on unchanged shows its
+  set. Case `picked`. No step figure moves.
 - **2026-12-10 — A host is told when facts go out of force (B-174
   (the book pass)).**
   `docs/records/book-pass/told-to-an-observer.md` §10, one ask.
