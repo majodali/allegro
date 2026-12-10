@@ -123,6 +123,31 @@ where the selection stands.
 - **Find** keeps the entries whose line of words holds what is typed,
   whatever the case of its letters: a function's name, `instance 7`.
 
+## The specialization view
+
+Tick **the specialization view** to open a fourth pane beneath the
+list. The label says how many specializations the run made. The pane
+shows each as a tree:
+
+- One line for the specialization: the function, how it ended, its
+  instances and the steps it spent.
+- Under it, one line for each instance: its number, the function, and
+  how many facts it was made knowing. An instance stands under the
+  instance whose body was open when it was made.
+- A pill `→ 3 ×12` on a line says twelve calls in that body were sent
+  to instance 3, made before. `→ 3 (open)` says the call went to the
+  instance whose body was open: the function calls itself. Click a
+  pill for the next of those calls.
+
+Click a line to select its entry. The line of the body open at the
+selected entry is marked, as you step. The pane on the right lists
+the facts learnt in that body up to the entry. Over and Out step past
+an instance's body and out of it.
+
+Under the program's view the tree holds only the specializations of
+functions written in the program. A typed program specializes the
+language's own functions; untick the program's view to see those.
+
 ## The parts
 
 | File | Holds |
@@ -137,6 +162,13 @@ where the selection stands.
 | `trace.test.ts` | the tests; `npm run test:next` runs them |
 
 ## What a recording does not hold yet
+
+- **An instance's body as it was left, and the function a
+  specialization made.** The kernel tells neither. So the tree says
+  what was made and sent, and cannot show the result.
+- **When a fact goes out of force.** The facts listed are those
+  learnt in the open body so far; one of a branch that has ended is
+  still listed.
 
 The recorder writes what the kernel tells today. Two things wait on
 the kernel stream:

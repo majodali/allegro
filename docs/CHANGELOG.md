@@ -3877,6 +3877,15 @@ Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
 2026-12-09 with the plan; entries newest first, directly below this
 line.
 
+- **2026-12-10 — T7a, the instance tree (B-223 (a trace observer and
+  debugger for the new kernel)).** The specialization view's first
+  increment: a fourth pane beneath the list of trace entries shows
+  each specialization and the instances it made as a tree, marks the
+  body open at the selected entry, and links the calls sent to an
+  instance made before or to the one open. The pane on the right
+  lists the facts learnt in the open body. The test case `counted`
+  reads as one specialization and 109 instances, where the list
+  holds 4,989 specializing entries.
 - **2026-12-10 — The specialization view proposed (B-223 (a trace
   observer and debugger for the new kernel)).** Chunk T7 in the plan
   `docs/plans/trace-observer.md` §5.2: the instances a specialization

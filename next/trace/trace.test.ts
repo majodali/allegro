@@ -13,7 +13,7 @@ import { test } from "node:test";
 
 import { runFile } from "../ext/run.js";
 import { page } from "./build.js";
-import { between, frames, indent, isOwn, isProgram, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, shownAt, stepOver, summary, topBindings, where } from "./page/model.js";
+import { factsAt, openAt, specializations, between, frames, indent, isOwn, isProgram, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, shownAt, stepOver, summary, topBindings, where } from "./page/model.js";
 import { recorder } from "./record.js";
 import { RECORDING_VERSION, refusal, type Recording } from "./recording.js";
 import { recorded } from "./run.js";
@@ -457,6 +457,53 @@ test("the program's view of a typed program is the program, and not the standard
   // A binding of a block is not in the view yet: the kernel tells it with no place, within a call of a module.
   const doubled = r.things.find((t) => t.kind === "bound" && t.detail?.name === "doubled");
   assert.ok(doubled !== undefined && doubled.at === undefined && !isProgram(r, doubled));
+});
+
+test("the instance tree of a pinned specialization is the pinned tree", () => {
+  // `count` calls itself with nothing known: one instance, and the call inside its body goes back to it.
+  const text = ["capability output", "count(n, acc) => if n == 0 then acc else count(n - 1, acc + 1)", "main(a, b) => count(b, a) + count(2, a)", "made = specialize(main, 1000)", "output.write(int.text(made(1, 3)))", ""].join("\n");
+  const r = recorded("pinned/specialized.alg", text, { notation: "allegretto" });
+  assert.deepEqual(r.ended.printed, ["7"]);
+  const told = (i: number): string => r.things[i].text;
+  const all = specializations(r);
+  assert.equal(all.length, 1);
+  const [s] = all;
+  assert.deepEqual([s.of, s.own, s.outcome, s.instances.length, s.top, s.sent], ["main", true, "made", 1, [0], []]);
+  assert.match(told(s.begun), /^specializing main/);
+  assert.match(told(s.ended!), /^ended, made/);
+  const [n] = s.instances;
+  assert.deepEqual([n.number, n.of, n.knows, n.parent, n.children, n.again], [1, "count", 0, undefined, [], []]);
+  assert.match(told(n.entry), /^instance 1 of count, knowing nothing/);
+  assert.match(told(n.done!), /^instance 1 done/);
+  assert.match(told(n.madeFor!), /made for this call/);
+  assert.ok(n.madeFor! > n.done!, "the call an instance was made for is sent once its body is done");
+  // The call of `count` inside the instance's own body is sent to the instance open.
+  assert.deepEqual(n.sent.map((x) => [x.to, x.how, x.answered]), [[1, "open", false]]);
+  assert.ok(n.sent[0].entry > n.entry && n.sent[0].entry < n.done!);
+  // What is open: nothing before the specialization, the function's own body, then the instance's.
+  assert.equal(openAt(r, s.begun - 1), undefined);
+  assert.deepEqual(openAt(r, s.begun), { specialization: 0 });
+  assert.deepEqual(openAt(r, n.entry), { specialization: 0, instance: 0 });
+  assert.deepEqual(openAt(r, n.done!), { specialization: 0, instance: 0 });
+  assert.deepEqual(openAt(r, n.madeFor!), { specialization: 0 });
+  assert.equal(openAt(r, s.ended! + 1), undefined);
+  // The facts of the open body: the second side of the branch replaces the first, and the outer body's are not the instance's.
+  const outer = factsAt(r, n.entry - 1);
+  assert.deepEqual(outer.map(told), ["learnt 1 fact: n == 0 is false"]);
+  assert.ok(outer[0] < n.entry);
+  assert.deepEqual(factsAt(r, n.entry), [], "a body that has just opened has learnt nothing");
+  const inner = factsAt(r, n.sent[0].entry);
+  assert.deepEqual(inner.map(told), ["learnt 1 fact: n == 0 is false"]);
+  assert.ok(inner[0] > n.entry);
+  assert.deepEqual(factsAt(r, 0), []);
+  // Under the program's view the tree holds the specializations of the program's own functions: here, this one.
+  assert.equal(specializations(r, true).length, 1);
+});
+
+test("the specialization view of a typed program leaves out the language's own specializations", () => {
+  const r = recorded("pinned/typed.alg", "twice(n: Int): Int => n * 2\nprint(twice(21))\n");
+  for (const s of specializations(r)) assert.equal(s.ended !== undefined, true, "every specialization begun has ended");
+  assert.deepEqual(specializations(r, true).filter((s) => !s.own), []);
 });
 
 test("when the view changes the selection stays, or moves to the nearest thing shown before it", () => {
