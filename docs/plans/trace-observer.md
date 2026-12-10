@@ -18,7 +18,8 @@ reserves: [B-223]
 > **Status: active** — proposed 2026-12-09 at the maintainer's
 > request and active since the maintainer merged its pull request,
 > #489, the same day, which ruled §6. Chunk T1 merged at pull request
-> #493; chunk T2 is at its pull request. §7 holds the record.
+> #493 and chunk T2 at #497. Chunk T3 waits on the kernel stream for
+> needs 1 to 4 of §5.1. §7 holds the record.
 >
 > **Reader**: the maintainer, and the session that runs this stream.
 > The reader knows the kernel's interface file
@@ -228,8 +229,17 @@ pull request merges.
 
 ## 7. Record
 
-**T2, stepping as a debugger does, over a recording — 2026-12-09, at
-its pull request.**
+**T2, stepping as a debugger does, over a recording — 2026-12-09,
+merged at pull request #497 on 2026-12-10.**
+
+Ruled by the maintainer in session on 2026-12-10, with the merge:
+
+| Asked | Ruling |
+|---|---|
+| What Over and Out mean until the kernel tells a call's end | They go by the specializations and instance bodies open, and widen when need 2 of §5.1 lands |
+| Search | A filter: it keeps the trace entries whose line holds the word |
+| The term marked line | Ratified: a line of the text a person marked by a click on its number; a breakpoint over a recording |
+| The term depth, of a trace entry | Ratified: how many specializations and instance bodies were open when it was told |
 
 What landed, in `next/trace/page/`: five steps, each back and on:
 Entry (the fine scale), Line, Over, Out and Mark. Lines of the text
