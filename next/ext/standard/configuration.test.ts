@@ -21,8 +21,9 @@ test("a program that writes no line above its first prints: it is handed `output
 test("each type handed by name is bound, and is the standard module's type of that name", () => {
   // A type is not yet a value with a type, so two types are not compared with `==`: the types extension's.
   // Each name is asked whether 1 is of it, and the name it gives is the standard module's.
+  // `Any` is handed since 2026-12-08, and 1 is of it as every value is.
   const r = runStandard("config/main.alg", one(`${TYPES.map((t) => `print(1 instanceof ${t})`).join("\n")}\nprint("a" instanceof String)\nx: Int = 1\nprint(x)\n`));
-  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, [...TYPES.map((t) => String(t === "Int")), "true", "1"]], told(r));
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, [...TYPES.map((t) => String(t === "Int" || t === "Any")), "true", "1"]], told(r));
 });
 
 test("a text that binds a name it is handed has its own", () => {
