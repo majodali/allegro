@@ -3315,6 +3315,8 @@ function listening() {
       did.push(`${seen.did.what}${seen.did.what === "ended" ? ` ${seen.did.outcome}` : seen.did.what === "learnt" ? ` ${seen.did.held} ${seen.did.facts}` : seen.did.what === "left" ? ` ${seen.did.why}` : seen.did.what === "sent" ? ` ${seen.did.instance} ${seen.did.how}` : seen.did.what === "instance" || seen.did.what === "done" ? ` ${seen.did.instance}` : seen.did.what === "met" ? ` ${seen.did.conditions} ${seen.did.arguments.map((a) => a.known).join(",")}` : ""}`);
       return;
     }
+    // The end of a call and a binding evaluated are told too, since 2026-12-10, and have a test of their own at the end.
+    if (seen.kind === "result" || seen.kind === "bound") return;
     const where = seen.at === undefined ? "?" : `${seen.at.start.line}`;
     const what = seen.kind === "branch" ? seen.taken : seen.kind === "claim" ? seen.outcome : seen.kind === "effect" ? `${seen.capability}.${seen.operation}` : seen.kind === "refutation" ? seen.reason : "";
     told.push(`${seen.kind}@${where}${what === "" ? "" : " " + what}${seen.ahead ? " ahead" : ""}`);
@@ -3988,4 +3990,73 @@ test("a parameter handed on as an argument, bound in a block, or written as an e
   const viaEntry = k.composedFunction([n], k.structure([[null, n], [null, call(add, n, n)]]));
   const s = k.evaluate(call(viaEntry, byte(k, 4))).value;
   assert.deepEqual(k.entriesOf(s).map(([, e]) => num(k, k.evaluate(e).value)), [4, 8]);
+});
+
+// ---- More told to a host that listens (2026-12-10) ------------------------------------------
+//
+// docs/records/book-pass/told-to-an-observer.md: the steps spent on every kind, what a call was
+// handed, the end of a call, and a binding evaluated.
+
+test("a host that listens is told what a call was handed, each call's end with its value, and each binding evaluated; the run takes the same steps", () => {
+  const line = (n: number) => place("m.alg", n, 1, 10);
+  // down(x) = if isZero(x) then base else down(dec(x))     -- the call of itself at line 3
+  // base = add(40, 2); unread = add(1, 1)                   -- nothing reads `unread`
+  // down(200)                                               -- the call at line 9
+  const program = (s: ReturnType<typeof setup>) => {
+    const { k, add, dec, isZero, call, kp } = s;
+    const [down, base, unread] = ["t.down", "t.base", "t.unread"].map((x) => k.symbol(x));
+    const x = k.param("x");
+    const downFn = k.composedFunction([x], call(kp("if"), call(isZero, x), base, k.expression(down, [call(dec, x)], line(3))), line(1));
+    return within(k, [[down, downFn], [base, call(add, byte(k, 40), byte(k, 2))], [unread, call(add, byte(k, 1), byte(k, 1))]], k.expression(down, [byte(k, 200)], line(9)));
+  };
+  // With no host listening.
+  const quiet = setup();
+  const plain = quiet.k.evaluate(program(quiet));
+  assert.equal(num(quiet.k, plain.value), 42);
+  // With one.
+  const heard = setup();
+  const { k } = heard;
+  const open: number[] = [];
+  const ends: { line: number; value: Value }[] = [];
+  const handed: { line: number; given: readonly Value[] }[] = [];
+  const bound: { name: string; value: Value }[] = [];
+  const steps: number[] = [];
+  let nested = true;
+  k.observe((seen) => {
+    steps.push(seen.steps);
+    const at = seen.at?.start.line ?? -1;
+    if (seen.kind === "call") {
+      open.push(at);
+      handed.push({ line: at, given: seen.arguments });
+    } else if (seen.kind === "result") {
+      // The call ended is the one opened last and not ended.
+      if (open.pop() !== at) nested = false;
+      ends.push({ line: at, value: seen.value });
+    } else if (seen.kind === "bound") bound.push({ name: seen.name, value: seen.value });
+  });
+  const told = k.evaluate(program(heard));
+  k.observe(undefined);
+  // The same answer in the same steps.
+  assert.equal(num(k, told.value), 42);
+  assert.equal(told.steps, plain.steps, "a run takes the same steps with a host listening as without");
+  // What each call was handed: the first 200, as written; the others an expression not evaluated when the call was opened.
+  assert.equal(handed.length, 201);
+  assert.deepEqual(handed.map((h) => h.given.length), handed.map(() => 1));
+  assert.equal(handed[0].line, 9);
+  assert.equal(num(k, k.evaluate(handed[0].given[0]).value), 200);
+  assert.equal(num(k, k.evaluate(handed[1].given[0]).value), 199);
+  assert.equal(num(k, k.evaluate(handed[200].given[0]).value), 0);
+  // Each call's end, the innermost first, each with the value: 200 of the call at line 3, then the call at line 9.
+  assert.ok(nested, "an end was told of a call that was not the one opened last");
+  assert.deepEqual(open, [], "a call was opened and its end not told");
+  assert.equal(ends.length, 201);
+  assert.deepEqual(ends.map((e) => e.line), [...Array.from({ length: 200 }, () => 3), 9]);
+  assert.deepEqual(ends.map((e) => num(k, e.value)), ends.map(() => 42));
+  // Each binding that is read, once; the one nothing reads, never.
+  assert.deepEqual(bound.map((b) => b.name).sort(), ["t.base", "t.down"]);
+  assert.equal(num(k, bound.find((b) => b.name === "t.base")!.value), 42);
+  assert.equal(k.kind(bound.find((b) => b.name === "t.down")!.value), "composed-function");
+  // The steps spent never fall, and the last told is within the run's.
+  assert.ok(steps.every((n, i) => i === 0 || n >= steps[i - 1]), "the steps told fell from one thing to the next");
+  assert.ok(steps[steps.length - 1] <= told.steps);
 });
