@@ -541,6 +541,8 @@ export interface ArgumentTold {
  *              instance was made for this call, was made before, or is
  *              the one whose body is open now. `applies` are the facts
  *              the instance was made knowing.
+ *              `answered` is true where the instance's body left a
+ *              known value, and the call is that value.
  *   "instance" the body of a new instance is evaluated from here to its
  *              "done". `knows` are the facts it is made knowing; `beside`
  *              is the instance that knows nothing, where this one was
@@ -560,7 +562,7 @@ export type Specializing =
   | { readonly what: "ended"; readonly function: Value; readonly outcome: "made" | "limit" | "as written" | "refuted"; readonly spent: number; readonly instances: number }
   | { readonly what: "met"; readonly function: Value; readonly conditions: number; readonly arguments: readonly ArgumentTold[] }
   | { readonly what: "left"; readonly function: Value; readonly why: "written in the body" | "nothing known" | "knows nothing more" }
-  | { readonly what: "sent"; readonly function: Value; readonly instance: number; readonly how: "made" | "made before" | "open"; readonly applies: readonly FactTold[] }
+  | { readonly what: "sent"; readonly function: Value; readonly instance: number; readonly how: "made" | "made before" | "open"; readonly applies: readonly FactTold[]; readonly answered: boolean }
   | { readonly what: "instance"; readonly function: Value; readonly instance: number; readonly knows: readonly FactTold[]; readonly beside?: number }
   | { readonly what: "done"; readonly function: Value; readonly instance: number; readonly gives: readonly FactTold[] }
   /** The body of an instance is evaluated once more: it asked what a call of itself carries, and that is now found. */

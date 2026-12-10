@@ -3892,6 +3892,9 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-10 — a known answer is the value, built** (the
+  review session). `docs/records/book-pass/what-is-known.md` §18.
+  Next: the measuring of the parser engine over a grammar.
 - **2026-12-10 — the parts written, told beside the parts left**
   (the review session).
   `docs/records/book-pass/what-is-known.md` §17. Next: the known
