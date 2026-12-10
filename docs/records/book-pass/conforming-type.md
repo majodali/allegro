@@ -986,3 +986,121 @@ pull request:
 Next: the three things at one time. What an instance gives back;
 when a call is unfolded where it is written; and whether a
 function is specialized where it is made.
+
+## 18. Built, 2026-12-10: a structure written out is known in part inside a call of the same function
+
+Found while preparing step 3 of §8, lists. Built ahead of it, with
+one ask.
+
+### 18.1 What was seen
+
+```
+Sq = Type.define({side: Int})
+Rect = Type.define({side: Int, other: Int})
+either(n: Int, a: Int) => if n == 0 then Sq(a) else Rect(a, a)
+picked(n, a) => either(value.typed(n, Int), value.typed(a, Int)).side + 1
+```
+
+Specializing `picked`, the read of `.side` asks the type of each
+branch. For `Rect(a, a)` it was answered. For `Sq(a)` the trace
+said "nothing says". No list is needed here: each branch makes a
+value of one type, in view.
+
+### 18.2 The cause
+
+Every call of the standard language goes through one function,
+`applied`, handed the function and the list of arguments written
+out. So `Sq(a)` is met inside the call of `either`, and both are
+calls of `applied`.
+
+`docs/records/book-pass/one-evaluation-proposal.md` §21.1 holds a
+limit: met inside a call of the same function, a structure is
+known in part only if it has the entries it had in that call. It
+is there for a structure that grows from call to call.
+
+The list `[a]` has one entry and the list handed to `either` has
+two. So `[a]` was known in no part, and the type written on `a`
+did not reach the instance. `[a, a]` has two entries, as the list
+around it does, and was known in part. A call kept its types only
+where it was handed as many arguments as the call around it.
+
+Seen directly, by a print in the kernel taken out again: at the
+call for `Sq(a)` the list had one entry, not known, carrying one
+field; a call of the same function was open; and the limit sent
+it back as not known.
+
+### 18.3 What is built
+
+In `next/kernel/machine.ts`. A structure made by evaluating one
+written out in a body is not held to the limit. Its keys are the
+ones written, so it has as many shapes as the program has places
+that write one. A structure a primitive made is held to the limit
+as before: that is the one that grows.
+
+Tried first and dropped: the limit taken out whole. Neither the
+program above nor the parser engine ended, in 10 and 15 minutes.
+
+### 18.4 Measured
+
+Steps of one call, by the measure of
+`next/ext/standard/specialized.test.ts` (a function called 100 and
+200 times; the difference over 100).
+
+| Program | As written | Made, before | Made, after |
+|---|---|---|---|
+| `either`, the `Sq` branch | 835 | 386 | 169 |
+| `either`, the `Rect` branch | 955 | 213 | 213 |
+| `summed` (`n + sum(n - 1)`, three turns) | 1,434 | 1,096 | 288 |
+| `swapped` (three turns) | 181 | 32 | 32 |
+
+Steps of `specialize`, and the instances made:
+
+| Program | Before | After |
+|---|---|---|
+| `either` | 6,045 steps, 47 instances | 6,271 steps, 43 instances |
+| `summed` | 5,430 steps, 44 instances | 10,910 steps, 78 instances |
+| `swapped` | 6,340 steps, 49 instances | 7,191 steps, 60 instances |
+| the arithmetic experiment | 52,119 steps | 50,081 steps |
+| the parser engine | 176,649 steps | 174,699 steps |
+
+The arithmetic experiment and the parser engine run in the steps
+they did: 23,511, and 392,592 over the twelve texts, with the same
+twelve trees. No other figure a test of `next/ext/` tells moved.
+
+**The cost.** `summed` takes twice the steps to specialize, and
+makes 78 instances for 44. Its run takes about a quarter of the
+steps it took. `swapped` pays 851 steps more to specialize and
+runs as before.
+
+### 18.5 The test
+
+A case in the one form, `either`, in
+`next/ext/standard/specialization-cases.ts`. It holds that the
+program answers as written, that each list of arguments written
+in the program is known in part, and that no read of a field of
+what the program makes goes unanswered. Both conditions on the
+trace fail with the rule taken out.
+
+No condition of a test before this one is changed.
+
+### 18.6 Asks
+
+1. **Is the rule accepted: a structure written out is known in
+   part whatever call it is met in?** Recommended: yes. It
+   narrows a limit that was built with no ask, to the case the
+   limit was written for. The cost is in §18.4.
+
+**Ruled, 2026-12-10.** The maintainer: "Confirmed". The rule
+stands as built.
+
+### 18.7 Terms introduced
+
+No terms introduced.
+
+### 18.8 What this means for lists
+
+The program of §18.1 was to be the one that shows the need for a
+list. It does not need one: each branch is read apart. A list is
+needed where a choice of two types leaves the place it was made:
+as the answer of an instance, or handed on to one. The proposal
+for step 3 starts from such a program.

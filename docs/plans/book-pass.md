@@ -3892,6 +3892,12 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-10 — a structure written out is known in part** (the
+  review session). `docs/records/book-pass/conforming-type.md`
+  §18, one ask, ruled yes the same day: found while preparing
+  lists, and built ahead of them. Next: lists, as a proposal, from a
+  program where a choice of two types leaves the place it was
+  made (§18.8).
 - **2026-12-10 — a known answer holds no entry unevaluated** (the
   review session). `docs/records/book-pass/what-is-known.md` §24,
   no asks: a fault found while preparing lists, mended and held

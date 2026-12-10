@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — A structure written out is known in part inside
+  a call of the same function (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §18, ruled. Every
+  call of the standard language goes through one function, so a
+  call written inside another with another count of arguments
+  lost the types of what it was handed. A call of `summed` made
+  takes 288 steps in place of 1,096; specializing it takes 10,910
+  steps in place of 5,430.
 - **2026-12-10 — A structure with an entry left unevaluated is
   not a known answer (B-174 (the book pass)).**
   `docs/records/book-pass/what-is-known.md` §24, no asks. A fault
