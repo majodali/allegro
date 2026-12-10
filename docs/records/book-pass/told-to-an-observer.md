@@ -1,7 +1,7 @@
 # More told to an observer: a proposal
 
 Status: proposed 2026-12-10 by the review session (the kernel
-stream). Not ruled. Nothing of it is built.
+stream). Ruled the same day (§9).
 
 The trace observer stream asks seven things of the kernel
 (`docs/plans/trace-observer.md` §5.1). The maintainer ruled on
@@ -131,3 +131,12 @@ it, or from a later proposal if that is not enough.
 ## 8. Terms introduced
 
 No terms introduced.
+
+## 9. Ruled, 2026-12-10
+
+The maintainer: "All asks confirmed as recommended".
+
+So: the four additions of §2 are built; memory is kept for each
+open call while an observer is set; a parameter's first
+evaluation is not told; the reference kernel gets the same; the
+new kinds are "result" and "bound".
