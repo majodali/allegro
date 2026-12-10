@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — The parts written, beside the parts left (B-174
+  (the book pass)).** Ask 5 of
+  `docs/records/book-pass/what-is-known.md` §15.4; built, its
+  §17. What `specialize` took says the expressions of the
+  function as written out, beside those left before it is
+  written. For `counted`: 174 written, 8,024 left.
 - **2026-12-10 — From the entry only (B-174 (the book pass)).**
   Ruled 2026-12-09, `docs/records/book-pass/what-is-known.md`
   §15.7; built, its §16. No function is specialized where it is

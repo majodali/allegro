@@ -1001,3 +1001,43 @@ Both asks of the pull request are confirmed by the maintainer:
 the three tests of the second group are said again from an entry
 as the four were, and a call of a conditional, or of one thing
 after another, is carried inside it (§16.1).
+
+## 17. Built, 2026-12-10: the parts written, beside the parts left
+
+Ask 5 of §15.4, ruled 2026-12-09.
+
+### 17.1 What is built
+
+What `specialize` took now says one figure more: the parts
+written. It counts the expressions of the function as it is
+written out, each once. An instance put in place of its call is
+counted where it is put. An instance dropped is not counted.
+
+The parts left are counted as before, and both are told in the
+same place: the result of a call, the result of a run, the line
+the trace tool prints, and the report of each entry test.
+
+### 17.2 Measured
+
+| | numbers | shapes | arrays | `counted` |
+|---|---|---|---|---|
+| parts left | 33 | 47 | 47 | 8,024 |
+| parts written | 38 | 52 | 51 | 174 |
+
+For the three programs that make no instance, a few more are
+written than are left: writing out binds what the body holds in
+a block around it. For `counted`, 174 parts are written of 8,024
+left.
+
+Where a program specializes the language's own functions early,
+several times, more is written than is left: numbers 40,037
+written and 17,605 left. Each function written out is counted by
+itself, and what one holds of another is counted in both. The
+figure says the size of each function as it stands, not the size
+of them together.
+
+### 17.3 Test
+
+Each entry test now asks that something is written out, and that
+it is under the same loose guard as the parts left. The figures
+are told, not held.
