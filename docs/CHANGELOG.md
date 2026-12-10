@@ -3820,6 +3820,12 @@ Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
 2026-12-09 with the plan; entries newest first, directly below this
 line.
 
+- **2026-12-10 — T2's rulings recorded (B-223 (a trace observer and
+  debugger for the new kernel)).** The maintainer ruled the four asks
+  of T2's pull request, #497, with its merge: Over and Out go by the
+  specializations open until the kernel tells a call's end; search is
+  a filter; the terms marked line and depth are ratified. The plan's
+  §7 holds them. The stream now waits on the kernel stream for T3.
 - **2026-12-09 — T2, stepping as a debugger does, over a recording
   (B-223 (a trace observer and debugger for the new kernel)).** The
   trace page steps at two scales. Entry is one trace entry. Line,
