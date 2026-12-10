@@ -1207,6 +1207,28 @@ things explain the figure, and neither is that.
   functions that walk results. Which calls these are is not
   traced.
 
+**Unfolding the byte function alone**, measured the same day by
+an experiment that exempts that one function from the test:
+
+| | as it is | the byte function unfolded |
+|---|---|---|
+| steps, twelve texts, the function made | 396,119 | 395,977 |
+| calls opened, one text | 2,258 | 2,249 |
+| steps to specialize | 183,651 | 184,401 |
+| parts written | 32,646 | 33,083 |
+
+Fewer steps, a larger function, and a little more to specialize.
+So unfolding does not add steps. In the kernel a call of a
+function costs one step beside its body: `b + 1` takes one step
+and `succ(b)`, with `succ(n) => n + 1`, takes two.
+
+The steps the mend adds come from the other way: with it, some
+calls that were unfolded go to an instance. An argument written
+inside a function's body and needed after that body is closed is
+then met with the function counted as open. With the mend the
+function that gives the greater of two numbers is taken for
+calling itself at 23 places, and before at none.
+
 ### 19.6 The size
 
 §15.6 said always unfolding a function that does not call itself
