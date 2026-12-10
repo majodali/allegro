@@ -1587,11 +1587,21 @@ export const createMachine: CreateKernel = () => {
             // Each branch is evaluated knowing how the condition came out.
             const p = programs;
             const before = p?.facts;
+            // How many facts the side being evaluated put in force: told again when they lapse.
+            let inForce = 0;
             if (p !== undefined && before !== undefined) p.facts = [...before, ...learns(p, condition, true)];
+            if (p !== undefined && before !== undefined) inForce = p.facts.length - before.length;
             return after(evaluate(v.args[1], scope), (yes) => {
-              if (p !== undefined && before !== undefined) p.facts = [...before, ...learns(p, condition, false)];
+              if (p !== undefined && before !== undefined) {
+                lapses(condition, true, inForce);
+                p.facts = [...before, ...learns(p, condition, false)];
+                inForce = p.facts.length - before.length;
+              }
               return after(evaluate(v.args[2], scope), (no) => {
-                if (p !== undefined && before !== undefined) p.facts = before;
+                if (p !== undefined && before !== undefined) {
+                  lapses(condition, false, inForce);
+                  p.facts = before;
+                }
                 unsure--;
                 if (p !== undefined) {
                   refutedAs(yes, v.args[1], scope);
@@ -1998,13 +2008,17 @@ export const createMachine: CreateKernel = () => {
       const p = programs;
       const known_before = p?.facts;
       const claim = leftOf(first);
-      if (p !== undefined && known_before !== undefined && claim instanceof Expr && leftOf(claim.fn) === CLAIM) p.facts = [...known_before, ...learns(p, claim.args[0], true)];
+      const claimed = p !== undefined && known_before !== undefined && claim instanceof Expr && leftOf(claim.fn) === CLAIM ? claim.args[0] : undefined;
+      if (p !== undefined && known_before !== undefined && claimed !== undefined) p.facts = [...known_before, ...learns(p, claimed, true)];
       try {
         const s = evaluate(v.args[1], scope);
         second = s instanceof Call ? yield s : s;
       } finally {
         ahead = before;
-        if (p !== undefined && known_before !== undefined) p.facts = known_before;
+        if (p !== undefined && known_before !== undefined) {
+          if (claimed !== undefined) lapses(claimed, true, p.facts.length - known_before.length);
+          p.facts = known_before;
+        }
       }
     }
     if (second instanceof Refuted) return second;
@@ -2212,6 +2226,10 @@ export const createMachine: CreateKernel = () => {
     const facts = learnt(p, condition, held);
     if (observed()) did(condition, { what: "learnt", condition: out(leftOf(condition) ?? condition), held, facts: facts.length });
     return facts;
+  };
+  /** Tells a host that listens that what a branch or a claim learnt is in force no longer. */
+  const lapses = (condition: V, held: boolean, facts: number): void => {
+    if (observed()) did(condition, { what: "lapsed", condition: out(leftOf(condition) ?? condition), held, facts });
   };
   /** What a branch learns: from the condition as it was left, and how it came out. */
   const learnt = (p: NonNullable<typeof programs>, condition: V, held: boolean): Fact[] => {
