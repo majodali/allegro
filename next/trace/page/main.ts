@@ -1,7 +1,8 @@
 // The trace page: draws a recording in a browser.
 //
 // Three panes. The text, with the part of the selected thing marked. The things the kernel told, one line
-// each, in order. The values the selected entry names, each as its snapshot.
+// each, in order. The values the selected entry names, each as its snapshot. A fourth pane, beneath the
+// list, is the specialization view (chunk T7): the instances each specialization made, as a tree.
 //
 // Stepping has the two scales of the plan's section 1. Entry steps one trace entry at a time, the fine
 // scale. Line, Over, Out and Mark are the coarse scale: by the line of the text, past what was opened from
@@ -13,7 +14,7 @@
 // Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
 import { refusal, type Named, type Recording, type Span } from "../recording.js";
-import { between, frames, indent, isOwn, isProgram, kept, marked, shownAt, topBindings, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, stepOver, summary, where, type View } from "./model.js";
+import { between, factsAt, frames, indent, isOwn, isProgram, kept, marked, shownAt, topBindings, onLines, position, runTo, shown, sourceName, specializations, openAt, step, stepLine, stepOut, stepOver, summary, where, type Instance, type Specialization, type View } from "./model.js";
 
 /** The height of one line of the list of things, as style.css sets it. */
 const ROW = 24;
@@ -94,6 +95,9 @@ function start(): void {
     return { kind, box, label: el("label", { for: `kind-${kind}`, title: `${n.toLocaleString()} in all` }, box, " ", el("span", { class: `kind ${kind}` }, kind)) };
   });
   const doneBox = el("input", { type: "checkbox", id: "done" });
+  // The specialization view is off when a page opens (ruled 2026-12-10); the label says how many there are.
+  const specBox = el("input", { type: "checkbox", id: "spec" });
+  const specCount = specializations(r).length;
   const anyAhead = r.things.some((t) => t.ahead);
   const find = el("input", { type: "search", id: "find", placeholder: "find: a function's name", "aria-label": "Show only the trace entries whose words hold this" });
   const marksSaid = el("span", { class: "marks" });
@@ -103,6 +107,7 @@ function start(): void {
     { class: "bar filters" },
     el("label", { for: "program", title: "Only what the program's author wrote and would name: calls of the program's functions and their results, its branches and bindings, effects, and claims that are not decided. The language's own work is hidden." }, programBox, " the program's view"),
     el("label", { for: "own" }, ownBox, " only the program's own text"),
+    specCount > 0 && el("label", { for: "spec", title: "The instances each specialization made, as a tree, in a pane beneath the list" }, specBox, ` the specialization view (${specCount.toLocaleString()})`),
     ...kindBoxes.map((k) => k.label),
     anyAhead && el("label", { for: "done", title: "Hide what was evaluated ahead of what is done: nothing was performed there" }, doneBox, " hide what was evaluated ahead"),
     find,
@@ -120,11 +125,16 @@ function start(): void {
   const scroller = el("div", { class: "things", tabindex: "0" }, rows);
   const thingsPane = el("section", { class: "pane", "aria-label": "The trace" }, scroller);
 
+  const specBody = el("div", { class: "spec", tabindex: "0" });
+  const specPane = el("section", { class: "pane", "aria-label": "The specialization view" }, specBody);
+  specPane.hidden = true;
+  const middle = el("div", { class: "middle" }, thingsPane, specPane);
+
   const valuesBody = el("div", { class: "values" });
   const valuesPane = el("section", { class: "pane", "aria-label": "Selected" }, valuesBody);
 
   const printed = el("section", { class: "printed" }, el("h2", {}, "Printed"), el("pre", {}, ended.printed.length === 0 ? "(nothing)" : ended.printed.join("\n")));
-  root.append(el("header", { class: "top" }, title, facts, bar, filters), el("main", {}, sourcePane, thingsPane, valuesPane), printed);
+  root.append(el("header", { class: "top" }, title, facts, bar, filters), el("main", {}, sourcePane, middle, valuesPane), printed);
 
   // ---- Drawing ------------------------------------------------------------------------------------------
   const drawSource = (): void => {
@@ -330,8 +340,82 @@ function start(): void {
         if (node instanceof HTMLDetailsElement && n[0] === "part") node.open = false;
         return node;
       }),
+      ...factsOpen(selected),
       ...callsOpen(selected),
     );
+  };
+
+  /** The specializations the tree holds: under the program's view, those of the program's own functions. */
+  const specsShown = (): readonly Specialization[] => specializations(r, view.program === true);
+  /** The place of a specialization in the whole list, which `openAt` speaks of. */
+  const specPlace = new Map<Specialization, number>(specializations(r).map((s, i) => [s, i]));
+  /** One line of the tree: a button that selects an entry, set in by its depth. */
+  const specLine = (depth: number, key: string, to: number, ...children: Child[]): HTMLElement => {
+    const b = el("button", { type: "button", class: "node", "data-node": key, style: `padding-left:${8 + Math.min(depth, 30) * 16}px`, title: `Go to trace entry ${(to + 1).toLocaleString()}` }, ...children);
+    b.addEventListener("click", () => go(to));
+    return b;
+  };
+  /** The calls sent from a body to an instance not made for them, as one link for each instance and way. */
+  const sentLinks = (sent: Instance["sent"]): Node[] => {
+    const groups = new Map<string, typeof sent>();
+    for (const s of sent) groups.set(`${s.to} ${s.how}`, [...(groups.get(`${s.to} ${s.how}`) ?? []), s]);
+    const all = [...groups.values()];
+    // A body that sends to many instances shows the first six, and counts the rest.
+    const rest = all.length > 6 ? el("span", { class: "of", title: `${all.length - 6} more instances were sent calls from this body` }, ` +${all.length - 6} more`) : undefined;
+    return [...all.slice(0, 6).map((g): Node => {
+      const link = el("span", { class: `sent${g[0].how === "open" ? " open" : ""}`, role: "button", tabindex: "0", title: `${g.length} call${g.length === 1 ? "" : "s"} sent to instance ${g[0].to}, ${g[0].how === "open" ? "whose body was open: the function calls itself" : "made before"}. Click for the next of them.` }, `→ ${g[0].to}${g[0].how === "open" ? " (open)" : ""}${g.length > 1 ? ` ×${g.length}` : ""}`);
+      link.addEventListener("click", (e) => {
+        e.stopPropagation();
+        go((g.find((s) => selected === undefined || s.entry > selected) ?? g[0]).entry);
+      });
+      return link;
+    }), ...(rest === undefined ? [] : [rest])];
+  };
+  const drawSpec = (): void => {
+    specBody.replaceChildren();
+    if (specPane.hidden) return;
+    const specs = specsShown();
+    if (specs.length === 0) {
+      specBody.append(el("p", { class: "none" }, view.program === true ? "No function written in the program was specialized. Untick the program's view to see the specializations of the language's functions." : "The run specialized nothing."));
+      return;
+    }
+    for (const s of specs) {
+      const at = specPlace.get(s) ?? 0;
+      specBody.append(
+        specLine(0, `${at}`, s.begun, el("span", { class: "kind specializing" }, "specialization"), " ", el("b", {}, s.of), el("span", { class: "of" }, ` ${s.outcome ?? "not ended"} · ${s.instances.length.toLocaleString()} instance${s.instances.length === 1 ? "" : "s"}${s.spent === undefined ? "" : ` · ${s.spent.toLocaleString()} steps`}`), ...sentLinks(s.sent)),
+      );
+      const draw = (place: number, depth: number): void => {
+        const n = s.instances[place];
+        specBody.append(
+          specLine(depth, `${at}:${place}`, n.entry, el("span", { class: "number" }, String(n.number)), " ", el("b", {}, n.of), el("span", { class: "of" }, ` ${n.knows === 0 ? "knowing nothing" : `knowing ${n.knows} fact${n.knows === 1 ? "" : "s"}`}${n.beside === undefined ? "" : `, beside ${n.beside}`}${n.done === undefined ? " · not done" : ""}${n.again.length === 0 ? "" : " · evaluated again"}`), ...sentLinks(n.sent)),
+        );
+        for (const c of n.children) draw(c, depth + 1);
+      };
+      for (const c of s.top) draw(c, 1);
+    }
+    markSpec();
+  };
+  /** Marks the line of the body open at the selected entry. */
+  const markSpec = (): void => {
+    if (specPane.hidden) return;
+    const open = selected === undefined ? undefined : openAt(r, selected);
+    const key = open === undefined ? undefined : open.instance === undefined ? `${open.specialization}` : `${open.specialization}:${open.instance}`;
+    for (const b of specBody.querySelectorAll<HTMLElement>(".node.open")) b.classList.remove("open");
+    if (key === undefined) return;
+    const b = specBody.querySelector<HTMLElement>(`[data-node="${key}"]`);
+    b?.classList.add("open");
+    b?.scrollIntoView({ block: "nearest" });
+  };
+  /** The facts learnt in the body open at an entry: the newest fifty, each a link to where it was learnt. */
+  const factsOpen = (entry: number): Node[] => {
+    const facts = factsAt(r, entry);
+    if (facts.length === 0) return [];
+    const few = facts.slice(-50);
+    return [
+      el("h3", {}, `Facts learnt in the open body (${facts.length.toLocaleString()})`),
+      el("p", { class: "note" }, `${facts.length > few.length ? `The newest ${few.length} are listed. ` : ""}A fact of a branch that has ended is still listed: the kernel does not tell when a fact goes out of force.`),
+      ...few.map((f) => el("div", { class: "value leaf" }, entryLink(f, r.things[f].text.replace(/^learnt \d+ facts?: /, "")))),
+    ];
   };
 
   const drawStanding = (): void => {
@@ -364,6 +448,7 @@ function start(): void {
     listed = new Set(list);
     moved = undefined;
     scroller.scrollTop = 0;
+    drawSpec();
     select(kept(list, selected));
   };
 
@@ -385,11 +470,18 @@ function start(): void {
     drawSource();
     drawValues();
     drawStanding();
+    markSpec();
   };
 
   // ---- What a person does ---------------------------------------------------------------------------------
   for (const box of [ownBox, programBox, doneBox, ...kindBoxes.map((k) => k.box)]) box.addEventListener("change", review);
   find.addEventListener("input", review);
+  specBox.addEventListener("change", () => {
+    specPane.hidden = !specBox.checked;
+    middle.classList.toggle("split", specBox.checked);
+    drawSpec();
+    drawRows();
+  });
   unmark.addEventListener("click", () => {
     marks.clear();
     drawSource();

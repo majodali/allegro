@@ -7,7 +7,10 @@
 // scale is the debugger's: `stepLine`, `stepOver`, `stepOut` and `runTo`. Every coarse step is made of fine
 // ones and lands on an entry that is shown, so nothing a coarse step passes is out of reach.
 //
-// Whose: the trace observer stream (lane T). Chunks T1 and T2 of docs/plans/trace-observer.md.
+// The specialization view (chunk T7) reads the specializer's entries as a tree of instances:
+// `specializations`, `openAt`, `factsAt`.
+//
+// Whose: the trace observer stream (lane T). Chunks T1, T2, T6 and T7 of docs/plans/trace-observer.md.
 
 import type { Recording, Span, Thing } from "../recording.js";
 
@@ -337,4 +340,179 @@ export function summary(r: Recording): { things: number; own: number; told: numb
     if (isOwn(r, t)) own++;
   }
   return { things: r.things.length, own, told: r.told ?? r.things.length, byKind };
+}
+
+// ---- The specialization view (chunk T7) -----------------------------------------------------------------
+
+/** A call met in an open body and sent to an instance made before, or to the one whose body is open. */
+export interface Sent {
+  /** Where the "sent" entry stands in `Recording.things`. */
+  readonly entry: number;
+  /** The number of the instance it was sent to. */
+  readonly to: number;
+  readonly how: "made before" | "open";
+  /** True where the instance's body had left a known value, and the call is that value. */
+  readonly answered: boolean;
+}
+
+/** One instance a specialization made: the entries that open and close its body, and what was made and sent from inside it. */
+export interface Instance {
+  /** Its "instance" entry. */
+  readonly entry: number;
+  /** Its "done" entry; undefined where the body's end was not told: the steps did not cover it. */
+  done?: number;
+  /** Its number among the instances of its specialization, from 1. */
+  readonly number: number;
+  /** The function it is an instance of, in a few words. */
+  readonly of: string;
+  /** How many facts it was made knowing. */
+  readonly knows: number;
+  /** The instance that knows nothing, where this one was made for a knowledge. */
+  readonly beside?: number;
+  /** The "sent" entry of the call it was made for: told after its body is done. */
+  madeFor?: number;
+  /** The instance whose body was open when it was made, as a place in `Specialization.instances`; undefined at the top. */
+  readonly parent?: number;
+  /** The instances made while its body was open, as places in `Specialization.instances`. */
+  readonly children: number[];
+  /** The calls sent from its body to an instance that was not made for them. */
+  readonly sent: Sent[];
+  /** The entries where its body was evaluated once more ("again"). */
+  readonly again: number[];
+}
+
+/** One specialization: what "begun" and "ended" enclose, and the instances made in it, in the order they were made. */
+export interface Specialization {
+  readonly begun: number;
+  /** Its "ended" entry; undefined where the run stopped before it. */
+  ended?: number;
+  /** The function specialized, in a few words. */
+  readonly of: string;
+  /** True where that function was written in the program's own text. */
+  readonly own: boolean;
+  outcome?: string;
+  spent?: number;
+  readonly instances: Instance[];
+  /** The instances made from the body of the function itself, outside any instance, as places in `instances`. */
+  readonly top: number[];
+  /** The calls sent from the body of the function itself to an instance not made for them. */
+  readonly sent: Sent[];
+  /** The specialization this one was begun inside, as a place in the list `specializations` gives. */
+  readonly within?: number;
+}
+
+interface Tree {
+  readonly all: Specialization[];
+  /** For each entry, the specialization open around it, or -1. */
+  readonly spec: Int32Array;
+  /** For each entry, the instance whose body is open around it, as a place in its specialization's `instances`, or -1. */
+  readonly body: Int32Array;
+}
+
+const trees = new WeakMap<Recording, Tree>();
+function tree(r: Recording): Tree {
+  let found = trees.get(r);
+  if (found !== undefined) return found;
+  const all: Specialization[] = [];
+  const spec = new Int32Array(r.things.length).fill(-1);
+  const body = new Int32Array(r.things.length).fill(-1);
+  /** The specializations open, outermost first, each with the instance bodies open in it. */
+  const open: { readonly at: number; readonly bodies: number[] }[] = [];
+  const named = (t: Thing, role: string): string => {
+    const v = t.values.find(([x]) => x === role);
+    return v === undefined ? "?" : r.values[v[1]].short;
+  };
+  r.things.forEach((t, i) => {
+    const what = t.kind === "specializing" ? String(t.detail?.what) : "";
+    if (what === "begun") {
+      const fn = t.values.find(([x]) => x === "function");
+      all.push({ begun: i, of: named(t, "function"), own: fn !== undefined && r.values[fn[1]].at?.[0] === r.program, instances: [], top: [], sent: [], ...(open.length === 0 ? {} : { within: open[open.length - 1].at }) });
+      open.push({ at: all.length - 1, bodies: [] });
+    }
+    const now = open[open.length - 1];
+    if (now !== undefined) {
+      const s = all[now.at];
+      const inside = now.bodies[now.bodies.length - 1];
+      if (what === "instance") {
+        s.instances.push({
+          entry: i,
+          number: Number(t.detail?.instance),
+          of: named(t, "function"),
+          knows: t.values.filter(([x]) => x.startsWith("knows ") && x.endsWith(": is")).length,
+          ...(t.detail?.beside === undefined ? {} : { beside: Number(t.detail.beside) }),
+          ...(inside === undefined ? {} : { parent: inside }),
+          children: [],
+          sent: [],
+          again: [],
+        });
+        (inside === undefined ? s.top : s.instances[inside].children).push(s.instances.length - 1);
+        now.bodies.push(s.instances.length - 1);
+      }
+      if (what === "sent") {
+        const how = String(t.detail?.how);
+        if (how === "made") {
+          const for_ = [...s.instances].reverse().find((n) => n.number === Number(t.detail?.instance));
+          if (for_ !== undefined && for_.madeFor === undefined) for_.madeFor = i;
+        }
+        if (how === "made before" || how === "open") (inside === undefined ? s.sent : s.instances[inside].sent).push({ entry: i, to: Number(t.detail?.instance), how, answered: t.detail?.answered === true });
+      }
+      if (what === "again") s.instances.find((n) => n.number === Number(t.detail?.instance))?.again.push(i);
+      spec[i] = now.at;
+      body[i] = now.bodies[now.bodies.length - 1] ?? -1;
+      if (what === "done") {
+        const closed = now.bodies.pop();
+        if (closed !== undefined) s.instances[closed].done = i;
+      }
+      if (what === "ended") {
+        s.ended = i;
+        s.outcome = String(t.detail?.outcome);
+        s.spent = Number(t.detail?.spent);
+        open.pop();
+      }
+    }
+  });
+  found = { all, spec, body };
+  trees.set(r, found);
+  return found;
+}
+
+/** The specializations of a run, in the order they began. Under the program's view, only those of a function written in the program (ruled 2026-12-10). */
+export const specializations = (r: Recording, program = false): readonly Specialization[] => (program ? tree(r).all.filter((s) => s.own) : tree(r).all);
+
+/**
+ * What is open at a trace entry: the specialization around it, and the instance whose body is being
+ * evaluated, each as a place (in the list `specializations(r)` gives, and in that specialization's
+ * `instances`). Undefined where no specialization is open. `instance` is undefined in the body of the
+ * function itself. An "instance" entry and its "done" count the body as open.
+ */
+export function openAt(r: Recording, entry: number): { readonly specialization: number; readonly instance?: number } | undefined {
+  const t = tree(r);
+  const s = t.spec[entry];
+  if (s === undefined || s < 0) return undefined;
+  return { specialization: s, ...(t.body[entry] < 0 ? {} : { instance: t.body[entry] }) };
+}
+
+/**
+ * The facts learnt in the body open at an entry, up to that entry, as the places of their "learnt" entries,
+ * oldest first. Those learnt inside an instance made from the body are not the body's own and are left out.
+ * A condition learnt again replaces what was learnt of it before: the two sides of a branch tell the same
+ * condition held and not held, one after the other. The kernel does not tell when a fact goes out of force,
+ * so a fact of a branch that has ended is still listed.
+ */
+export function factsAt(r: Recording, entry: number): number[] {
+  const t = tree(r);
+  const s = t.spec[entry];
+  if (s === undefined || s < 0) return [];
+  const b = t.body[entry];
+  const from = b < 0 ? t.all[s].begun : t.all[s].instances[b].entry;
+  const latest = new Map<string, number>();
+  for (let i = from; i <= entry; i++) {
+    const x = r.things[i];
+    if (x.kind !== "specializing" || x.detail?.what !== "learnt" || t.spec[i] !== s || t.body[i] !== b) continue;
+    const condition = x.values.find(([role]) => role === "condition");
+    const key = condition === undefined ? x.text : String(condition[1]);
+    latest.delete(key);
+    latest.set(key, i);
+  }
+  return [...latest.values()];
 }

@@ -20,7 +20,8 @@ reserves: [B-223]
 > #489, the same day, which ruled §6. Chunk T1 merged at pull request
 > #493, chunk T2 at #497 and chunk T3 at #510. Chunk T6 (the program's
 > view), added on 2026-12-10, merged at #511. Chunk T7 (the
-> specialization view) is in §5.2, ruled on 2026-12-10. §7 holds the record.
+> specialization view) is in §5.2, ruled on 2026-12-10; its first increment, T7a, is at
+> its pull request. §7 holds the record.
 >
 > **Reader**: the maintainer, and the session that runs this stream.
 > The reader knows the kernel's interface file
@@ -228,6 +229,7 @@ rule 2).
 
 | 8 | At the end of an instance's body ("done", and "again"): the body as it was left | T7, second half | "done" carries the instance's number and what its answer carries. Nothing carries the body |
 | 9 | At the end of a specialization ("ended"): the function that was made, where one was | T7, second half | "ended" carries the function that was handed in |
+| 10 | When facts go out of force: told where a branch under a condition not decided ends | T7, the facts in force | "learnt" tells facts put in force. Nothing tells their end |
 
 One request of lane Q, not needed before T1: the launcher's commands
 (`npm run allegro`) take an observer, so a recording can be made of a
@@ -316,6 +318,38 @@ pull request merges.
 | R5 | **The merge policy.** Human-gated | (a) human-gated; (b) merge on green | (a). What a page should show is a judgment, which deviation D-2 (merge-on-green streams) excludes |
 
 ## 7. Record
+
+**T7a, the instance tree — 2026-12-10, at its pull request.**
+
+The first increment of §5.2: items 1 to 3. It needed nothing new of
+the kernel.
+
+What landed, under `next/trace/`: a box "the specialization view",
+off as a page opens, which opens a fourth pane beneath the list; the
+middle column is two panes of equal size. The tree is built by
+`specializations` of `page/model.ts`; `openAt` says which body is open
+at an entry and `factsAt` the facts learnt in it. The recorder now
+keeps what an instance's answer carries, at "done".
+
+What the oracle reported: this stream's tests 27 of 27, two new. The
+pinned specialization is of a function whose callee calls itself: one
+instance, made for one call, with one call in its own body sent back
+to it. In a headless browser the page of the test case `counted`
+shows 110 lines, one specialization and 109 instances.
+
+What differed from the proposal:
+
+- **The call an instance was made for is told after the instance's
+  body is done**, not before it. The tree ties the two by the
+  instance's number.
+- **The facts listed are those learnt, not those in force.** The
+  kernel does not tell when a fact goes out of force. A condition
+  learnt again replaces what was learnt of it before, which covers the
+  two sides of one branch. Need 10 of §5.1 asks for the rest.
+- **Over and Out needed no change.** The depth of an entry already
+  counts the instance bodies open.
+- **A body that sent calls to more than six instances shows six
+  pills and counts the rest.**
 
 **T6, the program's view — 2026-12-10, merged at pull request #511.**
 
