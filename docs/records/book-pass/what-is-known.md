@@ -1589,3 +1589,69 @@ a bound as things stand.
 ### 22.9 Terms introduced
 
 No terms introduced.
+
+### 22.10 Traced, 2026-12-10: the functions unfolded there call each other in a ring
+
+The maintainer asked whether the bound answers a cost that passes
+a threshold. Traced on a copy; nothing of the copy is kept.
+
+- The cost does not grow steadily. A bound of 10 ends in 243,850
+  steps. Bounds of 11, 12, 14, 20 and 40 all run past three
+  million.
+- The unfolding is never more than 22 calls deep, so it is not an
+  endless chain.
+- The same chain of calls is unfolded many times over: one chain
+  188 times in the first 600,000 steps at a bound of 11.
+- The chains run through `rule`, `ruled`, `settled`, `body_of`,
+  `read` and `plain` of `next/ext/lib/engine.alg`. Those call
+  each other in a ring: `read` calls `plain`, which calls `rule`,
+  and so on round to `body_of`, which calls `read`.
+
+A call is told to be of the function itself only when the ring
+closes: when a function is met that is already being unfolded.
+Until then each member of the ring is unfolded as if it called
+nothing of the kind. In a value evaluated after, nothing is known
+to decide a condition, so every way round the ring is followed.
+
+So these are recursive functions, and the ruling that
+non-recursive functions are always unfolded does not speak of
+them. The bound of §22.7 mostly measured how far round the ring
+to unfold them.
+
+Tried in its place: in a value evaluated after, a call stays a
+call where the function is in a ring of calls, read from what is
+written, and is unfolded otherwise. No bound.
+
+| | the rule today | the ring test | a bound of 4 |
+|---|---|---|---|
+| steps of `specialize` | 154,503 | 176,649 | 188,258 |
+| instances | 797 | 865 | 998 |
+| parts left | 28,608 | 40,396 | 51,422 |
+| steps of the function made, one text | 22,456 | 22,158 | 21,086 |
+| calls it makes, one text | 2,280 | 2,054 | 1,425 |
+| steps of the function made, twelve texts | 397,610 | 392,592 | not run |
+
+With the ring test the twelve texts give the same trees as the
+engine. It ends with no bound, and every function that is in no
+ring is unfolded. What the bound of 4 gains beyond it is from
+unfolding recursive functions a few turns, which is another
+question.
+
+Reading what is written misses a function handed over as a
+value and called by its parameter's name, the case the
+maintainer set aside on 2026-12-10.
+
+### 22.11 Asks, in place of §22.8
+
+1. **The ring test in place of the rule.** In a value evaluated
+   after, a call stays a call where the function is in a ring of
+   calls as written, and is unfolded otherwise. Recommended: yes,
+   built in a pull request of its own. No bound is asked for.
+2. **Unfolding recursive functions a few turns** is not taken up.
+   Recommended: yes, leave it; it gains 5 in 100 steps here for a
+   function a quarter larger again.
+3. **The limit of §22.5 is left**: an entry not yet evaluated is
+   the same only as itself. Recommended: yes.
+
+"Ring" is used here as plain English for functions that call
+each other round to the first; it is not put forward as a term.
