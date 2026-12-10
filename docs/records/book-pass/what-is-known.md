@@ -1222,12 +1222,11 @@ So unfolding does not add steps. In the kernel a call of a
 function costs one step beside its body: `b + 1` takes one step
 and `succ(b)`, with `succ(n) => n + 1`, takes two.
 
-The steps the mend adds come from the other way: with it, some
-calls that were unfolded go to an instance. An argument written
-inside a function's body and needed after that body is closed is
-then met with the function counted as open. With the mend the
-function that gives the greater of two numbers is taken for
-calling itself at 23 places, and before at none.
+(An earlier telling here said that with the mend the function
+that gives the greater of two numbers is taken for calling itself
+at 23 places. That was wrong: the count matched functions by the
+names of their parameters, and another function has the same two.
+That one and a partner do call one another. Corrected in §21.)
 
 ### 19.6 The size
 
@@ -1309,3 +1308,102 @@ which the trace tool reads.
 
 About 100 lines of `next/kernel/machine.ts` go. The whole suite
 passes as before.
+
+## 21. Built, 2026-12-10: a call of the function itself is told by where it is written
+
+Ruled 2026-12-10: the test for a function that calls itself is
+mended now, and not left for a later round.
+
+### 21.1 The test
+
+A call is a call of the function itself where it is written
+inside the body of the function it calls, counting the bodies
+unfolded on the way to it. Where the call is evaluated plays no
+part.
+
+It is a fact of a call and not of a function. The maintainer's
+case: `f(a, g) => if a then g(g) else 0` calls itself only where
+it is handed itself. Handed itself, its body writes `g(g)`, a
+call of `f` written in `f`'s body: caught. Handed a function not
+known, `g(g)` cannot be unfolded at all and stays a call.
+
+### 21.2 What is built
+
+The kernel asked whether the function's body is open at the
+moment the call is met. An argument is evaluated when it is
+first needed, inside the function it was handed to, so a call
+written in the argument was met with that function open.
+
+Now a value put off holds the functions that were being opened
+where it was written, and is evaluated among those, wherever it
+is first needed. The functions being opened are kept as a chain,
+so holding them costs nothing: a first build that copied the
+list ran out of memory on a body nested 100,000 deep.
+
+### 21.3 Measured
+
+The parser engine over Allegretto's grammar:
+
+| | before | now |
+|---|---|---|
+| the byte function taken for calling itself | 126 | 0 |
+| instances | 1,001 | 899 |
+| steps to specialize | 183,651 | 156,154 |
+| steps, twelve texts, the function made | 396,119 | 397,610 |
+
+The function made opens 22 calls more of 2,258 over one text.
+They are not traced one by one. No function was found taken
+wrongly for calling itself: the one looked at calls a partner
+that calls it back. A ring of functions that call one another is
+now cut at another member in places, and the instances fall
+elsewhere.
+
+`counted` from its entry: 31 steps a call in place of 33;
+specializing takes 13,171 steps in place of 8,028 and makes 110
+instances in place of 56. Numbers, shapes and arrays are as they
+were.
+
+### 21.4 What is not mended
+
+The second cause of §19.5 stands: a call in an argument that is
+evaluated only after the body is done stays a call, whatever the
+function. The function that gives the greater of two numbers
+stays a call at 513 places so.
+
+Dropping that rule was tried. Specializing the engine then ran
+to its budget of 1,000,000 steps. The cause is not the test for
+a function calling itself. The engine's loop over what is still
+to read hands on a list that grows by one known part each turn.
+Each call then knows a little more than the one before, and a
+new instance is made for each, without end. The rule kept this
+from happening by leaving such a call as a call. This is read
+from the trace of that run, where one function of the loop has
+1,024 instances, each made for an argument known in part; it is
+not followed call by call.
+
+So that rule guards against a known argument that grows at each
+turn, and it is wider than it need be. Narrowing it asks for a
+rule of its own: when what is known of an argument grows from
+one call of a function to the next, the growth is taken as not
+known. That is a proposal to make, not a mend to slip in.
+
+### 21.5 Test
+
+`next/ext/specialize.test.ts`: a function handed an argument
+that calls it is not taken for one that calls itself. On `main`
+before this, the same program makes an instance of the function
+that reads a byte; now it makes none.
+
+### 21.6 Asks
+
+1. The test of §21.1. Recommended: confirm.
+2. `counted` takes two steps a call fewer and 5,143 steps more
+   to specialize (§21.3). Recommended: accept; the gain a call
+   is the condition, and the cost is under the guard.
+3. The rule of §21.4, for an argument evaluated after: a
+   proposal of its own, next. Recommended: yes.
+
+### 21.7 Terms introduced
+
+No terms introduced. "A call of the function itself" is used as
+§21.1 says.

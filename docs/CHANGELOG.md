@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — A call of the function itself, told by where it
+  is written (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §21, three asks. A
+  value put off is evaluated among the calls that were open where
+  it was written, so a function handed an argument that calls it
+  is no longer taken for one that calls itself. Specializing the
+  parser engine makes 899 instances in place of 1,001, in 156,154
+  steps in place of 183,651.
 - **2026-12-10 — What served a function specialized where it is
   made, removed (B-174 (the book pass)).**
   `docs/records/book-pass/what-is-known.md` §20, the clean-up its
