@@ -3770,6 +3770,16 @@ Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
 2026-12-09 with the plan; entries newest first, directly below this
 line.
 
+- **2026-12-09 — T2, stepping as a debugger does, over a recording
+  (B-223 (a trace observer and debugger for the new kernel)).** The
+  trace page steps at two scales. Entry is one trace entry. Line,
+  Over, Out and Mark are the debugger's: by the line of the text, past
+  what was opened from here, out of it, and to the next line marked by
+  a click on its number. Each goes back as well as on. Filters by
+  kind, by what was evaluated ahead and by a word. A step says how
+  many trace entries it passed and the steps spent between. Over and
+  Out go by the specializations open, and not by calls, until the
+  kernel tells a call's end.
 - **2026-12-09 — After T1: what a claim says, and "trace entry"
   (B-223 (a trace observer and debugger for the new kernel)).** By the
   maintainer's notes on the page. A claim's line says what is claimed,

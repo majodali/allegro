@@ -17,8 +17,8 @@ reserves: [B-223]
 
 > **Status: active** — proposed 2026-12-09 at the maintainer's
 > request and active since the maintainer merged its pull request,
-> #489, the same day, which ruled §6. Chunk T1 is at its pull request;
-> §7 holds the record.
+> #489, the same day, which ruled §6. Chunk T1 merged at pull request
+> #493; chunk T2 is at its pull request. §7 holds the record.
 >
 > **Reader**: the maintainer, and the session that runs this stream.
 > The reader knows the kernel's interface file
@@ -228,7 +228,45 @@ pull request merges.
 
 ## 7. Record
 
-**T1, a recorded run on a page — 2026-12-09, at its pull request.**
+**T2, stepping as a debugger does, over a recording — 2026-12-09, at
+its pull request.**
+
+What landed, in `next/trace/page/`: five steps, each back and on:
+Entry (the fine scale), Line, Over, Out and Mark. Lines of the text
+are marked by a click on their number, and Mark runs to the next entry
+on one. Filters by kind, by what was evaluated ahead and by a word in
+an entry's line, beside the filter of T1. After a step the page says
+how many trace entries it passed and the steps spent between.
+
+What the oracle reported: this stream's tests 19 of 19, five of them
+new, holding the pinned answers of each step, of a run to a marked
+line, of the filters and of the steps between two entries.
+`npm run typecheck:next` clean.
+
+On the case `counted`, with only the program's own text shown: one
+step Over from an entry inside the specialization of `main` passes
+1,775 trace entries and lands on its end, "ended, as written: 2000
+steps, 26 instances".
+
+What differed from the plan:
+
+- **Over and Out go by the specializations and instance bodies open,
+  and do not see calls.** The kernel does not tell a call's end: need
+  2 of §5.1. In a run that specializes nothing every entry is at depth
+  0, Over is the fine step and Out runs to the end. A test holds that
+  this is so of the pinned program, so that the day the kernel tells
+  a call's end the test says what changed.
+- **The steps between two entries are exact only between entries of
+  the specializer.** Only that kind carries steps: need 1. Elsewhere
+  the page says "about", from the nearest entries before that carry
+  them, or says nothing.
+- **Search is a filter**, not a jump: it keeps the entries whose line
+  holds the word, and every step then moves among them.
+- **A run with no marked line ahead goes to the end**, as a debugger
+  runs to the end of a program.
+
+**T1, a recorded run on a page — 2026-12-09, merged at pull request
+#493.**
 
 What landed, all under `next/trace/`: the recording's form
 (`recording.ts`, version 1), the recorder (`record.ts`), the run
