@@ -89,7 +89,9 @@ export function tracer(textOf: (source: string) => string | undefined, own?: str
     const text = written(k.placeOf(v));
     return text !== undefined ? short(text) : `a structure of ${k.entriesOf(v).length}`;
   };
-  const fact = (k: Kernel, f: FactTold): string => `${f.field === undefined ? "" : `${f.field} of `}${shown(k, f.about)} is ${shown(k, f.value)}`;
+  const fact = (k: Kernel, f: FactTold): string => `${f.field === undefined ? "" : `${f.field} of `}${shown(k, f.about)} is ${among(k, f)}`;
+  /** The values of a fact: the one, or the set written "one of a, b". */
+  const among = (k: Kernel, f: FactTold): string => (f.values.length === 1 ? shown(k, f.values[0]) : `one of ${f.values.map((v) => shown(k, v)).join(", ")}`);
   const facts = (k: Kernel, fs: readonly FactTold[]): string => (fs.length === 0 ? "nothing" : fs.map((f) => fact(k, f)).join("; "));
   const said = (k: Kernel, d: Specializing): string => {
     switch (d.what) {
@@ -108,15 +110,15 @@ export function tracer(textOf: (source: string) => string | undefined, own?: str
       case "instance":
         return `instance ${d.instance} of ${named(k, d.function)}, knowing ${facts(k, d.knows)}${d.beside === undefined ? "" : `, beside instance ${d.beside}`}`;
       case "done":
-        return `instance ${d.instance} done${d.gives.length === 0 ? "" : `; its answer carries ${d.gives.map((g) => `${g.field} ${shown(k, g.value)}`).join(", ")}`}`;
+        return `instance ${d.instance} done${d.gives.length === 0 ? "" : `; its answer carries ${d.gives.map((g) => `${g.field} ${among(k, g)}`).join(", ")}`}`;
       case "again":
-        return `instance ${d.instance} evaluated once more: a call of itself is found to carry ${d.gives.map((g) => `${g.field} ${shown(k, g.value)}`).join(", ")}`;
+        return `instance ${d.instance} evaluated once more: a call of itself is found to carry ${d.gives.map((g) => `${g.field} ${among(k, g)}`).join(", ")}`;
       case "learnt":
         return `learnt ${d.facts} fact${d.facts === 1 ? "" : "s"}: ${shown(k, d.condition)} is ${d.held}`;
       case "used":
         return `answered by ${d.rule}: ${fact(k, d.fact)}`;
       case "field":
-        return `field ${d.field} read of a value not known: ${d.answered ? `answered by ${d.rule ?? "a rule"}` : "nothing says"}`;
+        return `field ${d.field} read of a value not known: ${d.answered ? `answered by ${d.rule ?? "a rule"}` : d.among === undefined ? "nothing says" : `it is one of ${d.among} values, and which is not known`}`;
     }
   };
   const observer = (seen: Observed, k: Kernel): void => {
