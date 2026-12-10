@@ -1247,3 +1247,25 @@ specialize to fewer steps? Measured: no. The twelve texts take
 396,119 steps either way, and specializing 183,651. A name bound
 in a body is evaluated when first needed, as an argument is, so
 the two forms are the same to the specializer.
+
+## 20. Removed, 2026-12-10: what served a function specialized where it is made
+
+The clean-up §16.4 named. Nothing a program does or costs
+changes.
+
+Removed from the kernel:
+
+- the word a specialization carried for where it was begun, and
+  each choice made on it;
+- the facts handed to a function made from where it was written;
+- the specialization around another, and the lending of a value
+  of an enclosing body to the one inside;
+- the record of what was made of a function where it was made.
+
+A specialization now ends in one of three ways: a function made,
+the budget reached, or refuted. The trace's fourth, "as written",
+is told by nothing now. The word stays in the kernel's interface,
+which the trace tool reads.
+
+About 100 lines of `next/kernel/machine.ts` go. The whole suite
+passes as before.
