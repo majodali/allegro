@@ -15,6 +15,8 @@ import type { Recording, Span, Thing } from "../recording.js";
 export interface View {
   /** Only the entries about a part of the program's own text. */
   readonly own: boolean;
+  /** The program's view: only what the program's author wrote and would name (`isProgram`). */
+  readonly program?: boolean;
   /** The kinds hidden. */
   readonly hidden?: readonly string[];
   /** Hide the entries of what was evaluated ahead of what is done. */
@@ -38,6 +40,55 @@ export const isOwn = (r: Recording, t: Thing): boolean => {
   if (t.kind !== "bound") return false;
   return t.within === undefined || isOwn(r, r.things[t.within]);
 };
+
+/** The kind of the value an entry names under a role, or undefined where it names none. */
+const kindOf = (r: Recording, t: Thing, role: string): string | undefined => {
+  const named = t.values.find(([x]) => x === role);
+  return named === undefined ? undefined : r.values[named[1]].kind;
+};
+
+/**
+ * True of an entry the program's view shows: what the program's author wrote and would name. The low-level
+ * view shows everything the kernel told, and most of it is the language at work. The rules, as ruled on
+ * 2026-12-10:
+ *   a call, and its result   where the function called is written in the program. A call of a module's
+ *                            function is hidden even where its part is the program's text: the standard
+ *                            language's `applied`, `function_of`, `returning`, `conforms`, `literal`.
+ *   a branch                 where the program wrote it, and no reader made it around a statement.
+ *   a binding                of a value, written in the program. A binding of a function, of an import or
+ *                            of a module is hidden: functions are taken as constructed. Until the kernel
+ *                            tells a binding's place, a binding with none is the program's only where it
+ *                            was told at the top or within a call the view shows.
+ *   an effect                always.
+ *   a claim                  where it is not decided: refuted, undecided or waiting. A refutation always.
+ *   the specializer's entry  where it is about a part of the program's own text.
+ */
+export function isProgram(r: Recording, t: Thing): boolean {
+  switch (t.kind) {
+    case "call":
+    case "result": {
+      const fn = t.values.find(([role]) => role === "function");
+      return fn !== undefined && r.values[fn[1]].at?.[0] === r.program;
+    }
+    case "branch":
+      return t.at?.[0] === r.program && t.made !== true;
+    case "bound": {
+      const kind = kindOf(r, t, "value");
+      if (kind === "composed-function" || kind === "primitive-function" || String(t.detail?.name ?? "").startsWith("use ")) return false;
+      if (t.at !== undefined) return t.at[0] === r.program;
+      return t.within === undefined || isProgram(r, r.things[t.within]);
+    }
+    case "effect":
+    case "refutation":
+      return true;
+    case "claim":
+      return t.detail?.outcome !== "decided";
+    case "specializing":
+      return t.at?.[0] === r.program;
+    default:
+      return false;
+  }
+}
 
 /** One call open at a trace entry: where the call was told, and the bindings told within it, each a place in `Recording.things`. */
 export interface Frame {
@@ -118,6 +169,7 @@ export function shown(r: Recording, view: View): number[] {
   const find = (view.find ?? "").trim().toLowerCase();
   r.things.forEach((t, i) => {
     if (view.own && !isOwn(r, t)) return;
+    if (view.program === true && !isProgram(r, t)) return;
     if (hidden.has(t.kind)) return;
     if (view.done === true && t.ahead) return;
     if (find !== "" && !t.text.toLowerCase().includes(find)) return;
@@ -224,6 +276,21 @@ export function kept(list: readonly number[], selected: number | undefined): num
   if (list.length === 0 || selected === undefined) return list[0];
   const at = position(list, selected);
   return list[at] === selected ? selected : list[Math.max(0, at - 1)];
+}
+
+/**
+ * Where an entry is shown in the text. Its own place where it has one. An entry with none borrows the place
+ * of the nearest call it was told within that has one in the program's own text: a call the standard
+ * language makes for `area(3, 4)` carries no place, and the call around it does. `borrowed` says so.
+ */
+export function shownAt(r: Recording, entry: number): { readonly at?: Span; readonly borrowed: boolean } {
+  const t = r.things[entry];
+  if (t.at !== undefined) return { at: t.at, borrowed: false };
+  for (let call = t.within; call !== undefined; call = r.things[call].within) {
+    const at = r.things[call].at;
+    if (at !== undefined && at[0] === r.program) return { at, borrowed: true };
+  }
+  return { borrowed: false };
 }
 
 /** A source's name as the page shows it: its last two segments. */

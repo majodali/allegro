@@ -13,7 +13,7 @@ import { test } from "node:test";
 
 import { runFile } from "../ext/run.js";
 import { page } from "./build.js";
-import { between, frames, indent, isOwn, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, stepOver, summary, topBindings, where } from "./page/model.js";
+import { between, frames, indent, isOwn, isProgram, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, shownAt, stepOver, summary, topBindings, where } from "./page/model.js";
 import { recorder } from "./record.js";
 import { RECORDING_VERSION, refusal, type Recording } from "./recording.js";
 import { recorded } from "./run.js";
@@ -388,6 +388,75 @@ test("a step says how many entries it passed and the steps spent between", () =>
   assert.deepEqual(between(r, 3, 3), { entries: 0, steps: 0 });
   // In the pinned program: over `f(3)`, from its call to its result.
   assert.deepEqual(between(pinned(), 2, 13), { entries: 10, steps: 18 });
+});
+
+test("the program's view shows what the program's author wrote and would name", () => {
+  const r = pinned();
+  const view = shown(r, { own: false, program: true });
+  assert.deepEqual(view.map((i) => `${r.things[i].kind} | ${r.things[i].text}`), [
+    "call | f(3)",
+    "branch | else: if n == 0 then 0 else f(n - 1)",
+    "call | f(n - 1)",
+    "branch | else: if n == 0 then 0 else f(n - 1)",
+    "call | f(n - 1)",
+    "branch | else: if n == 0 then 0 else f(n - 1)",
+    "call | f(n - 1)",
+    "branch | then: if n == 0 then 0 else f(n - 1)",
+    "result | f(n - 1) = 0",
+    "result | f(n - 1) = 0",
+    "result | f(n - 1) = 0",
+    "result | f(3) = 0",
+    "effect | output.write: output.write(int.text(f(3)))",
+    "call | g(4)",
+    "bound | b = 5",
+    "result | g(4) = 10",
+    "effect | output.write: output.write(int.text(g(4)))",
+  ]);
+  // What it hides, each by its rule.
+  const hidden = (i: number): boolean => !isProgram(r, r.things[i]);
+  assert.ok(hidden(0), "the call of the function a dropped statement's claim is made with: no function of the program's");
+  assert.ok(hidden(1), "the binding of `f`: a function is taken as constructed");
+  assert.ok(hidden(18) && r.things[18].made === true, "the branch a reader made around a statement");
+  assert.ok(hidden(19), "a claim decided");
+  assert.ok(hidden(15), "a branch of Allegretto's own functions");
+  // A claim that is not decided is shown, wherever it was written.
+  assert.ok(isProgram(r, { ...r.things[19], detail: { outcome: "refuted" } }));
+  assert.ok(isProgram(r, { ...r.things[19], detail: { outcome: "waiting" } }));
+  // The view is one more filter: a step passes what it hides, and unticking it shows everything again.
+  assert.equal(step(view, 14, 1), 22);
+  assert.equal(shown(r, { own: false, program: false }).length, 31);
+});
+
+test("the program's view of a typed program is the program, and not the standard language at work", () => {
+  const r = recorded("pinned/typed.alg", "area(w: Int, h: Int): Int =>\n  doubled = w * 2\n  doubled * h\nfact(n: Int): Int => if n == 0 then 1 else n * fact(n - 1)\nprint(area(3, 4))\nprint(fact(2))\n");
+  assert.deepEqual(r.ended.printed, ["24", "2"]);
+  const view = shown(r, { own: false, program: true });
+  assert.ok(r.things.length > 500, "the whole trace is the standard language's modules, mostly");
+  // The calls of the program's functions and their results, worded by the values handed; the branches the
+  // program wrote; the two effects. The standard language's own calls around them are not there.
+  assert.deepEqual(view.map((i) => `${r.things[i].kind} | ${r.things[i].text}`).filter((l) => !l.startsWith("effect")), [
+    "call | area(3, 4)",
+    "result | area(3, 4) = 24",
+    "call | fact(2)",
+    "branch | else: if n == 0 then 1 else n * fact(n - 1)",
+    "call | fact(1)",
+    "branch | else: if n == 0 then 1 else n * fact(n - 1)",
+    "call | fact(0)",
+    "branch | then: if n == 0 then 1 else n * fact(n - 1)",
+    "result | fact(0) = 1",
+    "result | fact(1) = 1",
+    "result | fact(2) = 2",
+  ]);
+  assert.equal(view.filter((i) => r.things[i].kind === "effect").length, 2);
+  // The call of `area` carries no place of its own: it is shown at the place of the call around it.
+  const call = view[0];
+  assert.equal(r.things[call].at, undefined);
+  const at = shownAt(r, call);
+  assert.equal(at.borrowed, true);
+  assert.equal(where(r, at.at), "5:7", "where `area(3, 4)` is written, in `print(area(3, 4))`");
+  // A binding of a block is not in the view yet: the kernel tells it with no place, within a call of a module.
+  const doubled = r.things.find((t) => t.kind === "bound" && t.detail?.name === "doubled");
+  assert.ok(doubled !== undefined && doubled.at === undefined && !isProgram(r, doubled));
 });
 
 test("when the view changes the selection stays, or moves to the nearest thing shown before it", () => {
