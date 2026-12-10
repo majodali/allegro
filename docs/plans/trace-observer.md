@@ -20,8 +20,7 @@ reserves: [B-223]
 > #489, the same day, which ruled §6. Chunk T1 merged at pull request
 > #493, chunk T2 at #497 and chunk T3 at #510. Chunk T6 (the program's
 > view), added on 2026-12-10, merged at #511. Chunk T7 (the
-> specialization view) is proposed in §5.2 and waits on the
-> maintainer's ruling. §7 holds the record.
+> specialization view) is in §5.2, ruled on 2026-12-10. §7 holds the record.
 >
 > **Reader**: the maintainer, and the session that runs this stream.
 > The reader knows the kernel's interface file
@@ -85,13 +84,13 @@ page a person can use.
   Ratified 2026-12-10.
 - <a id="def-specialization-view"></a>**The specialization view**: a
   setting of the [trace page](#def-trace-page) that shows what the
-  specializer did as an [instance tree](#def-instance-tree), in place
-  of the list of its [trace entries](#def-trace-entry). Proposed
-  2026-12-10.
+  specializer did as an [instance tree](#def-instance-tree), in a pane
+  of its own beneath the list of [trace entries](#def-trace-entry).
+  Ratified 2026-12-10.
 - <a id="def-instance-tree"></a>**Instance tree**: the instances one
   specialization made, each under the instance whose body was open
   when it was made, with a line for each call sent to an instance made
-  before or to the one open. Proposed 2026-12-10.
+  before or to the one open. Ratified 2026-12-10.
 - <a id="def-trace-page"></a>**Trace page**: the web page. It reads a
   recording, or in chunk T4 a [live session](#def-live-session).
 - <a id="def-live-session"></a>**Live session**: a run that is under
@@ -203,7 +202,7 @@ to add, on request.
 | T2 | **Stepping as a debugger does, over a recording.** The coarse scale of §1, beside the fine one: step by line, and into, over and out, by depth. The fine scale stays one key away, and a coarse step says how many things told it passed. Run to the next thing told at a marked line, forward or back: a breakpoint over a recording. Filters: by kind, by the program's own text, by what was evaluated ahead. Search by a function's name. The steps spent between two things | T1 | the stepping functions' tests; the maintainer steps through `counted` (38 of its own lines among 9,018) |
 | T3 | **Bindings and results.** The values pane shows the bindings in scope at the selected thing, each with its value and its metadata, and what each call gave back | lane R: requests 1 to 4 of §5.1 | a recording of a pinned program holds each binding's value; the page shows them |
 | T6 | **The program's view.** Added by the maintainer's ruling of 2026-12-10, and built before T4. A setting that shows a higher-level reading of a trace: the calls of the program's own functions and their results, the branches and bindings the program wrote, effects, and claims that are not decided. The calls, bindings and decided claims of the language at work are hidden | T3 | a typed program's view is the pinned list of its own calls, branches and results |
-| T7 | **The specialization view.** Proposed 2026-12-10 (§5.2). The instances a specialization made, as a tree; stepping moves through it; the facts in force at the selected entry. Then, for each instance, the function as written beside the body as left | T3 for the tree, the steps and the facts; lane R: requests 8 and 9 for the bodies | the instance tree of a pinned specialization is the pinned tree: its instances, what each knows, and where each call was sent |
+| T7 | **The specialization view.** Proposed and ruled 2026-12-10 (§5.2). The instances a specialization made, as a tree; stepping moves through it; the facts in force at the selected entry. Then, for each instance, the function as written beside the body as left | T3 for the tree, the steps and the facts; lane R: requests 8 and 9 for the bodies | the instance tree of a pinned specialization is the pinned tree: its instances, what each knows, and where each call was sent |
 | T4 | **A live session.** The page drives a run under way: step, run, pause, breakpoints at a line. Everything of T1 to T3 works on the part of the run already done | lane R: requests 5 and 6; ruling R3 | a pinned program paused at a marked line shows the pinned bindings; run to the end prints what a plain run prints, in the same steps |
 | T5 | **Evaluate again.** Edit the text in the page, run again, and see the two recordings side by side with the first thing that differs. At a pause, evaluate an expression in the scope there, performing nothing | lane R: request 7, for the second half | two recordings of a pinned pair differ at the pinned thing; an expression at a pause gives the pinned value and the run then goes on unchanged |
 
@@ -234,7 +233,7 @@ One request of lane Q, not needed before T1: the launcher's commands
 (`npm run allegro`) take an observer, so a recording can be made of a
 run under the project's phases, and an `npm run` name for the tool.
 
-### 5.2 Proposed: the specialization view (T7)
+### 5.2 The specialization view (T7)
 
 Proposed on 2026-12-10, after the maintainer asked how specialization
 might be viewed as it happens. The maintainer ruled in session that an
@@ -287,14 +286,18 @@ body of the function being specialized, outside any instance.
 **Two increments.** T7a is items 1 to 3. It needs nothing new of the
 kernel. T7b is item 4, when lane R has built requests 8 and 9.
 
-**Choices for the maintainer.**
+**Choices, ruled by the maintainer in session on 2026-12-10.** S1 was
+ruled (b), in this form: a fourth pane beneath the list of trace
+entries, the middle column split into two panes of equal size. S2, S3
+and S4 were ruled as recommended. The two terms of §1 are ratified,
+and needs 8 and 9 of §5.1 are sent to the kernel stream.
 
-| # | Choice | Options | Recommended |
-|---|---|---|---|
-| S1 | Where the tree is shown | (a) in the middle pane, in place of the list, when the box "the specialization view" is ticked; (b) a fourth pane | (a). Three panes fill a screen now, and the tree and the list are two readings of the same entries |
-| S2 | When the view is on as a page opens | (a) off, and the page says how many specializations the run made; (b) on where the run made any | (a). A typed program specializes the language's own functions, and the program's view is the ruled opening view |
-| S3 | Which specializations the tree holds | (a) all; (b) under the program's view, only those of a function written in the program | (b), with (a) when the program's view is off |
-| S4 | T7b when requests 8 and 9 are built, or T7a alone until asked | (a) T7b follows; (b) wait | (a) |
+| # | Choice | Options | Recommended | Ruled |
+|---|---|---|---|---|
+| S1 | Where the tree is shown | (a) in the middle pane, in place of the list, when the box "the specialization view" is ticked; (b) a fourth pane | (a). Three panes fill a screen now, and the tree and the list are two readings of the same entries | (b): beneath the list, the middle column split in two equal panes |
+| S2 | When the view is on as a page opens | (a) off, and the page says how many specializations the run made; (b) on where the run made any | (a). A typed program specializes the language's own functions, and the program's view is the ruled opening view | (a) |
+| S3 | Which specializations the tree holds | (a) all; (b) under the program's view, only those of a function written in the program | (b), with (a) when the program's view is off | (b) |
+| S4 | T7b when requests 8 and 9 are built, or T7a alone until asked | (a) T7b follows; (b) wait | (a) | (a) |
 
 ## 6. Rulings
 
