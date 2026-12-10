@@ -574,6 +574,13 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — Why the rule for an argument evaluated after
+  cannot yet go: found (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §22, two asks. Two
+  known structures are never taken for the same argument, so a
+  call that hands over an empty list gets a new instance each
+  time. With that mended the rule still cannot go, and why is not
+  traced yet.
 - **2026-12-10 — A call of the function itself, told by where it
   is written (B-174 (the book pass)).**
   `docs/records/book-pass/what-is-known.md` §21, three asks. A

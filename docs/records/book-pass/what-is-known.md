@@ -1414,3 +1414,52 @@ All three asks are confirmed by the maintainer: the test of
 §21.1 stands; what `counted` costs to specialize is accepted; and
 the rule for an argument evaluated after (§21.4) is taken up
 next, as a proposal of its own.
+
+## 22. Found, 2026-12-10: why the rule for an argument evaluated after cannot yet go
+
+§21.4 said the rule guards against a known argument that grows
+at each turn. That was not the cause. What was found, by probes
+that are not in the repository:
+
+### 22.1 Two known structures are never the same argument
+
+An instance made before serves a call where the call's known
+arguments are the same as the instance's. Two known values are
+the same where they are one value, or are bits alike. Two
+structures made at two evaluations are two values, though every
+entry is alike. An empty list written in a body is made again at
+each evaluation.
+
+So a call that hands over `[]` finds no instance made before and
+gets a new one, each time. With the rule of §21.4 dropped, one
+function of the engine has 1,387 instances that differ only in
+which empty list they were handed, and the count grows with the
+budget: 3,452 instances in a million steps, 6,142 in two, 13,065
+in four.
+
+The same fault costs something with the rule in force. With two
+empty structures taken as the same argument, and nothing else
+changed, specializing the engine makes 797 instances in place of
+899, in 154,503 steps in place of 156,154. The function made is
+the same.
+
+### 22.2 With that mended, the rule still cannot go
+
+With empty structures taken as the same and the rule dropped,
+specializing the engine makes 742 instances and still runs to a
+budget of a million steps. The steps go to unfolding in the
+values evaluated after: 283,952 conditions are met there and
+both branches of each are followed. Which calls are unfolded so,
+and whether it would end, is not traced.
+
+### 22.3 Asks
+
+1. Two known structures whose entries are alike are the same
+   argument (§22.1). Recommended: yes, built next, comparing
+   entry by entry to a bounded depth.
+2. The rule for an argument evaluated after stays until §22.2 is
+   traced. Recommended: yes; I trace it after ask 1 is built.
+
+### 22.4 Terms introduced
+
+No terms introduced.
