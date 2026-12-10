@@ -255,7 +255,8 @@ entries, pinned: `area(3, 4)`, `area(3, 4) = 24`, `fact(2)`, its
 branches, `fact(1)`, `fact(0)`, their results, and the two effects.
 
 What differed from the proposal, each confirmed by the maintainer in
-session on 2026-12-10, with the view off when a page opens:
+session on 2026-12-10. The maintainer also ruled that the view is on
+when a page opens; the page does so where the view shows anything:
 
 - **The specializer's entries are shown where they are about the
   program's own text.** The proposal's table did not name them.
