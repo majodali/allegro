@@ -769,7 +769,9 @@ test("what is left is written whole where a function is reached again from insid
   const m = k.current(k.evaluate(k.expression(load(k, e.program, prims), []), { steps: 1e8 }).value);
   const member = (name: string): Value => k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === name)![1];
   const b = new Uint8Array(4);
-  new DataView(b.buffer).setUint32(0, 2000);
+  // 20,000 steps, where 2,000 covered it until 2026-12-10: 927 steps then, 4,462 since functions in no ring of
+  // calls are unfolded in the values evaluated after (docs/records/book-pass/what-is-known.md, section 23).
+  new DataView(b.buffer).setUint32(0, 20_000);
   const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("facts_test"), k.bits(b)]), { steps: 1e8 }).value;
   assert.equal(k.kind(k.current(made)), "composed-function");
   const read = (f: Value): string => {
@@ -1014,7 +1016,11 @@ test("an argument that is an expression, used twice by a specialized instance, i
   assert.ok(m.made <= 30, shown(m));
 });
 
-const [PART_KNOWN, PART_SAME_SHAPE, PART_GROWS, SYMBOL_KNOWN] = [72, 47, 100, 72];
+// `PART_SAME_SHAPE` was 47 until 2026-12-10. The entry `h` of the structure handed on is `byte(c.text, at)`, the
+// expression the condition tests, and nothing reads it. It stayed a call there; unfolded, it is the condition's
+// own expression, the two are worked out once, and holding the one value costs a step each turn: 52
+// (docs/records/book-pass/what-is-known.md, section 23).
+const [PART_KNOWN, PART_SAME_SHAPE, PART_GROWS, SYMBOL_KNOWN] = [72, 52, 100, 72];
 
 // ---- A structure known in part, and a symbol that is known (2026-12-05).
 
