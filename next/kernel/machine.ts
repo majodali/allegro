@@ -2823,7 +2823,10 @@ export const createMachine: CreateKernel = () => {
       // body left a value that is known and was there before the specialization, a call of it is that value, and
       // whoever reads it can decide more. The body left it needing none of what the call hands over.
       const answer = to.whole && to.left !== undefined ? leftOf(to.left) : undefined;
-      const answered = answer !== undefined && (answer instanceof Bits || answer instanceof Struct || answer instanceof Fn) && settledBefore(p, answer);
+      // A structure with an entry left unevaluated is not a known answer: the entry is an expression over what
+      // this instance was handed, and another call hands over something else
+      // (docs/records/book-pass/what-is-known.md, section 24).
+      const answered = answer !== undefined && (answer instanceof Bits || answer instanceof Struct || answer instanceof Fn) && settledBefore(p, answer) && knownInFull(answer);
       if (observed()) did(site, { what: "sent", function: out(fn), instance: numberOfInstance(to), how, applies: applies.map(factTold), answered });
       return answered ? (answer as V) : new Expr(to.ref, rest);
     };

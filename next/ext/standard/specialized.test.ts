@@ -239,3 +239,25 @@ test("a field a value carries in view is known in the instance a call of it is s
   // is the turn's own arithmetic: `n - 1` is a call of an instance, and nothing is known of what that gives.
   assert.ok(made.steps - none.steps < 240, `${made.steps - none.steps} steps a call specialized, ${written.steps - none.steps} as written`);
 });
+
+test("a function made answers as written where a branch gives a structure made of what it was handed", () => {
+  // `Rect(a, a)` goes to an instance whose body leaves a structure with two entries not evaluated yet, each an
+  // expression over what that instance was handed. From 2026-12-10, when a known answer became the value, until
+  // later that day, that structure was taken for a known answer and written in where the instance was called: the
+  // function made then printed nothing for the branch. A structure with an entry left unevaluated is not a known
+  // answer (docs/records/book-pass/what-is-known.md, section 24).
+  const r = ran(
+    [
+      "Rect = Type.define({side: Int, other: Int})",
+      "either(n: Int, a: Int) => if n == 0 then Sq(a) else Rect(a, a)",
+      "picked(n, a) => either(value.typed(n, Int), value.typed(a, Int)).side + 1",
+      "fast = spec(picked)",
+      "print(picked(1, 5))",
+      "print(picked(0, 4))",
+      "print(fast(1, 5))",
+      "print(fast(0, 4))",
+      "",
+    ].join("\n"),
+  );
+  assert.deepEqual(r.lines, ["6", "5", "6", "5"], said(r));
+});
