@@ -95,6 +95,7 @@ mark.value { background: var(--mark-value); }
 .row.ahead .said { font-style: italic; opacity: 0.8; }
 .index { flex: none; width: 4.5em; text-align: right; color: var(--quiet); }
 .place { flex: none; width: 9.5em; overflow: hidden; text-overflow: ellipsis; color: var(--quiet); }
+.place.borrowed { font-style: italic; opacity: 0.75; }
 .row .said { overflow: hidden; text-overflow: ellipsis; }
 .kind { flex: none; width: 7.5em; font-size: 11px; font-weight: 600; }
 .kind.branch { color: var(--branch); }

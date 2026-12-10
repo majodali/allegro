@@ -13,7 +13,7 @@
 // Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
 import { refusal, type Named, type Recording, type Span } from "../recording.js";
-import { between, frames, indent, isOwn, kept, marked, topBindings, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, stepOver, summary, where, type View } from "./model.js";
+import { between, frames, indent, isOwn, isProgram, kept, marked, shownAt, topBindings, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, stepOver, summary, where, type View } from "./model.js";
 
 /** The height of one line of the list of things, as style.css sets it. */
 const ROW = 24;
@@ -85,6 +85,7 @@ function start(): void {
   // ---- What is shown ------------------------------------------------------------------------------------
   const ownBox = el("input", { type: "checkbox", id: "own" });
   ownBox.checked = view.own;
+  const programBox = el("input", { type: "checkbox", id: "program" });
   const kindBoxes = Object.entries(counts.byKind).map(([kind, n]) => {
     const box = el("input", { type: "checkbox", id: `kind-${kind}` });
     box.checked = true;
@@ -98,6 +99,7 @@ function start(): void {
   const filters = el(
     "div",
     { class: "bar filters" },
+    el("label", { for: "program", title: "Only what the program's author wrote and would name: calls of the program's functions and their results, its branches and bindings, effects, and claims that are not decided. The language's own work is hidden." }, programBox, " the program's view"),
     el("label", { for: "own" }, ownBox, " only the program's own text"),
     ...kindBoxes.map((k) => k.label),
     anyAhead && el("label", { for: "done", title: "Hide what was evaluated ahead of what is done: nothing was performed there" }, doneBox, " hide what was evaluated ahead"),
@@ -131,7 +133,7 @@ function start(): void {
       sourceBody.append(el("p", { class: "none" }, "The text of this source was not at hand when the run was recorded."));
       return;
     }
-    const at = selected === undefined ? undefined : r.things[selected].at;
+    const at = selected === undefined ? undefined : shownAt(r, selected).at;
     const here = at !== undefined && at[0] === source ? at : undefined;
     const told = onLines(r, source, list);
     let first: HTMLElement | undefined;
@@ -166,7 +168,7 @@ function start(): void {
         { class: `row${i === selected ? " selected" : ""}${t.ahead ? " ahead" : ""}`, style: `top:${p * ROW}px`, "data-thing": String(i), title: t.text },
         el("span", { class: "index" }, String(i + 1)),
         el("span", { class: `kind ${t.kind}` }, t.kind),
-        el("span", { class: "place" }, where(r, t.at)),
+        el("span", { class: `place${t.at === undefined ? " borrowed" : ""}`, title: t.at === undefined && shownAt(r, i).at !== undefined ? "This entry carries no place: this is the place of the call it was told within" : "" }, where(r, shownAt(r, i).at)),
         el("span", { class: "said", style: `padding-left:${Math.min(indent(r, (e) => listed.has(e), i), 30) * 14}px` }, t.text),
       );
       rows.append(row);
@@ -236,6 +238,7 @@ function start(): void {
       if (position(list, to) >= list.length || list[position(list, to)] !== to) {
         // The entry is hidden: every filter is lifted, so that it can be shown.
         ownBox.checked = false;
+        programBox.checked = false;
         doneBox.checked = false;
         find.value = "";
         for (const k of kindBoxes) k.box.checked = true;
@@ -258,14 +261,14 @@ function start(): void {
   const callsOpen = (entry: number): Node[] => {
     const every = frames(r, entry);
     // Under "only the program's own text" the calls of the modules are left out of the list, and counted.
-    const open = view.own ? every.filter((f) => f.call === entry || isOwn(r, r.things[f.call])) : every;
+    const open = view.program === true ? every.filter((f) => f.call === entry || isProgram(r, r.things[f.call])) : view.own ? every.filter((f) => f.call === entry || isOwn(r, r.things[f.call])) : every;
     const between = every.length - open.length;
     const top = topBindings(r);
     return [
       top.length > 0 && every.length === 0 && el("h3", {}, "Bindings of the program's top"),
       ...(every.length === 0 ? top.map((b) => bindingNode(b, entry)) : []),
       every.length > 0 && el("h3", {}, `Calls open (${every.length}), innermost first`),
-      between > 0 && el("p", { class: "note" }, `${between} of them are calls of the modules, left out while only the program's own text is shown.`),
+      between > 0 && el("p", { class: "note" }, `${between} of them are left out: calls of the modules, hidden by the view chosen above.`),
       ...open.map((f) => {
         const call = r.things[f.call];
         const fn = call.values.find(([role]) => role === "function");
@@ -304,7 +307,7 @@ function start(): void {
         el("dt", {}, "Trace entry"),
         el("dd", {}, `${(selected + 1).toLocaleString()} of ${r.things.length.toLocaleString()}`),
         el("dt", {}, "Written at"),
-        el("dd", {}, placeLink(t.at) ?? "no place"),
+        el("dd", {}, placeLink(t.at) ?? (shownAt(r, selected).at === undefined ? "no place" : el("span", {}, "no place of its own; told within the call at ", placeLink(shownAt(r, selected).at)))),
         el("dt", {}, "Evaluated ahead"),
         el("dd", {}, t.ahead ? "yes: nothing was performed" : "no"),
         el("dt", {}, "Steps spent"),
@@ -354,7 +357,7 @@ function start(): void {
   };
   /** Shows the entries the boxes and the search leave, keeping the selection where it can. */
   const review = (): void => {
-    view = { own: ownBox.checked, hidden: kindBoxes.filter((k) => !k.box.checked).map((k) => k.kind), done: doneBox.checked, find: find.value };
+    view = { own: ownBox.checked, program: programBox.checked, hidden: kindBoxes.filter((k) => !k.box.checked).map((k) => k.kind), done: doneBox.checked, find: find.value };
     list = shown(r, view);
     listed = new Set(list);
     moved = undefined;
@@ -366,7 +369,7 @@ function start(): void {
   const select = (thing: number | undefined, scroll = true): void => {
     selected = thing;
     if (thing !== undefined) {
-      const at = r.things[thing].at;
+      const at = shownAt(r, thing).at;
       if (at !== undefined) source = at[0];
       if (scroll) {
         // The list's height is set first: it may have just grown, and a scroll past the old height would not hold.
@@ -383,7 +386,7 @@ function start(): void {
   };
 
   // ---- What a person does ---------------------------------------------------------------------------------
-  for (const box of [ownBox, doneBox, ...kindBoxes.map((k) => k.box)]) box.addEventListener("change", review);
+  for (const box of [ownBox, programBox, doneBox, ...kindBoxes.map((k) => k.box)]) box.addEventListener("change", review);
   find.addEventListener("input", review);
   unmark.addEventListener("click", () => {
     marks.clear();

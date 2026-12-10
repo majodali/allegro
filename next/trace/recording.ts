@@ -8,7 +8,7 @@
 // chunk T1 of its section 5 asks for this file. It imports nothing, so that the page can import it.
 
 /** The version of this form. A reader refuses a recording of another version. */
-export const RECORDING_VERSION = 2;
+export const RECORDING_VERSION = 3;
 
 /**
  * Where a part was written: `Place` of the kernel's interface, as seven numbers, since a recording holds
@@ -60,6 +60,12 @@ export interface Thing {
   /** The kind, as `Observed` has it: branch, call, result, bound, claim, effect, refutation, specializing. */
   readonly kind: string;
   readonly at?: Span;
+  /**
+   * True where the part is an expression a reader made around what was written, and not what was written: it
+   * carries the place of its own function or of an argument. The claim a statement stands for is one, and so
+   * is a call the standard language makes around a call.
+   */
+  readonly made?: boolean;
   /** True where the part was evaluated ahead of what is done. */
   readonly ahead: boolean;
   /** The steps the evaluation had spent when it was told. */

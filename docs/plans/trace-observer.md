@@ -9,7 +9,7 @@ oracle:
   - npm run test:next
   - npm run lint:streams
   - npm run lint:lanes
-chunks: [T1, T2, T3, T4, T5]
+chunks: [T1, T2, T3, T6, T4, T5]
 reserves: [B-223]
 ---
 
@@ -18,9 +18,9 @@ reserves: [B-223]
 > **Status: active** — proposed 2026-12-09 at the maintainer's
 > request and active since the maintainer merged its pull request,
 > #489, the same day, which ruled §6. Chunk T1 merged at pull request
-> #493 and chunk T2 at #497. Chunk T3 is at its pull request, built on
-> the kernel stream's #507, which built needs 1 to 4 of §5.1. §7 holds
-> the record.
+> #493, chunk T2 at #497 and chunk T3 at #510. Chunk T6 (the program's
+> view), added on 2026-12-10, is at its pull request. §7 holds the
+> record.
 >
 > **Reader**: the maintainer, and the session that runs this stream.
 > The reader knows the kernel's interface file
@@ -75,6 +75,13 @@ page a person can use.
   maintainer's ruling of 2026-12-09 ("590 trace entries"). This plan's
   prose written before the ruling says "thing told", and the
   recording's field and type names keep `things` and `Thing` for now.
+- <a id="def-calls-open"></a>**Calls open**: the calls opened and not
+  yet ended when a [trace entry](#def-trace-entry) was told, innermost
+  first. Ratified 2026-12-10.
+- <a id="def-programs-view"></a>**The program's view**: a setting of
+  the [trace page](#def-trace-page) that shows only what the program's
+  author wrote and would name, and hides the language at work.
+  Ratified 2026-12-10.
 - <a id="def-trace-page"></a>**Trace page**: the web page. It reads a
   recording, or in chunk T4 a [live session](#def-live-session).
 - <a id="def-live-session"></a>**Live session**: a run that is under
@@ -185,6 +192,7 @@ to add, on request.
 | T1 | **A recorded run on a page.** The recording's form, with a version. The recorder. A command: `npx tsx next/trace/show.ts f.alg` runs the text, writes one self-contained `.html` file and prints its path. The page has three panes: the text, with the part of the selected thing marked; the things told, one line each, indented by the calls and specializations open; the values the selected thing names, each as its snapshot with its metadata fields. Next and previous step through it one thing told at a time, the fine scale of §1 | pull request #488 merged | the three tests of §3; the maintainer opens the page on a case of `next/ext/standard/specialization-cases.ts` and on a plain run |
 | T2 | **Stepping as a debugger does, over a recording.** The coarse scale of §1, beside the fine one: step by line, and into, over and out, by depth. The fine scale stays one key away, and a coarse step says how many things told it passed. Run to the next thing told at a marked line, forward or back: a breakpoint over a recording. Filters: by kind, by the program's own text, by what was evaluated ahead. Search by a function's name. The steps spent between two things | T1 | the stepping functions' tests; the maintainer steps through `counted` (38 of its own lines among 9,018) |
 | T3 | **Bindings and results.** The values pane shows the bindings in scope at the selected thing, each with its value and its metadata, and what each call gave back | lane R: requests 1 to 4 of §5.1 | a recording of a pinned program holds each binding's value; the page shows them |
+| T6 | **The program's view.** Added by the maintainer's ruling of 2026-12-10, and built before T4. A setting that shows a higher-level reading of a trace: the calls of the program's own functions and their results, the branches and bindings the program wrote, effects, and claims that are not decided. The calls, bindings and decided claims of the language at work are hidden | T3 | a typed program's view is the pinned list of its own calls, branches and results |
 | T4 | **A live session.** The page drives a run under way: step, run, pause, breakpoints at a line. Everything of T1 to T3 works on the part of the run already done | lane R: requests 5 and 6; ruling R3 | a pinned program paused at a marked line shows the pinned bindings; run to the end prints what a plain run prints, in the same steps |
 | T5 | **Evaluate again.** Edit the text in the page, run again, and see the two recordings side by side with the first thing that differs. At a pause, evaluate an expression in the scope there, performing nothing | lane R: request 7, for the second half | two recordings of a pinned pair differ at the pinned thing; an expression at a pause gives the pinned value and the run then goes on unchanged |
 
@@ -230,8 +238,43 @@ pull request merges.
 
 ## 7. Record
 
-**T3, bindings and results — 2026-12-10, at its pull request; built
-on the kernel stream's pull request #507, merged that day.**
+**T6, the program's view — 2026-12-10, at its pull request.**
+
+Ruled by the maintainer in session on 2026-12-10: the chunk is
+approved with the rules proposed in pull request #510, and the terms
+calls open and the program's view are ratified.
+
+What landed, under `next/trace/`: a setting "the program's view"
+(`isProgram` in `page/model.ts` states its rules). The recording's
+form is version 3: an entry says where its part is an expression a
+reader made around what was written.
+
+What the oracle reported: this stream's tests 25 of 25, two new. A
+typed program of six lines tells 1,090 things; its view is 13 trace
+entries, pinned: `area(3, 4)`, `area(3, 4) = 24`, `fact(2)`, its
+branches, `fact(1)`, `fact(0)`, their results, and the two effects.
+
+What differed from the proposal:
+
+- **The specializer's entries are shown where they are about the
+  program's own text.** The proposal's table did not name them.
+- **A call with no place is worded by the values it was handed**, once
+  it has ended: `area(3, 4)`, where the kernel's call reads
+  `area(literal(int, 3), literal(int, 4))`. The standard language
+  makes the call while the program runs, and hands its arguments not
+  yet evaluated.
+- **An entry with no place is shown at the place of the call it was
+  told within**, the nearest that has one in the program's text, and
+  the page says the place is borrowed. So the call of `area` marks
+  `area(3, 4)` in the text.
+- **A block binding is not in the view yet**, as the proposal said:
+  the kernel tells it with no place, within a call of a module. A
+  binding with a place in the program's text is shown, and a test
+  holds that `doubled` is not, so that the day the kernel tells the
+  place the test says what changed.
+
+**T3, bindings and results — 2026-12-10, merged at pull request #510;
+built on the kernel stream's pull request #507, merged that day.**
 
 Ruled by the maintainer in session on 2026-12-10: the four choices
 below marked "ruled" stand; the page's "Calls open" holds what is

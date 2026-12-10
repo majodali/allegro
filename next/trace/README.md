@@ -2,9 +2,10 @@
 
 A web page that shows a run of an Allegro program on the new kernel
 against its text. Stream T; the plan is
-`docs/plans/trace-observer.md`. What is here is its chunks T1 to T3:
-a recorded run on a page, stepped as a debugger steps, with the calls
-open, their results and their bindings.
+`docs/plans/trace-observer.md`. What is here is its chunks T1 to T3
+and T6: a recorded run on a page, stepped as a debugger steps, with
+the calls open, their results and their bindings, and the program's
+view.
 
 ## Use
 
@@ -102,8 +103,19 @@ The second row hides entries. A step passes what is hidden, and
 nothing is hidden for good: untick a box and the entries are back
 where the selection stands.
 
+- **The program's view** shows what the program's author wrote and
+  would name, and hides the language at work. It shows: a call of a
+  function written in the program, and its result; a branch the
+  program wrote; a binding of a value written in the program; every
+  effect; a claim that is not decided, and every refutation; the
+  specializer's entries about the program's text. It hides: a call of
+  a module's function, even on the program's text (`applied`,
+  `function_of`, `conforms`); a branch the reader made around a
+  statement; a binding of a function, an import or a module; a claim
+  decided. A typed program of six lines tells 1,090 things, and its
+  view is 13 entries.
 - **Only the program's own text** hides the entries about a module's
-  text.
+  text. It still shows the language at work on the program's text.
 - **A box for each kind** hides the entries of that kind.
 - **Hide what was evaluated ahead** hides what the kernel evaluated
   ahead of what is done, where nothing was performed.
@@ -129,12 +141,16 @@ The recorder writes what the kernel tells today. Two things wait on
 the kernel stream:
 
 - **A binding carries no place**, unless it binds a function. So the
-  page cannot mark a binding in the text. It lists a binding under the
+  page cannot mark a binding in the text, and the program's view does
+  not show a block binding of a typed program. It lists a binding under the
   call that first read it, which may be a call deep in a module and
   not the call whose body the binding is written in. The page is
   built for the place: once the kernel tells it, a binding is listed
   under the call it is written in, and a top-level one under the
   program's top.
+- **A call the standard language makes carries no place.** The page
+  shows it at the place of the call around it, in italics, and words
+  it by the values it was handed.
 - **A parameter's first evaluation is not told.** The page reads a
   call's arguments again at its result, which gives their values for
   a call that ended.
