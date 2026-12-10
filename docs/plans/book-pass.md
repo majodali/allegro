@@ -3892,6 +3892,19 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-10 — a call of the function itself, told by where
+  it is written** (the review session).
+  `docs/records/book-pass/what-is-known.md` §21, three asks.
+  Next: its ruling, and a proposal for an argument evaluated
+  after (§21.4).
+- **2026-12-10 — what served a function specialized where it is
+  made, removed** (the review session).
+  `docs/records/book-pass/what-is-known.md` §20. Next: lists, and
+  what is known of an element.
+- **2026-12-10 — the parser engine over a grammar, measured**
+  (the review session).
+  `docs/records/book-pass/what-is-known.md` §19, three asks.
+  Next: its ruling, and the clean-up of its §16.4.
 - **2026-12-10 — a known answer is the value, built** (the
   review session). `docs/records/book-pass/what-is-known.md` §18.
   Next: the measuring of the parser engine over a grammar.

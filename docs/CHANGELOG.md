@@ -574,6 +574,28 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — A call of the function itself, told by where it
+  is written (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §21, three asks. A
+  value put off is evaluated among the calls that were open where
+  it was written, so a function handed an argument that calls it
+  is no longer taken for one that calls itself. Specializing the
+  parser engine makes 899 instances in place of 1,001, in 156,154
+  steps in place of 183,651.
+- **2026-12-10 — What served a function specialized where it is
+  made, removed (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §20, the clean-up its
+  §16.4 named. About 100 lines of the kernel go; nothing a
+  program does or costs changes.
+- **2026-12-10 — The parser engine over a grammar, measured
+  (B-174 (the book pass)).** Ask 4 of
+  `docs/records/book-pass/what-is-known.md` §15.4; its §19, with
+  three asks. The function made reads twelve texts in 396,119
+  steps where the engine takes 683,234. It is 1,001 instances,
+  one for each function and each part of the grammar. What is
+  left is work on results. No new rule of unfolding is proposed.
+  Found: a function that does not call itself can stay a call,
+  from two causes (§19.5). A mend was tried and gains no steps.
 - **2026-12-10 — A known answer is the value (B-174 (the book
   pass)).** Ask 3 of `docs/records/book-pass/what-is-known.md`
   §15.4; built, its §18. Where an instance's body left a known
