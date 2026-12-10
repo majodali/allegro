@@ -39,7 +39,8 @@ function start(): void {
     return;
   }
 
-  let view: View = { own: r.things.some((t) => isOwn(r, t)) };
+  // The program's view is on when a page opens, where it shows anything (ruled 2026-12-10).
+  let view: View = { own: r.things.some((t) => isOwn(r, t)), program: r.things.some((t) => isProgram(r, t)) };
   let list = shown(r, view);
   /** The entries shown, for asking of one whether it is. */
   let listed = new Set(list);
@@ -86,6 +87,7 @@ function start(): void {
   const ownBox = el("input", { type: "checkbox", id: "own" });
   ownBox.checked = view.own;
   const programBox = el("input", { type: "checkbox", id: "program" });
+  programBox.checked = view.program === true;
   const kindBoxes = Object.entries(counts.byKind).map(([kind, n]) => {
     const box = el("input", { type: "checkbox", id: `kind-${kind}` });
     box.checked = true;

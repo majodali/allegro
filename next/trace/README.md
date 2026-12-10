@@ -104,7 +104,8 @@ nothing is hidden for good: untick a box and the entries are back
 where the selection stands.
 
 - **The program's view** shows what the program's author wrote and
-  would name, and hides the language at work. It shows: a call of a
+  would name, and hides the language at work. It is on when a page
+  opens, where it shows anything. It shows: a call of a
   function written in the program, and its result; a branch the
   program wrote; a binding of a value written in the program; every
   effect; a claim that is not decided, and every refutation; the
