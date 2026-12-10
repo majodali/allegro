@@ -2634,9 +2634,28 @@ export const createMachine: CreateKernel = () => {
     // A structure made anew that holds something unknown is known in part: its shape, and the entries
     // that are known. The instance is made for those. Each entry not known is an unknown of the instance,
     // and the call hands it over in the argument's place.
+    // Two known structures made at two evaluations are the same argument where their entries are alike:
+    // the same keys in the same order, and under each the same information, or structures alike in turn.
+    // A structure written in a body is made again each time the body is evaluated, so without this a call
+    // that hands one over, an empty list say, never finds the instance made for the call before it. An
+    // entry not yet evaluated is the same only as itself. The comparison goes `ALIKE_DEPTH` structures
+    // deep and no deeper; below that two structures are the same only where they are one.
+    const ALIKE_DEPTH = 4;
+    const alike = (a: V, b: V, depth: number): boolean => {
+      if (sameInformation(a, b)) return true;
+      const [x, y] = [seen(a), seen(b)];
+      if (!(x instanceof Struct && y instanceof Struct) || depth === 0 || carriedBy(x) !== carriedBy(y)) return false;
+      if (templates.has(x) || templates.has(y) || x.entries.length !== y.entries.length) return false;
+      return x.entries.every(([k, e], j) => {
+        const [k2, e2] = y.entries[j];
+        if (!(k === k2 || (k !== null && k2 !== null && sameInformation(k, k2)))) return false;
+        if ((e instanceof Lazy && !e.done) || (e2 instanceof Lazy && !e2.done)) return e === e2;
+        return alike(e, e2, depth - 1);
+      });
+    };
     const sameArgument = (a: V, b: V): boolean => {
       const [ha, hb] = [a instanceof Struct ? templates.get(a) : undefined, b instanceof Struct ? templates.get(b) : undefined];
-      if (ha === undefined && hb === undefined) return sameInformation(a, b);
+      if (ha === undefined && hb === undefined) return alike(a, b, ALIKE_DEPTH);
       if (ha === undefined || hb === undefined) return false;
       const [ea, eb] = [(a as Struct).entries, (b as Struct).entries];
       return (

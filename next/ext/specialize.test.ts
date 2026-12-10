@@ -1113,3 +1113,44 @@ test("a function handed an argument that calls it is not taken for one that call
     assert.equal(answers[1], answers[0], JSON.stringify(text));
   }
 });
+
+// ---- Two known structures whose entries are alike are the same argument.
+
+test("a call handed a structure like one handed before goes to the instance made for that one", () => {
+  // `skip` calls itself, so each call of it from `f` goes to an instance, and an instance made before serves
+  // a call whose known arguments are the same. A structure written in a body is made again each time the body
+  // is evaluated: until 2026-12-10 two of them were never the same argument, and each of the five calls here
+  // had an instance of its own. They are now compared entry by entry, so the two empty lists share one
+  // instance and the two structures with entries alike share another; the structure whose entry differs
+  // keeps its own (docs/records/book-pass/what-is-known.md, section 22).
+  const program = [
+    "capability output",
+    "byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))",
+    "skip(t, at, kept) => if byte(t, at) == 32 then skip(t, at + 1, kept) else if count(kept) == 0 then at else at + kept.a",
+    "export f = t => skip(t, 0, []) + skip(t, 1, []) + skip(t, 2, {a: 1, b: 2}) + skip(t, 3, {a: 1, b: 2}) + skip(t, 3, {a: 5, b: 2})",
+    "",
+  ];
+  const e = emitted(program.join("\n"), "next/ext/lib/alike_cases.alg");
+  if ("findings" in e) throw new Error(e.findings.join("; "));
+  const k = createKernel();
+  const byHash = new Map([...shippedByName.values()].map((p) => [p.hash, p] as const));
+  const prims = new Map([...e.imports, e.program].flatMap((d) => d.needs).map((n) => [n.hash, k.primitiveFunction(byHash.get(n.hash)!)] as const));
+  const m = k.current(k.evaluate(k.expression(load(k, e.program, prims), [k.structure([])]), { steps: 1e7 }).value);
+  const f = k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === "f")![1];
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 100_000);
+  // The line each function an instance is made of was written on: `skip` is on line 3.
+  const instancesOf: number[] = [];
+  k.observe((seen) => {
+    if (seen.kind === "specializing" && seen.did.what === "instance") instancesOf.push(k.placeOf(seen.did.function)?.start.line ?? -1);
+  });
+  const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [f, k.bits(b)]), { steps: 1e7 }).value;
+  k.observe(undefined);
+  assert.equal(k.kind(k.current(made)), "composed-function");
+  assert.deepEqual(instancesOf, [3, 3, 3], "one instance of skip for the empty lists, one for the structures alike, one for the structure that differs");
+  // The structure that differs is not served by the instance of another: the answers are the function's own.
+  for (const text of ["  x", " ", "x", "", "     "]) {
+    const answers = [f, made].map((g) => Buffer.from(k.bitsOf(k.current(k.evaluate(k.expression(g, [k.bits(new TextEncoder().encode(text))])).value)).bytes).toString("hex"));
+    assert.equal(answers[1], answers[0], JSON.stringify(text));
+  }
+});

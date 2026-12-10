@@ -1414,3 +1414,257 @@ All three asks are confirmed by the maintainer: the test of
 §21.1 stands; what `counted` costs to specialize is accepted; and
 the rule for an argument evaluated after (§21.4) is taken up
 next, as a proposal of its own.
+
+## 22. Found, 2026-12-10: why the rule for an argument evaluated after cannot yet go
+
+§21.4 said the rule guards against a known argument that grows
+at each turn. That was not the cause. What was found, by probes
+that are not in the repository:
+
+### 22.1 Two known structures are never the same argument
+
+An instance made before serves a call where the call's known
+arguments are the same as the instance's. Two known values are
+the same where they are one value, or are bits alike. Two
+structures made at two evaluations are two values, though every
+entry is alike. An empty list written in a body is made again at
+each evaluation.
+
+So a call that hands over `[]` finds no instance made before and
+gets a new one, each time. With the rule of §21.4 dropped, one
+function of the engine has 1,387 instances that differ only in
+which empty list they were handed, and the count grows with the
+budget: 3,452 instances in a million steps, 6,142 in two, 13,065
+in four.
+
+The same fault costs something with the rule in force. With two
+empty structures taken as the same argument, and nothing else
+changed, specializing the engine makes 797 instances in place of
+899, in 154,503 steps in place of 156,154. The function made is
+the same.
+
+### 22.2 With that mended, the rule still cannot go
+
+With empty structures taken as the same and the rule dropped,
+specializing the engine makes 742 instances and still runs to a
+budget of a million steps. The steps go to unfolding in the
+values evaluated after: 283,952 conditions are met there and
+both branches of each are followed. Which calls are unfolded so,
+and whether it would end, is not traced.
+
+### 22.3 Asks
+
+1. Two known structures whose entries are alike are the same
+   argument (§22.1). Recommended: yes, built next, comparing
+   entry by entry to a bounded depth.
+2. The rule for an argument evaluated after stays until §22.2 is
+   traced. Recommended: yes; I trace it after ask 1 is built.
+
+### 22.4 Terms introduced
+
+No terms introduced.
+
+### 22.5 Ruled and built, 2026-12-10
+
+The maintainer confirmed both asks: "Both asks confirmed, go
+ahead".
+
+Built in `next/kernel/machine.ts`, beside the test for the same
+argument. Two known structures are the same argument where they
+have the same keys in the same order and, under each, the same
+information or structures alike in turn. The comparison goes
+four structures deep. Below that two structures are the same
+only where they are one.
+
+One limit is stated, not mended. An entry that nothing has
+evaluated yet is the same only as itself. A nested structure
+written in place is such an entry, so `{h: 1, t: []}` written
+twice is still two arguments. Bits written in place are compared.
+
+Measured, specializing the parser engine over Allegretto's
+grammar:
+
+| | before | after |
+|---|---|---|
+| instances made | 899 | 797 |
+| steps of `specialize` | 156,154 | 154,503 |
+| steps of the function made, twelve texts | 397,610 | 397,610 |
+
+Comparing the empty structures alone gives the same figures as
+comparing entry by entry: in the engine the structures handed
+over alike are all empty lists.
+
+The test is in `next/ext/specialize.test.ts`: a function that
+calls itself is called five times, twice with an empty list,
+twice with structures whose entries are alike and once with one
+that differs. Three instances are made. Without the build five
+are made and the test fails.
+
+### 22.6 Traced so far, 2026-12-10: where the steps go with the rule dropped
+
+Measured on a copy with §22.5 built and the rule dropped. Nothing
+of the copy is kept.
+
+- No new instances are behind it. Of 39,737 calls sent to an
+  instance in the first million steps, 38,870 go to one made
+  before.
+- The steps go to the values evaluated after the body. With the
+  rule kept, 4,930 such values are evaluated, in 113,250 of the
+  154,503 steps. With the rule dropped, 40,012 are evaluated in
+  the first million steps, and those take 958,909 of them.
+- One written expression is evaluated many times, at the same
+  cost each time. The body of `body_of` in
+  `next/ext/lib/engine.alg` is evaluated 67 times so, and 3,826
+  steps is the cost met most often.
+- Calls are met under as many as fourteen conditions not decided.
+
+My reading, not yet shown by a direct probe: with the rule kept,
+a call in such a value goes to one instance of the function,
+which all its callers share. With the rule dropped the function
+is unfolded at each call, and so is each function its body
+calls, and the arguments left in what is unfolded are evaluated
+after in their turn. The work then grows with the number of
+paths through the calls, not with the number of functions.
+
+Whether it ends is not known. A run with a budget of forty
+million steps was stopped after 26 minutes without an end.
+
+### 22.7 Probed, 2026-12-10: the reading holds, and a bound makes it end
+
+A count of the calls met in values evaluated after, on a copy.
+Nothing of the copy is kept.
+
+- With the rule kept, 4,113 calls of 101 functions stay calls
+  there.
+- With the rule dropped, 124,386 calls are unfolded there in the
+  first million steps. One function is unfolded 8,712 times.
+
+So the reading of §22.6 holds: the work is the unfolding of the
+same functions again and again.
+
+A bound was then tried: in a value evaluated after, a call is
+unfolded only where fewer than so many calls are already unfolded
+around it in that value. A bound of 0 is the rule as it stands.
+One text of the twelve is run by the function made.
+
+| bound | steps of `specialize` | instances | parts left | steps of the function made | calls it makes |
+|---|---|---|---|---|---|
+| 0 | 154,503 | 797 | 28,608 | 22,456 | 2,280 |
+| 1 | 156,787 | 804 | 30,346 | 22,378 | 2,222 |
+| 2 | 170,670 | 815 | 40,171 | 21,424 | 1,675 |
+| 3 | 187,491 | 913 | 47,750 | 21,321 | 1,628 |
+| 4 | 188,258 | 998 | 51,422 | 21,086 | 1,425 |
+| 6 | 206,312 | 922 | 60,416 | 21,008 | 1,389 |
+| 8 | 227,256 | 934 | 70,983 | 21,001 | 1,384 |
+| 10 | 243,850 | 942 | 78,889 | 20,999 | 1,382 |
+| none | over 4,000,000, no end seen | | | | |
+
+What it shows:
+
+- The gain is there: 6 in 100 fewer steps and 39 in 100 fewer
+  calls at a bound of 4.
+- It levels off at 4. From 4 to 10 the function made saves 87
+  steps and grows by half again.
+- The function made grows with every step of the bound: 1.8
+  times the parts at 4, 2.8 times at 10.
+- Why no bound at all does not end within four million steps,
+  when a bound of 10 ends in 243,850, is not traced.
+
+That non-recursive functions are always unfolded is a ruling
+(2026-12-09). In a value evaluated after it cannot hold without
+a bound as things stand.
+
+### 22.8 Asks
+
+1. **A bound in place of the rule.** In a value evaluated after,
+   a call is unfolded where fewer than four calls are unfolded
+   around it, and stays a call otherwise. Recommended: yes, at 4,
+   where the gain levels off. The other choice is to keep the
+   rule as it stands, which is a bound of 0.
+2. **Why no bound does not end is traced only if you want it.**
+   Recommended: not now. The bound holds either way.
+3. **The limit of §22.5 is left**: an entry not yet evaluated is
+   the same only as itself. Recommended: yes.
+
+### 22.9 Terms introduced
+
+No terms introduced.
+
+### 22.10 Traced, 2026-12-10: the functions unfolded there call each other in a ring
+
+The maintainer asked whether the bound answers a cost that passes
+a threshold. Traced on a copy; nothing of the copy is kept.
+
+- The cost does not grow steadily. A bound of 10 ends in 243,850
+  steps. Bounds of 11, 12, 14, 20 and 40 all run past three
+  million.
+- The unfolding is never more than 22 calls deep, so it is not an
+  endless chain.
+- The same chain of calls is unfolded many times over: one chain
+  188 times in the first 600,000 steps at a bound of 11.
+- The chains run through `rule`, `ruled`, `settled`, `body_of`,
+  `read` and `plain` of `next/ext/lib/engine.alg`. Those call
+  each other in a ring: `read` calls `plain`, which calls `rule`,
+  and so on round to `body_of`, which calls `read`.
+
+A call is told to be of the function itself only when the ring
+closes: when a function is met that is already being unfolded.
+Until then each member of the ring is unfolded as if it called
+nothing of the kind. In a value evaluated after, nothing is known
+to decide a condition, so every way round the ring is followed.
+
+So these are recursive functions, and the ruling that
+non-recursive functions are always unfolded does not speak of
+them. The bound of §22.7 mostly measured how far round the ring
+to unfold them.
+
+Tried in its place: in a value evaluated after, a call stays a
+call where the function is in a ring of calls, read from what is
+written, and is unfolded otherwise. No bound.
+
+| | the rule today | the ring test | a bound of 4 |
+|---|---|---|---|
+| steps of `specialize` | 154,503 | 176,649 | 188,258 |
+| instances | 797 | 865 | 998 |
+| parts left | 28,608 | 40,396 | 51,422 |
+| steps of the function made, one text | 22,456 | 22,158 | 21,086 |
+| calls it makes, one text | 2,280 | 2,054 | 1,425 |
+| steps of the function made, twelve texts | 397,610 | 392,592 | not run |
+
+With the ring test the twelve texts give the same trees as the
+engine. It ends with no bound, and every function that is in no
+ring is unfolded. What the bound of 4 gains beyond it is from
+unfolding recursive functions a few turns, which is another
+question.
+
+Reading what is written misses a function handed over as a
+value and called by its parameter's name, the case the
+maintainer set aside on 2026-12-10.
+
+### 22.11 Asks, in place of §22.8
+
+1. **The ring test in place of the rule.** In a value evaluated
+   after, a call stays a call where the function is in a ring of
+   calls as written, and is unfolded otherwise. Recommended: yes,
+   built in a pull request of its own. No bound is asked for.
+2. **Unfolding recursive functions a few turns** is not taken up.
+   Recommended: yes, leave it; it gains 5 in 100 steps here for a
+   function a quarter larger again.
+3. **The limit of §22.5 is left**: an entry not yet evaluated is
+   the same only as itself. Recommended: yes.
+
+"Ring" is used here as plain English for functions that call
+each other round to the first; it is not put forward as a term.
+
+### 22.12 Ruled, 2026-12-10
+
+The maintainer: "Agreed on all three. The ring test is better
+than the depth bound. There might still be cases where unfolding
+unrelated functions causes similar issues - we'll just keep an
+eye out and deal with them when we find them."
+
+So: the ring test takes the place of the rule, built next in a
+pull request of its own; unfolding recursive functions a few
+turns is left; the limit of §22.5 is left. No bound is built. A
+case where unfolding functions in no ring costs as much is dealt
+with when one is found.
