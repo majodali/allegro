@@ -1192,3 +1192,29 @@ it: 744 instances are written in 32,646 parts, about 44 each.
 ### 19.8 Terms introduced
 
 No terms introduced.
+
+### 19.9 Ruled, 2026-12-10
+
+Ask 1 is confirmed: no new rule of unfolding. Ask 3 is confirmed:
+the older order follows. Of ask 2 the maintainer asked for an
+example, given here; the ask is open.
+
+**The example.** In `next/ext/lib/allegretto.alg`:
+
+    blank(text, at) => blank_on(text, at, byte(text, at))
+    blank_on(text, at, b) =>
+      if b == 32 || b == 9 || b == 13 then blank(text, at + ...)
+      else if b == 47 then comment(text, at, byte(text, at + 1))
+      else at
+
+`blank`, `blank_on` and `comment` call one another, so a call of
+`blank` goes to an instance. `byte` is of another module and
+calls none of them:
+
+    byte(text, at) => if at * 8 >= bits.length(text) then -1 else byte_at(text, at)
+
+Inside the instance of `blank`, the call of `byte` is an
+argument. It is evaluated when `blank_on` first compares `b`,
+after the call it was written in was opened. There it goes to an
+instance of `byte` that knows nothing, and is not unfolded. The
+function made calls that instance 125 times over the one text.
