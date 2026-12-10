@@ -1769,3 +1769,29 @@ Ruled with it, from the session: the tool stream's first four
 requests (`docs/plans/trace-observer.md` §5.1) are taken up
 next, ahead of lists, in one proposal and one pull request; its
 last three wait for a proposal of their own.
+
+### 23.8 A correction, 2026-12-10: the function made of `facts` is not slower
+
+§23.4 and ask 3 of §23.5 say the function made of `facts` is
+slower than the function as written. It is not. The measure was
+wrong.
+
+The test's reading hands both functions the grammar by a name of
+the program. The first run that reads the name pays for
+evaluating it, 1,832 steps, and the kernel remembers the value.
+I ran the function made first and counted that cost against it.
+
+Each run again, in turn, in one kernel:
+
+| | steps |
+|---|---|
+| the function as written | 21,869 |
+| the function made, with the ring test | 20,826 |
+
+By the same subtraction the function made before the ring test
+took 21,854 steps, as good as the function as written.
+
+So the function made is 5 in 100 faster than the function as
+written, and the item of ask 3 is closed: there is nothing to
+look into. The rest of §23.4 stands; the steps of `specialize`,
+927 and 4,462, do not rest on this measure.

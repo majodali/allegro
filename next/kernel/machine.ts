@@ -202,7 +202,7 @@ export const createMachine: CreateKernel = () => {
     restored, thenGroups, localKey, keep, writtenOf, tallies, waitingAt, waitingClaims, counted, tallyOf,
     tallied, claimRecords, supply, tie, close, capturedIn, substitute, heldByClaim, oneStep, sameInformation,
     fieldsExist, carriedBy, registered, written, ruled, asksRules,
-    truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites, asBody, tell, observed, aheadIs,
+    truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites, asBody, tell, observed, aheadIs, stepsAre,
     shared,
   } = core;
   /** The instances of each module: one for each distinct set of arguments. */
@@ -475,6 +475,7 @@ export const createMachine: CreateKernel = () => {
    * evaluation ends, so a deep evaluation does not pay for its depth at every record.
    */
   aheadIs(() => ahead);
+  stepsAre(() => spent);
   /** What a call of a primitive rests on, one record for each declaration: a call notes it and makes nothing. */
   const restOfPrimitive = new WeakMap<object, Rest>();
   const rest = (r: Rest): void => {
@@ -1332,6 +1333,8 @@ export const createMachine: CreateKernel = () => {
               found.binding.memo = r;
               found.binding.rests = rests;
             }
+            // Told where the binding was evaluated: a name read again, its value remembered, is not told again.
+            if (observed() && !(r instanceof Refuted)) tell(found.binding.value as V, { kind: "bound", name: v.sym.fqn, value: out(r) });
             return r;
           },
         ),
@@ -1815,7 +1818,18 @@ export const createMachine: CreateKernel = () => {
       // each function of the ring until it closes follows every way round it. A function in no ring
       // is opened there as anywhere (docs/records/book-pass/what-is-known.md, sections 22.10 to 22.12).
       const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && (isOpening(fn) || isWrittenInstance(fn) || (forcing && programs !== undefined && programs.within === 0 && inRingOfCalls(fn)));
-      if (observed() && !leftAsCall) tell(v, { kind: "call", function: out(fn) });
+      // While a host listens, the end of the call is told too, with the value its body gave: the call is kept
+      // open until then, where otherwise a call that is the value of its caller's body keeps nothing
+      // (docs/records/book-pass/told-to-an-observer.md, section 2.3). A call refuted on the way has no end told.
+      const telling = observed() && !leftAsCall;
+      if (telling) tell(v, { kind: "call", function: out(fn), arguments: given.map((a) => out(a as V)) });
+      const ended = (body: Step): Step =>
+        !telling
+          ? body
+          : after(body, (value) => {
+              if (!(value instanceof Refuted)) tell(v, { kind: "result", function: out(fn), value: out(value) });
+              return value;
+            });
       if (!leftAsCall) reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
       // as the value of its body goes round with no frame kept for each turn.
@@ -1825,10 +1839,10 @@ export const createMachine: CreateKernel = () => {
         // The body is evaluated as written, in a scope that holds what its parameters were given. The scope's parent
         // is the parent of the caller's own call: a chain of calls does not keep a chain of scopes.
         const home = scope.call === undefined ? scope : scope.call.parent;
-        return bounce(() => evaluate(fn.body, new ScopeV(home, env)));
+        return ended(bounce(() => evaluate(fn.body, new ScopeV(home, env))));
       }
       if (leftAsCall) return programs !== undefined && programs.within === 0 ? specializedFor(programs, fn, given, scope, v.fn, v) : new Expr(fn, given);
-      return new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined);
+      return ended(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined));
     }
     if (!(fn instanceof Prim)) {
       if (known(fn)) return new Refuted("a call on something that is not a function", fn);
@@ -2185,7 +2199,7 @@ export const createMachine: CreateKernel = () => {
     return key;
   };
   /** Tells a host that listens one thing the specializer did. Called only where `observed()`: what is told is put together only then. */
-  const did = (part: V, what: Specializing): void => tell(part, { kind: "specializing", steps: spent, did: what });
+  const did = (part: V, what: Specializing): void => tell(part, { kind: "specializing", did: what });
   const factTold = (f: Fact): FactTold => ({ about: out(f.about), value: out(f.value), ...(f.field === undefined ? {} : { field: f.field.fqn }) });
   /** What a branch or a claim learns, told to a host that listens. */
   const learns = (p: NonNullable<typeof programs>, condition: V, held: boolean): Fact[] => {
