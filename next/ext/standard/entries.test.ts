@@ -122,6 +122,7 @@ for (const p of PROGRAMS) {
     // With what an instance gives back (2026-12-09): counted takes 80 steps a call, in 25,864 steps of `specialize`,
     // and leaves 11,195 parts. Its bound on the share of the steps as written stays 0.4: the figure is told, not held.
     // With a function that calls itself (2026-12-09): 49 steps a call, in 18,511 steps of `specialize`, 8,012 parts left.
+    // With a known answer as the value (2026-12-10): 33 steps a call, in 8,028 steps of `specialize`, 3,894 parts left, 61 written.
     // Ruled 2026-12-09: a bound on the steps to specialize and on the parts left is a guard against a specializing
     // that runs away, and one loose bound serves every program. Until then each program had its own (15,000 steps
     // and 100 parts; 20,000 and 8,000 for counted). The figures are reported, and the gain is the condition.
