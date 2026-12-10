@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — In a value evaluated after, only a function in
+  a ring of calls stays a call (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §23, three asks. The
+  ring is read from the bodies as written; a function in no ring
+  is unfolded there as anywhere. The parser engine's function
+  made takes 392,592 steps over the twelve texts in place of
+  397,610, with 176,649 steps of `specialize` in place of
+  154,503. Two test figures changed, each an ask.
 - **2026-12-10 — Two known structures whose entries are alike
   are the same argument (B-174 (the book pass)).**
   `docs/records/book-pass/what-is-known.md` §22.5, ruled. An

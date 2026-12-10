@@ -400,6 +400,55 @@ export const createMachine: CreateKernel = () => {
     readonly up: Opened | undefined;
   }
   let opened: Opened | undefined;
+  // ---- Functions that call each other in a ring, read from what is written.
+  //
+  // `isOpening` tells a call of the function itself only when the ring closes: when a function is met that
+  // is already being opened. Until then each function of a ring is opened as if it called nothing of the
+  // kind. Where nothing is known to decide a condition, in a value evaluated after the body is done, that
+  // follows every way round the ring (docs/records/book-pass/what-is-known.md, section 22.10). So there the
+  // ring is read beforehand, from the bodies as written: the functions a body names, and those they name.
+  // A function handed over as a value and called by its parameter's name is not seen.
+  const namedIn = new WeakMap<Fn, ReadonlySet<Fn>>();
+  const functionsNamedIn = (f: Fn): ReadonlySet<Fn> => {
+    const had = namedIn.get(f);
+    if (had !== undefined) return had;
+    const found = new Set<Fn>();
+    namedIn.set(f, found);
+    const met = new Set<V>();
+    const todo: V[] = [f.body];
+    while (todo.length > 0) {
+      const v = todo.pop() as V;
+      if (typeof v !== "object" || v === null || met.has(v)) continue;
+      met.add(v);
+      if (v instanceof Fn) found.add(v);
+      else if (v instanceof NameRef) {
+        const b = bindingOf(v);
+        if (b !== undefined) todo.push((b.binding.memo ?? b.binding.value) as V);
+      } else if (v instanceof Lazy) todo.push(v.value);
+      else if (v instanceof Expr) todo.push(v.fn, ...v.args);
+      else if (v instanceof Struct) for (const [, e] of v.entries) todo.push(e);
+    }
+    return found;
+  };
+  const ringsKnown = new WeakMap<Fn, boolean>();
+  /** True where the function, as written, names itself or names a function that comes round to it. */
+  const inRingOfCalls = (f: Fn): boolean => {
+    const had = ringsKnown.get(f);
+    if (had !== undefined) return had;
+    const met = new Set<Fn>();
+    const todo = [...functionsNamedIn(f)];
+    let round = false;
+    while (todo.length > 0 && !round) {
+      const g = todo.pop() as Fn;
+      if (g === f) round = true;
+      else if (!met.has(g)) {
+        met.add(g);
+        todo.push(...functionsNamedIn(g));
+      }
+    }
+    ringsKnown.set(f, round);
+    return round;
+  };
   const isOpening = (fn: Fn): boolean => {
     for (let o = opened; o !== undefined; o = o.up) if (o.fn === fn) return true;
     return false;
@@ -1761,11 +1810,11 @@ export const createMachine: CreateKernel = () => {
       // not make it. A call a run would make is opened as a run would open it, a function that
       // calls itself among them, so a claim that rests on such a call is decided or refuted.
       // A specialization is held to the same, and a call it leaves goes to a specialized instance: see `specializedFor`.
-      // In a value left unevaluated (`forcing`), every call is such a call, whether or not the
-      // function is being opened: the value stands outside the calls that were open when it
-      // was written, and a function that hands itself on in such a value would be opened
-      // without end.
-      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && (isOpening(fn) || isWrittenInstance(fn) || (forcing && programs !== undefined && programs.within === 0));
+      // In a value left unevaluated (`forcing`), a call of a function in a ring of calls is such a call,
+      // whether or not the function is being opened: nothing there decides a condition, and opening
+      // each function of the ring until it closes follows every way round it. A function in no ring
+      // is opened there as anywhere (docs/records/book-pass/what-is-known.md, sections 22.10 to 22.12).
+      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && (isOpening(fn) || isWrittenInstance(fn) || (forcing && programs !== undefined && programs.within === 0 && inRingOfCalls(fn)));
       if (observed() && !leftAsCall) tell(v, { kind: "call", function: out(fn) });
       if (!leftAsCall) reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself

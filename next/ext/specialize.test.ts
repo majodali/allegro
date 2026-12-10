@@ -769,7 +769,9 @@ test("what is left is written whole where a function is reached again from insid
   const m = k.current(k.evaluate(k.expression(load(k, e.program, prims), []), { steps: 1e8 }).value);
   const member = (name: string): Value => k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === name)![1];
   const b = new Uint8Array(4);
-  new DataView(b.buffer).setUint32(0, 2000);
+  // 20,000 steps, where 2,000 covered it until 2026-12-10: 927 steps then, 4,462 since functions in no ring of
+  // calls are unfolded in the values evaluated after (docs/records/book-pass/what-is-known.md, section 23).
+  new DataView(b.buffer).setUint32(0, 20_000);
   const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("facts_test"), k.bits(b)]), { steps: 1e8 }).value;
   assert.equal(k.kind(k.current(made)), "composed-function");
   const read = (f: Value): string => {
@@ -1014,7 +1016,11 @@ test("an argument that is an expression, used twice by a specialized instance, i
   assert.ok(m.made <= 30, shown(m));
 });
 
-const [PART_KNOWN, PART_SAME_SHAPE, PART_GROWS, SYMBOL_KNOWN] = [72, 47, 100, 72];
+// `PART_SAME_SHAPE` was 47 until 2026-12-10. The entry `h` of the structure handed on is `byte(c.text, at)`, the
+// expression the condition tests, and nothing reads it. It stayed a call there; unfolded, it is the condition's
+// own expression, the two are worked out once, and holding the one value costs a step each turn: 52
+// (docs/records/book-pass/what-is-known.md, section 23).
+const [PART_KNOWN, PART_SAME_SHAPE, PART_GROWS, SYMBOL_KNOWN] = [72, 52, 100, 72];
 
 // ---- A structure known in part, and a symbol that is known (2026-12-05).
 
@@ -1152,5 +1158,48 @@ test("a call handed a structure like one handed before goes to the instance made
   for (const text of ["  x", " ", "x", "", "     "]) {
     const answers = [f, made].map((g) => Buffer.from(k.bitsOf(k.current(k.evaluate(k.expression(g, [k.bits(new TextEncoder().encode(text))])).value)).bytes).toString("hex"));
     assert.equal(answers[1], answers[0], JSON.stringify(text));
+  }
+});
+
+// ---- In a value evaluated after the body is done, only a function in a ring of calls stays a call.
+
+test("in an entry nothing read, a function in no ring of calls is unfolded and a ring of functions is not", () => {
+  // Nothing reads the entries of the structure `f` gives while its body is specialized: they are evaluated
+  // after. Until 2026-12-10 every call in such a value stayed a call, to an instance. Now `most` and `byte`,
+  // which are in no ring of calls, are unfolded there: no instance of either is made. `even` and `odd` call
+  // each other, and stay calls (docs/records/book-pass/what-is-known.md, section 22.10).
+  const program = [
+    "capability output",
+    "byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))",
+    "most(a, b) => if a > b then a else b",
+    "even(n) => if n == 0 then 1 else odd(n - 1)",
+    "odd(n) => if n == 0 then 0 else even(n - 1)",
+    "export f = t => {top: most(byte(t, 0), byte(t, 1)), turn: even(byte(t, 0))}",
+    "",
+  ];
+  const e = emitted(program.join("\n"), "next/ext/lib/ring_cases.alg");
+  if ("findings" in e) throw new Error(e.findings.join("; "));
+  const k = createKernel();
+  const byHash = new Map([...shippedByName.values()].map((p) => [p.hash, p] as const));
+  const prims = new Map([...e.imports, e.program].flatMap((d) => d.needs).map((n) => [n.hash, k.primitiveFunction(byHash.get(n.hash)!)] as const));
+  const m = k.current(k.evaluate(k.expression(load(k, e.program, prims), [k.structure([])]), { steps: 1e7 }).value);
+  const f = k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === "f")![1];
+  const b = new Uint8Array(4);
+  new DataView(b.buffer).setUint32(0, 100_000);
+  // The line each function an instance is made of was written on: `byte` is on line 2, `most` on 3, `even` on 4, `odd` on 5.
+  const instancesOf: number[] = [];
+  k.observe((seen) => {
+    if (seen.kind === "specializing" && seen.did.what === "instance") instancesOf.push(k.placeOf(seen.did.function)?.start.line ?? -1);
+  });
+  const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [f, k.bits(b)]), { steps: 1e7 }).value;
+  k.observe(undefined);
+  assert.equal(k.kind(k.current(made)), "composed-function");
+  assert.ok(!instancesOf.includes(2) && !instancesOf.includes(3), `byte or most stayed a call, to an instance: ${instancesOf.join(",")}`);
+  assert.ok(instancesOf.includes(4) || instancesOf.includes(5), `even and odd call each other, and no instance of either was made: ${instancesOf.join(",")}`);
+  const entry = (v: Value, name: string): string => Buffer.from(k.bitsOf(k.current(k.evaluate(k.entriesOf(k.current(v)).find(([key]) => key !== null && k.symbolName(key) === name)![1]).value)).bytes).toString("hex");
+  // Each text has a first byte: `even` of the -1 an empty text gives does not end.
+  for (const text of ["ab", "ba", "a", "\u0000b"]) {
+    const gave = [f, made].map((g) => k.evaluate(k.expression(g, [k.bits(new TextEncoder().encode(text))])).value);
+    for (const name of ["top", "turn"]) assert.equal(entry(gave[1], name), entry(gave[0], name), `${JSON.stringify(text)}, ${name}`);
   }
 });
