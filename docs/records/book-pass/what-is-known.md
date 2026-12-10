@@ -1022,6 +1022,13 @@ written than are left: writing out binds what the body holds in
 a block around it. For `counted`, 174 parts are written of 8,024
 left.
 
+Where a program specializes the language's own functions early,
+several times, more is written than is left: numbers 40,037
+written and 17,605 left. Each function written out is counted by
+itself, and what one holds of another is counted in both. The
+figure says the size of each function as it stands, not the size
+of them together.
+
 ### 17.3 Test
 
 Each entry test now asks that something is written out, and that

@@ -3,14 +3,24 @@
 // The page (main.ts) draws; this file decides: which things are shown, which comes next, what a place is
 // called. It is tested in Node (../trace.test.ts) and bundled into the page.
 //
-// Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
+// Stepping has two scales (the plan's section 1). The fine scale is one trace entry: `step`. The coarse
+// scale is the debugger's: `stepLine`, `stepOver`, `stepOut` and `runTo`. Every coarse step is made of fine
+// ones and lands on an entry that is shown, so nothing a coarse step passes is out of reach.
+//
+// Whose: the trace observer stream (lane T). Chunks T1 and T2 of docs/plans/trace-observer.md.
 
 import type { Recording, Span, Thing } from "../recording.js";
 
-/** What of a recording the page shows. */
+/** What of a recording the page shows. Each part left out, or empty, hides nothing. */
 export interface View {
-  /** Only the things about a part of the program's own text. */
+  /** Only the entries about a part of the program's own text. */
   readonly own: boolean;
+  /** The kinds hidden. */
+  readonly hidden?: readonly string[];
+  /** Hide the entries of what was evaluated ahead of what is done. */
+  readonly done?: boolean;
+  /** Only the entries whose line of words holds this, whatever the case of its letters: a function's name, for one. */
+  readonly find?: string;
 }
 
 /** True of a thing about a part written in the program's own text. */
@@ -19,10 +29,98 @@ export const isOwn = (r: Recording, t: Thing): boolean => t.at !== undefined && 
 /** The things shown under a view, as their places in `Recording.things`, in order. */
 export function shown(r: Recording, view: View): number[] {
   const out: number[] = [];
+  const hidden = new Set(view.hidden ?? []);
+  const find = (view.find ?? "").trim().toLowerCase();
   r.things.forEach((t, i) => {
-    if (!view.own || isOwn(r, t)) out.push(i);
+    if (view.own && !isOwn(r, t)) return;
+    if (hidden.has(t.kind)) return;
+    if (view.done === true && t.ahead) return;
+    if (find !== "" && !t.text.toLowerCase().includes(find)) return;
+    out.push(i);
   });
   return out;
+}
+
+/** The line a trace entry's part starts on, as one word for its source and line; undefined where it has no place. */
+export const lineOf = (t: Thing): string | undefined => (t.at === undefined ? undefined : `${t.at[0]}:${t.at[2]}`);
+
+/**
+ * The first entry shown after `selected`, or before it, that `stops` holds of. Where none does, the step
+ * goes to the end it was heading for, as a debugger runs to the end of a program. With nothing selected it
+ * starts from before the first entry, or after the last.
+ */
+function seek(r: Recording, list: readonly number[], selected: number | undefined, by: 1 | -1, stops: (t: Thing, i: number) => boolean): number | undefined {
+  if (list.length === 0) return undefined;
+  const at = selected === undefined ? (by === 1 ? -1 : list.length) : position(list, selected);
+  const from = selected === undefined || list[at] === selected ? at + by : by === 1 ? at : at - 1;
+  for (let p = from; p >= 0 && p < list.length; p += by) if (stops(r.things[list[p]], list[p])) return list[p];
+  return by === 1 ? list[list.length - 1] : list[0];
+}
+
+/**
+ * One step by line: the next entry shown whose part starts on another line than the selected entry's, or
+ * in another source. Stepping back gives the first entry of the run of entries on the line before, so
+ * that a step forward and a step back land on the same entries.
+ */
+export function stepLine(r: Recording, list: readonly number[], selected: number | undefined, by: 1 | -1): number | undefined {
+  if (selected === undefined) return step(list, selected, by);
+  const here = lineOf(r.things[selected]);
+  const to = seek(r, list, selected, by, (t) => lineOf(t) !== here);
+  if (by === 1 || to === undefined) return to;
+  // Back: go on to the start of that line's run.
+  const line = lineOf(r.things[to]);
+  let p = position(list, to);
+  while (p > 0 && lineOf(r.things[list[p - 1]]) === line) p--;
+  return list[p];
+}
+
+/**
+ * One step over: the next entry shown that is no deeper than the selected one, so that what was opened
+ * from here is passed. The depth is the specializations and instance bodies open: the kernel does not yet
+ * tell a call's end (the plan's need 2), so a call is not stepped over.
+ */
+export function stepOver(r: Recording, list: readonly number[], selected: number | undefined, by: 1 | -1): number | undefined {
+  if (selected === undefined) return step(list, selected, by);
+  const depth = r.things[selected].depth;
+  return seek(r, list, selected, by, (t) => t.depth <= depth);
+}
+
+/** One step out: the next entry shown that is less deep than the selected one. At depth 0 there is nothing to step out of, and the step goes to the end. */
+export function stepOut(r: Recording, list: readonly number[], selected: number | undefined, by: 1 | -1): number | undefined {
+  if (selected === undefined) return step(list, selected, by);
+  const depth = r.things[selected].depth;
+  return seek(r, list, selected, by, (t) => t.depth < depth);
+}
+
+/** Runs to a marked line: the next entry shown whose part starts on one of `marks` (each a `lineOf`). With no such entry the run goes to the end. */
+export function runTo(r: Recording, list: readonly number[], selected: number | undefined, marks: ReadonlySet<string>, by: 1 | -1): number | undefined {
+  return seek(r, list, selected, by, (t) => {
+    const line = lineOf(t);
+    return line !== undefined && marks.has(line);
+  });
+}
+
+/**
+ * What lies between two trace entries: how many entries the kernel told between them, shown or not, and
+ * the steps the evaluation spent from one to the other. The kernel tells the steps only with some kinds
+ * (the plan's need 1). Where either entry carries none, the steps are those between the nearest entries
+ * before each that do, and `exact` is false; where there is none before, or the same entry is nearest to
+ * both, the steps are not known.
+ */
+export function between(r: Recording, a: number, b: number): { readonly entries: number; readonly steps?: number; readonly exact: boolean } {
+  const [from, to] = a <= b ? [a, b] : [b, a];
+  const entries = Math.max(0, to - from - 1);
+  const stepsAt = (i: number): { steps: number; at: number } | undefined => {
+    for (let p = i; p >= 0; p--) {
+      const s = r.things[p].steps;
+      if (s !== undefined) return { steps: s, at: p };
+    }
+    return undefined;
+  };
+  const [x, y] = [stepsAt(from), stepsAt(to)];
+  // Where the same entry stands for both, nothing is known of the steps between them.
+  if (x === undefined || y === undefined || (x.at === y.at && from !== to)) return { entries, exact: false };
+  return { entries, steps: y.steps - x.steps, exact: x.at === from && y.at === to };
 }
 
 /** Where in an ascending list a thing stands: the first position whose thing is not before it. */
