@@ -1655,3 +1655,16 @@ maintainer set aside on 2026-12-10.
 
 "Ring" is used here as plain English for functions that call
 each other round to the first; it is not put forward as a term.
+
+### 22.12 Ruled, 2026-12-10
+
+The maintainer: "Agreed on all three. The ring test is better
+than the depth bound. There might still be cases where unfolding
+unrelated functions causes similar issues - we'll just keep an
+eye out and deal with them when we find them."
+
+So: the ring test takes the place of the rule, built next in a
+pull request of its own; unfolding recursive functions a few
+turns is left; the limit of §22.5 is left. No bound is built. A
+case where unfolding functions in no ring costs as much is dealt
+with when one is found.
