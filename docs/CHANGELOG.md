@@ -574,6 +574,11 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — What served a function specialized where it is
+  made, removed (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §20, the clean-up its
+  §16.4 named. About 100 lines of the kernel go; nothing a
+  program does or costs changes.
 - **2026-12-10 — The parser engine over a grammar, measured
   (B-174 (the book pass)).** Ask 4 of
   `docs/records/book-pass/what-is-known.md` §15.4; its §19, with
