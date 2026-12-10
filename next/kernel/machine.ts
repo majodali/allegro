@@ -270,8 +270,8 @@ export const createMachine: CreateKernel = () => {
   let standing = 0;
   let deepest = 0;
   /** What every `specialize` of the evaluation took together: `Result.specializing` says each. */
-  let specializing = { calls: 0, steps: 0, instances: 0, parts: 0 };
-  const specializingSaid = (): { specializing?: { calls: number; steps: number; instances: number; parts: number } } => (specializing.calls === 0 ? {} : { specializing: { ...specializing } });
+  let specializing = { calls: 0, steps: 0, instances: 0, parts: 0, written: 0 };
+  const specializingSaid = (): { specializing?: { calls: number; steps: number; instances: number; parts: number; written: number } } => (specializing.calls === 0 ? {} : { specializing: { ...specializing } });
   const NESTED = 64;
   /**
    * While a function is specialized: the values evaluated ahead that came to something not
@@ -3131,6 +3131,8 @@ export const createMachine: CreateKernel = () => {
       });
       whole = bound.length === 0 ? top : new Expr(kernelPrims.get("block") as V, [new Struct(bound), substitute(top, names, memo)]);
     }
+    // What is written out is counted beside what was left: an instance put in place of its call, or dropped, is not written.
+    if (where === "asked") specializing.written += partsLeft([whole]);
     const made = new Fn(params, whole);
     made.owner = f.owner;
     return close(made, scope);
@@ -3748,7 +3750,7 @@ export const createMachine: CreateKernel = () => {
     spent = 0;
     standing = 0;
     deepest = 0;
-    specializing = { calls: 0, steps: 0, instances: 0, parts: 0 };
+    specializing = { calls: 0, steps: 0, instances: 0, parts: 0, written: 0 };
     budget = limits?.steps ?? Infinity;
     const was = evaluating;
     evaluating = true;

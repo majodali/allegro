@@ -89,7 +89,7 @@ let floor: number | undefined;
 const none = (): number => (floor ??= aCall([], "first").steps);
 const row = (k: string, m: Measured): string => {
   const s = m.specializing;
-  return `${k} ${m.steps - none()} steps a call${s === undefined ? "" : ` (specialize: ${s.calls} calls, ${s.steps} steps, ${s.instances} instances, ${s.parts} parts)`}`;
+  return `${k} ${m.steps - none()} steps a call${s === undefined ? "" : ` (specialize: ${s.calls} calls, ${s.steps} steps, ${s.instances} instances, ${s.parts} parts left, ${s.written} written)`}`;
 };
 
 // A program as written is measured once, for both of its tests.
@@ -125,11 +125,16 @@ for (const p of PROGRAMS) {
     // Ruled 2026-12-09: a bound on the steps to specialize and on the parts left is a guard against a specializing
     // that runs away, and one loose bound serves every program. Until then each program had its own (15,000 steps
     // and 100 parts; 20,000 and 8,000 for counted). The figures are reported, and the gain is the condition.
-    t.diagnostic(`${p.name}: specialize took ${entry.specializing?.steps} steps and left ${entry.specializing?.parts} parts`);
+    t.diagnostic(`${p.name}: specialize took ${entry.specializing?.steps} steps and left ${entry.specializing?.parts} parts; ${entry.specializing?.written} are written out`);
     const most = { part: p.entry?.part ?? 0.1, parts: GUARD.parts, steps: GUARD.steps };
     assert.ok(entry.steps - none() < most.part * (written.steps - none()), `${entry.steps - none()} steps a call from the entry, ${written.steps - none()} as written`);
     assert.ok((entry.specializing?.steps ?? Infinity) < most.steps, `specialize took ${entry.specializing?.steps} steps`);
     assert.ok((entry.specializing?.parts ?? Infinity) < most.parts, `${entry.specializing?.parts} parts are left`);
+    // The parts written out are told beside the parts left (2026-12-10): an instance put in place of its call, or
+    // dropped, is not written. Measured then: numbers 33 left and 38 written, shapes 47 and 52, arrays 47 and 51,
+    // counted 8,024 and 174. What is written is under the same guard, and is something.
+    const out = entry.specializing?.written ?? 0;
+    assert.ok(out > 0 && out < most.parts, `${out} parts are written out`);
   });
 
   test(`${p.name}: specialized early, and early and then from its entry, the program answers as written`, p.earlyFails === undefined ? {} : { todo: `hoped for; asks: ${p.earlyFails}` }, (t) => {
