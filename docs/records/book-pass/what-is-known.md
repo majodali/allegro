@@ -1256,7 +1256,9 @@ No terms introduced.
 
 Ask 1 is confirmed: no new rule of unfolding. Ask 3 is confirmed:
 the older order follows. Of ask 2 the maintainer asked for an
-example, given here; the ask is open.
+example, given here. After the measurements of §19.5 the
+maintainer said the amount is tiny and asked only from interest:
+ask 2 is not pursued.
 
 **The example.** In `next/ext/lib/allegretto.alg`:
 
