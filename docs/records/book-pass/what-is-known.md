@@ -921,3 +921,83 @@ pull request that builds it. The entry tests' condition that
 some instance is made goes too.
 
 The order of §15.4, ask 6, stands with this as its first step.
+
+## 16. Built, 2026-12-10: from the entry only
+
+The ruling of §15.7. No function is specialized where it is
+made. A function made while a specialization runs stays as
+written, and a call of it met in the specialization is opened
+there or goes to an instance.
+
+### 16.1 What is built
+
+- **The specializing is gone.** A function met as a value while
+  a specialization runs is the function as written. The code
+  that evaluated its body there, in 2,000 steps of its own, is
+  removed from `next/kernel/machine.ts`.
+- **A call is carried into a conditional.** While a function is
+  specialized, a call of a conditional not decided is the
+  conditional of the two calls. A call of one thing after
+  another is the first, and then the call of the second. This
+  was needed: see §16.3.
+
+### 16.2 Measured
+
+Each program specialized from its entry. The steps a call are
+what they were.
+
+| Program | Steps to specialize, before | Now | Steps a call |
+|---|---|---|---|
+| numbers | 6,612 | 613 | 21 |
+| shapes | 7,365 | 1,965 | 21 |
+| arrays | 5,266 | 1,123 | 20 |
+| counted | 18,511 | 14,512 | 49 |
+
+### 16.3 Tests said again, as the maintainer confirmed
+
+Seven tests of `next/ext/specialize.test.ts` specialized a maker
+by itself and called the function it handed back from outside.
+That is what the ruling gives up. Each is said again from an
+entry: the maker and the function that uses what it makes are
+under one function, and that function is specialized. The
+conditions are the same as before.
+
+- Four are of a function made in a body: handed back holding
+  the body's unknown; written in a structure; reading values of
+  the body; reading a value that takes more steps than 2,000. A
+  call of each took fewer than 30 steps, or 60 for the last, and
+  does from the entry: 12, 10, 13 and 25.
+- Three are of a function made where a fact is in force: in a
+  branch, after a claim, and bound in a block in a branch. A
+  call of each took fewer than 16 steps. From the entry it first
+  took 22 or 23: the call was a call of a conditional, and was
+  not met in the branch. Carrying the call into the conditional
+  (§16.1) makes it 10.
+
+The maintainer was told of four and of the entry tests'
+condition, and confirmed those. The three of the second group
+were found after. They are the same kind, and are named here and
+in the pull request.
+
+The entry tests of numbers, shapes and arrays asked that some
+instance was made. Each now makes none: every call is opened
+where it is written. That condition is dropped.
+
+Six more tests of that file specialize a maker by itself. Their
+conditions still hold, and they are left as they are.
+
+### 16.4 What is left
+
+- A specialization still carries the word for where it was
+  begun, and parts of it serve only a function made where it was
+  written. They are reached by nothing now and are removed in a
+  step of their own.
+- The parts written, the known answer, and the measuring of the
+  parser engine over a grammar: §15.4, ask 6.
+
+### 16.5 Ruled, 2026-12-10
+
+Both asks of the pull request are confirmed by the maintainer:
+the three tests of the second group are said again from an entry
+as the four were, and a call of a conditional, or of one thing
+after another, is carried inside it (§16.1).
