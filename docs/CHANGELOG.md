@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — Lists, in two parts: proposed (B-174 (the book
+  pass)).** `docs/records/book-pass/conforming-type.md` §19, four
+  asks. A proposal; nothing is built. A field of a value not known
+  is kept as a short list of values, carried and told first; the
+  choice the specializer writes over a list is proposed after that
+  has measured.
 - **2026-12-10 — A structure written out is known in part inside
   a call of the same function (B-174 (the book pass)).**
   `docs/records/book-pass/conforming-type.md` §18, ruled. Every

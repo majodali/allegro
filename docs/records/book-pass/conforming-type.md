@@ -1104,3 +1104,163 @@ list. It does not need one: each branch is read apart. A list is
 needed where a choice of two types leaves the place it was made:
 as the answer of an instance, or handed on to one. The proposal
 for step 3 starts from such a program.
+
+## 19. Proposed, 2026-12-10: lists, in two parts
+
+Step 3 of §8. A proposal: nothing here is built. Four asks.
+
+### 19.1 The program
+
+```
+Sq = Type.define({side: Int})
+Rect = Type.define({side: Int, other: Int})
+pick(n: Int, a: Int) => if n == 0 then Sq(a) else if n == 1 then Rect(a, a) else pick(n - 2, a)
+shown(n, a) => pick(value.typed(n, Int), value.typed(a, Int)).side + 1
+```
+
+`pick` calls itself, so its call goes to an instance. What the
+instance gives back is a `Sq` on one path and a `Rect` on another.
+
+Seen in the trace, 2026-12-10, after §18: the read of the type at
+`Sq(a)` and at `Rect(a, a)` is answered. The read of the type of
+what `pick(n - 2, a)` gives is not: "nothing says". So `.side` on
+the answer of `pick` is searched for at each run.
+
+### 19.2 Why nothing says
+
+What two branches give is joined (`joined`,
+`next/kernel/machine.ts`): the fields both give, with the same
+value. Here both give the field `type`, with two values. The join
+keeps nothing. The same holds for the fact a parameter has from
+its argument: it is one value or none.
+
+### 19.3 Part one: the list is carried
+
+Where the specializer keeps one value of a field, it keeps a
+short list.
+
+- **The join of two branches** is the two lists as one, each value
+  once. Today's rule is the case where both lists are the same
+  list of one.
+- **What an instance gives back** is a list for each field.
+- **What a parameter has from its argument** is the list the
+  argument had.
+- **Over the bound** the field is not known, as today. The bound
+  starts at 4 (§5, ruled).
+- **A read of the field** is answered only by a list of one, as
+  today. A list of two or more answers nothing yet.
+- **The trace tells the list.** A fact told holds its values. A
+  read that meets a list of two or more says so, with its length.
+
+Part one changes no function made. It is built so that part two
+can be measured before it is designed: the trace then says how
+many reads meet a list, and of what length, in the programs there
+are and in the parser engine.
+
+**Two values of a field are one** where they are the same
+information, as today. §3 says the registration of a field is to
+say this, and for `type` by the name. That is not built (§13.1): a
+type made anew makes no fact yet, so no case needs it. Part one
+keeps to this.
+
+### 19.4 Part two: the split
+
+Where a read meets a list of two or more, the specializer writes
+a choice the source did not: a test of the field against each
+value but the last, and what follows specialized once for each
+(§3.2, ruled).
+
+How far "what follows" reaches is not settled here. §3.2 says the
+rest of the function's body. The specializer evaluates a body
+part by part and has no hold on the rest of one from the middle.
+Two courses are in view:
+
+- the choice is written around the smallest part that holds the
+  read, and the parts after it meet the list again;
+- the choice is written where the value with the list is bound,
+  around everything that reads it.
+
+Part one's counts say which is worth building. Part two is then
+proposed on its own, with what was measured.
+
+**The test's two sides** need nothing of their own once the split
+is there: inside a case the list is of one, and a test of the
+type is decided while specializing. They are built only for a
+list over the bound, and only if part one finds such lists.
+
+### 19.5 What to measure in part one
+
+For each of the cases in the one form, the experiments, and the
+parser engine:
+
+- the reads of a field that meet a list of two or more, by length;
+- the reads that meet a list over the bound;
+- the steps of `specialize` and the instances made, before and
+  after. A list makes an instance's knowledge finer, so more
+  instances may be made.
+
+### 19.6 Asks
+
+1. **Is step 3 built in the two parts of §19.3 and §19.4?**
+   Recommended: yes.
+2. **Does a fact told to an observer hold a list of values in
+   place of one?** `FactTold.value` becomes `values`, in
+   `next/kernel/interface.ts`. It is an interface file, so the
+   merge is the maintainer's, and the tool stream reads it.
+   Recommended: yes, with the interface's version kept at 3 as
+   for the last additions. The other course keeps `value` for a
+   list of one and adds `values` beside it.
+3. **Is part two proposed on its own once part one has
+   measured?** Recommended: yes.
+4. **Does a list make instances apart?** Two calls of one
+   function, one knowing the type is `Sq` and one knowing it is
+   `Sq` or `Rect`, go to two instances. Recommended: yes, as two
+   single values do today; part one measures what it costs.
+
+### 19.7 Terms introduced
+
+No terms introduced. "Field fact" and "case split" are of §10.
+
+### 19.8 Ruled, 2026-12-10
+
+The maintainer ruled the four asks, in conversation.
+
+| Ask | Ruling |
+|---|---|
+| 1. Two parts | Yes: "let's return the 'list', in this case a union of types, and then step two implement the split." |
+| 2. A fact told holds its values | Yes, as recommended. |
+| 3. Part two proposed on its own | Yes, as recommended. |
+| 4. A list makes instances apart | Yes, as recommended. |
+
+The maintainer's remarks:
+
+- **The word.** What §19 calls a list the maintainer calls a set,
+  an unordered collection, or a union, a thing defined as A or B.
+  It is no list of the language. From here the records say **set**
+  for the values a field may hold; the build's pull request asks
+  for the term.
+- **The field.** The field of §19 is `type`, which a value carries
+  beside what it holds. It is not `side`. The program reads `side`
+  from what `pick` gives, and that read asks the type first.
+- **The read after it.** "The `side` field is keyed by different
+  symbols in the two types, so we need the set of results to be
+  transformed across multiple operations." A set of types gives,
+  at the search for a member, a set of members; at the read, a
+  set of what is read. Part one carries a set of a field's values
+  and no more; this is what part two has to settle.
+- **Where the split is not needed.** Were `Sq` and `Rect` of one
+  base type `Poly` with a field `side`, one search would serve
+  both, and a split would be right and not needed. This is the
+  record of overrides of §4. "At this point the split is the best
+  path forward."
+- **Code grown twice.** "If we find redundant code growth a
+  problem, we'll introduce common subexpression elimination."
+- **Terms.** "We likely need a set of terminology for describing
+  PE results with unions and other logical operations on metadata
+  fields." Not drafted here.
+- **The plan behind it.** The maintainer's first plan was to give
+  an expression's result a value "unknown", and to keep all that
+  is known of it beside it as logical expressions; evaluation
+  would then work on unknown values and make new ones, known or
+  not, with new knowledge from the old. "We should try this when
+  we've built a formal logic engine."
