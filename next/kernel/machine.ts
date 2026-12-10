@@ -392,6 +392,16 @@ export const createMachine: CreateKernel = () => {
   };
   /** The functions being opened while evaluating ahead. */
   const opening: Fn[] = [];
+  /**
+   * For a value put off while a function is specialized: the functions that were being opened where it was
+   * written. It is evaluated among those, wherever it is first needed: an argument is needed inside the
+   * function it was handed to, and a call written in the argument is not a call that function makes.
+   */
+  const openWhere = new WeakMap<Lazy, readonly [readonly Fn[], readonly (readonly V[] | undefined)[]]>();
+  const putOff = <T extends V>(l: T): T => {
+    if (l instanceof Lazy && programs !== undefined && ahead) openWhere.set(l, [opening.slice(), openingWith.slice()]);
+    return l;
+  };
   /** The sequences whose first part is being evaluated now, outermost first. */
   let groups: MGroup[] = [];
   const groupOf = thenGroups as unknown as WeakMap<Expr, MGroup>;
@@ -1388,11 +1398,21 @@ export const createMachine: CreateKernel = () => {
     const used = new Set<Fact>();
     const written = v.value;
     p?.using.push(used);
+    const where = p !== undefined ? openWhere.get(v) : undefined;
+    const [wasOpening, wasOpeningWith] = where === undefined ? [undefined, undefined] : [opening.splice(0), openingWith.splice(0)];
+    if (where !== undefined) {
+      opening.push(...where[0]);
+      openingWith.push(...where[1]);
+    }
     try {
       const c = framed(passGen(() => evaluate(v.value, v.scope)), { pass: true });
       c.collector = mine;
       r = yield c;
     } finally {
+      if (wasOpening !== undefined && wasOpeningWith !== undefined) {
+        opening.splice(0, opening.length, ...wasOpening);
+        openingWith.splice(0, openingWith.length, ...wasOpeningWith);
+      }
       v.busy = false;
       if (counted) p.within--;
       if (outermost) unsure = unsureAround;
@@ -1522,7 +1542,7 @@ export const createMachine: CreateKernel = () => {
                 // a choice on this condition: the condition is held as one value, worked out once for them all.
                 let held = on;
                 if (finals !== undefined && on instanceof Expr && known(yes) && known(no) && !(yes instanceof Refuted) && !(no instanceof Refuted)) {
-                  held = new Lazy(on, scope);
+                  held = putOff(new Lazy(on, scope));
                   finals.add(held as Lazy);
                   heldLeft.add(held as Lazy);
                 }
@@ -1550,14 +1570,14 @@ export const createMachine: CreateKernel = () => {
           const name = k === null ? undefined : seen(k);
           if (!(name instanceof Sym)) return new Refuted("each binding of a block is keyed by a symbol", undefined);
           if (inner.bindings.has(name)) return new Refuted(`the name ${name.fqn} is bound twice in one block`, undefined);
-          const bound = e instanceof Fn || !(e instanceof Expr || e instanceof Sym || e instanceof Struct) ? e : new Lazy(e, inner);
+          const bound = e instanceof Fn || !(e instanceof Expr || e instanceof Sym || e instanceof Struct) ? e : putOff(new Lazy(e, inner));
           if (bound instanceof Lazy && reaching !== undefined) {
             reaching.lazies.push(bound);
             reaching.why.set(bound, "binding");
           }
           // A function bound by a block is a function met, whether or not anything reads the name.
           else if (bound instanceof Fn && reaching !== undefined) {
-            const met = new Lazy(new NameRef(inner, name), inner);
+            const met = putOff(new Lazy(new NameRef(inner, name), inner));
             reaching.lazies.push(met);
             reaching.why.set(met, "function");
           }
@@ -3640,7 +3660,7 @@ export const createMachine: CreateKernel = () => {
     if (!(tied instanceof Expr || tied instanceof NameRef || (tied instanceof Struct && !settled.has(tied) && !built.has(tied)))) {
       // A function written as an argument or an entry is a function met, though nothing may call it or read it.
       if (tied instanceof Fn && reaching !== undefined) {
-        const met = new Lazy(tied, scope);
+        const met = putOff(new Lazy(tied, scope));
         reaching.lazies.push(met);
         reaching.why.set(met, "function");
       }
@@ -3649,7 +3669,7 @@ export const createMachine: CreateKernel = () => {
       if (tied instanceof Fn) met.add(tied);
       return tied;
     }
-    const made = new Lazy(tied, scope);
+    const made = putOff(new Lazy(tied, scope));
     if (programs !== undefined && programs.facts.length > 0) madeKnowing.set(made, programs.facts);
     if (reaching !== undefined) {
       reaching.lazies.push(made);
