@@ -1342,9 +1342,14 @@ knowledge at the next call. It is asked below.
 No figure a test of `next/ext/` tells moved. The case added,
 `grown`: 23,009 steps of `specialize`, 227 instances.
 
-Reads that meet a set, in the cases in the one form and the
-parser engine: none but in `grown`. Every other program's
-functions that call themselves give one type, or are not read.
+Reads that meet a set, counted in the trace of each case in the
+one form: `counted`, `walked`, `summed` and `swapped`, none;
+`either`, three; `grown`, six. In `either` the three are reads of
+the type of the conditional itself, which is one of two; each is
+then answered branch by branch, as §18 says. Only in `grown` does
+a set come from what an instance gives back. The parser engine
+registers no field, so it has no such read.
+
 So the split of part two has one program to be measured on, and
 §20.4 is what stands before more.
 
