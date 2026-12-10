@@ -57,4 +57,18 @@ export const CASES: readonly SpecializationCase[] = [
     calls: ["2, 7", "3, 7"],
     trace: [{ says: "no instance is evaluated once more", holds: (lines) => !lines.some((l) => l.did.what === "again") }],
   },
+  {
+    // A call written inside another, with another count of arguments: `Sq(a)` inside `either(n, a)`. Every call
+    // goes through one function, handed the list of arguments written out. The list of one was known in no part
+    // inside a call handed a list of two, so nothing said the type of what `Sq(a)` gives
+    // (docs/records/book-pass/conforming-type.md, section 18).
+    name: "either",
+    program: ["Sq = Type.define({side: Int})", "Rect = Type.define({side: Int, other: Int})", "either(n: Int, a: Int) => if n == 0 then Sq(a) else Rect(a, a)", "picked(n, a) => either(value.typed(n, Int), value.typed(a, Int)).side + 1"],
+    specialized: "picked",
+    calls: ["1, 5", "0, 4"],
+    trace: [
+      { says: "each list of arguments written in the program is known in part", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "met" && l.did.arguments.length === 2 && l.did.arguments[1].known === "none") },
+      { says: "no read of a field of what the program makes goes unanswered", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "field" && !l.did.answered) },
+    ],
+  },
 ];
