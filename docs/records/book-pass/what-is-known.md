@@ -1083,3 +1083,207 @@ were.
 The case `counted` has one condition more: some call of an
 instance whose answer is known is that value. It was seen to
 fail with the rule off.
+
+## 19. Measured, 2026-12-10: the parser engine over a grammar
+
+Ask 4 of §15.4, ruled 2026-12-09: measured before any new rule
+of unfolding is proposed.
+
+### 19.1 What was measured
+
+The reader that is the engine with Allegretto's whole grammar
+prepared, and what `specialize` makes of that reader. Twelve
+texts of the corpus (`next/corpus/allegretto/m2/`) are read by
+both. The trace of the specialization is counted by kind and by
+function. A run of each reader over one text is counted by the
+calls it opens.
+
+### 19.2 Figures
+
+| | the engine | the function made |
+|---|---|---|
+| steps, twelve texts | 683,234 | 396,119 |
+| steps, one text | 38,965 | 22,393 |
+| calls opened, one text | 6,539 | 2,258 |
+| conditionals evaluated, one text | 7,263 | 3,883 |
+
+Both give the same tree for all twelve. The function made takes
+58 in a hundred of the engine's steps.
+
+Specializing takes 183,651 steps. It makes 1,001 instances, of
+60 functions. 744 are written out by a name and 257 are put in
+place of their call or dropped. 34,289 parts are left and 32,646
+are written.
+
+The three steps built since §15 change none of these figures:
+`main` gives the same.
+
+### 19.3 What the trace shows
+
+- **One instance for each function and each part of the grammar
+  it is given.** The functions that read a sequence and link its
+  items have 252 and 200 instances; the two that read one item
+  have 81 and 77. Every instance but one knows nothing but its
+  known arguments. The instances call one another as the rules
+  do. This is the case §7 named, and it is as §7 said.
+- **Of 6,131 calls met, 4,634 go to an instance.** 1,001 are made
+  for the call, 3,404 meet an instance made before, and 229 meet
+  one whose body is open.
+- **1,497 stay a call because nothing is known.** Nearly all are
+  of functions that walk a list of results: the results of a
+  reading are not known until a text is read. Staying a call is
+  right for these.
+- **No instance leaves a known answer**, and no body is evaluated
+  once more.
+
+### 19.4 Where the steps left go
+
+Of the 2,258 calls the function made opens over one text, 1,145
+are of instances. The others are of functions as written. Most
+walk results: one puts a result before a list of results (333
+calls), others lay out or reverse the values of a result.
+Nothing of the grammar is in them.
+
+So what is left is work on results, which the grammar does not
+decide. A rule of unfolding does not remove it.
+
+### 19.5 One thing found
+
+A function that does not call itself can still stay a call. Two
+causes were found. (The first telling of this section named only
+the first, and gave it for both. Corrected the same day, from a
+count of which test of the kernel leaves each call.)
+
+**An argument evaluated after.** A call written in an argument
+that nothing needs while the body is specialized is evaluated
+after, standing outside the calls that were open when it was
+written. There every call stays a call, whether or not the
+function is being opened (the kernel's rule for a value left
+unevaluated). The function that gives the greater of two numbers
+stays a call at 524 places so.
+
+**An argument evaluated inside the function it was handed to.**
+An argument is evaluated when it is first needed, and that is
+inside the body of the function it was handed to. Where the
+argument itself calls that function, the call is met while the
+function's body is open. The kernel takes a call of a function
+whose body is open for a function that calls itself, and sends
+it to an instance. The function that reads one byte of the text
+is taken so 126 times.
+
+Both depart from the ruling that a function which does not call
+itself is always unfolded (2026-12-09).
+
+**A mend tried, and not kept.** An argument is evaluated with the
+calls that were open where it was written, in place of those
+open where it is needed. Measured on the engine only:
+
+| | as it is | with the mend |
+|---|---|---|
+| the byte function taken for calling itself | 126 | 0 |
+| instances | 1,001 | 899 |
+| steps to specialize | 183,651 | 156,154 |
+| steps, twelve texts, the function made | 396,119 | 397,610 |
+
+The function is then unfolded and specializing costs less. The
+suite was not run on the mend.
+
+**Why the function made is not faster, as far as it is traced.**
+Unfolding a call in place does not add steps by itself. Two
+things explain the figure, and neither is that.
+
+- The 125 calls of the byte function that the function made
+  opens over one text were never calls of its instance. They are
+  calls from functions that run as written: the function that
+  reads blanks, handed on as a value, and the functions of
+  layout. Nothing is known where those are called, so they stay
+  as written, and inside them the byte function is called as any
+  function is. Unfolding at the instance's places could not
+  remove them. (An earlier telling here said the function made
+  calls the instance 125 times. That was wrong.)
+- The mend changes the test for every argument, not for this
+  function alone. Over one text the function made opens 22 calls
+  more with it, of 2,258: 18 more of instances and 4 more of
+  functions that walk results. Which calls these are is not
+  traced.
+
+**Unfolding the byte function alone**, measured the same day by
+an experiment that exempts that one function from the test:
+
+| | as it is | the byte function unfolded |
+|---|---|---|
+| steps, twelve texts, the function made | 396,119 | 395,977 |
+| calls opened, one text | 2,258 | 2,249 |
+| steps to specialize | 183,651 | 184,401 |
+| parts written | 32,646 | 33,083 |
+
+Fewer steps, a larger function, and a little more to specialize.
+So unfolding does not add steps. In the kernel a call of a
+function costs one step beside its body: `b + 1` takes one step
+and `succ(b)`, with `succ(n) => n + 1`, takes two.
+
+The steps the mend adds come from the other way: with it, some
+calls that were unfolded go to an instance. An argument written
+inside a function's body and needed after that body is closed is
+then met with the function counted as open. With the mend the
+function that gives the greater of two numbers is taken for
+calling itself at 23 places, and before at none.
+
+### 19.6 The size
+
+§15.6 said always unfolding a function that does not call itself
+risks size, and that it would be looked for here. Nothing shows
+it: 744 instances are written in 32,646 parts, about 44 each.
+
+### 19.7 Asks
+
+1. No new rule of unfolding is proposed from this case (§19.3,
+   §19.4). Recommended: confirm.
+2. The call that stays a call though its function does not call
+   itself (§19.5): measure what unfolding it gains, with a rule
+   that still ends, and propose from the figure. Measured the
+   same day, in §19.5: no gain in steps. Recommended now: not
+   pursued for steps.
+3. After that, the older order: lists, what is known of an
+   element, a program's exact types, the bound on a path's facts.
+   Recommended: yes.
+
+### 19.8 Terms introduced
+
+No terms introduced.
+
+### 19.9 Ruled, 2026-12-10
+
+Ask 1 is confirmed: no new rule of unfolding. Ask 3 is confirmed:
+the older order follows. Of ask 2 the maintainer asked for an
+example, given here. After the measurements of §19.5 the
+maintainer said the amount is tiny and asked only from interest:
+ask 2 is not pursued.
+
+**The example.** In `next/ext/lib/allegretto.alg`:
+
+    blank(text, at) => blank_on(text, at, byte(text, at))
+    blank_on(text, at, b) =>
+      if b == 32 || b == 9 || b == 13 then blank(text, at + ...)
+      else if b == 47 then comment(text, at, byte(text, at + 1))
+      else at
+
+`blank`, `blank_on` and `comment` call one another, so a call of
+`blank` goes to an instance. `byte` is of another module and
+calls none of them:
+
+    byte(text, at) => if at * 8 >= bits.length(text) then -1 else byte_at(text, at)
+
+The first telling here said the call of `byte` inside the
+instance of `blank` is evaluated after the call it was written
+in. That was wrong: see §19.5, the second cause. A call of `byte`
+is taken for a function calling itself where an argument of
+`byte` holds another call of `byte`, as in `byte(text, p)` with
+`p` given as `blank(text, at)`.
+
+**The maintainer's question, 2026-12-10**: would `blank` written
+as one function, with `b = byte(text, at)` bound in its body,
+specialize to fewer steps? Measured: no. The twelve texts take
+396,119 steps either way, and specializing 183,651. A name bound
+in a body is evaluated when first needed, as an argument is, so
+the two forms are the same to the specializer.

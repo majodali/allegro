@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — The parser engine over a grammar, measured
+  (B-174 (the book pass)).** Ask 4 of
+  `docs/records/book-pass/what-is-known.md` §15.4; its §19, with
+  three asks. The function made reads twelve texts in 396,119
+  steps where the engine takes 683,234. It is 1,001 instances,
+  one for each function and each part of the grammar. What is
+  left is work on results. No new rule of unfolding is proposed.
+  Found: a function that does not call itself can stay a call,
+  from two causes (§19.5). A mend was tried and gains no steps.
 - **2026-12-10 — A known answer is the value (B-174 (the book
   pass)).** Ask 3 of `docs/records/book-pass/what-is-known.md`
   §15.4; built, its §18. Where an instance's body left a known
