@@ -212,10 +212,14 @@ items_mapped(a, f, i, out) => if i == count(a) then out else items_mapped(a, f, 
 items_kept(a, f, i, out) => if i == count(a) then out else items_kept(a, f, i + 1, if called(f, [a[i]]) then put(out, [], a[i]) else out)
 items_folded(a, f, i, acc) => if i == count(a) then acc else items_folded(a, f, i + 1, called(f, [acc, a[i]]))
 items_joined(a, b) => items_range(b, 0, count(b), items_range(a, 0, count(a), []))
+// An array is of the type `Array`, or of a type `Array` gives when it is applied, as `Array[Int]`: that type
+// says so in `generic` (docs/records/book-pass/generic-types.md section 12).
+export is_array(t) => t.name == "Array" || count(t) == 4 && key(t, 2) == `generic && t.generic == "Array"
+an_array(sign, b) => if is_array(type_of(b)) then b else refuse("no " ++ sign ++ " of Array and " ++ type_of(b).name)
 export Array = {name: "Array", members: members_of("Array", {
   slice: with_defaults((a, start, end) => typed(items_range(a, text_upto(text_place("slice", start), count(a)), text_upto(text_place("slice", end), count(a)), []), Array),
     [[], [], (a, start) => typed(count(a), Int)]),
-  concat: (a, b) => typed(items_joined(a, other(Array, "concat", b)), Array),
+  concat: (a, b) => typed(items_joined(a, an_array("concat", b)), Array),
   map: (a, f) => typed(items_mapped(a, f, 0, []), Array),
   filter: (a, f) => typed(items_kept(a, f, 0, []), Array),
   reduce: (a, f, first) => items_folded(a, f, 0, first),
@@ -225,5 +229,7 @@ export Array = {name: "Array", members: members_of("Array", {
 names(o, i, out) => if i == count(o) then out else names(o, i + 1, put(out, [], key(o, i)))
 export Object = {name: "Object", members: members_of("Object", {keys: o => typed(names(o, 0, []), Array)})}
 export Function = value.Function
+// The type every value conforms to: it asks for no member, by name or by symbol.
+export Any = {name: "Any", members: {}, loose: true}
 export None = {name: "None", members: members_of("None", {eq: (a, b) => truth(type_of(b).name == "None"), shown: a => typed("none", String)})}
 export Error = {name: "Error", members: members_of("Error", {})}

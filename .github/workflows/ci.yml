@@ -2,6 +2,22 @@
 # The test suite is the landing gate — it includes the boundary-test
 # harness (lint ratchet, invariant walks, registry completeness), the
 # doc-reference lint, and the .alg file corpus.
+#
+# The jobs (B-196, at the kernel stream's request in its PR #484): the
+# gate ran as one job of 23 minutes, 20 of them the new tree's tests. It
+# now runs side by side, and the job `test` at the end is the one check a
+# merge requires: it passes only where every job before it passed.
+#
+#   present        the present tree: lane check, IR lint, typecheck, suite
+#   records        the records the new tree's tests start from, made once
+#                  (npm run build:next), kept between runs by a hash of
+#                  what makes them, and handed to the jobs below
+#   next (1 to 4)  the new tree's tests, in four shares
+#                  (npm run test:next:shard): together the files of
+#                  npm run test:next, each in exactly one share
+#   next-checks    the new tree's typecheck, its tests on the reference
+#                  kernel, the decision map and the corpus
+#   test           the gate
 name: CI
 
 on:
@@ -20,7 +36,8 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  test:
+  present:
+    name: present tree
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -59,10 +76,103 @@ jobs:
         env:
           MTOOL_HOME: ${{ runner.temp }}/methodology-tools
         run: npm run test:shards
-      - name: "New tree (B-196): typecheck, tests, the decision map and the corpus"
+
+  records:
+    name: new tree, records
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: The records of an earlier run, where nothing that makes them changed
+        # The key is everything a record's bytes come from: the texts, the
+        # kernel, the primitives, the bootstrap and the engine's host code.
+        # Tests make no record, so a change to a test keeps the key. There
+        # is no fallback key: records of other sources are never used.
+        id: kept
+        uses: actions/cache@v4
+        with:
+          path: dist/next-built
+          key: next-built-${{ runner.os }}-node22-${{ hashFiles('next/kernel/**', 'next/prims/**', 'next/bootstrap/**', 'next/ext/**', 'next/tools/build-records.ts', 'package-lock.json', '!next/**/*.test.ts', '!next/**/*.test.alg') }}
+      - name: Make the records (B-196) — once, before any test needs one
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: npm run build:next
+      - name: Hand the records to the jobs that run the tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: next-built
+          path: dist/next-built
+          if-no-files-found: error
+          retention-days: 1
+
+  next:
+    name: new tree, tests ${{ matrix.share }} of 4
+    needs: records
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # Every share runs to its end: one failing share does not hide another's.
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: next-built
+          path: dist/next-built
+      - name: "New tree (B-196): one share of npm run test:next"
+        # The four shares together are the files of `npm run test:next`,
+        # each in exactly one (next/tools/test-shard.ts).
+        run: npm run test:next:shard -- ${{ matrix.share }}/4
+
+  next-checks:
+    name: new tree, checks
+    needs: records
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: next-built
+          path: dist/next-built
+      - name: "New tree (B-196): typecheck, the reference kernel, the decision map and the corpus"
         run: |
           npm run typecheck:next
-          npm run test:next
           npm run test:next:reference
           npm run lint:decisions
           npm run lint:corpus
+
+  test:
+    # The one check a merge requires, by this name. It runs whatever the
+    # jobs before it did, and passes only where each of them passed: a job
+    # that failed, was cancelled or was skipped fails it.
+    name: test
+    if: always()
+    needs: [present, records, next, next-checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job of the gate passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "present, records, next, next-checks: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != "success" ]; then echo "a job of the gate did not pass: $r"; exit 1; fi
+          done

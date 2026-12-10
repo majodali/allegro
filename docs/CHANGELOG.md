@@ -574,6 +574,188 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — In a value evaluated after, only a function in
+  a ring of calls stays a call (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §23, three asks. The
+  ring is read from the bodies as written; a function in no ring
+  is unfolded there as anywhere. The parser engine's function
+  made takes 392,592 steps over the twelve texts in place of
+  397,610, with 176,649 steps of `specialize` in place of
+  154,503. Two test figures changed, each an ask.
+- **2026-12-10 — Two known structures whose entries are alike
+  are the same argument (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §22.5, ruled. An
+  instance made before now serves a call that hands over a
+  structure like the one it was made for. Specializing the parser
+  engine makes 797 instances in place of 899, in 154,503 steps in
+  place of 156,154; the function made is the same. §22.6 records
+  where the steps go with the rule for an argument evaluated
+  after dropped, as far as traced.
+- **2026-12-10 — Why the rule for an argument evaluated after
+  cannot yet go: found (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §22, two asks. Two
+  known structures are never taken for the same argument, so a
+  call that hands over an empty list gets a new instance each
+  time. With that mended the rule still cannot go, and why is not
+  traced yet.
+- **2026-12-10 — A call of the function itself, told by where it
+  is written (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §21, three asks. A
+  value put off is evaluated among the calls that were open where
+  it was written, so a function handed an argument that calls it
+  is no longer taken for one that calls itself. Specializing the
+  parser engine makes 899 instances in place of 1,001, in 156,154
+  steps in place of 183,651.
+- **2026-12-10 — What served a function specialized where it is
+  made, removed (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §20, the clean-up its
+  §16.4 named. About 100 lines of the kernel go; nothing a
+  program does or costs changes.
+- **2026-12-10 — The parser engine over a grammar, measured
+  (B-174 (the book pass)).** Ask 4 of
+  `docs/records/book-pass/what-is-known.md` §15.4; its §19, with
+  three asks. The function made reads twelve texts in 396,119
+  steps where the engine takes 683,234. It is 1,001 instances,
+  one for each function and each part of the grammar. What is
+  left is work on results. No new rule of unfolding is proposed.
+  Found: a function that does not call itself can stay a call,
+  from two causes (§19.5). A mend was tried and gains no steps.
+- **2026-12-10 — A known answer is the value (B-174 (the book
+  pass)).** Ask 3 of `docs/records/book-pass/what-is-known.md`
+  §15.4; built, its §18. Where an instance's body left a known
+  value that was there before the specialization, a call of the
+  instance is that value. `counted` takes 33 steps a call in
+  place of 49, and 8,028 steps to specialize in place of 14,512.
+- **2026-12-10 — The parts written, beside the parts left (B-174
+  (the book pass)).** Ask 5 of
+  `docs/records/book-pass/what-is-known.md` §15.4; built, its
+  §17. What `specialize` took says the expressions of the
+  function as written out, beside those left before it is
+  written. For `counted`: 174 written, 8,024 left.
+- **2026-12-10 — From the entry only (B-174 (the book pass)).**
+  Ruled 2026-12-09, `docs/records/book-pass/what-is-known.md`
+  §15.7; built, its §16. No function is specialized where it is
+  made: a function is specialized from an entry, where its call
+  is met. Specializing the four entry programs takes 613, 1,965,
+  1,123 and 14,512 steps in place of 6,612, 7,365, 5,266 and
+  18,511, and a call of each takes what it did. A call of a
+  conditional is carried into its branches. Seven tests that
+  specialized a maker by itself are said again from an entry.
+- **2026-12-09 — The two other things: proposed (B-174 (the book
+  pass)).** Step 4 of `docs/records/book-pass/what-is-known.md`
+  §8: its §15, with six asks. A function written at the top of a
+  program is not to be specialized where it is made: in the four
+  entry programs that is 4,000 to 6,000 steps each, and all nine
+  such functions are left as written. For unfolding, one small
+  addition and no other change until the parser engine over a
+  grammar is measured. Nothing is built.
+- **2026-12-09 — A function that calls itself (B-174 (the book
+  pass)).** Step 3 of `docs/records/book-pass/what-is-known.md`
+  §8: its §14. A path that is a call of the instance itself
+  takes nothing from what the body is found to give; a
+  conditional carries what both its branches carry; and a body
+  that asked what a call of itself carries is evaluated once
+  more when that is found. `counted` from its entry falls from
+  80 steps a call to 49, and specializing it from 25,864 steps
+  to 18,511. Built simpler than proposed: nothing is supposed,
+  so no field is ever dropped.
+- **2026-12-09 — What an instance gives back (B-174 (the book
+  pass)).** Step 2 of `docs/records/book-pass/what-is-known.md`
+  §8: its §13. What the body of a specialized instance leaves is
+  read once by its shape, and the fields its answer carries are
+  kept on the instance. A call of the instance is answered from
+  them, by a rule of the one place. `counted` from its entry
+  falls from 267 steps a call to 80; specializing it rises from
+  17,008 steps to 25,864. A fault the step reached is mended: an
+  instance written out whose block is a body's stays called.
+- **2026-12-09 — What is known is asked in one place (B-174 (the
+  book pass)).** Step 1 of
+  `docs/records/book-pass/what-is-known.md` §8, ruled the same
+  day: its §12. One function, `asked`, answers what the
+  specializer asks of what is known, from a table of rules with
+  two rules in it. Three readers that each looked for themselves
+  go through it. Nothing a program does or costs changes.
+- **2026-12-09 — What is known, asked in one place: proposed
+  (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md`. One function answers
+  what the specializer asks of what is known, by a fact or by a
+  rule from a listed table. The first rule added says what a call
+  of a specialized instance gives back; a function that calls
+  itself is read from the paths that do not call again and then
+  checked. Nothing is built. Seven asks.
+- **2026-12-09 — A trace of the specializer, and the one form of a
+  test of it (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §16. `Kernel.observe`
+  tells one more kind of thing, "specializing": a specialization
+  begun and ended, a call met and where it went, an instance made,
+  a fact learnt or used, a field read. `next/ext/show-trace.ts`
+  prints it, one line for each. `SpecializationCase` says a test of
+  the specializer in four parts, the fourth being lines the trace
+  must hold. The trace of the recursive program of the measure
+  shows that 4,000 of its 17,034 steps specialize two functions
+  that are then left as written.
+- **2026-12-08 — A field fact of one value across a call (B-174
+  (the book pass)).** Step 2 of
+  `docs/records/book-pass/conforming-type.md` §8, in part: §13. A
+  specialized instance knows a field its argument carried in view:
+  the argument itself, or an entry of the structure the arguments
+  are handed over in. The recursive program of the measure takes
+  267 steps a call from its entry where it took 345. The gain is
+  small because every operation of the standard language is a call
+  of `applied`, which goes to an instance inside any body, and
+  nothing is known of what an instance gives back. A trace of the
+  specializer and a standard test of it are proposed in §14.
+- **2026-12-08 — The specializer's measuring tests made cheaper
+  (B-174 (the book pass)).** `next/ext/standard/entries.test.ts`
+  and `next/ext/standard/specialized.test.ts` take 6 minutes 9
+  seconds together where they took 8 minutes 28, with every figure
+  as it was. Steps a call are 200 turns less 100, where they were
+  600 less 100; the run before the two measured makes one turn;
+  a text measured in two tests is measured once. No condition is
+  changed.
+- **2026-12-08 — A function over one already specialized fits its
+  budget (B-174 (the book pass)).** The fault of
+  `docs/records/book-pass/conforming-type.md` §11.3, mended: §12. A
+  specialized instance written out was opened again at every call
+  of it when another specialization opened its function. Now such
+  a call stays a call where it knows nothing more. The smallest
+  case takes 3,511 steps where it took 545,000. All programs of
+  the measure answer when specialized early, in 20 or 21 steps a
+  call for three of them. A fourth program, whose function calls
+  itself, takes 345 steps a call from its entry of 771 as written:
+  a finding for the steps that follow.
+- **2026-12-08 — What `specialize` took, and one program
+  specialized three ways (B-174 (the book pass)).** The first step
+  of `docs/records/book-pass/conforming-type.md` §8, built: §11.
+  An evaluation says the calls, steps, instances and parts of its
+  specializations. Three programs specialized from their entry
+  take about 21 steps a call where they take 611 to 1,355 as
+  written; specialized early they gain nothing, and two of three
+  give no function. A fault found and not mended: a function that
+  calls one already specialized does not fit its budget.
+- **2026-12-08 — The conforming type, proposed (B-174 (the book
+  pass)).** `docs/records/book-pass/conforming-type.md`: part 3 of
+  `docs/records/book-pass/claim-knowledge.md` §4. One mechanism in
+  the kernel, a field fact: of a value not known, that a field it
+  carries is one of a list of values; and the same of each element
+  of a collection. A list longer than one is specialized case by
+  case. A conforming type becomes a list from the program's exact
+  types. A proposal; nothing is built.
+- **2026-12-08 — `Type.generic` (B-174 (the book pass)).** The
+  third step of `docs/records/book-pass/generic-types.md` §8,
+  built: §13. `Box = Type.generic(T => {item: T})` gives a generic
+  type; `Box[Int]` is a type named by both, whose member symbols
+  are spelled from `Box`. Conformance between two such types is
+  conformance of their members. Measured: 480 steps each time the
+  type is applied as written, none where it is bound once.
+- **2026-12-08 — `Any`, and `Array` applied to a type (B-174 (the
+  book pass)).** The second step of
+  `docs/records/book-pass/generic-types.md` §8, built: §12. `Any`
+  is the type every value conforms to. `Array[Int]` is a type named
+  by what it is applied to; an array written out is typed by its
+  items; two array types are compared by what they are applied to,
+  and an array typed `Array` has each element asked. `subtypeof`
+  asks conformance. Measured: the pass is 21 steps an element.
 - **2026-12-08 — Constrained types (B-174 (the book pass)).** Step
   4 of §11 of `docs/records/book-pass/types-and-conformance.md`,
   built: §15.4. A constraint is a member; `T.where(f)` gives a
@@ -2708,6 +2890,18 @@ no existing invocation changes. The corpus gains the line
 the present tree's `tests/logical.alg`, `tests/types.alg` and
 `tests/objects.alg` as written, which realise 41 pins.
 
+### 2026-12 — The new tree's tests in four CI jobs, and the records made once (B-196)
+
+B-196 (the rebuild's acceptance side). The kernel stream asked for both
+in its PR #484: `npm run test:next` took 20 of a run's 23 minutes. CI now
+runs the present tree's gate, four shares of the new tree's tests and
+the new tree's other checks as jobs side by side, after one job that
+makes the records under `dist/next-built/` or takes them from an earlier
+run. `npm run test:next:shard -- <i>/<n>` runs one share, and every test
+file is in exactly one. `npm run build:next` makes the records. The last
+job, `test`, is the one check a merge requires, and passes only where
+each job before it passed.
+
 ### 2026-12 — Ten corpus cases follow the present tree and the inventory (B-196)
 
 B-196 (the rebuild's acceptance side). The kernel stream's PR #464 took
@@ -3651,6 +3845,61 @@ this line.
   maintainer before the next, changed by what B-209 (the
   reference-definitions trial) showed. Draft until its pull request
   merges.
+
+## Stream T — the trace observer
+
+Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
+2026-12-09 with the plan; entries newest first, directly below this
+line.
+
+- **2026-12-10 — The recorder holds before and after the kernel
+  tells more (B-223 (a trace observer and debugger for the new
+  kernel)).** The kernel stream's pull request #507 builds needs 1 to
+  4 of the plan's §5.1: steps on every kind, a call's arguments, the
+  end of a call, a binding evaluated. `next/trace/record.ts` passes
+  over the two new kinds and keeps steps for the specializer's kind
+  only, so its tests and typecheck hold on `main` and on that branch.
+  Chunk T3 takes the new things up after #507 merges.
+- **2026-12-10 — T2's rulings recorded (B-223 (a trace observer and
+  debugger for the new kernel)).** The maintainer ruled the four asks
+  of T2's pull request, #497, with its merge: Over and Out go by the
+  specializations open until the kernel tells a call's end; search is
+  a filter; the terms marked line and depth are ratified. The plan's
+  §7 holds them. The stream now waits on the kernel stream for T3.
+- **2026-12-09 — T2, stepping as a debugger does, over a recording
+  (B-223 (a trace observer and debugger for the new kernel)).** The
+  trace page steps at two scales. Entry is one trace entry. Line,
+  Over, Out and Mark are the debugger's: by the line of the text, past
+  what was opened from here, out of it, and to the next line marked by
+  a click on its number. Each goes back as well as on. Filters by
+  kind, by what was evaluated ahead and by a word. A step says how
+  many trace entries it passed and the steps spent between. Over and
+  Out go by the specializations open, and not by calls, until the
+  kernel tells a call's end.
+- **2026-12-09 — After T1: what a claim says, and "trace entry"
+  (B-223 (a trace observer and debugger for the new kernel)).** By the
+  maintainer's notes on the page. A claim's line says what is claimed,
+  `claim decided: standard.conforms(write(value, t), Int)`, where it
+  showed the text of the whole function the claim was written in. The
+  page and the command say "trace entry" for one thing the kernel
+  told. The list and the selected pane lose their titles.
+- **2026-12-09 — T1, a recorded run on a page (B-223 (a trace
+  observer and debugger for the new kernel)).**
+  `npx tsx next/trace/show.ts f.alg` runs a text on the new kernel and
+  writes one `.html` file: the text with the selected part marked,
+  every thing the kernel told in order, and the values each names with
+  their metadata fields. Next and Previous step one thing told at a
+  time. New under `next/trace/`: the recording's form, the recorder,
+  the page, the command and fourteen tests. The case `counted` records
+  as 15,528 things, 142 about the program's own text, in a page of
+  4.6 MB. The plan is active and its §7 holds the record.
+
+- **2026-12-09 — The plan (B-223 (a trace observer and debugger for
+  the new kernel)).** Proposed at the maintainer's request: a web page
+  that shows any evaluation on the new kernel against its source. A
+  draft until its pull request merges. It proposes lane T
+  (`next/trace/**`), five chunks, five rulings, and seven needs asked
+  of the kernel stream. Nothing is built.
 
 ## Unstreamed
 

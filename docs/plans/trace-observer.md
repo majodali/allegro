@@ -1,0 +1,331 @@
+---
+type: stream-plan
+status: active
+backlog: B-223
+lane: T
+merge: human-gated
+oracle:
+  - npm run typecheck:next
+  - npm run test:next
+  - npm run lint:streams
+  - npm run lint:lanes
+chunks: [T1, T2, T3, T4, T5]
+reserves: [B-223]
+---
+
+# A page that shows any evaluation against its source — the trace observer stream
+
+> **Status: active** — proposed 2026-12-09 at the maintainer's
+> request and active since the maintainer merged its pull request,
+> #489, the same day, which ruled §6. Chunk T1 merged at pull request
+> #493 and chunk T2 at #497. Chunk T3 waits on the kernel stream for
+> needs 1 to 4 of §5.1. §7 holds the record.
+>
+> **Reader**: the maintainer, and the session that runs this stream.
+> The reader knows the kernel's interface file
+> (`next/kernel/interface.ts`) and the rebuild program
+> (`docs/plans/rebuild.md`, §4 and §8). Terms are defined in §1.
+
+## 1. Outcome and terms
+
+**The outcome.** A person opens a web page on a run of any Allegro
+program on the new kernel. The page shows the program's text, what the
+kernel did in order, and the values the run made, each beside the part
+of the text it belongs to. The person steps through the run forward and
+back. Later the same page drives a run that is under way: step, run,
+breakpoints, and evaluate again.
+
+The maintainer's words, 2026-12-09: "it should be interactive, run in a
+web page, show the source being evaluated and the values/metadata of
+bindings, step through a trace - eventually adding debugger like
+features like step, run, breakpoints and re-evaluate."
+
+**Two scales of stepping, as the maintainer ruled on 2026-12-09.**
+The page steps at two scales, and a person chooses between them at any
+moment. The fine scale is one thing told: every step shows the next
+thing the kernel told, whatever it is, and a line of text may hold
+many. The coarse scale is the debugger's: by line, into, over and out.
+The maintainer's words: "we also need to allow stepping through
+individual trace events, which may be much finer scale than lines."
+The fine scale is the base. The coarse one is built on it, and no
+filter or coarse step ever makes a thing told unreachable. The
+maintainer ratified the two names, fine scale and coarse scale, in
+session on 2026-12-09.
+
+The stream is done when chunk T5 lands. Each chunk before it leaves a
+page a person can use.
+
+**Terms.**
+
+- <a id="def-recording"></a>**Recording**: one file that holds one
+  run: the texts read, every thing the kernel told
+  (`Observed` of `next/kernel/interface.ts`) in order, and a
+  [snapshot](#def-snapshot) of each value those name.
+- <a id="def-recorder"></a>**Recorder**: host code that listens to a
+  kernel (`Kernel.observe`) while a program runs and writes a
+  [recording](#def-recording).
+- <a id="def-snapshot"></a>**Snapshot**: a value as the recorder read it
+  when it was told: its kind, its content to a stated depth, its
+  metadata fields, its outcome and its place. A snapshot is data. It
+  holds no reference into the kernel.
+- <a id="def-trace-entry"></a>**Trace entry**: one thing the kernel
+  told, as a [recording](#def-recording) holds it. It is the word the
+  [trace page](#def-trace-page) and the command's messages use, by the
+  maintainer's ruling of 2026-12-09 ("590 trace entries"). This plan's
+  prose written before the ruling says "thing told", and the
+  recording's field and type names keep `things` and `Thing` for now.
+- <a id="def-trace-page"></a>**Trace page**: the web page. It reads a
+  recording, or in chunk T4 a [live session](#def-live-session).
+- <a id="def-live-session"></a>**Live session**: a run that is under
+  way, held by a kernel that pauses when the trace page asks.
+
+## 2. The problem, measured
+
+**The requirement.** Building Allegro needs a view of what an
+evaluation did, set against the text that was evaluated. The
+specializer's trace showed it: a finding that took hand-written print
+lines in the kernel became two lines of a trace
+(`docs/records/book-pass/conforming-type.md`, §16.3), and the same
+trace showed 4,000 of 17,034 steps making nothing, which was not known
+before.
+
+**What exists** (pull request #488, open when this was written):
+
+- `Kernel.observe` tells six kinds of thing: branch, call, claim,
+  effect, refutation, specializing. Each carries the part and its place.
+- `next/ext/trace.ts` words the kind "specializing" as lines.
+  `next/ext/show-trace.ts` prints them. `runFile` of `next/ext/run.ts`
+  takes an observer.
+
+**The gap, in four measurements.**
+
+Run on pull request #488's commit, 2026-12-09, with an observer handed
+to `runFile`. The program is six lines of the standard language: a
+recursive function `f`, a function `g` whose body binds `b = a + 1`,
+and two lines that print `f(3)` and `g(4)`.
+
+1. **How much is told, and how much of it is about the program?** 590
+   things: 307 calls, 279 branches, 2 claims, 2 effects. 555 carry a
+   place. 38 are about a part of the program's own text; the rest are
+   about the standard language's modules. The record of `counted`
+   says the same of the specializer: 38 lines of 9,018. So a place is
+   there to set nearly everything against its text, and a view needs
+   the filter "the program's own text" before anything else.
+2. **Is the value of a binding told?** No. The binding `b = a + 1` is
+   told as one call, of `a + 1` at line 3, column 7. Nothing told
+   names `b`, and nothing says the call gave 5. A call is told when
+   its body is opened, with the function and the call as written. Its
+   arguments read from there are the expressions and parameters
+   written, not the values handed. Nothing tells its end.
+3. **Can the things told be ordered by cost?** Only the kind
+   "specializing" carries the steps spent. The 590 carry none.
+4. **Can a host stop a run at a part of the text?** No. A slice
+   (`Limits.slice`) pauses "at the first point it can" after about a
+   number of steps, and nothing says which part that was. The observer
+   "may not evaluate, advance or fill from inside the call".
+
+**What follows.** A recorded run can be shown against its text today,
+with what the kernel already tells. Values of bindings, a pause, and an
+evaluation at a pause each need the kernel to tell more. §5 orders the
+chunks by that, and the pull request's "For the other stream" part
+carries the requests.
+
+## 3. Oracle and stop conditions
+
+Each chunk is decided by the header's commands, and by the maintainer
+opening the page.
+
+- `npm run typecheck:next` checks `next/trace/` as a project of its
+  own. `next/tools/typecheck.ts` finds every `next/<dir>/tsconfig.json`,
+  so no file of another lane changes.
+- `npm run test:next` runs every `next/**/*.test.ts`, this stream's
+  among them. The tests of §5 hold three things: the recording of a
+  pinned program is the one written down; a program prints the same in
+  the same steps with the recorder and without; the page's stepping,
+  written as functions over a recording, gives the pinned answers.
+- `npm run lint:streams` and `npm run lint:lanes` hold the plan and the
+  boundary.
+
+The present tree's gate does not run this stream's code and this stream
+does not change the present tree.
+
+The stream is human-gated. It stops on the four conditions of
+`docs/book/process.md` §3, and on one more: a chunk that needs
+something of the kernel waits until lane R has built it. This stream
+never edits the kernel to get it.
+
+## 4. File boundary
+
+Lane T, proposed by this plan (§6, ruling R1):
+
+| Path | Holds |
+|---|---|
+| `next/trace/**` | the recording's form, the recorder, the trace page, the commands, their tests |
+| `docs/records/trace-observer/**` | the stream's records |
+| `docs/plans/trace-observer.md` | this plan |
+
+The stream reads the kernel's interface file, `next/ext/run.ts` and
+`next/ext/trace.ts`, and imports them. It edits none of them. The words
+of a specializing line stay `next/ext/trace.ts`'s: the recorder calls
+it, so one file words them.
+
+It edits no file of lane R (`next/kernel/**`, `next/prims/**`,
+`next/ext/**`, `docs/book/**`, `docs/records/book-pass/**`) and none of
+lane Q (`next/corpus/**`, `next/bootstrap/**`, `next/launch/**`,
+`next/tools/**`, `next/models/**`, `package.json`, the CI file). It
+never edits the present tree. The tool is run as
+`npx tsx next/trace/<command>.ts`; an `npm run` name for it is lane Q's
+to add, on request.
+
+## 5. Chunk sequence
+
+| Chunk | Deliverable | Needs first | Oracle |
+|---|---|---|---|
+| T1 | **A recorded run on a page.** The recording's form, with a version. The recorder. A command: `npx tsx next/trace/show.ts f.alg` runs the text, writes one self-contained `.html` file and prints its path. The page has three panes: the text, with the part of the selected thing marked; the things told, one line each, indented by the calls and specializations open; the values the selected thing names, each as its snapshot with its metadata fields. Next and previous step through it one thing told at a time, the fine scale of §1 | pull request #488 merged | the three tests of §3; the maintainer opens the page on a case of `next/ext/standard/specialization-cases.ts` and on a plain run |
+| T2 | **Stepping as a debugger does, over a recording.** The coarse scale of §1, beside the fine one: step by line, and into, over and out, by depth. The fine scale stays one key away, and a coarse step says how many things told it passed. Run to the next thing told at a marked line, forward or back: a breakpoint over a recording. Filters: by kind, by the program's own text, by what was evaluated ahead. Search by a function's name. The steps spent between two things | T1 | the stepping functions' tests; the maintainer steps through `counted` (38 of its own lines among 9,018) |
+| T3 | **Bindings and results.** The values pane shows the bindings in scope at the selected thing, each with its value and its metadata, and what each call gave back | lane R: requests 1 to 4 of §5.1 | a recording of a pinned program holds each binding's value; the page shows them |
+| T4 | **A live session.** The page drives a run under way: step, run, pause, breakpoints at a line. Everything of T1 to T3 works on the part of the run already done | lane R: requests 5 and 6; ruling R3 | a pinned program paused at a marked line shows the pinned bindings; run to the end prints what a plain run prints, in the same steps |
+| T5 | **Evaluate again.** Edit the text in the page, run again, and see the two recordings side by side with the first thing that differs. At a pause, evaluate an expression in the scope there, performing nothing | lane R: request 7, for the second half | two recordings of a pinned pair differ at the pinned thing; an expression at a pause gives the pinned value and the run then goes on unchanged |
+
+T1 and T2 need nothing new of the kernel. They are the first increment:
+a page a person can step through, on what is told today.
+
+### 5.1 What the stream asks of the kernel
+
+Each is a need, stated by what the page must show. The form is lane
+R's to choose, and each change of the interface file is a pull request
+of lane R's, merged by the maintainer (`docs/plans/rebuild.md` §8,
+rule 2).
+
+| # | Need | For | Today |
+|---|---|---|---|
+| 1 | The steps spent, on every thing told | T2, fully in T3 | only the kind "specializing" carries `steps` |
+| 2 | The end of a call: told when a composed function's body has given its value, with the value | T3 | "call" tells the opening only. Depth and a call's result cannot be read for a plain run |
+| 3 | What a call was handed: the arguments as the body receives them | T3 | "call" carries the function and the call as written |
+| 4 | A binding evaluated: its name, its value, its place. Or one call that reads the names in scope and their values at a thing told | T3 | nothing tells a binding |
+| 5 | A pause the host asks for at a thing told, any thing told and not only one at the start of a line: the evaluation stops there and `advance` goes on | T4 | a slice (`Limits.slice`) pauses after about a number of steps, and nothing says where it stopped. The observer may not evaluate, advance or fill |
+| 6 | At a pause: the part being evaluated, the calls open, and the bindings of each | T4 | nothing |
+| 7 | At a pause: evaluate an expression in the scope there, ahead, so that nothing is performed and nothing of it stays | T5 | `Limits.speculative` evaluates ahead, but only an expression the host built, with no scope of a pause |
+
+One request of lane Q, not needed before T1: the launcher's commands
+(`npm run allegro`) take an observer, so a recording can be made of a
+run under the project's phases, and an `npm run` name for the tool.
+
+## 6. Rulings
+
+The maintainer took each recommendation in session on 2026-12-09,
+approved the lane's entry in `scripts/analyze/lanes.json` and the
+backlog item, ratified the five terms of §1, and sent the seven needs
+of §5.1 to the kernel stream as stated. The plan is active when its
+pull request merges.
+
+| # | Ruling | Options | Recommended |
+|---|---|---|---|
+| R1 | **The lane.** A new lane T, the trace observer, with the paths of §4; backlog item B-223 (a trace observer and debugger for the new kernel); the lane's row in `docs/backlog.md` and its entry in `scripts/analyze/lanes.json` | (a) a lane of its own; (b) inside lane Q, under `next/tools/**` | (a). The tool's files are disjoint from both streams, and neither then waits on it |
+| R2 | **Recording first.** T1 and T2 show a run that has ended, from a file. The live session comes at T4 | (a) recording first; (b) wait for a pause in the kernel and build the live tool first | (a). It needs nothing of the kernel. Stepping back is free. A recording is a file that can be attached to a record or a pull request |
+| R3 | **Where the kernel of a live session runs** | (a) in a local process the command starts, with the page talking to it over a local port; (b) in the browser, the kernel and the platform's built records bundled into the page | (a) first. The kernel's core imports nothing of Node, so (b) is open later; it needs the built records as a bundle, which lanes R and Q own |
+| R4 | **How the page is made.** | (a) plain TypeScript, no framework, bundled by `esbuild`, which the project already has; no new dependency; (b) a framework | (a). `package.json` is lane Q's, and (a) does not touch it |
+| R5 | **The merge policy.** Human-gated | (a) human-gated; (b) merge on green | (a). What a page should show is a judgment, which deviation D-2 (merge-on-green streams) excludes |
+
+## 7. Record
+
+**T2, stepping as a debugger does, over a recording — 2026-12-09,
+merged at pull request #497 on 2026-12-10.**
+
+Ruled by the maintainer in session on 2026-12-10, with the merge:
+
+| Asked | Ruling |
+|---|---|
+| What Over and Out mean until the kernel tells a call's end | They go by the specializations and instance bodies open, and widen when need 2 of §5.1 lands |
+| Search | A filter: it keeps the trace entries whose line holds the word |
+| The term marked line | Ratified: a line of the text a person marked by a click on its number; a breakpoint over a recording |
+| The term depth, of a trace entry | Ratified: how many specializations and instance bodies were open when it was told |
+
+What landed, in `next/trace/page/`: five steps, each back and on:
+Entry (the fine scale), Line, Over, Out and Mark. Lines of the text
+are marked by a click on their number, and Mark runs to the next entry
+on one. Filters by kind, by what was evaluated ahead and by a word in
+an entry's line, beside the filter of T1. After a step the page says
+how many trace entries it passed and the steps spent between.
+
+What the oracle reported: this stream's tests 19 of 19, five of them
+new, holding the pinned answers of each step, of a run to a marked
+line, of the filters and of the steps between two entries.
+`npm run typecheck:next` clean.
+
+On the case `counted`, with only the program's own text shown: one
+step Over from an entry inside the specialization of `main` passes
+1,775 trace entries and lands on its end, "ended, as written: 2000
+steps, 26 instances".
+
+What differed from the plan:
+
+- **Over and Out go by the specializations and instance bodies open,
+  and do not see calls.** The kernel does not tell a call's end: need
+  2 of §5.1. In a run that specializes nothing every entry is at depth
+  0, Over is the fine step and Out runs to the end. A test holds that
+  this is so of the pinned program, so that the day the kernel tells
+  a call's end the test says what changed.
+- **The steps between two entries are exact only between entries of
+  the specializer.** Only that kind carries steps: need 1. Elsewhere
+  the page says "about", from the nearest entries before that carry
+  them, or says nothing.
+- **Search is a filter**, not a jump: it keeps the entries whose line
+  holds the word, and every step then moves among them.
+- **A run with no marked line ahead goes to the end**, as a debugger
+  runs to the end of a program.
+
+**T1, a recorded run on a page — 2026-12-09, merged at pull request
+#493.**
+
+What landed, all under `next/trace/`: the recording's form
+(`recording.ts`, version 1), the recorder (`record.ts`), the run
+(`run.ts`), the page (`page/`), the builder (`build.ts`), the command
+(`show.ts`), fourteen tests (`trace.test.ts`) and a `README.md`.
+
+What the oracle reported: `npm run typecheck:next` clean over seven
+projects, `next/trace` the seventh; this stream's tests 14 of 14. The
+pinned program is in Allegretto: the kernel tells 21 things of it, 17
+about its own text, and the test holds each line. A program prints the
+same in the same steps with the recorder and without.
+
+Measured on the page's two first runs. The six-line program of §2 in
+the standard language: 590 things, a page of 274 kB. The case
+`counted` of `next/ext/standard/specialization-cases.ts`: 15,528 things
+(9,042 of the specializer, 4,069 branches, 2,387 calls), 142 about the
+program's own text, recorded in 6 seconds, a page of 4.6 MB that opens
+in 0.2 seconds.
+
+What differed from the plan:
+
+- **One filter came forward from T2**: "only the program's own text".
+  With 142 things of 15,528 about the program, a page without it shows
+  the modules first and the program nowhere. The other filters stay in
+  T2. The filter hides nothing for good: a step from a hidden thing
+  goes on from where it stood, and a test holds that every thing told
+  is reached at the fine scale with no filter.
+- **Each snapshot is kept once, by what it reads as.** The specializer
+  copies a part for each instance, so keeping a snapshot for each value
+  told made the page of `counted` 27 MB. Two values that read the same
+  are one snapshot.
+- **A place is seven numbers** in a recording, and a source is named
+  by its position in a list: nearly every thing and value has a place.
+- **A part is cut from its text by line and column, not by the
+  place's index.** In a module's text with a character outside ASCII
+  the index of a place runs ahead of the characters: by 2 after one
+  `…` in `next/ext/standard/lib/standard.alg`. The interface file says
+  the index counts characters. The recorder works the index out again
+  from the line and the column, and a test holds it. The finding goes
+  to lane R in the pull request.
+- **After the merge, by the maintainer's notes of 2026-12-09** (a
+  small pull request of its own, before T2). A claim's line says what
+  is claimed: an annotation's claim read as the whole function's text,
+  because the standard language's reader gives an expression it makes
+  the place of the function it made it for. Such an expression is now
+  shown by its function and arguments, as
+  `standard.conforms(write(value, t), Int)`. The page and the command
+  say "trace entry" where they said "thing". The list and the selected
+  pane have no titles.
+- **The list is indented by the specializations and instance bodies
+  open, and not by the calls open.** The kernel does not tell a call's
+  end: need 2 of §5.1.

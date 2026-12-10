@@ -27,7 +27,7 @@ output.write(standard.type_of(1 > 2 && 1 < 2).name)
 output.write(standard.type_of(1 < 2 || 1 > 2).name)
 // expect: Object
 // expect: 25
-// expect: Array
+// expect: Array[Int]
 // expect: 20
 // expect: 3
 // expect: 16

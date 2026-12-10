@@ -4525,6 +4525,62 @@ PR #283 on 2026-11-20, for the work after milestone 3.
   the maintainer. Two rules their stream added to `CLAUDE.md` bind this
   session: heavy jobs run one at a time, and a fault probe runs on a
   copy of the tree.
+- **2026-12-08 — CI: the new tree's tests in four jobs, and the records made once.**
+  Asked by the kernel stream in its PR #484, "by the maintainer's word
+  of 2026-12-08: speed up CI", and pointed to by the maintainer the same
+  day. Two changes were asked, both in this stream's files, and both are
+  built.
+  1. **The split.** `npm run test:next:shard -- <i>/<n>`
+     (`next/tools/test-shard.ts`) runs one share of the files that
+     `npm run test:next` runs. Every file is in exactly one share,
+     whatever n is; a test holds that against the pattern in
+     `package.json`. The shares are balanced by a measure of each file's
+     seconds, `next/tools/test-times.json`, taken with the reporter of
+     `next/tools/test-times-reporter.mjs`. The measure only balances: a
+     file it does not name counts as the median.
+  2. **The records once.** `npm run build:next`
+     (`next/tools/build-records.ts`) calls `shipped()` and so makes the
+     platform's records and the standard language's. In CI one job runs
+     it and hands `dist/next-built/` to the jobs that run tests. The
+     directory is kept between runs under a key that hashes what a
+     record's bytes come from: `next/kernel`, `next/prims`,
+     `next/bootstrap` and `next/ext`, without their tests, and the lock
+     file. There is no fallback key.
+  The jobs of `.github/workflows/ci.yml`: `present` (the present tree's
+  gate, as it was), `records`, `next` four times, `next-checks` (the new
+  tree's typecheck, its tests on the reference kernel, the decision map
+  and the corpus), and `test`. Main's ruleset requires the check `test`.
+  The job of that name runs whatever the others did and passes only
+  where each passed, so a failed, cancelled or skipped job fails it and
+  the ruleset needs no change.
+  Measured in CI, on this change's own pull request. The last eight
+  runs on main took 14 to 22 minutes, and the latest, at the merge of
+  PR #484, took 21. Four runs of the new workflow:
+
+  | Run | Records | The four shares | Whole run |
+  |---|---|---|---|
+  | 1, the records made | 2:19 | 3:02, 3:38, 7:13, 5:08 | 10:13 |
+  | 2, the records kept | 0:15 | 4:28, 4:11, 5:17, 3:05 | 5:45 |
+  | 3, balanced by run 2's measure | 0:15 | 7:02, 5:59, 4:09, 4:18 | 7:28 |
+  | 4, with the kernel stream's PR #486 | 0:11 | 4:47, 6:31, 3:54, 4:03 | 6:53 |
+
+  The four shares ran 1,670 tests each time, 1,661 passing and 9 marked
+  to do, none failing; run here one after another they gave the same
+  counts.
+  The measure. It was first taken on a development container, where one
+  file took 532 seconds and seemed to set the floor. In CI that file
+  took 240 seconds in run 2 and 323 in run 4. A measure of one machine
+  does not hold on another, and CI's machines differ from run to run by
+  a third: the 56 files took 1,560 seconds in run 2 and 1,911 in run 4.
+  So a share now prints the seconds of each of its files after its
+  tests, and `next/tools/test-times.json` is the four logs of run 2 put
+  together. Balancing by it did not shorten run 3. What sets a run's
+  length is its slowest machine and the three longest files, each three
+  to five minutes: `next/ext/standard.test.ts`,
+  `next/ext/standard/specialized.test.ts` and
+  `next/ext/reading-score.test.ts`. They are the kernel stream's. With
+  the records kept a run takes six to seven and a half minutes; one that
+  makes them takes about ten.
 - **2026-12-08 — Q11: a text in the standard language, read by the engine.**
   Chunk Q11 (a text in the standard language, read by the engine). What
   is built: a second reader, by the kernel stream's engine and loader,

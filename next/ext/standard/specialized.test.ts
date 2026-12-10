@@ -10,8 +10,8 @@
 // handed: `spec`, which specializes; `narrowed`, a function with types
 // written out by hand that writes each parameter's type on it after
 // claiming it, as the form of a parameter did until 2026-12-08; and `turns`, which calls a function of two arguments a
-// number of times. Steps for one call are the difference between 600
-// turns and 100, over 500.
+// number of times. Steps for one call are the difference between 200
+// turns and 100, over 100 (600 and 100 over 500 until 2026-12-08: the same figure for three times the turns).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -39,6 +39,19 @@ const TEXT = [
   "side_of(s: Sq): Int => s.side",
   "boxed(a, b) => side_of(Sq(a))",
   "claimed(a, b) => then(claim(standard.conforms(a, Int)), a)",
+  // Arrays, and a parameter of an applied type (generic-types.md section 12).
+  "count_of(xs: Array[Int]): Int => xs.length",
+  "listed(a, b) => count_of([1, 2, 3])",
+  "mapped(a, b) => count_of([1, 2, 3].map(x => x))",
+  "partly(a, b) => count_of([a, 1, 2])",
+  "plainly(a, b) => [a, 1, 2].length",
+  // A generic type of the program's own (generic-types.md section 13).
+  "Box = Type.generic(T => {item: T})",
+  "item_of(x: Box[Int]): Int => x.item",
+  "generic_boxed(a, b) => item_of(Box[Int](a))",
+  // A value passed down the turns of a function that calls itself (conforming-type.md section 13).
+  "walk(s: Sq, n: Int): Int => if n == 0 then s.side else walk(s, n - 1)",
+  "walked(a, b) => walk(Sq(a), value.typed(b, Int))",
   "",
 ].join("\n");
 const ran = (lines: string): Ran => runFile("specialized/main.alg", (f) => (f === "specialized/main.alg" ? TEXT + lines : undefined), {}, undefined, LANGUAGE, HANDED + MORE);
@@ -47,12 +60,23 @@ const said = (r: Ran): string => JSON.stringify([r.lines, r.findings, r.refuted]
 // process takes about 350,000 steps more than the same run made again (measured 2026-12-06: 582,398 steps, then
 // 232,291 each time). A difference between two runs must not have that between them, so the text is run once
 // before the two runs that are measured. Without it the test of steps below, run by itself, measured 1,223 steps
-// a call for 281.
+// a call for 281. The run before makes one turn: what is paid once is paid whatever the number of turns.
+// Each text has its own run before: some of what is paid once is paid for a text, the first time a process runs it.
+// With one run before for the whole process (tried 2026-12-08) a third of the figures moved: 1,314 for 1,355, and
+// one below nothing.
 /** The steps one call of `f` adds to a turn, and what 100 turns printed. `before` is bound first. */
+// One text gives one figure, so a text measured in two tests is measured once.
+const measured = new Map<string, { steps: number; printed: string }>();
 const aCall = (before: string, f: string): { steps: number; printed: string } => {
-  const [, few, many] = [100, 100, 600].map((n) => ran(`${before}print(turns(${f}, ${n}, 0))\n`));
-  return { steps: (many.steps - few.steps) / 500, printed: said(few) };
+  const was = measured.get(`${before}|${f}`);
+  if (was !== undefined) return was;
+  const [, few, many] = [1, 100, 200].map((n) => ran(`${before}print(turns(${f}, ${n}, 0))\n`));
+  const m = { steps: (many.steps - few.steps) / 100, printed: said(few) };
+  measured.set(`${before}|${f}`, m);
+  return m;
 };
+// The steps of a call of a function that does nothing, which each test takes off.
+const aCallOfNothing = (): { steps: number; printed: string } => aCall("", "first");
 
 // This test is first: what it holds shows only where the specialization is the first thing in the process to
 // read the members of a type.
@@ -89,7 +113,7 @@ test("specializing ends where what is left holds a type, whose method holds the 
 });
 
 test("a field written on a value that is not known is known: the method is found and the answer's claim decided while specializing", (t) => {
-  const none = aCall("", "first");
+  const none = aCallOfNothing();
   const [typed, made] = [aCall("fast = spec(add)\n", "fast"), aCall("fast = spec(narrowed)\n", "fast")];
   const [written, hand] = [aCall("", "add"), aCall("", "narrowed")];
   t.diagnostic(`steps for one call, over a function that hands back its first argument: with types as written ${written.steps - none.steps}, specialized ${typed.steps - none.steps}; narrowed by hand as written ${hand.steps - none.steps}, specialized ${made.steps - none.steps}`);
@@ -108,7 +132,7 @@ test("a field written on a value that is not known is known: the method is found
 });
 
 test("a call that knows the exact type of an argument finds the method while specializing, with no type written on the value", (t) => {
-  const none = aCall("", "first");
+  const none = aCallOfNothing();
   const over = (before: string, f: string): { steps: number; printed: string } => {
     const r = aCall(before, f);
     return { steps: r.steps - none.steps, printed: r.printed };
@@ -132,4 +156,86 @@ test("a call that knows the exact type of an argument finds the method while spe
   assert.ok(boxed.steps < 30 && boxed.steps < claimed.steps, `an argument made in view: ${boxed.steps} steps a call`);
   assert.ok(known.steps < alone.steps, `one argument written out: ${known.steps} steps a call, ${alone.steps} with neither known`);
   assert.ok(twice.steps < 0.6 * twiceWritten.steps, `from a function with types: ${twice.steps} steps a call, ${twiceWritten.steps} as written`);
+});
+
+test("an array made in view of a function that claims its elements: the claim is decided while specializing, and the pass over the elements is gone", (t) => {
+  const none = aCallOfNothing();
+  const over = (before: string, f: string): { steps: number; printed: string } => {
+    const r = aCall(before, f);
+    return { steps: r.steps - none.steps, printed: r.printed };
+  };
+  // Written out, each item known: typed by its items, and the claim is one comparison of names, decided.
+  const [listedWritten, listed, three] = [over("", "listed"), over("fast = spec(listed)\n", "fast"), over("", "three")];
+  // Given by a method, so typed `Array`: the claim asks each element, and each is known.
+  const [mappedWritten, mapped] = [over("", "mapped"), over("fast = spec(mapped)\n", "fast")];
+  // One item not known: the array's type waits for it. `plainly` is the same array with no claim.
+  const [partlyWritten, partly, plainly] = [over("", "partly"), over("fast = spec(partly)\n", "fast"), over("", "plainly")];
+  t.diagnostic(`steps for one call, as written and specialized: an array written out ${listedWritten.steps}, ${listed.steps} (${three.steps} by hand); an array a method gives ${mappedWritten.steps}, ${mapped.steps}; an array with an item not known ${partlyWritten.steps}, ${partly.steps} (${plainly.steps} with no claim, as written)`);
+  assert.equal(listed.printed, listedWritten.printed);
+  assert.equal(mapped.printed, mappedWritten.printed);
+  assert.equal(partly.printed, partlyWritten.printed);
+  // Measured 2026-12-08: -17, -17 and -17 by hand; -17 and -17; 675, 333 and 518. A call whose arguments are all
+  // written out is worked out once as written too, so the first two show nothing left and no gain.
+  assert.ok(listed.steps <= three.steps + 2, `an array written out: ${listed.steps} steps a call, ${three.steps} by hand`);
+  assert.ok(mapped.steps <= three.steps + 2, `an array a method gives: ${mapped.steps} steps a call, ${three.steps} by hand`);
+  assert.ok(partly.steps < 0.6 * partlyWritten.steps && partly.steps < plainly.steps, `an array with an item not known: ${partly.steps} steps a call, ${partlyWritten.steps} as written and ${plainly.steps} with no claim`);
+});
+
+test("a value of a type a generic type gives, made in view: the type is applied while specializing and the member is read with no search", (t) => {
+  const none = aCallOfNothing();
+  const over = (before: string, f: string): { steps: number; printed: string } => {
+    const r = aCall(before, f);
+    return { steps: r.steps - none.steps, printed: r.printed };
+  };
+  const [written, made, boxed] = [over("", "generic_boxed"), over("fast = spec(generic_boxed)\n", "fast"), over("fast = spec(boxed)\n", "fast")];
+  t.diagnostic(`steps for one call: a value of Box[Int] made in view ${written.steps} as written, ${made.steps} specialized; a value of a type defined, specialized, ${boxed.steps}`);
+  assert.equal(made.printed, written.printed);
+  // Measured 2026-12-08: 1,424 as written, where the type is applied anew at each call, and 22 specialized; 22 for a type defined.
+  assert.ok(made.steps < 30 && made.steps <= boxed.steps + 2, `a value of Box[Int] made in view: ${made.steps} steps a call specialized, ${boxed.steps} for a type defined`);
+});
+
+test("a function that calls a function already specialized is specialized within its budget, and answers as written", (t) => {
+  // Until 2026-12-08 the second specialization did not end in 100,000 steps: given 3,000,000 it took 545,000 and left
+  // 459,000 parts, where `add` took 9,200 and left 6,600 (docs/records/book-pass/conforming-type.md section 11.3).
+  // Each instance written out for `add` was opened again at every call of it, and the instances call one another.
+  const calls = 'print(f(1, 2))\nprint(f(1, "a"))\n';
+  const written = ran(`once(a, b) => add(a, b)\nf = once\n${calls}`);
+  const one = ran("fadd = spec(add)\nprint(fadd(1, 2))\n");
+  const over = ran(`fadd = spec(add)\nprint(fadd(1, 2))\nonce(a, b) => fadd(a, b)\nf = spec(once)\n${calls}`);
+  const [first, second] = [one.specializing?.steps ?? NaN, (over.specializing?.steps ?? NaN) - (one.specializing?.steps ?? NaN)];
+  t.diagnostic(`specializing add took ${first} steps and left ${one.specializing?.parts} parts; the function over it took ${second} more and the two left ${over.specializing?.parts}`);
+  assert.equal(JSON.stringify([over.lines.slice(1), over.findings, over.refuted]), said(written));
+  assert.equal(over.specializing?.calls, 2);
+  // Measured 2026-12-08: 9,235 steps for add, 3,586 more for the function over it; 9,279 parts in all.
+  assert.ok(second < first, `the function over add took ${second} steps, add itself ${first}`);
+  assert.ok((over.specializing?.parts ?? Infinity) < 2 * (one.specializing?.parts ?? 0), `${over.specializing?.parts} parts are left, ${one.specializing?.parts} by add alone`);
+});
+
+test("functions specialized one over another, four deep, each fit the budget: the steps do not grow with the depth", (t) => {
+  const levels = [
+    "fadd = spec(add)\nprint(fadd(1, 2))\n",
+    "tw(a: Int, b: Int): Int => fadd(fadd(a, b), b)\nftw = spec(tw)\nprint(ftw(1, 2))\n",
+    "main(a: Int, b: Int): Int => ftw(a, b) - b\nfm = spec(main)\nprint(fm(1, 2))\n",
+    "entry(a, b) => fm(value.typed(a, Int), value.typed(b, Int))\nfe = spec(entry)\nprint(fe(1, 2))\n",
+  ];
+  const runs = levels.map((_, i) => ran(levels.slice(0, i + 1).join("")));
+  const steps = runs.map((r, i) => (r.specializing?.steps ?? NaN) - (i === 0 ? 0 : (runs[i - 1].specializing?.steps ?? NaN)));
+  t.diagnostic(`steps to specialize each level: ${steps.join(", ")}`);
+  assert.equal(said(runs[3]), '[["3","5","3","3"],[],null]');
+  assert.equal(runs[3].specializing?.calls, 4);
+  // Measured 2026-12-08: see the diagnostic. Before, the second level did not end in its 100,000 steps.
+  for (const s of steps) assert.ok(s < 25000, `a level took ${s} steps`);
+});
+
+test("a field a value carries in view is known in the instance a call of it is sent to", (t) => {
+  // `walk` hands `s` on to itself under a condition that is not decided, so the call goes to a specialized
+  // instance. Corrected 2026-12-09 from the trace (`show-trace.ts --case walked`): `s` is counted known at that
+  // call, and the field fact is used at `n - 1`, whose instance is made knowing the type written on `n`.
+  const none = aCallOfNothing();
+  const [written, made] = [aCall("", "walked"), aCall("fast = spec(walked)\n", "fast")];
+  t.diagnostic(`steps for one call: a value passed down two turns ${written.steps - none.steps} as written, ${made.steps - none.steps} specialized`);
+  assert.equal(made.printed, written.printed);
+  // Measured 2026-12-08: 972 as written and 218 specialized, where it was 261 with nothing known of `s`. The rest
+  // is the turn's own arithmetic: `n - 1` is a call of an instance, and nothing is known of what that gives.
+  assert.ok(made.steps - none.steps < 240, `${made.steps - none.steps} steps a call specialized, ${written.steps - none.steps} as written`);
 });
