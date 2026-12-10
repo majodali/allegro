@@ -13,7 +13,7 @@ import { test } from "node:test";
 
 import { runFile } from "../ext/run.js";
 import { page } from "./build.js";
-import { between, isOwn, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, stepOver, summary, where } from "./page/model.js";
+import { between, frames, indent, isOwn, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, stepOver, summary, topBindings, where } from "./page/model.js";
 import { recorder } from "./record.js";
 import { RECORDING_VERSION, refusal, type Recording } from "./recording.js";
 import { recorded } from "./run.js";
@@ -23,27 +23,37 @@ const TEXT = ["capability output", "f(n) => if n == 0 then 0 else f(n - 1)", "g(
 
 /** Every thing told of the pinned program, in order: where its part starts, its kind, and its line of words. */
 const TOLD = [
-  "6:1 call | call of a function: output.write(int.text(f(3)))",
-  "6:23 call | call of f: f(3)",
-  "2:9 branch | branch else: if n == 0 then 0 else f(n - 1)",
-  "2:31 call | call of f: f(n - 1)",
-  "2:9 branch | branch else: if n == 0 then 0 else f(n - 1)",
-  "2:31 call | call of f: f(n - 1)",
-  "2:9 branch | branch else: if n == 0 then 0 else f(n - 1)",
-  "2:31 call | call of f: f(n - 1)",
-  "2:9 branch | branch then: if n == 0 then 0 else f(n - 1)",
-  "6:1 effect | effect output.write: output.write(int.text(f(3)))",
-  "- branch | branch then: if(same(kind(the unknown p0), structure), if(same(count(the…",
-  "- branch | branch then: if(same(count(the unknown p0), 0), false, if(same(kind(…), …",
-  "6:1 branch | branch else: output.write(int.text(f(3)))",
-  "6:1 claim | claim decided: if(a function(output.write(int.text(f(3)))), false, true)",
-  "7:1 call | call of a function: output.write(int.text(g(4)))",
-  "7:23 call | call of g: g(4)",
-  "7:1 effect | effect output.write: output.write(int.text(g(4)))",
-  "- branch | branch then: if(same(kind(the unknown p0), structure), if(same(count(the…",
-  "- branch | branch then: if(same(count(the unknown p0), 0), false, if(same(kind(…), …",
-  "7:1 branch | branch else: output.write(int.text(g(4)))",
-  "7:1 claim | claim decided: if(a function(output.write(int.text(g(4)))), false, true)",
+  "6:1 call | output.write(int.text(f(3)))",
+  "2:1 bound | f = f",
+  "6:23 call | f(3)",
+  "2:9 branch | else: if n == 0 then 0 else f(n - 1)",
+  "2:31 call | f(n - 1)",
+  "2:9 branch | else: if n == 0 then 0 else f(n - 1)",
+  "2:31 call | f(n - 1)",
+  "2:9 branch | else: if n == 0 then 0 else f(n - 1)",
+  "2:31 call | f(n - 1)",
+  "2:9 branch | then: if n == 0 then 0 else f(n - 1)",
+  "2:31 result | f(n - 1) = 0",
+  "2:31 result | f(n - 1) = 0",
+  "2:31 result | f(n - 1) = 0",
+  "6:23 result | f(3) = 0",
+  "6:1 effect | output.write: output.write(int.text(f(3)))",
+  "- branch | then: if(same(kind(the unknown p0), structure), if(same(count(the…",
+  "- branch | then: if(same(count(the unknown p0), 0), false, if(same(kind(…), …",
+  "6:1 result | output.write(int.text(f(3))) = false",
+  "6:1 branch | else: output.write(int.text(f(3)))",
+  "6:1 claim | decided: if(a function(output.write(int.text(f(3)))), false, true)",
+  "7:1 call | output.write(int.text(g(4)))",
+  "3:1 bound | g = g",
+  "7:23 call | g(4)",
+  "- bound | b = 5",
+  "7:23 result | g(4) = 10",
+  "7:1 effect | output.write: output.write(int.text(g(4)))",
+  "- branch | then: if(same(kind(the unknown p0), structure), if(same(count(the…",
+  "- branch | then: if(same(count(the unknown p0), 0), false, if(same(kind(…), …",
+  "7:1 result | output.write(int.text(g(4))) = false",
+  "7:1 branch | else: output.write(int.text(g(4)))",
+  "7:1 claim | decided: if(a function(output.write(int.text(g(4)))), false, true)",
 ];
 
 const pinned = (): Recording => recorded(FILE, TEXT, { notation: "allegretto" });
@@ -80,22 +90,117 @@ test("a recording is closed: every value and source it names is in it, and it su
 
 test("a thing names its values, each as a snapshot", () => {
   const r = pinned();
-  // The second thing told: the call `f(3)`, with the function called.
-  const call = r.things[1];
-  assert.deepEqual(call.values.map(([role]) => role), ["part", "function"]);
-  const [part, fn] = call.values.map(([, at]) => r.values[at]);
+  // The call `f(3)`: the function called, and what it was handed.
+  const call = r.things[2];
+  assert.deepEqual(call.values.map(([role]) => role), ["part", "function", "argument 0"]);
+  const [part, fn, given] = call.values.map(([, at]) => r.values[at]);
   assert.equal(part.kind, "expression");
   assert.equal(part.short, "f(3)");
   assert.deepEqual(part.parts?.map(([role, at]) => `${role}: ${r.values[at].short}`), ["function: f", "argument 0: 3"]);
   assert.equal(fn.kind, "composed-function");
   assert.equal(fn.short, "f");
   assert.equal(where(r, fn.at), "2:1");
+  assert.equal(given.short, "3");
   // The first branch: which side was taken is told as a detail, and the condition is below the part.
-  const branch = r.things[2];
+  const branch = r.things[3];
   assert.deepEqual(branch.detail, { taken: "else" });
   assert.equal(r.values[branch.values[0][1]].parts?.length, 4);
   // An effect says which part of which capability was performed.
-  assert.deepEqual(r.things[9].detail, { capability: "output", operation: "write" });
+  assert.deepEqual(r.things[14].detail, { capability: "output", operation: "write" });
+});
+
+test("a call is tied to its result, and each entry to the call it was told within", () => {
+  const r = pinned();
+  // `f(3)` is told at 2 and its result at 13, with the value it gave.
+  assert.equal(r.things[2].gave, 13);
+  assert.equal(r.things[13].ends, 2);
+  assert.deepEqual(r.things[13].values.map(([role, at]) => `${role}: ${r.values[at].short}`), ["part: f(3)", "function: f", "value: 0"]);
+  // Every call has a result and every result a call, innermost first.
+  const calls = r.things.flatMap((t, i) => (t.kind === "call" ? [i] : []));
+  assert.deepEqual(calls.map((i) => r.things[i].gave), [17, 13, 12, 11, 10, 28, 24]);
+  for (const i of calls) assert.equal(r.things[r.things[i].gave as number].ends, i);
+  // The depth is the calls open; a call and its result have the same.
+  assert.equal(r.things.map((t) => t.depth).join(" "), "0 1 1 2 2 3 3 4 4 5 4 3 2 1 1 1 1 0 0 0 0 1 1 2 1 1 1 1 0 0 0");
+  for (const i of calls) assert.equal(r.things[r.things[i].gave as number].depth, r.things[i].depth);
+  // Each entry is told within the innermost call open, and a top entry within none.
+  assert.equal(r.things[9].within, 8);
+  assert.equal(r.things[8].within, 6);
+  assert.equal(r.things[13].within, 0);
+  assert.equal(r.things[18].within, undefined);
+  // The steps are on every entry and never fall.
+  assert.ok(r.things.every((t, i) => i === 0 || t.steps >= r.things[i - 1].steps));
+  assert.equal(r.things[2].steps, 13);
+});
+
+test("a binding evaluated is told with its name and value, within the call that read it", () => {
+  const r = pinned();
+  // `b = a + 1` in the body of `g`, read by `b * 2` during the call `g(4)`.
+  const b = r.things[23];
+  assert.equal(b.kind, "bound");
+  assert.equal(b.text, "b = 5");
+  assert.deepEqual(b.detail, { name: "b" });
+  assert.equal(b.within, 22);
+  assert.equal(r.things[22].text, "g(4)");
+  assert.equal(r.things[24].text, "g(4) = 10", "a result's line is its call's and what it gave");
+  assert.equal(r.values[b.values.find(([role]) => role === "value")![1]].short, "5");
+  // The kernel tells no place for it yet. It is taken for the program's own, as the call it was told within is.
+  assert.equal(b.at, undefined);
+  assert.ok(isOwn(r, b));
+  // The calls open at it, innermost first, each with its bindings.
+  assert.deepEqual(frames(r, 23), [{ call: 22, bindings: [23] }, { call: 20, bindings: [] }]);
+  // A call's own entry and its result count the call as open.
+  assert.deepEqual(frames(r, 22), frames(r, 23));
+  assert.deepEqual(frames(r, 24), frames(r, 23));
+  // Deep in the recursion of `f`, four calls of `f` are open inside the statement's.
+  assert.deepEqual(frames(r, 9).map((f) => f.call), [8, 6, 4, 2, 0]);
+  assert.deepEqual(frames(r, 18), [], "at the top no call is open");
+  // `f` and `g` carry the place of their functions, written in no call's body: they are bindings of the top,
+  // though each was told within the statement that first read it.
+  assert.deepEqual(topBindings(r), [1, 21]);
+  assert.deepEqual([r.things[1].text, r.things[1].within, r.things[21].text, r.things[21].within], ["f = f", 0, "g = g", 20]);
+});
+
+test("a binding with a place belongs to the call whose body it is written in, wherever it is first read", () => {
+  // Hand-made, as the kernel does not tell a block binding's place yet. Text: line 1 `g(a) =>`, line 2 `  b = a + 1`,
+  // line 3 `  h(b)`, line 4 `h(x) => x`, line 5 `top = 7`, line 6 `g(top)`.
+  const text = "g(a) =>\n  b = a + 1\n  h(b)\nh(x) => x\ntop = 7\ng(top)\n";
+  const at = (from: string, to = from): readonly [0, number, number, number, number, number, number] => {
+    const [a, z] = [text.indexOf(from), text.indexOf(to) + to.length];
+    const point = (i: number): [number, number] => [text.slice(0, i).split("\n").length, i - text.lastIndexOf("\n", i - 1)];
+    return [0, a, ...point(a), z, ...point(z)];
+  };
+  const fn = (name: string, span: ReturnType<typeof at>) => ({ kind: "composed-function", short: name, at: span });
+  const r: Recording = {
+    version: RECORDING_VERSION,
+    program: 0,
+    sources: [{ name: "made.alg", text }],
+    values: [fn("g", at("g(a) =>", "h(b)")), fn("h", at("h(x) => x")), { kind: "bits", short: "7" }],
+    things: [
+      { kind: "call", at: at("g(top)"), ahead: false, steps: 1, depth: 0, gave: 5, text: "call of g: g(top)", values: [["part", 2], ["function", 0]] },
+      { kind: "call", at: at("h(b)"), ahead: false, steps: 2, depth: 1, within: 0, gave: 4, text: "call of h: h(b)", values: [["part", 2], ["function", 1]] },
+      // `b` and `top` are first read inside the call of `h`, where `x` is evaluated.
+      { kind: "bound", at: at("a + 1"), ahead: false, steps: 3, depth: 2, within: 1, text: "bound b = 8", detail: { name: "b" }, values: [["part", 2], ["value", 2]] },
+      { kind: "bound", at: at("7"), ahead: false, steps: 4, depth: 2, within: 1, text: "bound top = 7", detail: { name: "top" }, values: [["part", 2], ["value", 2]] },
+      { kind: "result", at: at("h(b)"), ahead: false, steps: 5, depth: 1, within: 0, ends: 1, text: "result of h: 8", values: [["part", 2], ["function", 1], ["value", 2]] },
+      { kind: "result", at: at("g(top)"), ahead: false, steps: 6, depth: 0, ends: 0, text: "result of g: 8", values: [["part", 2], ["function", 0], ["value", 2]] },
+    ],
+    ended: { printed: [], findings: [], steps: 6 },
+  };
+  // `b` is written in the body of `g`: it is the binding of the call of `g`, and not of the call of `h` that read it.
+  assert.deepEqual(frames(r, 2), [{ call: 1, bindings: [] }, { call: 0, bindings: [2] }]);
+  // `top` is written in no call's body.
+  assert.deepEqual(topBindings(r), [3]);
+});
+
+test("a line is set in by the calls shown around it", () => {
+  const r = pinned();
+  const all = new Set(shown(r, { own: false }));
+  assert.equal(indent(r, (e) => all.has(e), 9), 5, "five calls are open around the innermost branch of `f`");
+  assert.equal(indent(r, (e) => all.has(e), 13), 1, "a result stands under its call's caller, as its call does");
+  assert.equal(indent(r, (e) => all.has(e), 2), 1);
+  // With the first statement's call hidden, what is inside it stands one further out.
+  assert.equal(indent(r, (e) => all.has(e) && e !== 0, 9), 4);
+  assert.equal(indent(r, () => false, 9), 0);
 });
 
 test("a program prints the same, in the same steps, with the recorder and without", () => {
@@ -118,9 +223,9 @@ test("a part is cut from the text by its line and column, where a character outs
   const r = recorded(FILE, text, { notation: "allegretto" });
   assert.deepEqual(r.ended.printed, ["1"]);
   const calls = r.things.filter((t) => t.kind === "call").map((t) => t.text);
-  assert.deepEqual(calls, ["call of a function: output.write(int.text(h(1)))", "call of h: h(1)", "call of h: h(n - 1)"]);
+  assert.deepEqual(calls, ["output.write(int.text(h(1)))", "h(1)", "h(n - 1)"]);
   // A line of a call, a branch or an effect ends with its part as written.
-  for (const t of r.things) if (t.at !== undefined && t.kind !== "claim") assert.ok(t.text.endsWith(`: ${text.slice(t.at[1], t.at[4]).replace(/\s+/g, " ")}`), t.text);
+  for (const t of r.things) if (t.at !== undefined && ["call", "branch", "effect"].includes(t.kind)) assert.ok(t.text.endsWith(text.slice(t.at[1], t.at[4]).replace(/\s+/g, " ")), t.text);
 });
 
 test("the recorder keeps no more things than its limit, and says how many were told", () => {
@@ -132,7 +237,7 @@ test("the recorder keeps no more things than its limit, and says how many were t
 
 test("a value is read no deeper than asked, and says where the recorder stopped", () => {
   const r = recorded(FILE, TEXT, { notation: "allegretto", depth: 0 });
-  const part = r.values[r.things[1].values[0][1]];
+  const part = r.values[r.things[2].values[0][1]];
   assert.equal(part.short, "f(3)");
   assert.equal(part.parts, undefined);
   assert.equal(part.cut, true);
@@ -148,7 +253,7 @@ test("a text of the standard language is recorded in its usual configuration", (
   // A claim's line says what is claimed. An annotation's claim is made by the reader with the place of the
   // whole function: the line says the claim, and not the function's text.
   const claims = r.things.filter((t) => t.kind === "claim");
-  assert.ok(claims.some((t) => /^claim (decided|waiting): standard\.conforms\(.*, Int\)$/.test(t.text)), claims.map((t) => t.text).join(" | "));
+  assert.ok(claims.some((t) => /^(decided|waiting): standard\.conforms\(.*, Int\)$/.test(t.text)), claims.map((t) => t.text).join(" | "));
   assert.ok(!claims.some((t) => t.text.includes("twice(n: Int)")), "no claim is said as the function it was written in");
   const claim = r.values[claims.find((t) => t.text.includes("standard.conforms"))!.values[0][1]];
   assert.match(claim.short, /^standard\.claim_that\(standard\.conforms\(/);
@@ -161,22 +266,22 @@ test("the fine scale: a step is one thing shown, forward or back", () => {
   const r = pinned();
   const all = shown(r, { own: false });
   const own = shown(r, { own: true });
-  assert.equal(all.length, 21);
-  assert.deepEqual(own, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 19, 20]);
+  assert.equal(all.length, 31);
+  assert.deepEqual(own, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30]);
   assert.ok(own.every((i) => isOwn(r, r.things[i])));
   // Forward and back, one at a time; the ends hold.
   assert.equal(step(all, undefined, 1), 0);
-  assert.equal(step(all, undefined, -1), 20);
+  assert.equal(step(all, undefined, -1), 30);
   assert.equal(step(all, 0, 1), 1);
   assert.equal(step(all, 1, -1), 0);
   assert.equal(step(all, 0, -1), 0);
-  assert.equal(step(all, 20, 1), 20);
-  // Under a filter a step passes what is hidden: from 9 the next own thing is 12.
-  assert.equal(step(own, 9, 1), 12);
-  assert.equal(step(own, 12, -1), 9);
+  assert.equal(step(all, 30, 1), 30);
+  // Under a filter a step passes what is hidden: from 14 the next own thing is 17.
+  assert.equal(step(own, 14, 1), 17);
+  assert.equal(step(own, 17, -1), 14);
   // From a thing the filter hides, a step goes on from where it stood.
-  assert.equal(step(own, 10, 1), 12);
-  assert.equal(step(own, 10, -1), 9);
+  assert.equal(step(own, 15, 1), 17);
+  assert.equal(step(own, 15, -1), 14);
   assert.equal(step([], 3, 1), undefined);
   // Every thing told is reached by steps of the fine scale with no filter.
   const reached: number[] = [];
@@ -189,7 +294,7 @@ const made = (entries: readonly (readonly [line: number, depth: number, steps?: 
   version: RECORDING_VERSION,
   program: 0,
   sources: [{ name: "made.alg", text: "a\nb\nc\nd\n" }],
-  things: entries.map(([l, depth, steps, kind, ahead], i) => ({ kind: kind ?? "call", at: [0, 0, l, 1, 1, l, 2] as const, ahead: ahead ?? false, depth, text: `entry ${i} of ${kind ?? "call"}`, values: [], ...(steps === undefined ? {} : { steps }) })),
+  things: entries.map(([l, depth, steps, kind, ahead], i) => ({ kind: kind ?? "call", at: [0, 0, l, 1, 1, l, 2] as const, ahead: ahead ?? false, depth, text: `entry ${i} of ${kind ?? "call"}`, values: [], steps: steps ?? i * 10 })),
   values: [],
   ended: { printed: [], findings: [], steps: 0 },
 });
@@ -197,22 +302,20 @@ const made = (entries: readonly (readonly [line: number, depth: number, steps?: 
 test("the coarse scale, by line: a step goes to the next entry on another line, and back to the start of the line before", () => {
   const r = pinned();
   const all = shown(r, { own: false });
-  // The pinned program's entries by line: 6 6 2 2 2 2 2 2 2 6 - - 6 6 7 7 7 - - 7 7.
-  assert.deepEqual(all.map((i) => lineOf(r.things[i])?.split(":")[1] ?? "-").join(" "), "6 6 2 2 2 2 2 2 2 6 - - 6 6 7 7 7 - - 7 7");
-  assert.equal(stepLine(r, all, 0, 1), 2, "from line 6 to the first entry on line 2");
-  assert.equal(stepLine(r, all, 2, 1), 9, "past the seven entries on line 2");
-  assert.equal(stepLine(r, all, 9, 1), 10, "an entry with no place is a line of its own");
-  assert.equal(stepLine(r, all, 9, -1), 2, "back to the start of the run on line 2");
-  assert.equal(stepLine(r, all, 2, -1), 0, "and to the start of the run on line 6");
+  // The pinned program's entries by line. An entry with no place is a line of its own.
+  assert.deepEqual(all.map((i) => lineOf(r.things[i])?.split(":")[1] ?? "-").join(" "), "6 2 6 2 2 2 2 2 2 2 2 2 2 6 6 - - 6 6 6 7 3 7 - 7 7 - - 7 7 7");
+  assert.equal(stepLine(r, all, 3, 1), 13, "past the ten entries on line 2, to the result of `f(3)` on line 6");
+  assert.equal(stepLine(r, all, 13, 1), 15, "an entry with no place is a line of its own");
+  assert.equal(stepLine(r, all, 13, -1), 3, "back to the start of the run on line 2");
   assert.equal(stepLine(r, all, 0, -1), 0, "the start holds");
-  assert.equal(stepLine(r, all, 20, 1), 20, "the end holds");
+  assert.equal(stepLine(r, all, 30, 1), 30, "the end holds");
   // Under the filter of the program's own text a step by line passes the entries of the modules.
   const own = shown(r, { own: true });
-  assert.equal(stepLine(r, own, 9, 1), 14, "from line 6 to line 7: entries 10 and 11 are hidden, 12 and 13 are on line 6");
-  // Steps by line reach every line's first entry, forward and back alike.
+  assert.equal(stepLine(r, own, 14, 1), 20, "from line 6 to line 7: entries 15 and 16 are hidden, 17 to 19 are on line 6");
+  // Steps by line reach every line's first entry.
   const forward: number[] = [0];
   while (stepLine(r, all, forward[forward.length - 1], 1) !== forward[forward.length - 1]) forward.push(stepLine(r, all, forward[forward.length - 1], 1) as number);
-  assert.deepEqual(forward, [0, 2, 9, 10, 12, 14, 17, 19, 20]);
+  assert.deepEqual(forward, [0, 1, 2, 3, 13, 15, 17, 20, 21, 22, 23, 24, 26, 28, 30]);
 });
 
 test("the coarse scale, by depth: over passes what was opened from here, out leaves it", () => {
@@ -229,27 +332,33 @@ test("the coarse scale, by depth: over passes what was opened from here, out lea
   assert.equal(stepOut(r, all, 0, 1), 7, "at depth 0 there is nothing to leave: the step runs to the end");
   assert.equal(stepOut(r, all, 5, -1), 0, "and back to the start");
   assert.equal(stepOver(r, all, undefined, 1), 0);
-  // The pinned program has no specialization: every entry is at depth 0, and over is the fine step.
+  // In the pinned program the depth is the calls open: over a call the step lands on its result, and out of
+  // a call's body it lands on the call's result.
   const p = pinned();
   const list = shown(p, { own: false });
-  for (const i of list) assert.equal(stepOver(p, list, i, 1), step(list, i, 1));
+  for (const i of list) if (p.things[i].kind === "call") assert.equal(stepOver(p, list, i, 1), p.things[i].gave);
+  assert.equal(stepOver(p, list, 2, 1), 13, "over `f(3)`: its result, past the whole recursion");
+  assert.equal(stepOver(p, list, 13, -1), 2, "and back over it");
+  assert.equal(stepOut(p, list, 9, 1), 10, "out of the innermost body of `f`: the result of its call");
+  assert.equal(stepOut(p, list, 9, -1), 8, "out and back: the call that opened it");
+  assert.equal(stepOut(p, list, 23, 1), 24, "out of the body of `g`, from its binding: the result of `g(4)`");
 });
 
 test("a run goes to the next entry on a marked line, forward or back, and to the end where there is none", () => {
   const r = pinned();
   const all = shown(r, { own: false });
-  const line2 = new Set([lineOf(r.things[2]) as string]);
-  assert.equal(runTo(r, all, 0, line2, 1), 2);
-  assert.equal(runTo(r, all, 2, line2, 1), 3, "each entry on the line is a stop");
-  assert.equal(runTo(r, all, 8, line2, 1), 20, "no further entry on it: the run goes to the end");
-  assert.equal(runTo(r, all, 20, line2, -1), 8);
-  assert.equal(runTo(r, all, 2, line2, -1), 0, "none before: the run goes to the start");
-  assert.equal(runTo(r, all, undefined, line2, 1), 2);
-  assert.equal(runTo(r, all, 5, new Set(), 1), 20, "with no line marked a run goes to the end");
+  const line2 = new Set([lineOf(r.things[3]) as string]);
+  assert.equal(runTo(r, all, 0, line2, 1), 1, "the binding of `f` is told on line 2, where `f` is written");
+  assert.equal(runTo(r, all, 3, line2, 1), 4, "each entry on the line is a stop");
+  assert.equal(runTo(r, all, 12, line2, 1), 30, "no further entry on it: the run goes to the end");
+  assert.equal(runTo(r, all, 30, line2, -1), 12);
+  assert.equal(runTo(r, all, 1, line2, -1), 0, "none before: the run goes to the start");
+  assert.equal(runTo(r, all, undefined, line2, 1), 1);
+  assert.equal(runTo(r, all, 5, new Set(), 1), 30, "with no line marked a run goes to the end");
   // Calls only: the run stops at the calls on the line.
-  const calls = shown(r, { own: false, hidden: ["branch", "claim", "effect"] });
-  assert.deepEqual(calls, [0, 1, 3, 5, 7, 14, 15]);
-  assert.equal(runTo(r, calls, 0, line2, 1), 3);
+  const calls = shown(r, { own: false, hidden: ["branch", "claim", "effect", "result", "bound"] });
+  assert.deepEqual(calls, [0, 2, 4, 6, 8, 20, 22]);
+  assert.equal(runTo(r, calls, 0, line2, 1), 4);
 });
 
 test("the filters hide by kind, by what was evaluated ahead and by a word, and a step passes what is hidden", () => {
@@ -266,20 +375,19 @@ test("the filters hide by kind, by what was evaluated ahead and by a word, and a
   assert.equal(stepLine(r, few, 0, 1), 2);
   // In the pinned program a function's name finds its calls.
   const p = pinned();
-  assert.deepEqual(shown(p, { own: false, find: "call of g" }), [15]);
+  assert.deepEqual(shown(p, { own: false, find: "g(4)" }), [20, 22, 24, 25, 28, 29, 30], "every entry whose line holds the call of `g`");
+  assert.deepEqual(shown(p, { own: false, find: "g(4)", hidden: ["branch", "claim", "effect", "result", "bound"] }), [20, 22]);
 });
 
 test("a step says how many entries it passed and the steps spent between", () => {
-  const r = made([[1, 0], [1, 0, 100], [2, 0], [2, 0, 250], [3, 0], [3, 0, 400]]);
-  assert.deepEqual(between(r, 1, 3), { entries: 1, steps: 150, exact: true });
-  assert.deepEqual(between(r, 3, 1), { entries: 1, steps: 150, exact: true }, "the same back as forward");
-  assert.deepEqual(between(r, 1, 5), { entries: 3, steps: 300, exact: true });
-  assert.deepEqual(between(r, 2, 4), { entries: 1, steps: 150, exact: false }, "neither tells its steps: those of the nearest entries before");
-  assert.deepEqual(between(r, 1, 2), { entries: 0, exact: false }, "the same entry is nearest to both: not known");
-  assert.deepEqual(between(r, 0, 3), { entries: 2, exact: false }, "no entry before the first tells its steps");
-  assert.deepEqual(between(r, 3, 3), { entries: 0, steps: 0, exact: true });
-  // The pinned program tells no steps: only the count is known.
-  assert.deepEqual(between(pinned(), 0, 9), { entries: 8, exact: false });
+  const r = made([[1, 0, 0], [1, 0, 100], [2, 0, 100], [2, 0, 250], [3, 0, 250], [3, 0, 400]]);
+  assert.deepEqual(between(r, 1, 3), { entries: 1, steps: 150 });
+  assert.deepEqual(between(r, 3, 1), { entries: 1, steps: 150 }, "the same back as forward");
+  assert.deepEqual(between(r, 1, 5), { entries: 3, steps: 300 });
+  assert.deepEqual(between(r, 1, 2), { entries: 0, steps: 0 });
+  assert.deepEqual(between(r, 3, 3), { entries: 0, steps: 0 });
+  // In the pinned program: over `f(3)`, from its call to its result.
+  assert.deepEqual(between(pinned(), 2, 13), { entries: 10, steps: 18 });
 });
 
 test("when the view changes the selection stays, or moves to the nearest thing shown before it", () => {
@@ -304,13 +412,13 @@ test("a place is said as line and column, with the source's name where it is not
 test("the text is cut where the selected part starts and ends, and each line says how many things start on it", () => {
   const r = pinned();
   // The branch on line 2: `if n == 0 then 0 else f(n - 1)`, from column 9 to the line's end.
-  const lines = marked(TEXT, r.things[2].at);
+  const lines = marked(TEXT, r.things[3].at);
   assert.deepEqual(lines[1], { before: "f(n) => ", inside: "if n == 0 then 0 else f(n - 1)", after: "" });
   assert.ok(lines.every((l, i) => i === 1 || l.inside === ""));
   // A part over several lines is marked on each.
   assert.deepEqual(marked("ab\ncd\nef", [0, 1, 1, 2, 7, 3, 2]), [{ before: "a", inside: "b", after: "" }, { before: "", inside: "cd", after: "" }, { before: "", inside: "e", after: "f" }]);
   assert.deepEqual(marked("ab", undefined), [{ before: "ab", inside: "", after: "" }]);
-  assert.deepEqual([...onLines(r, r.program, shown(r, { own: false }))].sort((a, b) => a[0] - b[0]), [[2, 7], [6, 5], [7, 5]]);
+  assert.deepEqual([...onLines(r, r.program, shown(r, { own: false }))].sort((a, b) => a[0] - b[0]), [[2, 11], [3, 1], [6, 7], [7, 7]]);
 });
 
 test("the page is one file that holds its recording", () => {

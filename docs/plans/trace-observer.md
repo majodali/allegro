@@ -18,8 +18,9 @@ reserves: [B-223]
 > **Status: active** — proposed 2026-12-09 at the maintainer's
 > request and active since the maintainer merged its pull request,
 > #489, the same day, which ruled §6. Chunk T1 merged at pull request
-> #493 and chunk T2 at #497. Chunk T3 waits on the kernel stream for
-> needs 1 to 4 of §5.1. §7 holds the record.
+> #493 and chunk T2 at #497. Chunk T3 is at its pull request, built on
+> the kernel stream's #507, which built needs 1 to 4 of §5.1. §7 holds
+> the record.
 >
 > **Reader**: the maintainer, and the session that runs this stream.
 > The reader knows the kernel's interface file
@@ -228,6 +229,59 @@ pull request merges.
 | R5 | **The merge policy.** Human-gated | (a) human-gated; (b) merge on green | (a). What a page should show is a judgment, which deviation D-2 (merge-on-green streams) excludes |
 
 ## 7. Record
+
+**T3, bindings and results — 2026-12-10, at its pull request; built
+on the kernel stream's pull request #507, merged that day.**
+
+Ruled by the maintainer in session on 2026-12-10: the four choices
+below marked "ruled" stand; the page's "Calls open" holds what is
+wanted; and a line no longer says its entry's kind, which the list
+shows beside it. `call of f: f(3)` is `f(3)`; its result is
+`f(3) = 0`; a binding is `b = 5`. A call the standard language makes
+around a part keeps the function's name, `applied: print(x)`, to tell
+it from the call of `print`.
+
+What is built, under `next/trace/`: the recording's form is version 2.
+Every trace entry carries the steps spent. A call carries what it was
+handed. The result of a call and a binding evaluated are trace entries
+of their own. Each entry says which call it was told within, a call
+names its result and a result its call. The depth of an entry counts
+the calls open, so Over a call lands on its result and Out of a body
+lands on the call's result: the ruling of 2026-12-10 said they widen
+when the kernel tells a call's end. The selected pane lists the calls
+open, innermost first, each with its arguments, what it gave and its
+bindings, and then the bindings of the program's top.
+
+What the oracle reported: this stream's tests 23 of 23, with the
+pinned program's recording rewritten (31 trace entries where there
+were 21) and five tests new: a call tied to its result, a binding
+told, a binding's owner by its place, and how far a line is set in.
+The typecheck of `next/trace` is clean. All on #507's head merged
+with `main`.
+
+Measured there. A typed program of seven lines: 1,363 trace entries
+(462 calls, 462 results, 60 bindings), 129 about its own text. The
+case `counted`: 12,005 entries, a page of 4.5 MB.
+
+What differed from the plan:
+
+- **A block binding is listed under the call that first read it, not
+  the call it is written in**, until the kernel tells a binding's
+  place (ruled yes on 2026-12-10, for the kernel stream to build). In
+  the first notation that is nearly always the same call. In the
+  standard language it is a call deep in a module: `doubled` in the
+  body of `area` is told inside `type_or`. The page assigns a binding
+  by its place where it has one, and a hand-made recording tests it.
+- **An argument is shown as it stood at the call's end** (ruled). It is handed
+  as it stands, and in the standard language that is an expression
+  not yet evaluated. Read again at the result it is the value.
+- **A line is set in by the calls shown around it** (ruled), and not by every
+  call open: a typed program reaches depth 52 inside its modules.
+- **Under "only the program's own text" the calls of the modules are
+  left out of the calls open** (ruled), and counted.
+- **A call with no place of its own counts as the program's where the
+  function called is written in the program** (ruled). In the standard
+  language the call of `area` itself carries no place.
 
 **T2, stepping as a debugger does, over a recording — 2026-12-09,
 merged at pull request #497 on 2026-12-10.**

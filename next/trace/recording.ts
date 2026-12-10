@@ -8,7 +8,7 @@
 // chunk T1 of its section 5 asks for this file. It imports nothing, so that the page can import it.
 
 /** The version of this form. A reader refuses a recording of another version. */
-export const RECORDING_VERSION = 1;
+export const RECORDING_VERSION = 2;
 
 /**
  * Where a part was written: `Place` of the kernel's interface, as seven numbers, since a recording holds
@@ -57,15 +57,21 @@ export interface Snapshot {
  * this type and of `Recording.things` stay for now (the maintainer, 2026-12-09).
  */
 export interface Thing {
-  /** The kind, as `Observed` has it: branch, call, claim, effect, refutation, specializing. */
+  /** The kind, as `Observed` has it: branch, call, result, bound, claim, effect, refutation, specializing. */
   readonly kind: string;
   readonly at?: Span;
   /** True where the part was evaluated ahead of what is done. */
   readonly ahead: boolean;
-  /** The steps the evaluation had spent, where the kernel told them. */
-  readonly steps?: number;
-  /** How many specializations and instance bodies were open. The kernel does not tell the end of a call, so calls open are not counted. */
+  /** The steps the evaluation had spent when it was told. */
+  readonly steps: number;
+  /** How many calls, specializations and instance bodies were open when it was told. A call and its result have the same depth. */
   readonly depth: number;
+  /** The call it was told within: the place in `Recording.things` of the innermost call open; absent at the top. */
+  readonly within?: number;
+  /** Of a call: the place of its result, where the kernel told one. A call refuted or cut off on the way has none. */
+  readonly gave?: number;
+  /** Of a result: the place of its call. */
+  readonly ends?: number;
   /** The thing in one line of words. */
   readonly text: string;
   /** What the kernel told of it that is no value: which branch, the outcome, the reason. */

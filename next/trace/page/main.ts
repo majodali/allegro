@@ -13,7 +13,7 @@
 // Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
 import { refusal, type Named, type Recording, type Span } from "../recording.js";
-import { between, isOwn, kept, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, stepOver, summary, where, type View } from "./model.js";
+import { between, frames, indent, isOwn, kept, marked, topBindings, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, stepOver, summary, where, type View } from "./model.js";
 
 /** The height of one line of the list of things, as style.css sets it. */
 const ROW = 24;
@@ -41,6 +41,8 @@ function start(): void {
 
   let view: View = { own: r.things.some((t) => isOwn(r, t)) };
   let list = shown(r, view);
+  /** The entries shown, for asking of one whether it is. */
+  let listed = new Set(list);
   let selected: number | undefined = list[0];
   let source = r.program;
   /** The lines a person marked, each as `lineOf` says a line: a run stops at the next entry on one. */
@@ -65,7 +67,7 @@ function start(): void {
   const steps: readonly { name: string; does: string; back: string; on: string; to: (by: 1 | -1) => number | undefined }[] = [
     { name: "Entry", does: "one trace entry", back: "Left, or K", on: "Right, or J", to: (by) => step(list, selected, by) },
     { name: "Line", does: "to an entry on another line of the text", back: "Shift+L", on: "L", to: (by) => stepLine(r, list, selected, by) },
-    { name: "Over", does: "to an entry no deeper than this one, past the specializations and instance bodies opened from here", back: "Shift+O", on: "O", to: (by) => stepOver(r, list, selected, by) },
+    { name: "Over", does: "to an entry no deeper than this one, past the calls and specializations opened from here; from a call, to its result", back: "Shift+O", on: "O", to: (by) => stepOver(r, list, selected, by) },
     { name: "Out", does: "to an entry less deep than this one", back: "Shift+U", on: "U", to: (by) => stepOut(r, list, selected, by) },
     { name: "Mark", does: "to an entry on a marked line; click a line's number in the text to mark it", back: "Shift+M", on: "M", to: (by) => runTo(r, list, selected, marks, by) },
   ];
@@ -165,7 +167,7 @@ function start(): void {
         el("span", { class: "index" }, String(i + 1)),
         el("span", { class: `kind ${t.kind}` }, t.kind),
         el("span", { class: "place" }, where(r, t.at)),
-        el("span", { class: "said", style: `padding-left:${t.depth * 14}px` }, t.text),
+        el("span", { class: "said", style: `padding-left:${Math.min(indent(r, (e) => listed.has(e), i), 30) * 14}px` }, t.text),
       );
       rows.append(row);
     }
@@ -227,6 +229,65 @@ function start(): void {
     return d;
   };
 
+  /** A link that selects another trace entry. */
+  const entryLink = (to: number, words: string): HTMLElement => {
+    const b = el("button", { type: "button", class: "placed entry", title: `Go to trace entry ${(to + 1).toLocaleString()}` }, words);
+    b.addEventListener("click", () => {
+      if (position(list, to) >= list.length || list[position(list, to)] !== to) {
+        // The entry is hidden: every filter is lifted, so that it can be shown.
+        ownBox.checked = false;
+        doneBox.checked = false;
+        find.value = "";
+        for (const k of kindBoxes) k.box.checked = true;
+        view = { own: false };
+        list = shown(r, view);
+        listed = new Set(list);
+      }
+      go(to);
+    });
+    return b;
+  };
+  /** A binding as the calls-open list says it: its name, its value, and whether it was evaluated after the entry. */
+  const bindingNode = (at: number, entry: number): HTMLElement => {
+    const b = r.things[at];
+    const value = b.values.find(([role]) => role === "value");
+    const node = value === undefined ? el("div", { class: "value leaf" }, b.text) : valueNode([String(b.detail?.name ?? "?"), value[1]], []);
+    return el("div", { class: `binding${at > entry ? " later" : ""}` }, node, at > entry && el("span", { class: "note" }, " evaluated later, at "), at > entry && entryLink(at, `entry ${(at + 1).toLocaleString()}`));
+  };
+  /** The calls open at an entry, innermost first: each with what it was handed, what it gave, and its bindings. */
+  const callsOpen = (entry: number): Node[] => {
+    const every = frames(r, entry);
+    // Under "only the program's own text" the calls of the modules are left out of the list, and counted.
+    const open = view.own ? every.filter((f) => f.call === entry || isOwn(r, r.things[f.call])) : every;
+    const between = every.length - open.length;
+    const top = topBindings(r);
+    return [
+      top.length > 0 && every.length === 0 && el("h3", {}, "Bindings of the program's top"),
+      ...(every.length === 0 ? top.map((b) => bindingNode(b, entry)) : []),
+      every.length > 0 && el("h3", {}, `Calls open (${every.length}), innermost first`),
+      between > 0 && el("p", { class: "note" }, `${between} of them are calls of the modules, left out while only the program's own text is shown.`),
+      ...open.map((f) => {
+        const call = r.things[f.call];
+        const fn = call.values.find(([role]) => role === "function");
+        const result = call.gave === undefined ? undefined : r.things[call.gave];
+        const gave = result?.values.find(([role]) => role === "value");
+        const atEnd = new Map((result?.values ?? []).filter(([role]) => role.endsWith(", at the end")).map(([role, v]) => [role.replace(", at the end", ""), v] as const));
+        return el(
+          "div",
+          { class: `frame${f.call === entry ? " here" : ""}` },
+          el("p", { class: "head" }, entryLink(f.call, fn === undefined ? call.text : r.values[fn[1]].short), " ", el("span", { class: "of" }, where(r, call.at))),
+          // An argument is handed as it stands, and one not evaluated yet is an expression. Where it was
+          // evaluated by the call's end, that value is shown: it is the value the parameter has.
+          ...call.values.filter(([role]) => role.startsWith("argument ")).map(([role, v]) => valueNode([role, atEnd.get(role) ?? v], [])),
+          gave !== undefined && call.gave !== undefined && el("div", { class: `binding${call.gave > entry ? " later" : ""}` }, valueNode(["gave", gave[1]], []), call.gave > entry && el("span", { class: "note" }, " later, at "), call.gave > entry && entryLink(call.gave, `entry ${(call.gave + 1).toLocaleString()}`)),
+          ...f.bindings.map((b) => bindingNode(b, entry)),
+        );
+      }),
+      top.length > 0 && every.length > 0 && el("h3", {}, "Bindings of the program's top"),
+      ...(every.length > 0 ? top.map((b) => bindingNode(b, entry)) : []),
+    ].filter((n): n is HTMLElement => n !== false);
+  };
+
   const drawValues = (): void => {
     valuesBody.replaceChildren();
     if (selected === undefined) {
@@ -246,10 +307,16 @@ function start(): void {
         el("dd", {}, placeLink(t.at) ?? "no place"),
         el("dt", {}, "Evaluated ahead"),
         el("dd", {}, t.ahead ? "yes: nothing was performed" : "no"),
-        t.steps !== undefined && el("dt", {}, "Steps spent"),
-        t.steps !== undefined && el("dd", {}, t.steps.toLocaleString()),
-        t.depth > 0 && el("dt", {}, "Open"),
-        t.depth > 0 && el("dd", {}, `${t.depth} specialization${t.depth === 1 ? "" : "s"} and instance bodies`),
+        el("dt", {}, "Steps spent"),
+        el("dd", {}, t.steps.toLocaleString()),
+        t.depth > 0 && el("dt", {}, "Depth"),
+        t.depth > 0 && el("dd", {}, `${t.depth}: the calls, specializations and instance bodies open`),
+        t.gave !== undefined && el("dt", {}, "Its result"),
+        t.gave !== undefined && el("dd", {}, entryLink(t.gave, r.things[t.gave].text)),
+        t.kind === "call" && t.gave === undefined && el("dt", {}, "Its result"),
+        t.kind === "call" && t.gave === undefined && el("dd", {}, "none told: the call was refuted or cut off on the way"),
+        t.ends !== undefined && el("dt", {}, "Its call"),
+        t.ends !== undefined && el("dd", {}, entryLink(t.ends, r.things[t.ends].text)),
         ...detail.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, String(v))]),
       ),
       el("h3", {}, "Values it names"),
@@ -258,6 +325,7 @@ function start(): void {
         if (node instanceof HTMLDetailsElement && n[0] === "part") node.open = false;
         return node;
       }),
+      ...callsOpen(selected),
     );
   };
 
@@ -273,9 +341,8 @@ function start(): void {
     if (moved === undefined) passed.textContent = "";
     else {
       const b = between(r, moved.from, moved.to);
-      const spent = b.steps === undefined ? "" : `, ${b.exact ? "" : "about "}${b.steps.toLocaleString()} steps`;
-      passed.textContent = `${moved.to < moved.from ? "back " : ""}past ${b.entries.toLocaleString()} trace ${b.entries === 1 ? "entry" : "entries"}${spent}`;
-      passed.title = b.steps === undefined ? "The kernel told no steps with these entries" : b.exact ? "The steps the evaluation spent between the two entries" : "The kernel tells the steps with some kinds of entry only: these are the steps between the nearest entries before each that carry them";
+      passed.textContent = `${moved.to < moved.from ? "back " : ""}past ${b.entries.toLocaleString()} trace ${b.entries === 1 ? "entry" : "entries"}, ${b.steps.toLocaleString()} steps`;
+      passed.title = "The steps the evaluation spent between the two entries";
     }
   };
 
@@ -289,6 +356,7 @@ function start(): void {
   const review = (): void => {
     view = { own: ownBox.checked, hidden: kindBoxes.filter((k) => !k.box.checked).map((k) => k.kind), done: doneBox.checked, find: find.value };
     list = shown(r, view);
+    listed = new Set(list);
     moved = undefined;
     scroller.scrollTop = 0;
     select(kept(list, selected));

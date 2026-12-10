@@ -3855,6 +3855,15 @@ Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
 2026-12-09 with the plan; entries newest first, directly below this
 line.
 
+- **2026-12-10 — T3, bindings and results (B-223 (a trace observer
+  and debugger for the new kernel)).** The trace page shows what a
+  call was handed, what it gave, and the bindings evaluated. The
+  result of a call and a binding evaluated are trace entries of their
+  own. The selected pane lists the calls open, innermost first, each
+  with its arguments, result and bindings. Depth now counts calls:
+  Over a call lands on its result. Every entry carries the steps
+  spent. The recording's form is version 2. Built on the kernel
+  stream's pull request #507.
 - **2026-12-10 — The recorder holds before and after the kernel
   tells more (B-223 (a trace observer and debugger for the new
   kernel)).** The kernel stream's pull request #507 builds needs 1 to

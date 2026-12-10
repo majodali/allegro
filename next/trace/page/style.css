@@ -15,6 +15,8 @@
   --effect: #a23a7c;
   --refutation: #b3261e;
   --specializing: #5b4bb3;
+  --result: #2456c4;
+  --bound: #0f766e;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -35,6 +37,8 @@
     --effect: #e58cc5;
     --refutation: #ff8a80;
     --specializing: #b3a6ff;
+    --result: #8fb0ff;
+    --bound: #5eead4;
   }
 }
 * { box-sizing: border-box; }
@@ -99,6 +103,8 @@ mark.value { background: var(--mark-value); }
 .kind.effect { color: var(--effect); }
 .kind.refutation { color: var(--refutation); }
 .kind.specializing { color: var(--specializing); }
+.kind.result { color: var(--result); }
+.kind.bound { color: var(--bound); }
 
 .values { flex: 1; overflow: auto; padding: 10px; }
 .values > .said { font: 13px/1.5 var(--mono); margin: 0 0 8px; overflow-wrap: anywhere; }
@@ -115,6 +121,12 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .inside { margin: 0 0 4px 8px; padding-left: 10px; border-left: 1px solid var(--rule); }
 .inside .note { font-family: var(--sans); font-size: 12px; margin: 2px 0; }
 .group h3 { margin: 6px 0 2px; font-family: var(--sans); }
+.placed.entry { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.frame { margin: 6px 0; padding: 4px 8px; border-left: 2px solid var(--rule); }
+.frame.here { border-left-color: var(--accent); }
+.frame .head { margin: 0 0 2px; }
+.binding.later > .value, .binding.later > details { opacity: 0.6; display: inline-block; }
+.binding .note { font-family: var(--sans); font-size: 12px; }
 .placed { font: 12px var(--mono); padding: 0 6px; color: var(--accent); }
 
 .printed { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px; display: flex; gap: 12px; align-items: baseline; max-height: 6.5em; overflow: auto; }
