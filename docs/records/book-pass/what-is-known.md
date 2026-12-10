@@ -995,6 +995,13 @@ conditions still hold, and they are left as they are.
 - The parts written, the known answer, and the measuring of the
   parser engine over a grammar: §15.4, ask 6.
 
+### 16.5 Ruled, 2026-12-10
+
+Both asks of the pull request are confirmed by the maintainer:
+the three tests of the second group are said again from an entry
+as the four were, and a call of a conditional, or of one thing
+after another, is carried inside it (§16.1).
+
 ## 17. Built, 2026-12-10: the parts written, beside the parts left
 
 Ask 5 of §15.4, ruled 2026-12-09.
