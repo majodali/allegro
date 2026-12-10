@@ -1529,5 +1529,63 @@ paths through the calls, not with the number of functions.
 Whether it ends is not known. A run with a budget of forty
 million steps was stopped after 26 minutes without an end.
 
-Next: show or refute that reading with a direct probe, then
-bring a proposal for the rule.
+### 22.7 Probed, 2026-12-10: the reading holds, and a bound makes it end
+
+A count of the calls met in values evaluated after, on a copy.
+Nothing of the copy is kept.
+
+- With the rule kept, 4,113 calls of 101 functions stay calls
+  there.
+- With the rule dropped, 124,386 calls are unfolded there in the
+  first million steps. One function is unfolded 8,712 times.
+
+So the reading of §22.6 holds: the work is the unfolding of the
+same functions again and again.
+
+A bound was then tried: in a value evaluated after, a call is
+unfolded only where fewer than so many calls are already unfolded
+around it in that value. A bound of 0 is the rule as it stands.
+One text of the twelve is run by the function made.
+
+| bound | steps of `specialize` | instances | parts left | steps of the function made | calls it makes |
+|---|---|---|---|---|---|
+| 0 | 154,503 | 797 | 28,608 | 22,456 | 2,280 |
+| 1 | 156,787 | 804 | 30,346 | 22,378 | 2,222 |
+| 2 | 170,670 | 815 | 40,171 | 21,424 | 1,675 |
+| 3 | 187,491 | 913 | 47,750 | 21,321 | 1,628 |
+| 4 | 188,258 | 998 | 51,422 | 21,086 | 1,425 |
+| 6 | 206,312 | 922 | 60,416 | 21,008 | 1,389 |
+| 8 | 227,256 | 934 | 70,983 | 21,001 | 1,384 |
+| 10 | 243,850 | 942 | 78,889 | 20,999 | 1,382 |
+| none | over 4,000,000, no end seen | | | | |
+
+What it shows:
+
+- The gain is there: 6 in 100 fewer steps and 39 in 100 fewer
+  calls at a bound of 4.
+- It levels off at 4. From 4 to 10 the function made saves 87
+  steps and grows by half again.
+- The function made grows with every step of the bound: 1.8
+  times the parts at 4, 2.8 times at 10.
+- Why no bound at all does not end within four million steps,
+  when a bound of 10 ends in 243,850, is not traced.
+
+That non-recursive functions are always unfolded is a ruling
+(2026-12-09). In a value evaluated after it cannot hold without
+a bound as things stand.
+
+### 22.8 Asks
+
+1. **A bound in place of the rule.** In a value evaluated after,
+   a call is unfolded where fewer than four calls are unfolded
+   around it, and stays a call otherwise. Recommended: yes, at 4,
+   where the gain levels off. The other choice is to keep the
+   rule as it stands, which is a bound of 0.
+2. **Why no bound does not end is traced only if you want it.**
+   Recommended: not now. The bound holds either way.
+3. **The limit of §22.5 is left**: an entry not yet evaluated is
+   the same only as itself. Recommended: yes.
+
+### 22.9 Terms introduced
+
+No terms introduced.
