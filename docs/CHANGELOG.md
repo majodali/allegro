@@ -574,6 +574,21 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — The parts written, beside the parts left (B-174
+  (the book pass)).** Ask 5 of
+  `docs/records/book-pass/what-is-known.md` §15.4; built, its
+  §17. What `specialize` took says the expressions of the
+  function as written out, beside those left before it is
+  written. For `counted`: 174 written, 8,024 left.
+- **2026-12-10 — From the entry only (B-174 (the book pass)).**
+  Ruled 2026-12-09, `docs/records/book-pass/what-is-known.md`
+  §15.7; built, its §16. No function is specialized where it is
+  made: a function is specialized from an entry, where its call
+  is met. Specializing the four entry programs takes 613, 1,965,
+  1,123 and 14,512 steps in place of 6,612, 7,365, 5,266 and
+  18,511, and a call of each takes what it did. A call of a
+  conditional is carried into its branches. Seven tests that
+  specialized a maker by itself are said again from an entry.
 - **2026-12-09 — The two other things: proposed (B-174 (the book
   pass)).** Step 4 of `docs/records/book-pass/what-is-known.md`
   §8: its §15, with six asks. A function written at the top of a

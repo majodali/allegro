@@ -47,7 +47,7 @@ export interface Ran {
   /** The steps of loading and of the run together. */
   readonly steps: number;
   /** What every `specialize` of the run took together, where the run specialized: the kernel's `Result.specializing`. */
-  readonly specializing?: { readonly calls: number; readonly steps: number; readonly instances: number; readonly parts: number };
+  readonly specializing?: { readonly calls: number; readonly steps: number; readonly instances: number; readonly parts: number; readonly written: number };
 }
 
 const encoder = new TextEncoder();

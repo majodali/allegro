@@ -921,3 +921,123 @@ pull request that builds it. The entry tests' condition that
 some instance is made goes too.
 
 The order of §15.4, ask 6, stands with this as its first step.
+
+## 16. Built, 2026-12-10: from the entry only
+
+The ruling of §15.7. No function is specialized where it is
+made. A function made while a specialization runs stays as
+written, and a call of it met in the specialization is opened
+there or goes to an instance.
+
+### 16.1 What is built
+
+- **The specializing is gone.** A function met as a value while
+  a specialization runs is the function as written. The code
+  that evaluated its body there, in 2,000 steps of its own, is
+  removed from `next/kernel/machine.ts`.
+- **A call is carried into a conditional.** While a function is
+  specialized, a call of a conditional not decided is the
+  conditional of the two calls. A call of one thing after
+  another is the first, and then the call of the second. This
+  was needed: see §16.3.
+
+### 16.2 Measured
+
+Each program specialized from its entry. The steps a call are
+what they were.
+
+| Program | Steps to specialize, before | Now | Steps a call |
+|---|---|---|---|
+| numbers | 6,612 | 613 | 21 |
+| shapes | 7,365 | 1,965 | 21 |
+| arrays | 5,266 | 1,123 | 20 |
+| counted | 18,511 | 14,512 | 49 |
+
+### 16.3 Tests said again, as the maintainer confirmed
+
+Seven tests of `next/ext/specialize.test.ts` specialized a maker
+by itself and called the function it handed back from outside.
+That is what the ruling gives up. Each is said again from an
+entry: the maker and the function that uses what it makes are
+under one function, and that function is specialized. The
+conditions are the same as before.
+
+- Four are of a function made in a body: handed back holding
+  the body's unknown; written in a structure; reading values of
+  the body; reading a value that takes more steps than 2,000. A
+  call of each took fewer than 30 steps, or 60 for the last, and
+  does from the entry: 12, 10, 13 and 25.
+- Three are of a function made where a fact is in force: in a
+  branch, after a claim, and bound in a block in a branch. A
+  call of each took fewer than 16 steps. From the entry it first
+  took 22 or 23: the call was a call of a conditional, and was
+  not met in the branch. Carrying the call into the conditional
+  (§16.1) makes it 10.
+
+The maintainer was told of four and of the entry tests'
+condition, and confirmed those. The three of the second group
+were found after. They are the same kind, and are named here and
+in the pull request.
+
+The entry tests of numbers, shapes and arrays asked that some
+instance was made. Each now makes none: every call is opened
+where it is written. That condition is dropped.
+
+Six more tests of that file specialize a maker by itself. Their
+conditions still hold, and they are left as they are.
+
+### 16.4 What is left
+
+- A specialization still carries the word for where it was
+  begun, and parts of it serve only a function made where it was
+  written. They are reached by nothing now and are removed in a
+  step of their own.
+- The parts written, the known answer, and the measuring of the
+  parser engine over a grammar: §15.4, ask 6.
+
+### 16.5 Ruled, 2026-12-10
+
+Both asks of the pull request are confirmed by the maintainer:
+the three tests of the second group are said again from an entry
+as the four were, and a call of a conditional, or of one thing
+after another, is carried inside it (§16.1).
+
+## 17. Built, 2026-12-10: the parts written, beside the parts left
+
+Ask 5 of §15.4, ruled 2026-12-09.
+
+### 17.1 What is built
+
+What `specialize` took now says one figure more: the parts
+written. It counts the expressions of the function as it is
+written out, each once. An instance put in place of its call is
+counted where it is put. An instance dropped is not counted.
+
+The parts left are counted as before, and both are told in the
+same place: the result of a call, the result of a run, the line
+the trace tool prints, and the report of each entry test.
+
+### 17.2 Measured
+
+| | numbers | shapes | arrays | `counted` |
+|---|---|---|---|---|
+| parts left | 33 | 47 | 47 | 8,024 |
+| parts written | 38 | 52 | 51 | 174 |
+
+For the three programs that make no instance, a few more are
+written than are left: writing out binds what the body holds in
+a block around it. For `counted`, 174 parts are written of 8,024
+left.
+
+Where a program specializes the language's own functions early,
+several times, more is written than is left: numbers 40,037
+written and 17,605 left. Each function written out is counted by
+itself, and what one holds of another is counted in both. The
+figure says the size of each function as it stands, not the size
+of them together.
+
+### 17.3 Test
+
+Each entry test now asks that something is written out, and that
+it is under the same loose guard as the parts left. The figures
+are told, not held.

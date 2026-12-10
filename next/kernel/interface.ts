@@ -282,9 +282,11 @@ export interface Result {
    * (docs/records/book-pass/conforming-type.md section 7). `calls` is the specializations asked for,
    * not counting one begun inside another; `steps` is what they spent, and is part of `steps` above;
    * `instances` is the specialized instances made, those of a function made in a body among them;
-   * `parts` is the expressions left in the functions that were made, each counted once.
+   * `parts` is the expressions left in the functions that were made, each counted once, before a function is
+   * written out; `written` is the expressions of the functions as written out, where an instance put in place of
+   * its call, or dropped, is not counted apart.
    */
-  readonly specializing?: { readonly calls: number; readonly steps: number; readonly instances: number; readonly parts: number };
+  readonly specializing?: { readonly calls: number; readonly steps: number; readonly instances: number; readonly parts: number; readonly written: number };
   /** True when a refutation is recorded on `value`: the program is wrong. */
   readonly refuted: boolean;
   /** The claims this call evaluated: one record for each claim as written. */
