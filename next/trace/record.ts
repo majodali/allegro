@@ -286,6 +286,11 @@ export function recorder(textOf: (source: string) => string | undefined, program
   };
 
   const observer = (seen: Observed, k: Kernel): void => {
+    // The kernel is about to tell two kinds more, the end of a call ("result") and a binding evaluated
+    // ("bound"): pull request #507. Chunk T3 records them. Until then they are passed over, and not counted,
+    // so that this file holds before that merge and after it. The kinds are compared as words because the
+    // interface does not name them yet.
+    if ((seen.kind as string) === "result" || (seen.kind as string) === "bound") return;
     told++;
     // The words of the specializer's lines keep their own count of what is open, so they hear every thing.
     const before = words.lines.length;
@@ -334,8 +339,11 @@ export function recorder(textOf: (source: string) => string | undefined, program
         named = [part, ...s.values];
         break;
       }
+      default:
+        // A kind this recorder does not know yet is passed over.
+        return;
     }
-    things.push({ kind: seen.kind, ...(seen.at === undefined ? {} : { at: span(seen.at) }), ahead: seen.ahead, ...("steps" in seen ? { steps: seen.steps } : {}), depth, text: line, ...(Object.keys(detail).length === 0 ? {} : { detail }), values: named });
+    things.push({ kind: seen.kind, ...(seen.at === undefined ? {} : { at: span(seen.at) }), ahead: seen.ahead, ...(seen.kind === "specializing" ? { steps: seen.steps } : {}), depth, text: line, ...(Object.keys(detail).length === 0 ? {} : { detail }), values: named });
   };
   /** The specializations and instance bodies open now. */
   let depthNow = 0;
