@@ -1267,7 +1267,8 @@ The maintainer's remarks:
 
 ## 20. Built, 2026-12-10: the set of a field's values, in a join and in what an instance gives back
 
-Part one of §19, in part. Ruled in §19.8. Three asks.
+Part one of §19, in part. Ruled in §19.8. Three asks, ruled in
+§20.7.
 
 ### 20.1 What is built
 
@@ -1376,8 +1377,14 @@ pass. No condition of a test before this one is changed.
 3. **Is a parameter's set from its argument (§20.2) left until a
    program needs it?** Recommended: yes.
 
+**Ruled, 2026-12-10.** The maintainer: "1. Terms ratified 2. Yes
+before split 3. Yes until needed". So "set" and "union of types"
+are ratified; the question of §20.4 is next, before the split; a
+parameter's set from its argument waits for a program that needs
+it.
+
 ### 20.8 Terms introduced
 
 - **Set** — the values a field of a value not known may hold: it
   holds one of them, and which is not known where there are two
-  or more. Asked in §20.7.
+  or more. Ratified 2026-12-10.

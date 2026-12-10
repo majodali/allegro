@@ -576,7 +576,7 @@ name.
 
 - **2026-12-10 — The set of a field's values, in a join and in
   what an instance gives back (B-174 (the book pass)).**
-  `docs/records/book-pass/conforming-type.md` §20, three asks.
+  `docs/records/book-pass/conforming-type.md` §20, ruled.
   Where two branches give a field two values, both are kept, up to
   4. A read is answered only by a set of one, so no function made
   changes. A fact told to an observer gains `values`; `value`
