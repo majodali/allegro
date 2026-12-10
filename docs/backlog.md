@@ -4198,7 +4198,8 @@ table and the stream plans.
   #493; chunk T2, stepping as a debugger does, merged at PR
   #497. Chunk T3, bindings and results, merged at PR #510, built on
   lane R's PR #507. Chunk T6, the program's view, added by the
-  maintainer on 2026-12-10, merged at PR #511. The specializer's trace
+  maintainer on 2026-12-10, merged at PR #511. Chunk T7, the
+  specialization view, is in the plan's §5.2, ruled on 2026-12-10. The specializer's trace
   (`next/ext/show-trace.ts`) explains one kind of evaluation as lines
   of text. The maintainer's words: "it needs a wrapper that helps
   explain the output in the context of the source itself, for any
