@@ -3863,6 +3863,12 @@ Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
 2026-12-09 with the plan; entries newest first, directly below this
 line.
 
+- **2026-12-10 — The specialization view proposed (B-223 (a trace
+  observer and debugger for the new kernel)).** Chunk T7 in the plan
+  `docs/plans/trace-observer.md` §5.2: the instances a specialization
+  made as a tree, stepped through, with the facts in force. Two needs
+  of the kernel are added, 8 and 9: an instance's body as left, and
+  the function made. No code.
 - **2026-12-10 — The program's view is on when a page opens (B-223 (a
   trace observer and debugger for the new kernel)).** Ruled by the
   maintainer. Where the view would show nothing, the page opens
