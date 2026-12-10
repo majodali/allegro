@@ -3892,6 +3892,106 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-10 — more told to an observer: proposed** (the
+  review session). `docs/records/book-pass/told-to-an-observer.md`,
+  five asks: the tool stream's first four requests
+  (`docs/plans/trace-observer.md` §5.1). Next: its ruling, then
+  the build.
+- **2026-12-10 — a ring of calls told as written** (the review
+  session). `docs/records/book-pass/what-is-known.md` §23, three
+  asks. Next: the tool stream's first four requests
+  (`docs/plans/trace-observer.md` §5.1), if so ruled; then why
+  the function made of `facts` is slower than as written.
+- **2026-12-10 — known structures alike taken as the same
+  argument** (the review session).
+  `docs/records/book-pass/what-is-known.md` §22.5 and §22.6.
+  Next: a direct probe of the reading in §22.6, then a proposal
+  for the rule for an argument evaluated after.
+- **2026-12-10 — why the rule for an argument evaluated after
+  cannot yet go** (the review session).
+  `docs/records/book-pass/what-is-known.md` §22, two asks. Next:
+  known structures alike taken as the same argument.
+- **2026-12-10 — a call of the function itself, told by where
+  it is written** (the review session).
+  `docs/records/book-pass/what-is-known.md` §21, three asks.
+  Next: its ruling, and a proposal for an argument evaluated
+  after (§21.4).
+- **2026-12-10 — what served a function specialized where it is
+  made, removed** (the review session).
+  `docs/records/book-pass/what-is-known.md` §20. Next: lists, and
+  what is known of an element.
+- **2026-12-10 — the parser engine over a grammar, measured**
+  (the review session).
+  `docs/records/book-pass/what-is-known.md` §19, three asks.
+  Next: its ruling, and the clean-up of its §16.4.
+- **2026-12-10 — a known answer is the value, built** (the
+  review session). `docs/records/book-pass/what-is-known.md` §18.
+  Next: the measuring of the parser engine over a grammar.
+- **2026-12-10 — the parts written, told beside the parts left**
+  (the review session).
+  `docs/records/book-pass/what-is-known.md` §17. Next: the known
+  answer, then the measuring of the parser engine over a grammar.
+- **2026-12-10 — from the entry only, built** (the review
+  session). `docs/records/book-pass/what-is-known.md` §15.7
+  ruled, §16 built. Next: the parts written, the known answer,
+  and the measuring of the parser engine over a grammar.
+- **2026-12-09 — the two other things, proposed** (the review
+  session). Step 4 of `docs/records/book-pass/what-is-known.md`
+  §8: its §15, six asks. Next: its ruling.
+- **2026-12-09 — a function that calls itself, built** (the
+  review session). Step 3 of
+  `docs/records/book-pass/what-is-known.md` §8: its §14, with one
+  ask (§14.2). Next: the proposal of step 4.
+- **2026-12-09 — what an instance gives back, built** (the
+  review session). Step 2 of
+  `docs/records/book-pass/what-is-known.md` §8: its §13. Next: a
+  function that calls itself, step 3.
+- **2026-12-09 — the one place, built** (the review session).
+  Step 1 of `docs/records/book-pass/what-is-known.md` §8: its
+  §12. Next: what an instance gives back, step 2.
+- **2026-12-09 — what is known, asked in one place** (the review
+  session). Proposed in `docs/records/book-pass/what-is-known.md`,
+  with seven asks: the first of the three things ruled in
+  `docs/records/book-pass/conforming-type.md` §17, and the place
+  the other two ask through. Ruled the same day, all yes: its
+  §11. Next: its §8, the one place first.
+- **2026-12-09 — the trace of the specializer** (the review
+  session). Ruled in `docs/records/book-pass/conforming-type.md`
+  §15 and built: §16, with four asks. Next: what an instance gives
+  back, and when a call is unfolded where it is written, both read
+  with the trace.
+- **2026-12-08 — a field fact of one value across a call** (the
+  review session). Step 2 of
+  `docs/records/book-pass/conforming-type.md` §8, built in part:
+  §13, with three asks. A trace of the specializer and a standard
+  test of it are proposed in §14, with three asks. Next, where the
+  asks are ruled so: the trace, then what an instance gives back
+  and when a call is unfolded where it is written.
+- **2026-12-08 — a function over one already specialized** (the
+  review session). The fault of
+  `docs/records/book-pass/conforming-type.md` §11.3, mended: §12,
+  with a recursive program added to the measure and two asks. A
+  field fact of one value across a call (step 2 of its §8) is next,
+  where the asks are ruled so.
+- **2026-12-08 — the counts and the three-way measure** (the
+  review session). The first step of
+  `docs/records/book-pass/conforming-type.md` §8, built: §11, with
+  a fault found (§11.3) and two asks, both approved. The mend of
+  that fault is next, before a field fact across a call.
+- **2026-12-08 — the conforming type, proposed** (the review
+  session). `docs/records/book-pass/conforming-type.md`, with eight
+  asks and an order of building in its §8. Nothing is built. The
+  counts and the three-way measure are next, where the asks are
+  ruled so.
+- **2026-12-08 — `Type.generic`** (the review session). The third
+  step of `docs/records/book-pass/generic-types.md` §8, built:
+  §13, with the figures and two asks. Part 3 of
+  `docs/records/book-pass/claim-knowledge.md`, a proposal, is
+  next.
+- **2026-12-08 — `Any`, and `Array` applied to a type** (the
+  review session). The second step of
+  `docs/records/book-pass/generic-types.md` §8, built: §12, with
+  the figures and three asks. `Type.generic` is next.
 - **2026-12-08 — constrained types** (the review session). Step 4
   of §11 of `docs/records/book-pass/types-and-conformance.md`,
   built: §15.4. Not built: the notation `Int & _ > 0`, and the

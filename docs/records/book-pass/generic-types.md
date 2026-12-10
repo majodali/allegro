@@ -4,7 +4,8 @@ Whose: the kernel stream (lane R). Opened 2026-12-08, on the
 maintainer's word that generic types are the biggest challenge to
 specialization by type, and are proposed before part 3 of
 `docs/records/book-pass/claim-knowledge.md`. A proposal, ruled the
-same day (§11): nothing here is built.
+same day (§11). The second and third steps of its order are built:
+§12 and §13.
 
 ## 1. The outcome wanted
 
@@ -225,3 +226,207 @@ The maintainer, in conversation.
 - **The four terms of §10 are ratified.**
 - **`at` on a type exists only for the notation** `Array[Int]`.
   It stays for now and may be reconsidered.
+
+## 12. Built, 2026-12-08: `Any`, and `Array` applied to a type
+
+The second step of §8.
+
+**`Any`.** A type that asks for no member, by name or by symbol.
+Every value conforms to it, and every type. It conforms to no type
+but itself. A program is handed it by name, as it is handed `Int`.
+
+**`Array[Int]`.** The notation `p[i]` reads as `at(p, i)`, as it
+did. `at` handed a type asks the type's entry `at`, and `Array`
+holds one. A type with none refuses: "Int is no generic type".
+
+- The type is named `Array[Int]`, so two uses give one type.
+- It holds the members of `Array` under the symbols `Array` has
+  them, and one constraint: each element conforms to `Int`.
+- It says `generic`, the name `Array`, and `args`, the type it is
+  applied to. An array is a value whose type is `Array` or says
+  `generic` is `Array`: indexing, `concat` and `Function.of` ask
+  that.
+- `Array[Any]` is `Array`.
+- What is applied to is one type. `Array[3]` refuses.
+
+**Conformance of two array types** reads no member. The types
+applied to are compared: `Array[PositiveInt]` conforms to
+`Array[Int]`, and each conforms to `Array`. A value typed `Array`
+asked for `Array[Int]` has each element asked.
+
+**An array written out** is typed by its items: `Array[Int]` where
+each item's type is named `Int`, and `Array` where the items are
+of several types, where there is none, or where an item carries no
+type, as a capability does. An array a method gives is `Array`.
+
+**`subtypeof`** asks whether one type conforms to another. Until
+this step it compared two names. See the asks.
+
+### 12.1 Measured
+
+Steps for one call, over a call of a function with no types. The
+array has 8 items and is bound once. `next/ext/standard/` was read
+with the texts in the session's scratch directory; the method is
+that of `next/ext/standard/specialized.test.ts`, the difference
+between 110 turns and 10, over 100.
+
+| The parameter | The array | Before | Now |
+|---|---|---|---|
+| `Array` | written out | 30 | 55 |
+| `Array[Int]` | written out | | 120 |
+| `Array[Int]` | given by `map`, no item | | 154 |
+| `Array[Int]` | given by `map`, 8 items | | 324 |
+| `Array[Int]` | given by `map`, 16 items | | 492 |
+| none, `xs[3]` read | written out | 71 | 81 |
+
+- **The pass is 21 steps an element**, over 154 for the call.
+- **Typing an array where it is written out costs nothing until
+  the type is asked.** A value's type is worked out where it is
+  first read: making the array and handing it to a function with no
+  types took 382 steps before and 382 now.
+- **A plain `Array` parameter costs 25 steps more**, since the name
+  of the value's type is no longer `Array`.
+- **The 120** of an `Array[Int]` parameter is mostly the type made
+  anew at each call: the name spelled and compared. Specialized,
+  the type is written out once.
+- The first cut compared two array types by their members, as any
+  two types are: 1,169 steps for the plain `Array` parameter, and
+  858 before the first element of a pass. So two array types are
+  compared by what they are applied to.
+
+**Specialized** (`specialized.test.ts`, the last test). A call
+whose array is written out whole, or given by `map` from one
+written out, leaves nothing but the answer; so does the same call
+as written, which is worked out once. With one item not known:
+675 steps as written, 333 specialized, and 518 for the same array
+with no claim.
+
+**Not measured:** the three figures of §7. The number of types a
+program makes has no counter. The loop over an array of one exact
+type and of two waits for the list of exact types (step 4 of §8):
+until then the specializer knows nothing of an element it did not
+see.
+
+### 12.2 Held back
+
+- **`Array.where(f)` and `Array[Int].where(f)`** give a type whose
+  values cannot be read by place: a constrained type says nothing
+  of `generic`. The first was so before this step.
+- **`Function[…]`** is not built: `Function.of` writes a signature.
+- **A value with no type**, as a capability, is refused by a
+  parameter of type `Any`, as by every typed parameter: it has no
+  type to ask.
+- **An array of functions** is typed `Array[Function]` whatever
+  their signatures: the items are compared by the name of their
+  type.
+
+### 12.3 Asks
+
+All four were approved by the maintainer on 2026-12-08, in
+conversation ("All four approved"). They stand as written.
+
+1. **Keep the layout**: an array written out is typed by its
+   items. Recommended. It costs nothing where the type is not
+   asked, 25 steps where a plain `Array` is asked, and saves the
+   pass where `Array[Int]` is asked.
+2. **`subtypeof` asks conformance**, where it compared names. No
+   test held the old meaning. Recommended: it is what `instanceof`
+   asks of a value, asked of a type.
+3. **An empty array written out is `Array`**, and conforms to
+   every `Array[T]` by the pass, which asks nothing.
+4. **Two test conditions changed.** `next/ext/standard/forms.main.alg`
+   expected the type of `[10, 20, 30]` to be named `Array`, and
+   now expects `Array[Int]`. The test "each type handed by name is
+   bound" of `next/ext/standard/configuration.test.ts` expected 1
+   to be of `Int` alone among the types handed, and now of `Any`
+   too.
+
+## 13. Built, 2026-12-08: `Type.generic`
+
+The third step of §8.
+
+**`Box = Type.generic(T => {item: T})`** gives a generic type, and
+the binding names it. The function is handed a type and gives a
+spec, as `Type.define` takes one, or a type.
+
+- **`Box[Int]`** applies it. The type made is named `Box[Int]`, so
+  two uses give one type.
+- **Its member symbols are spelled from the generic type's name**:
+  `Box::item`. So every type `Box` gives holds the same symbols.
+- **It says `generic`**, the name `Box`, and `args`, what it was
+  applied to. Nothing reads them yet but `Array`'s own rule (§12).
+- **`Box[Int](3)`** makes a value, as a type defined does.
+- **`Box` alone makes no value** and no value conforms to it: it
+  holds no member.
+- **A generic type may give a type of bits**:
+  `Type.generic(T => T.where(f))`.
+
+**Conformance adds no rule.** `Box[Int]` conforms to `Box[Any]`
+because it holds a member under `Box::item` whose type conforms.
+`Box[PositiveInt]` conforms to `Box[Int]`, and `Box[Int]` does not
+conform to `Box[String]`. Two types `Array` gives are compared by
+what they are applied to (§12); two types a program's generic type
+gives are compared by their members.
+
+`at` on a type now hands the type's entry `at` the type and what
+stands in the brackets: the generic type's name is read when it is
+applied, after the binding named it.
+
+### 13.1 Measured
+
+Steps for one call, by the method of §12.1.
+
+| What is written at each call | Steps |
+|---|---|
+| a parameter `x: P`, `P` a type defined | 30 |
+| a parameter `x: Box[Int]` | 500 |
+| a parameter `x: BI`, with `BI = Box[Int]` bound once | 31 |
+| a parameter `x: Box[Any]` handed a `Box[Int]` | 985 |
+| `P(1).item - 1` | 446 |
+| `Box[Int](1).item - 1` | 943 |
+| `BI(1).item - 1` | 462 |
+
+- **Applying a generic type costs about 480 steps** each time it
+  is written: the function is applied and the type defined anew.
+  The name alone would decide most conformances, but the type is
+  made before its name is read: what the function gave is looked
+  at first, to refuse what is no spec and no type.
+- **Bound once, it costs what a type defined costs.**
+- **Conformance by members**, where the names differ, is the 485
+  more of `Box[Any]`.
+
+**Specialized** (`specialized.test.ts`, the last test).
+`item_of(Box[Int](a))`, with `item_of(x: Box[Int])`, takes 1,424
+steps a call as written: the type is applied twice. Specialized it
+takes 22, which is what the same call takes with a type defined.
+The type is applied while specializing, and nothing of it is left.
+
+### 13.2 Held back
+
+- **One type argument.** The brackets hold one expression.
+  `Pair[Int, String]` is not built. No text of the corpus writes a
+  generic type of two.
+- **A generic type that names itself**, as a list whose rest is a
+  list, is not tried.
+- **A type argument the members do not mention** changes the name
+  and nothing else: `Tag[Int]` conforms to `Tag[String]` where
+  neither holds a member of type `T`.
+- **A record of the types a generic type gave** is not kept: each
+  use makes the type anew, and two are one by their name.
+
+### 13.3 Asks
+
+Both were approved by the maintainer on 2026-12-08, in
+conversation ("Both approved"). They stand as written.
+
+1. **A function that gives a spec or a type.** The ruling wrote
+   `Type.generic(T => spec)`. A type is accepted too, so that a
+   generic type can draw another type or constrain one:
+   `T => Type.define({item: T}, Shown)`, `T => T.where(f)`.
+   Recommended.
+2. **The cost as written stands for now**: 480 steps each time
+   `Box[Int]` is written, and none where it is bound or
+   specialized. The type could be made only when a member is
+   read, at the cost that a function giving no spec is refused
+   late. Recommended: leave it, and decide when part 3 is
+   measured.

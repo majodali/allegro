@@ -25,7 +25,7 @@ import { runFile, type Ran } from "../run.js";
 export const LANGUAGE: readonly string[] = ["standard", "language"];
 
 /** The types of the standard module that a text is handed by name. */
-export const TYPES: readonly string[] = ["Int", "Float", "String", "Bool", "Array", "Object", "Function", "None", "Error", "Type", "Interface"];
+export const TYPES: readonly string[] = ["Int", "Float", "String", "Bool", "Array", "Object", "Function", "None", "Error", "Type", "Interface", "Any"];
 
 /** The lines a text is handed, in Allegretto. */
 export const HANDED = `capability output\nimport standard\nprint(v) => output.write(standard.shown(v))\n${TYPES.map((n) => `${n} = standard.${n}`).join("\n")}\n`;
