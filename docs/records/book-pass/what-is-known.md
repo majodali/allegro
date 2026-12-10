@@ -1169,8 +1169,7 @@ argument itself calls that function, the call is met while the
 function's body is open. The kernel takes a call of a function
 whose body is open for a function that calls itself, and sends
 it to an instance. The function that reads one byte of the text
-is taken so 126 times, and the function made calls its instance
-125 times over the one text.
+is taken so 126 times.
 
 Both depart from the ruling that a function which does not call
 itself is always unfolded (2026-12-09).
@@ -1187,9 +1186,26 @@ open where it is needed. Measured on the engine only:
 | steps, twelve texts, the function made | 396,119 | 397,610 |
 
 The function is then unfolded and specializing costs less. The
-function made is no faster: an instance that knows nothing is
-the function's own body, and calling it costs about what the
-body in place costs. The suite was not run on the mend.
+suite was not run on the mend.
+
+**Why the function made is not faster, as far as it is traced.**
+Unfolding a call in place does not add steps by itself. Two
+things explain the figure, and neither is that.
+
+- The 125 calls of the byte function that the function made
+  opens over one text were never calls of its instance. They are
+  calls from functions that run as written: the function that
+  reads blanks, handed on as a value, and the functions of
+  layout. Nothing is known where those are called, so they stay
+  as written, and inside them the byte function is called as any
+  function is. Unfolding at the instance's places could not
+  remove them. (An earlier telling here said the function made
+  calls the instance 125 times. That was wrong.)
+- The mend changes the test for every argument, not for this
+  function alone. Over one text the function made opens 22 calls
+  more with it, of 2,258: 18 more of instances and 4 more of
+  functions that walk results. Which calls these are is not
+  traced.
 
 ### 19.6 The size
 
