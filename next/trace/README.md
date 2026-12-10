@@ -34,7 +34,10 @@ refutation, or one thing the specializer did.
   is about a part of it.
 - **The trace**, in the middle: every trace entry, one line each, in
   order: its number, its kind, where its part was written, and the
-  entry in words. A claim's line says what is claimed. A line is set
+  entry in words. The line does not repeat the kind: a call's line is
+  the call as written, a result's is the call and what it gave
+  (`f(3) = 0`), a binding's its name and value. A claim's line says
+  what is claimed. A line is set
   in by the calls shown around it, and by the specializations and
   instance bodies open: a call hidden by a filter sets nothing in.
 - **The selected trace entry**, on the right: what the kernel told of

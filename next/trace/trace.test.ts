@@ -23,37 +23,37 @@ const TEXT = ["capability output", "f(n) => if n == 0 then 0 else f(n - 1)", "g(
 
 /** Every thing told of the pinned program, in order: where its part starts, its kind, and its line of words. */
 const TOLD = [
-  "6:1 call | call of a function: output.write(int.text(f(3)))",
-  "2:1 bound | bound f = f",
-  "6:23 call | call of f: f(3)",
-  "2:9 branch | branch else: if n == 0 then 0 else f(n - 1)",
-  "2:31 call | call of f: f(n - 1)",
-  "2:9 branch | branch else: if n == 0 then 0 else f(n - 1)",
-  "2:31 call | call of f: f(n - 1)",
-  "2:9 branch | branch else: if n == 0 then 0 else f(n - 1)",
-  "2:31 call | call of f: f(n - 1)",
-  "2:9 branch | branch then: if n == 0 then 0 else f(n - 1)",
-  "2:31 result | result of f: 0",
-  "2:31 result | result of f: 0",
-  "2:31 result | result of f: 0",
-  "6:23 result | result of f: 0",
-  "6:1 effect | effect output.write: output.write(int.text(f(3)))",
-  "- branch | branch then: if(same(kind(the unknown p0), structure), if(same(count(the…",
-  "- branch | branch then: if(same(count(the unknown p0), 0), false, if(same(kind(…), …",
-  "6:1 result | result of a function: false",
-  "6:1 branch | branch else: output.write(int.text(f(3)))",
-  "6:1 claim | claim decided: if(a function(output.write(int.text(f(3)))), false, true)",
-  "7:1 call | call of a function: output.write(int.text(g(4)))",
-  "3:1 bound | bound g = g",
-  "7:23 call | call of g: g(4)",
-  "- bound | bound b = 5",
-  "7:23 result | result of g: 10",
-  "7:1 effect | effect output.write: output.write(int.text(g(4)))",
-  "- branch | branch then: if(same(kind(the unknown p0), structure), if(same(count(the…",
-  "- branch | branch then: if(same(count(the unknown p0), 0), false, if(same(kind(…), …",
-  "7:1 result | result of a function: false",
-  "7:1 branch | branch else: output.write(int.text(g(4)))",
-  "7:1 claim | claim decided: if(a function(output.write(int.text(g(4)))), false, true)",
+  "6:1 call | output.write(int.text(f(3)))",
+  "2:1 bound | f = f",
+  "6:23 call | f(3)",
+  "2:9 branch | else: if n == 0 then 0 else f(n - 1)",
+  "2:31 call | f(n - 1)",
+  "2:9 branch | else: if n == 0 then 0 else f(n - 1)",
+  "2:31 call | f(n - 1)",
+  "2:9 branch | else: if n == 0 then 0 else f(n - 1)",
+  "2:31 call | f(n - 1)",
+  "2:9 branch | then: if n == 0 then 0 else f(n - 1)",
+  "2:31 result | f(n - 1) = 0",
+  "2:31 result | f(n - 1) = 0",
+  "2:31 result | f(n - 1) = 0",
+  "6:23 result | f(3) = 0",
+  "6:1 effect | output.write: output.write(int.text(f(3)))",
+  "- branch | then: if(same(kind(the unknown p0), structure), if(same(count(the…",
+  "- branch | then: if(same(count(the unknown p0), 0), false, if(same(kind(…), …",
+  "6:1 result | output.write(int.text(f(3))) = false",
+  "6:1 branch | else: output.write(int.text(f(3)))",
+  "6:1 claim | decided: if(a function(output.write(int.text(f(3)))), false, true)",
+  "7:1 call | output.write(int.text(g(4)))",
+  "3:1 bound | g = g",
+  "7:23 call | g(4)",
+  "- bound | b = 5",
+  "7:23 result | g(4) = 10",
+  "7:1 effect | output.write: output.write(int.text(g(4)))",
+  "- branch | then: if(same(kind(the unknown p0), structure), if(same(count(the…",
+  "- branch | then: if(same(count(the unknown p0), 0), false, if(same(kind(…), …",
+  "7:1 result | output.write(int.text(g(4))) = false",
+  "7:1 branch | else: output.write(int.text(g(4)))",
+  "7:1 claim | decided: if(a function(output.write(int.text(g(4)))), false, true)",
 ];
 
 const pinned = (): Recording => recorded(FILE, TEXT, { notation: "allegretto" });
@@ -137,10 +137,11 @@ test("a binding evaluated is told with its name and value, within the call that 
   // `b = a + 1` in the body of `g`, read by `b * 2` during the call `g(4)`.
   const b = r.things[23];
   assert.equal(b.kind, "bound");
-  assert.equal(b.text, "bound b = 5");
+  assert.equal(b.text, "b = 5");
   assert.deepEqual(b.detail, { name: "b" });
   assert.equal(b.within, 22);
-  assert.equal(r.things[22].text, "call of g: g(4)");
+  assert.equal(r.things[22].text, "g(4)");
+  assert.equal(r.things[24].text, "g(4) = 10", "a result's line is its call's and what it gave");
   assert.equal(r.values[b.values.find(([role]) => role === "value")![1]].short, "5");
   // The kernel tells no place for it yet. It is taken for the program's own, as the call it was told within is.
   assert.equal(b.at, undefined);
@@ -156,7 +157,7 @@ test("a binding evaluated is told with its name and value, within the call that 
   // `f` and `g` carry the place of their functions, written in no call's body: they are bindings of the top,
   // though each was told within the statement that first read it.
   assert.deepEqual(topBindings(r), [1, 21]);
-  assert.deepEqual([r.things[1].text, r.things[1].within, r.things[21].text, r.things[21].within], ["bound f = f", 0, "bound g = g", 20]);
+  assert.deepEqual([r.things[1].text, r.things[1].within, r.things[21].text, r.things[21].within], ["f = f", 0, "g = g", 20]);
 });
 
 test("a binding with a place belongs to the call whose body it is written in, wherever it is first read", () => {
@@ -222,9 +223,9 @@ test("a part is cut from the text by its line and column, where a character outs
   const r = recorded(FILE, text, { notation: "allegretto" });
   assert.deepEqual(r.ended.printed, ["1"]);
   const calls = r.things.filter((t) => t.kind === "call").map((t) => t.text);
-  assert.deepEqual(calls, ["call of a function: output.write(int.text(h(1)))", "call of h: h(1)", "call of h: h(n - 1)"]);
+  assert.deepEqual(calls, ["output.write(int.text(h(1)))", "h(1)", "h(n - 1)"]);
   // A line of a call, a branch or an effect ends with its part as written.
-  for (const t of r.things) if (t.at !== undefined && ["call", "branch", "effect"].includes(t.kind)) assert.ok(t.text.endsWith(`: ${text.slice(t.at[1], t.at[4]).replace(/\s+/g, " ")}`), t.text);
+  for (const t of r.things) if (t.at !== undefined && ["call", "branch", "effect"].includes(t.kind)) assert.ok(t.text.endsWith(text.slice(t.at[1], t.at[4]).replace(/\s+/g, " ")), t.text);
 });
 
 test("the recorder keeps no more things than its limit, and says how many were told", () => {
@@ -252,7 +253,7 @@ test("a text of the standard language is recorded in its usual configuration", (
   // A claim's line says what is claimed. An annotation's claim is made by the reader with the place of the
   // whole function: the line says the claim, and not the function's text.
   const claims = r.things.filter((t) => t.kind === "claim");
-  assert.ok(claims.some((t) => /^claim (decided|waiting): standard\.conforms\(.*, Int\)$/.test(t.text)), claims.map((t) => t.text).join(" | "));
+  assert.ok(claims.some((t) => /^(decided|waiting): standard\.conforms\(.*, Int\)$/.test(t.text)), claims.map((t) => t.text).join(" | "));
   assert.ok(!claims.some((t) => t.text.includes("twice(n: Int)")), "no claim is said as the function it was written in");
   const claim = r.values[claims.find((t) => t.text.includes("standard.conforms"))!.values[0][1]];
   assert.match(claim.short, /^standard\.claim_that\(standard\.conforms\(/);
@@ -374,7 +375,8 @@ test("the filters hide by kind, by what was evaluated ahead and by a word, and a
   assert.equal(stepLine(r, few, 0, 1), 2);
   // In the pinned program a function's name finds its calls.
   const p = pinned();
-  assert.deepEqual(shown(p, { own: false, find: "call of g" }), [22]);
+  assert.deepEqual(shown(p, { own: false, find: "g(4)" }), [20, 22, 24, 25, 28, 29, 30], "every entry whose line holds the call of `g`");
+  assert.deepEqual(shown(p, { own: false, find: "g(4)", hidden: ["branch", "claim", "effect", "result", "bound"] }), [20, 22]);
 });
 
 test("a step says how many entries it passed and the steps spent between", () => {

@@ -287,6 +287,14 @@ export function recorder(textOf: (source: string) => string | undefined, program
     return { values: named, detail };
   };
 
+  /**
+   * A call in words. The list shows an entry's kind beside its line, so the line does not say it again. It
+   * is the call as written, and the function's name before it only where the text does not begin with it: a
+   * call the standard language makes around a part, `applied: print(x)`, is told apart from the call of
+   * `print` itself. A function with no name adds nothing.
+   */
+  const callSaid = (fn: string, part: string): string => (fn === "a function" || part.startsWith(`${fn}(`) ? part : `${fn}: ${part}`);
+
   const observer = (seen: Observed, k: Kernel): void => {
     told++;
     // The words of the specializer's lines keep their own count of what is open, so they hear every thing.
@@ -307,15 +315,15 @@ export function recorder(textOf: (source: string) => string | undefined, program
     let ends: number | undefined;
     switch (seen.kind) {
       case "branch":
-        line = `branch ${seen.taken === "neither" ? "not taken" : seen.taken}: ${partShort}`;
+        line = `${seen.taken === "neither" ? "not taken" : seen.taken}: ${partShort}`;
         detail = { taken: seen.taken };
         break;
       case "call": {
         const fn = snap(k, seen.function, maxDepth);
-        line = `call of ${values[fn].short}: ${partShort}`;
+        line = callSaid(values[fn].short, partShort);
         const given = seen.arguments.map((a) => snap(k, a, maxDepth));
         named = [part, ["function", fn], ...given.map((at, i): Named => [`argument ${i}`, at])];
-        open.push({ thing: things.length, part: seen.part, given: seen.arguments, snapped: given });
+        open.push({ thing: things.length, part: seen.part, given: seen.arguments, snapped: given, said: line });
         break;
       }
       case "result": {
@@ -324,7 +332,7 @@ export function recorder(textOf: (source: string) => string | undefined, program
         let at = open.length - 1;
         while (at >= 0 && open[at].part !== seen.part) at--;
         const value = snap(k, seen.value, maxDepth);
-        line = `result of ${values[snap(k, seen.function, 0)].short}: ${values[value].short}`;
+        line = `${at >= 0 ? open[at].said : callSaid(values[snap(k, seen.function, 0)].short, partShort)} = ${values[value].short}`;
         named = [part, ["function", snap(k, seen.function, maxDepth)], ["value", value]];
         if (at >= 0) {
           const call = open[at];
@@ -343,21 +351,21 @@ export function recorder(textOf: (source: string) => string | undefined, program
       }
       case "bound": {
         const value = snap(k, seen.value, maxDepth);
-        line = `bound ${seen.name} = ${values[value].short}`;
+        line = `${seen.name} = ${values[value].short}`;
         detail = { name: seen.name };
         named = [part, ["value", value]];
         break;
       }
       case "claim":
-        line = `claim ${seen.outcome}: ${claimed(k, seen.part) ?? partShort}`;
+        line = `${seen.outcome}: ${claimed(k, seen.part) ?? partShort}`;
         detail = { outcome: seen.outcome };
         break;
       case "effect":
-        line = `effect ${seen.capability}.${seen.operation}: ${partShort}`;
+        line = `${seen.capability}.${seen.operation}: ${partShort}`;
         detail = { capability: seen.capability, operation: seen.operation };
         break;
       case "refutation":
-        line = `refuted: ${seen.reason}`;
+        line = seen.reason;
         detail = { reason: seen.reason };
         break;
       case "specializing": {
@@ -388,7 +396,7 @@ export function recorder(textOf: (source: string) => string | undefined, program
   /** The specializations and instance bodies open now. */
   let depthNow = 0;
   /** The calls open now, outermost first: where each was told, its part, and what it was handed, as values and as snapped. */
-  const open: { readonly thing: number; readonly part: Value; readonly given: readonly Value[]; readonly snapped: readonly number[] }[] = [];
+  const open: { readonly thing: number; readonly part: Value; readonly given: readonly Value[]; readonly snapped: readonly number[]; readonly said: string }[] = [];
   /** For each specialization and instance body open, how many calls were open when it began. */
   const marks: number[] = [];
 
