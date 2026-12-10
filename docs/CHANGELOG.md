@@ -3863,6 +3863,10 @@ Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
 2026-12-09 with the plan; entries newest first, directly below this
 line.
 
+- **2026-12-10 — The program's view is on when a page opens (B-223 (a
+  trace observer and debugger for the new kernel)).** Ruled by the
+  maintainer. Where the view would show nothing, the page opens
+  without it.
 - **2026-12-10 — T6, the program's view (B-223 (a trace observer and
   debugger for the new kernel)).** A setting of the trace page that
   shows a higher-level reading of a trace: the calls of the program's
