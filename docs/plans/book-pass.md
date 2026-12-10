@@ -3892,6 +3892,11 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-10 — a ring of calls told as written** (the review
+  session). `docs/records/book-pass/what-is-known.md` §23, three
+  asks. Next: the tool stream's first four requests
+  (`docs/plans/trace-observer.md` §5.1), if so ruled; then why
+  the function made of `facts` is slower than as written.
 - **2026-12-10 — known structures alike taken as the same
   argument** (the review session).
   `docs/records/book-pass/what-is-known.md` §22.5 and §22.6.

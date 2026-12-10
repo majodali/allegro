@@ -1668,3 +1668,91 @@ pull request of its own; unfolding recursive functions a few
 turns is left; the limit of §22.5 is left. No bound is built. A
 case where unfolding functions in no ring costs as much is dealt
 with when one is found.
+
+## 23. Built, 2026-12-10: in a value evaluated after, only a function in a ring of calls stays a call
+
+Ruled in §22.12. This section is the build and what it showed.
+
+### 23.1 What is built
+
+In `next/kernel/machine.ts`. In a value evaluated after the body
+is done, a call stays a call where the function is in a ring of
+calls, and is unfolded otherwise. The ring is read from the
+bodies as written: the functions a body names, and those they
+name in turn. It is read once for each function.
+
+A function handed over as a value and called by its parameter's
+name is not seen, as §22.10 says.
+
+### 23.2 A correction: what the values evaluated after are
+
+I told the maintainer in session that most are arguments of
+calls that stay calls, and gave an example of one. Both were
+wrong. The example's argument is evaluated while the body is
+specialized. Counted in the engine, of 6,796 values evaluated
+after:
+
+| made as | count |
+|---|---|
+| an entry of a structure that nothing read | 5,478 |
+| an argument of a call of a composed function | 1,154 |
+| other | 164 |
+
+### 23.3 Measured
+
+Specializing the parser engine over Allegretto's grammar:
+
+| | before | after |
+|---|---|---|
+| steps of `specialize` | 154,503 | 176,649 |
+| instances made | 797 | 865 |
+| parts left | 28,608 | 40,396 |
+| steps of the function made, twelve texts | 397,610 | 392,592 |
+| steps of the function made, one text | 22,456 | 22,158 |
+| calls it makes, one text | 2,280 | 2,054 |
+
+The twelve texts give the same trees as the engine.
+
+### 23.4 Two tests held figures that changed
+
+Both are in `next/ext/specialize.test.ts`. Each changed figure
+is an ask (§23.5).
+
+**A function made that takes more steps.** The case hands on a
+structure with an entry `h: byte(c.text, at)` that nothing reads.
+The condition of the same body tests `byte(c.text, at)`. Before,
+the entry was a call and was never run. Unfolded, it is the
+condition's own expression. Equal expressions in one body are
+worked out once, so the two are held as one value, and holding it
+costs a step each turn. Over the case's two runs the function
+made takes 52 steps in place of 47; the function as written takes
+75. Had anything read the entry, the byte would now be read once
+in place of twice.
+
+So unfolding can add a step. It does so here through the rule
+that equal expressions are worked out once, where one of the two
+is never needed.
+
+**A specialization that needs more steps.** Specializing `facts`
+of `next/ext/lib/analysis.alg` took 927 steps and the test
+allowed 2,000. It now takes 4,462. The function made runs the
+test's reading in 22,658 steps in place of 23,686. The function
+as written takes 21,869: the function made was slower than it
+before, and is still.
+
+### 23.5 Asks
+
+1. The bound on the first case goes from 47 to 52 steps.
+   Recommended: yes. The other choice is to hold an expression as
+   one value only where both uses are sure to be needed, which is
+   a change to another rule.
+2. The second test allows 20,000 steps in place of 2,000.
+   Recommended: yes. What the test holds, that the function made
+   answers as written, is unchanged.
+3. That the function made of `facts` is slower than the function
+   as written is looked into after this. Recommended: yes, as its
+   own item; it was so before this build.
+
+### 23.6 Terms introduced
+
+No terms introduced.
