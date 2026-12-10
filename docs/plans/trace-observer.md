@@ -19,7 +19,7 @@ reserves: [B-223]
 > request and active since the maintainer merged its pull request,
 > #489, the same day, which ruled §6. Chunk T1 merged at pull request
 > #493, chunk T2 at #497 and chunk T3 at #510. Chunk T6 (the program's
-> view), added on 2026-12-10, is at its pull request. §7 holds the
+> view), added on 2026-12-10, merged at #511. §7 holds the
 > record.
 >
 > **Reader**: the maintainer, and the session that runs this stream.
@@ -238,7 +238,7 @@ pull request merges.
 
 ## 7. Record
 
-**T6, the program's view — 2026-12-10, at its pull request.**
+**T6, the program's view — 2026-12-10, merged at pull request #511.**
 
 Ruled by the maintainer in session on 2026-12-10: the chunk is
 approved with the rules proposed in pull request #510, and the terms
@@ -254,7 +254,8 @@ typed program of six lines tells 1,090 things; its view is 13 trace
 entries, pinned: `area(3, 4)`, `area(3, 4) = 24`, `fact(2)`, its
 branches, `fact(1)`, `fact(0)`, their results, and the two effects.
 
-What differed from the proposal:
+What differed from the proposal, each confirmed by the maintainer in
+session on 2026-12-10, with the view off when a page opens:
 
 - **The specializer's entries are shown where they are about the
   program's own text.** The proposal's table did not name them.
