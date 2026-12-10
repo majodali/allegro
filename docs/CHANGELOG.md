@@ -576,7 +576,7 @@ name.
 
 - **2026-12-10 — A structure written out is known in part inside
   a call of the same function (B-174 (the book pass)).**
-  `docs/records/book-pass/conforming-type.md` §18, one ask. Every
+  `docs/records/book-pass/conforming-type.md` §18, ruled. Every
   call of the standard language goes through one function, so a
   call written inside another with another count of arguments
   lost the types of what it was handed. A call of `summed` made

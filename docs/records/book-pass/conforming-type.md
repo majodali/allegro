@@ -1090,6 +1090,9 @@ No condition of a test before this one is changed.
    narrows a limit that was built with no ask, to the case the
    limit was written for. The cost is in §18.4.
 
+**Ruled, 2026-12-10.** The maintainer: "Confirmed". The rule
+stands as built.
+
 ### 18.7 Terms introduced
 
 No terms introduced.

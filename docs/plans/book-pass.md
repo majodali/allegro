@@ -3894,8 +3894,8 @@ its approval.
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
 - **2026-12-10 — a structure written out is known in part** (the
   review session). `docs/records/book-pass/conforming-type.md`
-  §18, one ask: found while preparing lists, and built ahead of
-  them. Next: its ruling; then lists, as a proposal, from a
+  §18, one ask, ruled yes the same day: found while preparing
+  lists, and built ahead of them. Next: lists, as a proposal, from a
   program where a choice of two types leaves the place it was
   made (§18.8).
 - **2026-12-10 — a known answer holds no entry unevaluated** (the
