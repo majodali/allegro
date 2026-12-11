@@ -14,7 +14,7 @@
 // Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
 import { refusal, type Named, type Recording, type Span } from "../recording.js";
-import { between, factsAt, frames, indent, isOwn, isProgram, kept, marked, shownAt, topBindings, onLines, position, runTo, shown, sourceName, specializations, openAt, step, stepLine, stepOut, stepOver, summary, where, type Instance, type Specialization, type View } from "./model.js";
+import { between, factsAt, frames, indent, isOwn, isProgram, kept, marked, shownAt, topBindings, onLines, position, runTo, shown, sourceName, specializations, openAt, tellsLapsed, step, stepLine, stepOut, stepOver, summary, where, type Instance, type Specialization, type View } from "./model.js";
 
 /** The height of one line of the list of things, as style.css sets it. */
 const ROW = 24;
@@ -406,16 +406,25 @@ function start(): void {
     b?.classList.add("open");
     b?.scrollIntoView({ block: "nearest" });
   };
-  /** The facts learnt in the body open at an entry: the newest fifty, each a link to where it was learnt. */
+  /**
+   * The facts in force in the body open at an entry: the newest fifty, each a link to where it was learnt.
+   * Of a recording whose kernel did not tell when facts go out of force, the facts learnt so far.
+   */
   const factsOpen = (entry: number): Node[] => {
     const facts = factsAt(r, entry);
-    if (facts.length === 0) return [];
+    const open = openAt(r, entry);
+    const body = open?.instance === undefined ? undefined : specializations(r)[open.specialization].instances[open.instance];
+    const knows = body !== undefined && body.knows > 0 ? el("p", { class: "note" }, `The instance was made knowing ${body.knows} fact${body.knows === 1 ? "" : "s"} more: `, entryLink(body.entry, `instance ${body.number}`)) : undefined;
+    if (facts.length === 0 && knows === undefined) return [];
     const few = facts.slice(-50);
-    return [
-      el("h3", {}, `Facts learnt in the open body (${facts.length.toLocaleString()})`),
-      el("p", { class: "note" }, `${facts.length > few.length ? `The newest ${few.length} are listed. ` : ""}A fact of a branch that has ended is still listed: the kernel does not tell when a fact goes out of force.`),
+    const told = tellsLapsed(r);
+    const lines: (Node | undefined | false)[] = [
+      el("h3", {}, `${told ? "Facts in force" : "Facts learnt"} in the open body (${facts.length.toLocaleString()})`),
+      knows,
+      (facts.length > few.length || !told) && el("p", { class: "note" }, `${facts.length > few.length ? `The newest ${few.length} are listed. ` : ""}${told ? "" : "A fact of a branch that has ended is still listed: this recording does not say when a fact goes out of force."}`),
       ...few.map((f) => el("div", { class: "value leaf" }, entryLink(f, r.things[f].text.replace(/^learnt \d+ facts?: /, "")))),
     ];
+    return lines.filter((n): n is Node => n !== undefined && n !== false);
   };
 
   const drawStanding = (): void => {

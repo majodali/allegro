@@ -141,7 +141,9 @@ shows each as a tree:
 
 Click a line to select its entry. The line of the body open at the
 selected entry is marked, as you step. The pane on the right lists
-the facts learnt in that body up to the entry. Over and Out step past
+the facts in force in that body at the entry: those learnt there and
+not yet lapsed, with a link to the instance for those it was made
+knowing. Over and Out step past
 an instance's body and out of it.
 
 Under the program's view the tree holds only the specializations of
@@ -166,9 +168,9 @@ language's own functions; untick the program's view to see those.
 - **An instance's body as it was left, and the function a
   specialization made.** The kernel tells neither. So the tree says
   what was made and sent, and cannot show the result.
-- **When a fact goes out of force.** The facts listed are those
-  learnt in the open body so far; one of a branch that has ended is
-  still listed.
+- **When a fact goes out of force**, in a recording made before the
+  kernel told it. Of such a recording the page lists the facts learnt
+  in the open body so far, and says so.
 
 The recorder writes what the kernel tells today. Two things wait on
 the kernel stream:
