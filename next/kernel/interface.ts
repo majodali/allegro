@@ -265,10 +265,16 @@ export interface Result {
   /**
    * "complete": evaluation went as far as the information allows.
    * "limit": a limit was reached; what was unfinished is undecided.
-   * "paused": the call's slice was spent. `value` stands for the value,
-   * as it does for an evaluation that waits, and `advance` goes on.
+   * "paused": the call's slice was spent, or the observer asked for a
+   * pause. `value` stands for the value, as it does for an evaluation
+   * that waits, and `advance` goes on.
    */
   readonly ended: "complete" | "limit" | "paused";
+  /**
+   * Where the observer asked for the pause: how many things it was told
+   * after the one it answered `"pause"` to, before the kernel stopped.
+   */
+  readonly toldSince?: number;
   /** The number of steps spent. */
   readonly steps: number;
   /**
@@ -361,9 +367,15 @@ export interface Advance {
    * nested some thousands deep in its own arguments, in the walks that
    * are not evaluation. An evaluation whose budget is spent does not end
    * the call: see `limited`.
-   * "paused": the call's slice was spent; call `advance` again to go on.
+   * "paused": the call's slice was spent, or the observer asked for a
+   * pause; call `advance` again to go on.
    */
   readonly ended: "complete" | "limit" | "paused";
+  /**
+   * Where the observer asked for the pause: how many things it was told
+   * after the one it answered `"pause"` to, before the kernel stopped.
+   */
+  readonly toldSince?: number;
   /** The number of steps spent. */
   readonly steps: number;
   /** The values on which a refutation was recorded during this call. */
@@ -634,6 +646,32 @@ export interface KeyDescription {
  * narrow as the launcher chooses (restore under one builder's name,
  * for one).
  */
+/** One call that is open: made, and its body not yet at its value. */
+export interface OpenCall {
+  /** The function called. */
+  readonly function: Value;
+  /** The call as written. */
+  readonly call: Value;
+  /** Where the call was written, where whoever made it said. */
+  readonly at?: Place;
+  /** What the function's parameters were given, each as it stands. */
+  readonly given: readonly Value[];
+  /**
+   * The names the call can read, nearest first: its parameters, then the
+   * names of the blocks open in its body where the evaluation now is.
+   * Each value is given as it stands: one not yet evaluated is the
+   * expression written. A name hidden by a nearer one is left out.
+   */
+  readonly names: readonly { readonly name: string; readonly value: Value }[];
+}
+/** What `Kernel.open` gives. */
+export interface Open {
+  readonly calls: readonly OpenCall[];
+  /** At a pause: the part whose evaluation was begun last. */
+  readonly part?: Value;
+  /** Where that part was written. */
+  readonly at?: Place;
+}
 export interface Kernel {
   readonly interfaceVersion: typeof INTERFACE_VERSION;
   /** The hash that identifies this kernel variant. */
@@ -815,8 +853,27 @@ export interface Kernel {
    * read values with the calls of this interface that only read. It may
    * not evaluate, advance or fill from inside the call. Allegro code
    * never sees this.
+   *
+   * Since 2026-12-11 the observer may answer `"pause"`
+   * (docs/records/book-pass/told-to-an-observer.md, sections 12 and 13).
+   * The machine then stops at the first point it can, as a spent slice
+   * does: the call returns "paused" with `toldSince`, and `advance` goes
+   * on. It does not stop inside a specialization, nor in any evaluation
+   * ahead of what is done or made from inside another: the pause takes
+   * effect when that is over, and is dropped where the call ends first.
+   * The reference kernel ignores the answer, as it ignores a slice.
    */
-  observe(observer: ((seen: Observed) => void) | undefined): void;
+  observe(observer: ((seen: Observed) => void | "pause") | undefined): void;
+  /**
+   * The calls open now, innermost first. It only reads, and answers at a
+   * pause and from inside a call of the observer; anywhere else it gives
+   * no calls. A call is listed where a host listened when it was made:
+   * the machine keeps a call open only then. At a pause, the calls are
+   * those of the evaluation that was paused, and `part` is the part
+   * whose evaluation was begun last. With `all`, the names of the scopes
+   * around each call are given too. The reference kernel gives no calls.
+   */
+  open(how?: { readonly all?: boolean }): Open;
   /**
    * Where a part was written, where whoever made it said: an application,
    * a function or a structure written in a text. A copy keeps it, and so
