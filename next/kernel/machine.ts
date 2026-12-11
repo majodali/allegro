@@ -2821,7 +2821,7 @@ export const createMachine: CreateKernel = () => {
    * answer built from the call's, and the function reached through others. One inside a function written in the
    * body, and a claim around the call that reads an unknown, are forms not met: they are faults, said at once.
    */
-  const splitOf = (p: NonNullable<typeof programs>, of: Specialized, left: V): { split: Split; loop: () => V } | undefined => {
+  const splitOf = (p: NonNullable<typeof programs>, of: Specialized, left: V): { split: Split; loop: () => V; fixed: boolean } | undefined => {
     if (of.calledElsewhere === true || left instanceof Refuted) return undefined;
     const isIf = (x: V | undefined): x is Expr => x instanceof Expr && leftOf(x.fn) === IF && x.args.length === 3;
     const isCall = (x: V | undefined): x is Expr => x instanceof Expr && x.fn === of.ref;
@@ -2870,7 +2870,7 @@ export const createMachine: CreateKernel = () => {
     };
     paths(left, 0);
     // No call of itself that is last: the body is no loop. A call that is not last: a form left as it was.
-    if (calls === 0 || apart || !fixed || ends.length === 0) return undefined;
+    if (calls === 0 || apart || ends.length === 0) return undefined;
     const given = of.params.filter((q) => read.has(q));
     let n = 0;
     const loopOf = (v: V): V => {
@@ -2886,7 +2886,7 @@ export const createMachine: CreateKernel = () => {
       p.anew.add(end);
       return end;
     };
-    return { split: { ends, read: given }, loop: () => loopOf(left) };
+    return { split: { ends, read: given }, loop: () => loopOf(left), fixed };
   };
   /**
    * A call from outside its body of an instance that is split: the path that ended the loop, by its number, with
@@ -3229,6 +3229,9 @@ export const createMachine: CreateKernel = () => {
           // nothing by it, and each call from outside would build a structure and read it (measured: conforming-type.md, section 24.3).
           const form = splitOf(p, instance, left);
           const split = form !== undefined && [...instance.gives.values()].some((g) => g.values.length > 1) ? form : undefined;
+          // Ruled 2026-12-11: what is handled is held strictly. A loop that is to be split and has a path that cannot
+          // be written in another body is a case not handled, said at once (section 24.9).
+          if (split !== undefined && !split.fixed) throw new KernelFault("specializing, a loop whose paths give a set has a path that cannot be written where the loop is called: a case not handled");
           instance.left = split?.loop() ?? left;
           instance.split = split?.split;
           instance.whole = true;

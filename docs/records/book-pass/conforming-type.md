@@ -1917,7 +1917,8 @@ written. No other step figure of the suite moved.
    there. The effect is the same: the call is a choice between
    the paths, in the caller's body.
 3. **A path that cannot be written in another body leaves the
-   loop unsplit.** That is a path holding a value not yet
+   loop unsplit.** (Changed by the ruling of §24.9: it is now a
+   fault.) That is a path holding a value not yet
    evaluated that was made in the body, a decision with what it
    rests on, a name of a block of the body, a refutation the body
    came to, a function written in the body, or more than 150
@@ -1965,3 +1966,36 @@ Whole suite: 1,213 pass and one to-do; 431 pass and eight to-dos;
 ### 24.8 Terms introduced
 
 No terms introduced.
+
+### 24.9 Ruled, 2026-12-11
+
+The maintainer: "Both asks confirmed as recommended." So the
+split stays with loops whose ending paths give a set, and case
+`checked` stands.
+
+And on cases, tests and exceptions: "we need to be strict about
+what forms are handled and throw exceptions for any cases that
+don't match. We do need test cases to match each handled case."
+
+**Changed for it.** Point 3 of §24.4 left a loop unsplit, without
+a word, where a path could not be written in another body. That
+is a case that does not match. Where such a loop gives a set, it
+now throws. A loop that gives no set is not split whatever its
+paths hold, so it does not throw.
+
+**Each handled form and its case:**
+
+| Form | Handled how | Case |
+|---|---|---|
+| Calls itself last, paths give a set | split | `picked`, `grown` |
+| The same, with a claim around the call (form B) | claim left out, split | `checked` |
+| Calls itself last, answer is one thing | left as it is | `counted`, `walked` |
+| Answer built from the call's (form A) | left as it is | `summed` |
+| Reached through others (form C) | left as it is | every case, in the standard library |
+| A conditional handed to a function that is opened | call carried into the branches | `either` |
+
+**The three faults have no test.** No program was found that
+reaches one: a call of itself inside a function written in the
+body, a claim around the call that reads an unknown, a path that
+cannot be written in another body. Each is a case to add when a
+program first throws it.
