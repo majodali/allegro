@@ -524,10 +524,16 @@ export type Observed =
   | { readonly kind: "refutation"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly steps: number; readonly reason: string }
   | { readonly kind: "specializing"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly steps: number; readonly did: Specializing };
 
-/** A fact as a host is told it: what it is about, as that was left, the value known of it, and the field where it is a fact of a field. */
+/**
+ * A fact as a host is told it: what it is about, as that was left, the values known of it, and the field where
+ * it is a fact of a field. `values` is a set: what it is about has one of them, and which is not known where
+ * there are two or more (docs/records/book-pass/conforming-type.md, section 20). `value` is one of `values`,
+ * and is kept only until every reader reads `values`.
+ */
 export interface FactTold {
   readonly about: Value;
   readonly value: Value;
+  readonly values: readonly Value[];
   readonly field?: string;
 }
 
@@ -589,7 +595,7 @@ export type Specializing =
   | { readonly what: "again"; readonly function: Value; readonly instance: number; readonly gives: readonly FactTold[] }
   | { readonly what: "learnt"; readonly condition: Value; readonly held: boolean; readonly facts: number }
   | { readonly what: "used"; readonly rule: string; readonly fact: FactTold }
-  | { readonly what: "field"; readonly field: string; readonly answered: boolean; readonly rule?: string };
+  | { readonly what: "field"; readonly field: string; readonly answered: boolean; readonly rule?: string; readonly among?: number };
 
 /** What `Kernel.keyOf` reads of a key. */
 export interface KeyDescription {

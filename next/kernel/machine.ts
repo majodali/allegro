@@ -328,7 +328,7 @@ export const createMachine: CreateKernel = () => {
     askedOpen?: boolean;
   }
   /** What an answer carries, by the name of each field known. */
-  type Given = ReadonlyMap<string, { readonly field: Sym; readonly value: V }>;
+  type Given = ReadonlyMap<string, { readonly field: Sym; readonly values: readonly V[] }>;
   /**
    * The structures made by evaluating one written out in a body: its keys are those written, so it cannot grow from
    * call to call (docs/records/book-pass/conforming-type.md, section 18).
@@ -2206,7 +2206,7 @@ export const createMachine: CreateKernel = () => {
   };
   /** Tells a host that listens one thing the specializer did. Called only where `observed()`: what is told is put together only then. */
   const did = (part: V, what: Specializing): void => tell(part, { kind: "specializing", did: what });
-  const factTold = (f: Fact): FactTold => ({ about: out(f.about), value: out(f.value), ...(f.field === undefined ? {} : { field: f.field.fqn }) });
+  const factTold = (f: Fact): FactTold => ({ about: out(f.about), value: out(f.value), values: [out(f.value)], ...(f.field === undefined ? {} : { field: f.field.fqn }) });
   /** What a branch or a claim learns, told to a host that listens. */
   const learns = (p: NonNullable<typeof programs>, condition: V, held: boolean): Fact[] => {
     const facts = learnt(p, condition, held);
@@ -2395,17 +2395,31 @@ export const createMachine: CreateKernel = () => {
   /** True of a value that cannot grow without end: known, and there before the specialization. What a fact or an answer may hold. */
   const settledBefore = (p: NonNullable<typeof programs>, x: V): boolean =>
     !(x instanceof Refuted || x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV) && known(x) && !(typeof x === "object" && x !== null && p.anew.has(x));
-  /** What two branches give alike: the fields both give, with the same value. A branch that gives no answer at all (`undefined`) takes nothing away. */
+  /** How many values a set of a field's values holds at most: over this the field is not known (conforming-type.md, sections 5 and 19). */
+  const SET_BOUND = 4;
+  /** Two sets of a field's values as one, each value once; nothing where that is over the bound. */
+  const united = (a: readonly V[], b: readonly V[]): readonly V[] | undefined => {
+    const all = [...a];
+    for (const v of b) if (!all.some((w) => sameInformation(w, v))) all.push(v);
+    return all.length > SET_BOUND ? undefined : all;
+  };
+  /**
+   * What two branches give: the fields both give, each with the values either gives. A field one branch does not
+   * give is not known. A branch that gives no answer at all (`undefined`) takes nothing away.
+   */
   const joined = (a: Given | undefined, b: Given | undefined): Given | undefined => {
     if (a === undefined) return b;
     if (b === undefined) return a;
-    const both = new Map<string, { readonly field: Sym; readonly value: V }>();
+    const both = new Map<string, { readonly field: Sym; readonly values: readonly V[] }>();
     for (const [name, g] of a) {
       const other = b.get(name);
-      if (other !== undefined && sameInformation(g.value, other.value)) both.set(name, g);
+      const values = other === undefined ? undefined : united(g.values, other.values);
+      if (values !== undefined) both.set(name, { field: g.field, values });
     }
     return both;
   };
+  /** What an answer carries, as a host is told it: one fact for each field, with its set of values. */
+  const givenTold = (gives: Given, left: V): FactTold[] => [...gives.values()].map((g) => ({ about: out(left), value: out(g.values[0]), values: g.values.map(out), field: g.field.fqn }));
   /**
    * What a part left gives, read by its shape and evaluating nothing (docs/records/book-pass/what-is-known.md,
    * section 5.2). `undefined` is a part that gives no answer: it is refuted. A shape not read here gives nothing,
@@ -2417,15 +2431,15 @@ export const createMachine: CreateKernel = () => {
     if (x instanceof Refuted) return undefined;
     if (x instanceof Param) {
       // An unknown of the instance carries what the instance was made knowing of it: it is called only where that holds.
-      const known = new Map<string, { readonly field: Sym; readonly value: V }>();
-      for (const fact of facts) if (fact.field !== undefined && settledBefore(p, fact.value) && fieldKey(p, x, fact.field) === fact.key) known.set(fact.field.fqn, { field: fact.field, value: fact.value });
+      const known = new Map<string, { readonly field: Sym; readonly values: readonly V[] }>();
+      for (const fact of facts) if (fact.field !== undefined && settledBefore(p, fact.value) && fieldKey(p, x, fact.field) === fact.key) known.set(fact.field.fqn, { field: fact.field, values: [fact.value] });
       return known;
     }
     if (x instanceof Expr) {
       const f = leftOf(x.fn);
       if (f instanceof Writer && x.args.length === 2) {
         const held = seen(x.args[1]);
-        return settledBefore(p, held) ? new Map([[f.field.fqn, { field: f.field, value: held }]]) : NOTHING_GIVEN;
+        return settledBefore(p, held) ? new Map([[f.field.fqn, { field: f.field, values: [held] }]]) : NOTHING_GIVEN;
       }
       if (f instanceof KernelPrim && f.name === "if" && x.args.length === 3) return joined(givesOf(p, x.args[1], of, facts, depth + 1), givesOf(p, x.args[2], of, facts, depth + 1));
       if (f instanceof KernelPrim && f.name === "then" && x.args.length === 2) return givesOf(p, x.args[1], of, facts, depth + 1);
@@ -2438,10 +2452,10 @@ export const createMachine: CreateKernel = () => {
       return instance?.gives ?? NOTHING_GIVEN;
     }
     if (!(x instanceof Bits || x instanceof Struct || x instanceof Fn) || !settledBefore(p, x)) return NOTHING_GIVEN;
-    const carried = new Map<string, { readonly field: Sym; readonly value: V }>();
+    const carried = new Map<string, { readonly field: Sym; readonly values: readonly V[] }>();
     for (const [field, held] of carriedBy(x) ?? []) {
       const value = seen(held);
-      if (settledBefore(p, value)) carried.set(field.fqn, { field, value });
+      if (settledBefore(p, value)) carried.set(field.fqn, { field, values: [value] });
     }
     return carried;
   };
@@ -2455,12 +2469,13 @@ export const createMachine: CreateKernel = () => {
         const instance = q.field === undefined ? undefined : instanceNamed(p, f);
         if (instance !== undefined && instance.gives === undefined) instance.askedOpen = true;
         const given = q.field === undefined ? undefined : instance?.gives?.get(q.field.fqn);
-        return given === undefined ? undefined : { value: given.value, rests: [] };
+        // A set of two or more values answers nothing: which of them the answer carries is not known.
+        return given === undefined || given.values.length !== 1 ? undefined : { value: given.values[0], rests: [] };
       },
       fields: (p, of) => {
         const w = leftOf(of);
         const f = w instanceof Expr ? leftOf(w.fn) : undefined;
-        return [...(instanceNamed(p, f)?.gives?.values() ?? [])].map((g) => g.field);
+        return [...(instanceNamed(p, f)?.gives?.values() ?? [])].filter((g) => g.values.length === 1).map((g) => g.field);
       },
     },
     {
@@ -2510,6 +2525,31 @@ export const createMachine: CreateKernel = () => {
     },
   ];
   /**
+   * The values a field of this may hold, where that is known as a set: read by the shape of what is left, telling
+   * nothing and noting nothing. A conditional not decided may hold what either branch may; a call of an instance,
+   * what the instance was found to give. Nothing where any path is not known, or the set is over the bound.
+   */
+  const possible = (p: NonNullable<typeof programs>, of: V, field: Sym, depth = 0): readonly V[] | undefined => {
+    const w = leftOf(of);
+    if (w === undefined || depth > 64) return undefined;
+    if (w instanceof Expr) {
+      const f = leftOf(w.fn);
+      if (f instanceof KernelPrim && f.name === "if" && w.args.length === 3) {
+        const sets = [w.args[1], w.args[2]].flatMap((branch): (readonly V[] | undefined)[] => {
+          const left = leftOf(branch);
+          const head = left instanceof Expr ? leftOf(left.fn) : undefined;
+          return left instanceof Refuted || (head instanceof KernelPrim && head.name === "refuse") ? [] : [possible(p, branch, field, depth + 1)];
+        });
+        if (sets.length === 0 || sets.some((x) => x === undefined)) return undefined;
+        return sets.length === 1 ? sets[0] : united(sets[0] as readonly V[], sets[1] as readonly V[]);
+      }
+      const instance = instanceNamed(p, f);
+      if (instance !== undefined) return instance.gives?.get(field.fqn)?.values;
+      if (f instanceof Writer && w.args.length === 2 && f.field.fqn === field.fqn) return [w.args[1]];
+    }
+    return undefined;
+  };
+  /**
    * The one place. What is known of the question, by the first rule that answers; nothing where none does. The
    * instance that knows nothing, while its body is evaluated, notes what is asked, in its own terms: only of
    * that can knowledge apply to the function. What an answer rests on is noted as used.
@@ -2529,7 +2569,10 @@ export const createMachine: CreateKernel = () => {
       if (text !== undefined) asker.asks.add(q.field === undefined ? text : `${q.field.fqn}@${text}`);
     }
     if (answer === undefined || by === undefined) {
-      if (q.field !== undefined && observed() && !known(q.of) && !(q.of instanceof Refuted)) did(q.of, { what: "field", field: q.field.fqn, answered: false });
+      if (q.field !== undefined && observed() && !known(q.of) && !(q.of instanceof Refuted)) {
+        const among = possible(p, q.of, q.field)?.length ?? 0;
+        did(q.of, { what: "field", field: q.field.fqn, answered: false, ...(among > 1 ? { among } : {}) });
+      }
       return undefined;
     }
     for (const fact of answer.rests) for (const used of p.using) used.add(fact);
@@ -2919,14 +2962,14 @@ export const createMachine: CreateKernel = () => {
           // nothing is checked after, and once more is enough: the second evaluation asks nothing the first did not.
           if (!again && instance.askedOpen === true && gives.size > 0 && !(left instanceof Refuted)) {
             instance.gives = gives;
-            if (observed()) did(site, { what: "again", function: out(fn), instance: numberOfInstance(instance), gives: [...gives.values()].map((g) => ({ about: out(left), value: out(g.value), field: g.field.fqn })) });
+            if (observed()) did(site, { what: "again", function: out(fn), instance: numberOfInstance(instance), gives: givenTold(gives, left) });
             return body(true);
           }
           instance.left = left;
           instance.whole = true;
           // What the first evaluation proved stands, whatever shape the second left.
           instance.gives = again ? new Map([...gives, ...(instance.gives ?? NOTHING_GIVEN)]) : gives;
-          if (observed()) did(site, { what: "done", function: out(fn), instance: numberOfInstance(instance), gives: [...instance.gives.values()].map((g) => ({ about: out(left), value: out(g.value), field: g.field.fqn })) });
+          if (observed()) did(site, { what: "done", function: out(fn), instance: numberOfInstance(instance), gives: givenTold(instance.gives, left) });
           return then(instance);
         });
       };
