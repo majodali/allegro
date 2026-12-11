@@ -13,7 +13,7 @@ import { test } from "node:test";
 
 import { runFile } from "../ext/run.js";
 import { page } from "./build.js";
-import { factsAt, openAt, specializations, between, frames, indent, isOwn, isProgram, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, shownAt, stepOver, summary, topBindings, where } from "./page/model.js";
+import { factsAt, openAt, specializations, tellsLapsed, between, frames, indent, isOwn, isProgram, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, shownAt, stepOver, summary, topBindings, where } from "./page/model.js";
 import { recorder } from "./record.js";
 import { RECORDING_VERSION, refusal, type Recording } from "./recording.js";
 import { recorded } from "./run.js";
@@ -498,6 +498,48 @@ test("the instance tree of a pinned specialization is the pinned tree", () => {
   assert.deepEqual(factsAt(r, 0), []);
   // Under the program's view the tree holds the specializations of the program's own functions: here, this one.
   assert.equal(specializations(r, true).length, 1);
+});
+
+test("the facts in force are those learnt and not yet lapsed, in the body open", () => {
+  // A specialization as the kernel tells it once it says when facts lapse: a branch in the function's body,
+  // an instance made on its second side, a branch inside the instance, then a claim.
+  const told: readonly (readonly [what: string, extra?: Record<string, number | boolean>])[] = [
+    ["begun"], // 0
+    ["learnt"], // 1: a is true
+    ["lapsed"], // 2
+    ["learnt"], // 3: a is false
+    ["instance", { instance: 1 }], // 4
+    ["learnt"], // 5: b is true
+    ["learnt"], // 6: c is true, inside the first
+    ["lapsed"], // 7: c
+    ["lapsed"], // 8: b
+    ["done", { instance: 1 }], // 9
+    ["met"], // 10
+    ["lapsed"], // 11: a is false
+    ["ended", { spent: 1 }], // 12
+  ];
+  const r: Recording = {
+    version: RECORDING_VERSION,
+    program: 0,
+    sources: [{ name: "made.alg", text: "a\n" }],
+    things: told.map(([what, extra], i) => ({ kind: "specializing", ahead: false, depth: 0, steps: i, text: `${what} ${i}`, detail: { what, ...extra }, values: [] })),
+    values: [],
+    ended: { printed: [], findings: [], steps: 0 },
+  };
+  assert.equal(tellsLapsed(r), true);
+  assert.deepEqual(factsAt(r, 1), [1]);
+  assert.deepEqual(factsAt(r, 2), [], "at a lapsed entry its fact is out of force");
+  assert.deepEqual(factsAt(r, 3), [3]);
+  assert.deepEqual(factsAt(r, 4), [], "an instance's body begins with what the instance knows, and none of what was in force around the call");
+  assert.deepEqual(factsAt(r, 6), [5, 6]);
+  assert.deepEqual(factsAt(r, 7), [5]);
+  assert.deepEqual(factsAt(r, 9), []);
+  assert.deepEqual(factsAt(r, 10), [3], "back in the function's body, what the instance learnt is not counted");
+  assert.deepEqual(factsAt(r, 11), []);
+  // A recording made before the kernel told it: the facts learnt, the later of one condition replacing the earlier.
+  const before: Recording = { ...r, things: r.things.filter((t) => t.detail?.what !== "lapsed") };
+  assert.equal(tellsLapsed(before), false);
+  assert.deepEqual(factsAt(before, 2), [1, 2], "nothing says the first fact is out of force");
 });
 
 test("the specialization view of a typed program leaves out the language's own specializations", () => {

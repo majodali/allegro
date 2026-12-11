@@ -492,12 +492,30 @@ export function openAt(r: Recording, entry: number): { readonly specialization: 
   return { specialization: s, ...(t.body[entry] < 0 ? {} : { instance: t.body[entry] }) };
 }
 
+const lapsing = new WeakMap<Recording, boolean>();
 /**
- * The facts learnt in the body open at an entry, up to that entry, as the places of their "learnt" entries,
- * oldest first. Those learnt inside an instance made from the body are not the body's own and are left out.
- * A condition learnt again replaces what was learnt of it before: the two sides of a branch tell the same
- * condition held and not held, one after the other. The kernel does not tell when a fact goes out of force,
- * so a fact of a branch that has ended is still listed.
+ * True of a recording whose kernel told when facts go out of force: it holds a "lapsed" entry, or no
+ * "learnt" at all. A recording made before the kernel told it holds "learnt" entries alone.
+ */
+export function tellsLapsed(r: Recording): boolean {
+  let found = lapsing.get(r);
+  if (found === undefined) {
+    const what = (w: string): boolean => r.things.some((t) => t.kind === "specializing" && t.detail?.what === w);
+    found = what("lapsed") || !what("learnt");
+    lapsing.set(r, found);
+  }
+  return found;
+}
+
+/**
+ * The facts in force in the body open at an entry, beside those the instance was made knowing: the places
+ * of their "learnt" entries, oldest first. Those learnt inside an instance made from the body are not the
+ * body's own and are left out. Each "learnt" is closed by a "lapsed", and the two nest as brackets do: a
+ * "lapsed" takes the newest fact of the body out of force. At a "lapsed" entry its own fact is out.
+ *
+ * A recording made before the kernel told "lapsed" (`tellsLapsed` is false of it) cannot say what is in
+ * force. Of it this gives the facts learnt so far, a condition learnt again replacing what was learnt of
+ * it before, and a fact of a branch that has ended is still among them.
  */
 export function factsAt(r: Recording, entry: number): number[] {
   const t = tree(r);
@@ -505,6 +523,16 @@ export function factsAt(r: Recording, entry: number): number[] {
   if (s === undefined || s < 0) return [];
   const b = t.body[entry];
   const from = b < 0 ? t.all[s].begun : t.all[s].instances[b].entry;
+  if (tellsLapsed(r)) {
+    const inForce: number[] = [];
+    for (let i = from; i <= entry; i++) {
+      const x = r.things[i];
+      if (x.kind !== "specializing" || t.spec[i] !== s || t.body[i] !== b) continue;
+      if (x.detail?.what === "learnt") inForce.push(i);
+      else if (x.detail?.what === "lapsed") inForce.pop();
+    }
+    return inForce;
+  }
   const latest = new Map<string, number>();
   for (let i = from; i <= entry; i++) {
     const x = r.things[i];

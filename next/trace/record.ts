@@ -296,7 +296,8 @@ export function recorder(textOf: (source: string) => string | undefined, program
     if (d.what === "sent") facts("applies", d.applies);
     if (d.what === "instance") facts("knows", d.knows);
     if (d.what === "again" || d.what === "done") facts("gives", d.gives);
-    if (d.what === "learnt") value("condition", d.condition);
+    // "lapsed" closes a "learnt" and names the same condition (the kernel stream's pull request #518).
+    if ("condition" in d) value("condition", d.condition);
     if (d.what === "used") facts("fact", [d.fact]);
     return { values: named, detail };
   };
