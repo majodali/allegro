@@ -1618,3 +1618,92 @@ measure then says how many reads are left for it.
 
 No terms introduced. "Carried into the branches" is the kernel's
 own wording for `carriedIn`; "case split" is of §10.
+
+### 22.9 Ruled in conversation, 2026-12-11: the loop is split from the paths that end it
+
+The maintainer reviewed the cases before answering §22.7, and the
+proposal changed. This subsection records what was counted, what
+was ruled, and what of §22.4 to §22.7 stands.
+
+**Counted.** Of the instances made in the seven cases and the
+parser engine, two give a set: `grow` in `grown` and `pick` in
+`picked`, each the field `type` with two values. They are one
+case: a function that calls itself as the last thing it does,
+whose paths that do not call it give different types. Both
+programs were written to show a set. No other field than `type`
+exists, so no other set of facts has been met.
+
+**The maintainer's view.** "There will not be a simple general
+rule determining where to put the split - it's an optimization
+question." A function that does not call itself is unfolded in
+place, so the split is there in its unfolded body. A function
+that calls itself is unfolded one level already, and that leaves
+the union on the call inside. Two transformations were weighed,
+"semantically the same":
+
+1. The function takes a function as one more argument and applies
+   it to what each path that does not call it gives. The rest of
+   the caller is passed as that function.
+2. The function is split in two. The first keeps the calls of
+   itself, and where a path does not call it, gives back the
+   function's arguments. The second calls the first and applies
+   what it gives to the expressions of those paths. The second
+   replaces the function; it does not call itself, so it is
+   unfolded in place.
+
+**Ruled:**
+
+- "Let's go with option 2, and apply the transformation to every
+  tail recursive function."
+- The first function gives back a tag with the arguments, which
+  says which path ended it: "returning a tag is the right
+  solution." The second function reads the tag. No condition of
+  the program is evaluated twice.
+- "The recursion handling solution should check for tail
+  recursion - if the function is not tail recursive then it
+  should log the function and fail, so we can address the new
+  case then."
+- No new cases are written until one arises.
+
+**Written out for `pick`:**
+
+```
+pick(n, a) => if n == 0 then Sq(a) else if n == 1 then Rect(a, a) else pick(n - 2, a)
+
+    is made into
+
+pick_loop(n, a) => if n == 0 then [0, n, a] else if n == 1 then [1, n, a] else pick_loop(n - 2, a)
+pick(n, a) => (r => if r.0 == 0 then Sq(r.2) else Rect(r.2, r.2))(pick_loop(n, a))
+```
+
+`grow` is the same with `a + 1` handed on. The loop gives one
+shape whatever path ends it, so nothing it gives is a set.
+
+**What of §22.4 to §22.7 stands:**
+
+- §22.4, a call carried into the branches of a conditional it is
+  handed, is still needed: it is what reads `.side` in each branch
+  of the second function, and in `either` today. The maintainer's
+  words for it: "Specialization would then pull the calling
+  expression into the branches of the non-recursive paths and the
+  split resolved."
+- §22.5, the test of a field at run time, is not needed for the
+  one case met. It is not proposed.
+- Asks 1 to 3 of §22.7 are answered by the above. Ask 4: §3.2's
+  point on where the split is made is replaced by this
+  subsection.
+
+**Open, asked of the maintainer:** what "fail" covers. Read as
+written beside "every tail recursive function", every function
+that calls itself other than last would fail to specialize, and
+`sum` of case `summed` and much of the parser engine are such.
+The review session's reading: a function that calls itself other
+than last is left as it is today, and is logged and the
+specialization fails only where its instance is found to give a
+set, which is the case not yet met.
+
+**For the build, not settled here:** what the first function
+gives back beside the tag is what the ending paths read, which is
+the arguments in the two cases and may be more in another; and
+every call of the standard language goes through `applied`, so
+"calls itself last" is read off the body an instance left.
