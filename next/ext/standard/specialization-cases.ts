@@ -3,7 +3,22 @@
 //
 // Whose: the kernel stream (lane R).
 
-import { own, type SpecializationCase } from "./specialization-case.js";
+import { own, type SpecializationCase, type TraceCondition } from "./specialization-case.js";
+
+/**
+ * Since 2026-12-11 (docs/records/book-pass/conforming-type.md, section 24): the use of a value that is one of
+ * two is carried into each. The last read told that a field is one of two values is of the value the program
+ * hands on; the read after it is the same read made of one of the two, and is answered.
+ */
+const CARRIED: TraceCondition = {
+  says: "after the last read told that a field is one of two values, the read is made of each and answered",
+  holds: (lines) => {
+    const reads = lines.filter((l) => l.did.what === "field");
+    const last = reads.reduce((at, l, i) => (l.did.what === "field" && !l.did.answered && l.did.among === 2 ? i : at), -1);
+    const next = reads[last + 1]?.did;
+    return last >= 0 && next !== undefined && next.what === "field" && next.answered;
+  },
+};
 
 export const CASES: readonly SpecializationCase[] = [
   {
@@ -69,6 +84,7 @@ export const CASES: readonly SpecializationCase[] = [
     trace: [
       { says: "each list of arguments written in the program is known in part", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "met" && l.did.arguments.length === 2 && l.did.arguments[1].known === "none") },
       { says: "no read of a field of what the program makes goes unanswered", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "field" && !l.did.answered) },
+      CARRIED,
     ],
   },
   {
@@ -89,6 +105,7 @@ export const CASES: readonly SpecializationCase[] = [
       { says: "an instance's answer is found to carry a field with a set of two values", holds: (lines) => lines.some((l) => l.did.what === "done" && l.did.gives.some((g) => g.values.length === 2)) },
       { says: "a read of a field written in the program is told that the field is one of two values", holds: (lines) => lines.some((l) => own(l) && l.did.what === "field" && !l.did.answered && l.did.among === 2) },
       { says: "each fact told holds its one value among its values", holds: (lines) => lines.every((l) => l.did.what !== "done" || l.did.gives.every((g) => g.values.includes(g.value))) },
+      CARRIED,
     ],
   },
   {
@@ -107,6 +124,22 @@ export const CASES: readonly SpecializationCase[] = [
     trace: [
       { says: "an instance's answer is found to carry a field with a set of two values", holds: (lines) => lines.some((l) => l.did.what === "done" && l.did.gives.some((g) => g.values.length === 2)) },
       { says: "a read of a field written in the program is told that the field is one of two values", holds: (lines) => lines.some((l) => own(l) && l.did.what === "field" && !l.did.answered && l.did.among === 2) },
+      CARRIED,
     ],
+  },
+  {
+    // The same, with a type declared for the answer. The declaration leaves a claim around the call of the
+    // function itself, which every turn would make of the one answer. The claim is left out of the loop
+    // (docs/records/book-pass/conforming-type.md, sections 23.3 and 24).
+    name: "checked",
+    program: [
+      "Sq = Type.define({side: Int})",
+      "Rect = Type.define({side: Int, other: Int})",
+      "pick(n: Int, a: Int): Any => if n == 0 then Sq(a) else if n == 1 then Rect(a, a) else pick(n - 2, a)",
+      "shown(n, a) => pick(value.typed(n, Int), value.typed(a, Int)).side + 1",
+    ],
+    specialized: "shown",
+    calls: ["4, 5", "3, 5", "0, 5"],
+    trace: [CARRIED],
   },
 ];

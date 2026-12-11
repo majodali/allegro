@@ -326,7 +326,25 @@ export const createMachine: CreateKernel = () => {
     gives?: Given;
     /** True where something asked what a call of it carries while its body was open and nothing was known of that yet. */
     askedOpen?: boolean;
+    /** True where a body other than its own called it while its own was open: it reaches itself through others. */
+    calledElsewhere?: boolean;
+    /** Where its body is a loop split from the paths that end it: those paths (`splitOf`). */
+    split?: Split;
   }
+  /**
+   * A loop split from the paths that end it (docs/records/book-pass/conforming-type.md, sections 22.9 and 24).
+   * The instance's body gives back, where a path ends the loop, a structure: the number of the path, then what
+   * the paths read of the instance's unknowns. A call of the instance from outside its body is the path the
+   * number says, with each unknown read from that structure (`finished`).
+   */
+  interface Split {
+    /** The paths that end the loop, each as the body left it, in the order of their numbers. */
+    readonly ends: readonly V[];
+    /** The unknowns of the instance the paths read, in the order the loop gives them back. */
+    readonly read: readonly Param[];
+  }
+  /** The calls of an instance split that give its structure and not its answer: those its own loop makes, and the one each call from outside reads. */
+  const loopCalls = new WeakSet<object>();
   /** What an answer carries, by the name of each field known. */
   type Given = ReadonlyMap<string, { readonly field: Sym; readonly values: readonly V[] }>;
   /**
@@ -2730,6 +2748,197 @@ export const createMachine: CreateKernel = () => {
   };
   const holds = (p: NonNullable<typeof programs>, fact: Fact): boolean => p.facts.some((f) => f === fact || (f.key === fact.key && sameInformation(f.value, fact.value)));
 
+  const THEN = kernelPrims.get("then");
+  const SAME = kernelPrims.get("same");
+  const GET = kernelPrims.get("get");
+  /** The most levels of a path that ends a loop: a deeper one is not moved, and the loop is not split. */
+  const SPLIT_DEPTH = 150;
+  /**
+   * What a part of what a body left holds, for the split: a call of the instance itself, with where the
+   * first one found sits; the instance's unknowns; and whether it holds `tree`, which is not walked.
+   * `fixed` is false where the part holds something that cannot be written in another body: a value not
+   * evaluated, a decision, a name or a function of the body, or a part too deep.
+   */
+  const heldIn = (p: NonNullable<typeof programs>, of: Specialized, root: V, tree: V | undefined): { self: "none" | "argument" | "function"; read: Set<Param>; tree: boolean; fixed: boolean } => {
+    const found = { self: "none" as "none" | "argument" | "function", read: new Set<Param>(), tree: false, fixed: true };
+    const seenParts = new Set<V>();
+    const walk = (v0: V, depth: number, inFn: boolean): void => {
+      let v = v0;
+      while (v instanceof Lazy) {
+        if (!v.done && !finals?.has(v) && !heldLeft.has(v)) {
+          // One made before the specialization is a value of the program around: it holds nothing of this body.
+          if (v.serial >= p.before) found.fixed = false;
+          return;
+        }
+        v = v.value;
+      }
+      if (v === tree) {
+        found.tree = true;
+        return;
+      }
+      if (v instanceof Param) {
+        if (of.params.includes(v)) found.read.add(v);
+        else if (unknownOf.has(v)) found.fixed = false;
+        return;
+      }
+      if (v instanceof Decided || v instanceof NameRef) {
+        if (!(v instanceof NameRef) || p.scopes.has(bindingOf(v)?.scope as ScopeV)) found.fixed = false;
+        return;
+      }
+      if (v instanceof Refuted) {
+        if (refutedFrom.has(v)) found.fixed = false;
+        return;
+      }
+      if (!(v instanceof Expr || (v instanceof Struct && !settled.has(v) && p.anew.has(v)) || (v instanceof Fn && p.anew.has(v))) || seenParts.has(v)) return;
+      seenParts.add(v);
+      if (depth > SPLIT_DEPTH) {
+        found.fixed = false;
+        return;
+      }
+      if (v instanceof Fn) {
+        found.fixed = false;
+        walk(v.body, depth + 1, true);
+      } else if (v instanceof Struct) for (const [, e] of v.entries) walk(e, depth + 1, inFn);
+      else {
+        if (v.fn === of.ref && found.self === "none") found.self = inFn ? "function" : "argument";
+        walk(v.fn, depth + 1, inFn);
+        for (const a of v.args) walk(a, depth + 1, inFn);
+      }
+    };
+    walk(root, 0, false);
+    return found;
+  };
+  /**
+   * The split of an instance whose body calls the instance itself, read off what the body left; nothing where it
+   * is not split. It is split where every such call is the last thing a path does: the whole of a branch of the
+   * conditionals the body left is made of.
+   *
+   * A declared type of the answer leaves a claim around such a call, which reads what the call gives and none of
+   * the instance's unknowns. Every turn would make that claim of the one answer, and the path that ends the loop
+   * makes it of what it gives. So the claim is left out of the loop, and the call is last (section 23.3).
+   *
+   * A call of itself that is not last is one of the forms known and left as they were (section 23.2): the
+   * answer built from the call's, and the function reached through others. One inside a function written in the
+   * body, and a claim around the call that reads an unknown, are forms not met: they are faults, said at once.
+   */
+  const splitOf = (p: NonNullable<typeof programs>, of: Specialized, left: V): { split: Split; loop: () => V } | undefined => {
+    if (of.calledElsewhere === true || left instanceof Refuted) return undefined;
+    const isIf = (x: V | undefined): x is Expr => x instanceof Expr && leftOf(x.fn) === IF && x.args.length === 3;
+    const isCall = (x: V | undefined): x is Expr => x instanceof Expr && x.fn === of.ref;
+    /** The call of the instance a path ends in: the call itself, or the call a claim of its answer stands around. */
+    const callOf = (x: V | undefined): Expr | undefined => {
+      if (isCall(x)) return x;
+      if (!(x instanceof Expr && leftOf(x.fn) === THEN && x.args.length === 2)) return undefined;
+      const call = leftOf(x.args[1]);
+      if (!isCall(call)) return undefined;
+      const h = holds(x.args[0], call);
+      if (!h.tree || h.self !== "none") return undefined;
+      if (h.read.size > 0) throw new KernelFault("specializing, a claim around a function's call of itself reads what the function was handed: a form of recursion not met before");
+      return call;
+    };
+    const ends: V[] = [];
+    const read = new Set<Param>();
+    let [calls, fixed, apart] = [0, true, false];
+    const holds = (v: V, tree: V | undefined): ReturnType<typeof heldIn> => {
+      const h = heldIn(p, of, v, tree);
+      if (h.self === "function") throw new KernelFault("specializing, a function calls itself from inside a function written in its body: a form of recursion not met before");
+      return h;
+    };
+    const paths = (v: V, depth: number): void => {
+      const x = leftOf(v);
+      if (x === undefined || depth > SPLIT_DEPTH) {
+        fixed = false;
+        return;
+      }
+      if (isIf(x)) {
+        if (holds(x.args[0], undefined).self !== "none") apart = true;
+        paths(x.args[1], depth + 1);
+        paths(x.args[2], depth + 1);
+        return;
+      }
+      const call = callOf(x);
+      if (call !== undefined) {
+        calls++;
+        if (call.args.some((a) => holds(a, undefined).self !== "none")) apart = true;
+        return;
+      }
+      const h = holds(x, undefined);
+      if (h.self !== "none") apart = true;
+      if (!h.fixed) fixed = false;
+      for (const q of h.read) read.add(q);
+      ends.push(x);
+    };
+    paths(left, 0);
+    // No call of itself that is last: the body is no loop. A call that is not last: a form left as it was.
+    if (calls === 0 || apart || !fixed || ends.length === 0) return undefined;
+    const given = of.params.filter((q) => read.has(q));
+    let n = 0;
+    const loopOf = (v: V): V => {
+      const x = leftOf(v) as V;
+      if (isIf(x)) return keep(x, new Expr(x.fn, [x.args[0], loopOf(x.args[1]), loopOf(x.args[2])]));
+      const call = callOf(x);
+      if (call !== undefined) {
+        loopCalls.add(call);
+        return call;
+      }
+      const end = new Struct([[null, count64(n++)], ...given.map((q) => [null, q as V] as const)]);
+      built.add(end);
+      p.anew.add(end);
+      return end;
+    };
+    return { split: { ends, read: given }, loop: () => loopOf(left) };
+  };
+  /**
+   * A call from outside its body of an instance that is split: the path that ended the loop, by its number, with
+   * each unknown the paths read taken from what the loop gave back. The loop is called once and its structure
+   * held. What is left is a choice between the paths, so a use of it is carried into each (`carriedInto`).
+   */
+  const finished = (p: NonNullable<typeof programs>, to: Specialized, call: Expr, scope: ScopeV): V => {
+    const s = to.split as Split;
+    const held = (e: Expr): V => {
+      const one = new Lazy(e, scope);
+      if (finals === undefined) throw new KernelFault("specializing, a loop was split where nothing is held for later");
+      finals.add(one);
+      heldLeft.add(one);
+      return one;
+    };
+    loopCalls.add(call);
+    const gave = held(call);
+    const places = new Map<V, V>(s.read.map((q, j) => [q, held(new Expr(GET as V, [gave, count64(j + 1)]))] as const));
+    const memo = new Map<V, V>();
+    const moved = (v: V): V => {
+      const placed = places.get(v);
+      if (placed !== undefined) return placed;
+      const had = memo.get(v);
+      if (had !== undefined) return had;
+      let r: V = v;
+      if (v instanceof Lazy) {
+        const x = leftOf(v);
+        const m = x === undefined ? undefined : moved(x);
+        r = m === undefined || m === x ? v : m instanceof Expr ? held(m) : m;
+      } else if (v instanceof Expr) {
+        const parts = [v.fn, ...v.args].map(moved);
+        if (parts.some((x, i) => x !== (i === 0 ? v.fn : v.args[i - 1]))) r = keep(v, new Expr(parts[0], parts.slice(1)));
+      } else if (v instanceof Struct && !settled.has(v) && p.anew.has(v)) {
+        const entries = v.entries.map(([k, e]) => [k, moved(e)] as const);
+        if (entries.some(([, e], i) => e !== v.entries[i][1])) {
+          r = keep(v, new Struct(entries));
+          built.add(r as Struct);
+          p.anew.add(r as Struct);
+          if (writtenOut.has(v)) writtenOut.add(r as Struct);
+        }
+      }
+      if (typeof v === "object" && v !== null) memo.set(v, r);
+      return r;
+    };
+    const ends = s.ends.map(moved);
+    let path = ends[ends.length - 1];
+    if (ends.length > 1) {
+      const number = held(new Expr(GET as V, [gave, count64(0)]));
+      for (let k = ends.length - 2; k >= 0; k--) path = new Expr(IF as V, [new Expr(SAME as V, [number, count64(k)]), ends[k], path]);
+    }
+    return path;
+  };
   /**
    * A call, met while a function is specialized, to a function being opened, under a condition
    * not decided. It goes to a specialized instance of the function made for the arguments that are known.
@@ -2938,7 +3147,11 @@ export const createMachine: CreateKernel = () => {
       // (docs/records/book-pass/what-is-known.md, section 24).
       const answered = answer !== undefined && (answer instanceof Bits || answer instanceof Struct || answer instanceof Fn) && settledBefore(p, answer) && knownInFull(answer);
       if (observed()) did(site, { what: "sent", function: out(fn), instance: numberOfInstance(to), how, applies: applies.map(factTold), answered });
-      return answered ? (answer as V) : new Expr(to.ref, rest);
+      if (answered) return answer as V;
+      // Called from another body while its own is open, the instance reaches itself through others: it is not split.
+      if (!to.whole && p.current !== to) to.calledElsewhere = true;
+      const call = new Expr(to.ref, rest);
+      return to.whole && to.split !== undefined ? finished(p, to, call, scope) : call;
     };
     const sameArguments = (c: Specialized): boolean => c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameArgument(a, args[i] as V)));
     const argsFound = args;
@@ -3009,11 +3222,19 @@ export const createMachine: CreateKernel = () => {
             if (observed()) did(site, { what: "again", function: out(fn), instance: numberOfInstance(instance), gives: givenTold(gives, left) });
             return body(true);
           }
-          instance.left = left;
-          instance.whole = true;
           // What the first evaluation proved stands, whatever shape the second left.
           instance.gives = again ? new Map([...gives, ...(instance.gives ?? NOTHING_GIVEN)]) : gives;
+          // Every body that calls its own instance is read for its form. The loop is split from the paths that end it
+          // only where those paths give a set of values in some field: a loop whose answer is known as one thing gains
+          // nothing by it, and each call from outside would build a structure and read it (measured: section 24.3).
+          const form = splitOf(p, instance, left);
+          const split = form !== undefined && [...instance.gives.values()].some((g) => g.values.length > 1) ? form : undefined;
+          instance.left = split?.loop() ?? left;
+          instance.split = split?.split;
+          instance.whole = true;
           if (observed()) did(site, { what: "done", function: out(fn), instance: numberOfInstance(instance), gives: givenTold(instance.gives, left) });
+          // The loop gives its structure, of which nothing is known; what the paths give is read where each call is finished.
+          if (split !== undefined) instance.gives = NOTHING_GIVEN;
           return then(instance);
         });
       };
@@ -3128,6 +3349,8 @@ export const createMachine: CreateKernel = () => {
       if (v instanceof Lazy) yield walk(v.value);
       else if (v instanceof Expr) {
         n += 1;
+        // A loop that was split gives its structure. Only its own turns and the reading of a call from outside may call it.
+        if (v.fn instanceof Param && instancesNamed.get(v.fn)?.instance.split !== undefined && !loopCalls.has(v)) throw new KernelFault("specializing, a loop that was split is called where its answer is wanted");
         for (const x of [v.fn, ...v.args]) yield walk(x);
       } else if (v instanceof Struct) {
         if (!settled.has(v)) for (const [, e] of v.entries) yield walk(e);
