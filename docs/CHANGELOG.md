@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-10 — A host is told when facts go out of force (B-174
+  (the book pass)).**
+  `docs/records/book-pass/told-to-an-observer.md` §10, one ask.
+  The tool stream's need 10. The specializer tells `"lapsed"`
+  where what a branch or a claim learnt is in force no longer;
+  each `"learnt"` has one, nested as brackets are.
 - **2026-12-10 — The set of a field's values, in a join and in
   what an instance gives back (B-174 (the book pass)).**
   `docs/records/book-pass/conforming-type.md` §20, ruled.
