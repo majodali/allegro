@@ -574,6 +574,12 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-11 — Part two, the split, proposed (B-174 (the book
+  pass)).** `docs/records/book-pass/conforming-type.md` §22, four
+  asks. Nothing built. Measured: reads meet a set only in the three
+  cases written to show one, and the parser engine reads no field.
+  Proposed in two steps: a call carried into the branches of a
+  conditional it is handed, then the test of a field at run time.
 - **2026-12-10 — A fact about an entry makes a structure known in
   part (B-174 (the book pass)).**
   `docs/records/book-pass/conforming-type.md` §21, two asks. The
