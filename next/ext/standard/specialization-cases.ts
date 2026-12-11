@@ -71,4 +71,24 @@ export const CASES: readonly SpecializationCase[] = [
       { says: "no read of a field of what the program makes goes unanswered", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "field" && !l.did.answered) },
     ],
   },
+  {
+    // A function that calls itself and gives a value of one type on one path and of another on a second. What
+    // its instance gives back holds the set of the two types, and the read of the type of its answer is told that
+    // it is one of two (docs/records/book-pass/conforming-type.md, section 20). Every argument is worked out
+    // anew at each call, so the call inside meets the instance whose body is open.
+    name: "grown",
+    program: [
+      "Sq = Type.define({side: Int})",
+      "Rect = Type.define({side: Int, other: Int})",
+      "grow(n: Int, a: Int) => if n == 0 then Sq(a + 0) else if n == 1 then Rect(a + 0, a + 1) else grow(n - 2, a + 1)",
+      "shown(n, a) => grow(value.typed(n, Int), value.typed(a, Int)).side + 1",
+    ],
+    specialized: "shown",
+    calls: ["4, 5", "3, 5", "0, 5"],
+    trace: [
+      { says: "an instance's answer is found to carry a field with a set of two values", holds: (lines) => lines.some((l) => l.did.what === "done" && l.did.gives.some((g) => g.values.length === 2)) },
+      { says: "a read of a field written in the program is told that the field is one of two values", holds: (lines) => lines.some((l) => own(l) && l.did.what === "field" && !l.did.answered && l.did.among === 2) },
+      { says: "each fact told holds its one value among its values", holds: (lines) => lines.every((l) => l.did.what !== "done" || l.did.gives.every((g) => g.values.includes(g.value))) },
+    ],
+  },
 ];
