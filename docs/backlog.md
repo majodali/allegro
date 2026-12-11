@@ -4200,7 +4200,8 @@ table and the stream plans.
   lane R's PR #507. Chunk T6, the program's view, added by the
   maintainer on 2026-12-10, merged at PR #511. Chunk T7, the
   specialization view, is in the plan's §5.2, ruled on 2026-12-10; its first increment,
-  the instance tree, is at its pull request. The specializer's trace
+  the instance tree, merged at PR #516. The facts in force, built on
+  lane R's PR #518, are at their pull request. The specializer's trace
   (`next/ext/show-trace.ts`) explains one kind of evaluation as lines
   of text. The maintainer's words: "it needs a wrapper that helps
   explain the output in the context of the source itself, for any

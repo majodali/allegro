@@ -3891,6 +3891,12 @@ Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
 2026-12-09 with the plan; entries newest first, directly below this
 line.
 
+- **2026-12-11 — The facts in force (B-223 (a trace observer and
+  debugger for the new kernel)).** The specialization view lists the
+  facts in force in the open body at the selected entry: those learnt
+  and not yet lapsed. It reads the "lapsed" entries the kernel stream
+  built in PR #518, and falls back to the facts learnt, saying so, for
+  a recording without them.
 - **2026-12-10 — T7a, the instance tree (B-223 (a trace observer and
   debugger for the new kernel)).** The specialization view's first
   increment: a fourth pane beneath the list of trace entries shows
