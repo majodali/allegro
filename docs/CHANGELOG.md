@@ -581,8 +581,8 @@ name.
   from an argument, as `f(n) => [n]` does for the array's type,
   never answered: the field was carried as the specialization
   left it. It is now written as the field's writer applied. One
-  kernel test and the case `built`. A second fault is recorded
-  and not mended.
+  kernel test and the case `built`. A specialization that does
+  not settle is recorded and not mended.
 - **2026-12-11 — The observer may ask for a pause, and `open`
   gives the calls open (B-174 (the book pass)).**
   `docs/records/book-pass/told-to-an-observer.md` §12.9 and §13,

@@ -2089,19 +2089,35 @@ where an element fact could tell something: every item is a
 `Sq`, and the read of `.side` in the second loop is told nothing
 (72 reads of a type are told nothing while it is specialized).
 
-### 25.5 A second fault, found and not mended
+### 25.5 A specialization that does not settle, found and not mended
 
 `build(n, out) => if n == 0 then out else build(n - 1, [n])`,
-specialized, is refuted: "what is applied is no function". As
-written, `build(1, []).length` prints 1. The specialization does
-not end with a function made. It is on main as it was before
-this mend, and the mend does not touch it. Not yet traced.
+specialized with 100,000 steps, spends them all and makes no
+function. `specialize` then answers with its failure "limit", as
+it does for any budget spent. (A program that applies that answer
+is refuted, "what is applied is no function": that is the
+program's to handle, and no fault.)
+
+- It makes 1,235 instances before the steps are spent: 614 of
+  `applied` at the two calls of the program's line, and 617 of
+  `items_range`, in turns, each inside the one before. Each is
+  made "knowing nothing", and none is met again as one made
+  before.
+- The same function with `out + 1`, or with `out.concat(out)`,
+  in place of `[n]` settles and answers as written.
+- It is the same on main before this mend. Not yet traced
+  further.
+
+So an array written out with an unknown in it, handed to the
+function's own call, is specialized without end. The budget
+holds it, and nothing wrong is answered.
 
 ### 25.6 Asks
 
-1. **Is the second fault (§25.5) traced and mended next, before
-   element facts?** Recommended: yes. A function made that
-   answers wrongly comes before one that answers faster.
+1. **Is the specialization that does not settle (§25.5) traced
+   and mended next, before element facts?** Recommended: yes. A
+   loop that builds an array from what it is given is the plain
+   way to make one, and element facts are about such arrays.
 2. **Is case `built` taken, as one that arose?** Recommended:
    yes.
 

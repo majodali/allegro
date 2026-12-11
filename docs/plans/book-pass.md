@@ -3895,8 +3895,9 @@ its approval.
 - **2026-12-11 — a carried field is written out** (the review
   session). `docs/records/book-pass/conforming-type.md` §25: a
   fault found while measuring arrays for element facts, mended.
-  A second fault recorded (§25.5). Next, as asked there: the
-  second fault, then element facts on case `built`.
+  A specialization that does not settle is recorded (§25.5).
+  Next, as asked there: that one, then element facts on case
+  `built`.
 - **2026-12-11 — needs 5 and 6 built** (the review session).
   `docs/records/book-pass/told-to-an-observer.md` §12.9: the six
   asks ruled as recommended. §13: the pause and `open` built,
