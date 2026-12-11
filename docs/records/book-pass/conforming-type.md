@@ -1478,3 +1478,236 @@ stands, and part two, the split, is next, proposed on its own.
 ### 21.7 Terms introduced
 
 No terms introduced.
+
+## 22. Proposed, 2026-12-11: part two, the split
+
+Part two of §19, ruled next in §21.6. Nothing is built. This
+section says what was measured, what the kernel has already, and
+the split proposed in two steps.
+
+### 22.1 Measured
+
+Counted from the trace, on the tree of §21.
+
+| Program | Reads of a field | Not answered | Meeting a set |
+|---|---|---|---|
+| `counted` | 177 | 113 | 0 |
+| `walked` | 117 | 106 | 0 |
+| `summed` | 110 | 89 | 0 |
+| `swapped` | 58 | 51 | 0 |
+| `either` | 47 | 38 | 3 |
+| `grown` | 366 | 289 | 18 |
+| `picked` | 210 | 169 | 18 |
+| the parser engine | 0 | 0 | 0 |
+
+- Every set met holds two values. None is over the bound.
+- The parser engine reads no field: it is written in Allegretto,
+  which has no `type`. Of its 879 instances none gives a set. The
+  split touches programs of the standard language only.
+- In each of the three cases the reads come of one place in the
+  program: the read of `.side` from what the function gives. In
+  `grown` and `picked` one such read is told as three lines, the
+  third branch, the inner conditional and the whole.
+
+### 22.2 Where the set is read
+
+`x.side` is `member(x, name)` of
+`next/ext/standard/lib/standard.alg`. `member` reads the type of
+`x` in three of its parts: `is_plain`, `has_type` and `type_of`.
+Each read is the kernel's `carried(value, name, otherwise)`. The
+search that costs follows them: `member_of`, then the members of
+the type by name.
+
+So the first course of §19.4, a choice around the smallest part
+that holds the read, would write three choices in `member`, each
+around a read that costs little, and the search after them would
+still not know the type. The second course is the one that pays:
+the choice is written where the value is handed to what reads it.
+
+### 22.3 What the kernel has already
+
+- **A call goes to an instance made for what is known of what it
+  is handed**, a field of an argument with the rest. An instance
+  of `member` that knows the type of `p` decides all three reads
+  and runs the search while specializing.
+- **What a function reads is noted** (`asks`): the kernel knows
+  that `member` asks the type of its first argument.
+- **A use of a choice is carried into its branches**
+  (`carriedIn`): a primitive handed a conditional not decided is
+  worked out for each branch, and what is left is the choice
+  between the two answers on the one condition, evaluated once.
+  Today this is for a primitive whose branches are known values.
+
+### 22.4 Step one: a call is carried into the branches of what it is handed
+
+Where a call hands over a conditional not decided, and
+
+- the function called asks a field of that argument,
+- the set of the field over the branches holds two values or
+  more, and no more than the bound,
+
+the call is written once for each branch, under the conditional's
+own condition:
+
+```
+member(if c then A else B, name)
+    is left as
+if c then member(A, name) else member(B, name)
+```
+
+Each call then goes to an instance as any call does, knowing what
+its branch carries. A branch that is itself such a conditional is
+carried into in turn. A branch whose own set holds two values or
+more, which no condition of the program tells apart, stays a call
+of the instance that knows nothing: step two is for that.
+
+- **No test is written that the program did not write.** The
+  condition is the program's, and it is evaluated once.
+- **Nothing is split that does not gain.** A function that does
+  not ask the field is called as before. So is one handed a
+  conditional whose branches carry the field alike.
+- **The code is written twice.** Ruled in §19.8: common
+  subexpression elimination comes if the growth is a problem.
+- **This is the maintainer's remark of §19.8 as built:** the set
+  of types is not turned into a set of members and then a set of
+  what is read. Each operation is done once for each case, inside
+  the case.
+
+Expected, to be measured: `either` reads `.side` with no search
+at run time on either branch. `grown` and `picked` do on two
+branches of three; the third is the call of the function itself.
+
+### 22.5 Step two: the test of a field
+
+The third branch of `picked` is what an instance gives back, with
+a set of two types. No condition of the program tells them apart
+there, so a test has to be written: the field read at run time,
+compared with each value but the last (§3.2).
+
+That needs one thing not yet built: how two values of a field
+are found to be one at run time. §3 leaves it to the registration
+of the field, and for `type` says the name (§13.1). A type is a
+structure with its members, so comparing the whole is not the
+kernel's `same`.
+
+Step two is proposed on its own, after step one is measured. The
+measure then says how many reads are left for it.
+
+### 22.6 What stays as it is
+
+- A read is answered only by a set of one (§20.1).
+- The bound on a set is 4 (§5).
+- Over the bound nothing is split and the search stays (§3.2).
+
+### 22.7 Asks
+
+1. **Is the split written where the value is handed over, not at
+   each read?** §22.2. Recommended: yes.
+2. **Is step one built: a call carried into the branches of a
+   conditional it is handed, on the conditional's own condition?**
+   §22.4. Recommended: yes.
+3. **Is step two, the test of a field at run time, proposed on
+   its own after step one is measured?** §22.5. Recommended: yes.
+4. **Does this change §3.2?** §3.2 says the split is made where
+   the field is first read and covers the rest of that function's
+   body. Step one makes it one call earlier and covers the whole
+   of the function called. Recommended: §3.2 is kept as ruled and
+   §22 recorded as what replaces that point.
+
+### 22.8 Terms introduced
+
+No terms introduced. "Carried into the branches" is the kernel's
+own wording for `carriedIn`; "case split" is of §10.
+
+### 22.9 Ruled in conversation, 2026-12-11: the loop is split from the paths that end it
+
+The maintainer reviewed the cases before answering §22.7, and the
+proposal changed. This subsection records what was counted, what
+was ruled, and what of §22.4 to §22.7 stands.
+
+**Counted.** Of the instances made in the seven cases and the
+parser engine, two give a set: `grow` in `grown` and `pick` in
+`picked`, each the field `type` with two values. They are one
+case: a function that calls itself as the last thing it does,
+whose paths that do not call it give different types. Both
+programs were written to show a set. No other field than `type`
+exists, so no other set of facts has been met.
+
+**The maintainer's view.** "There will not be a simple general
+rule determining where to put the split - it's an optimization
+question." A function that does not call itself is unfolded in
+place, so the split is there in its unfolded body. A function
+that calls itself is unfolded one level already, and that leaves
+the union on the call inside. Two transformations were weighed,
+"semantically the same":
+
+1. The function takes a function as one more argument and applies
+   it to what each path that does not call it gives. The rest of
+   the caller is passed as that function.
+2. The function is split in two. The first keeps the calls of
+   itself, and where a path does not call it, gives back the
+   function's arguments. The second calls the first and applies
+   what it gives to the expressions of those paths. The second
+   replaces the function; it does not call itself, so it is
+   unfolded in place.
+
+**Ruled:**
+
+- "Let's go with option 2, and apply the transformation to every
+  tail recursive function."
+- The first function gives back a tag with the arguments, which
+  says which path ended it: "returning a tag is the right
+  solution." The second function reads the tag. No condition of
+  the program is evaluated twice.
+- "The recursion handling solution should check for tail
+  recursion - if the function is not tail recursive then it
+  should log the function and fail, so we can address the new
+  case then."
+- No new cases are written until one arises.
+
+**Written out for `pick`:**
+
+```
+pick(n, a) => if n == 0 then Sq(a) else if n == 1 then Rect(a, a) else pick(n - 2, a)
+
+    is made into
+
+pick_loop(n, a) => if n == 0 then [0, n, a] else if n == 1 then [1, n, a] else pick_loop(n - 2, a)
+pick(n, a) => (r => if r.0 == 0 then Sq(r.2) else Rect(r.2, r.2))(pick_loop(n, a))
+```
+
+`grow` is the same with `a + 1` handed on. The loop gives one
+shape whatever path ends it, so nothing it gives is a set.
+
+**What of §22.4 to §22.7 stands:**
+
+- §22.4, a call carried into the branches of a conditional it is
+  handed, is still needed: it is what reads `.side` in each branch
+  of the second function, and in `either` today. The maintainer's
+  words for it: "Specialization would then pull the calling
+  expression into the branches of the non-recursive paths and the
+  split resolved."
+- §22.5, the test of a field at run time, is not needed for the
+  one case met. It is not proposed.
+- Asks 1 to 3 of §22.7 are answered by the above. Ask 4: §3.2's
+  point on where the split is made is replaced by this
+  subsection.
+
+**What "fail" covers, ruled the same day.** The review session
+asked whether a function that calls itself other than last is
+left as it is today, and fails only where its instance gives a
+set. The maintainer: "No - I mean throw an exception so we
+immediately investigate the case. It's important we handle every
+recursive form necessary, but no unnecessary ones." So a function
+that calls itself other than last, met while specializing, throws.
+`sum` of case `summed` is such a function (`n + sum(n - 1)`), and
+others are expected in the standard library and the parser
+engine. Each is a case to look into as it is met. They are
+counted first, before the build, so the forms there are can be
+seen together.
+
+**For the build, not settled here:** what the first function
+gives back beside the tag is what the ending paths read, which is
+the arguments in the two cases and may be more in another; and
+every call of the standard language goes through `applied`, so
+"calls itself last" is read off the body an instance left.
