@@ -334,6 +334,8 @@ export const createMachine: CreateKernel = () => {
    * call to call (docs/records/book-pass/conforming-type.md, section 18).
    */
   const writtenOut = new WeakSet<object>();
+  /** The arguments a read of a field met as a set of values: see `carriedInto`. */
+  const metASet = new WeakSet<object>();
   /**
    * The instance a name of one stands for, and the specialization it was made in. What an instance gives is said only
    * inside that specialization. Said in another it may be as right; no program asks it, so it is not said.
@@ -1547,6 +1549,9 @@ export const createMachine: CreateKernel = () => {
             const field = seen(name);
             const said = field instanceof Sym ? asked(programs, { of: value, field }) : undefined;
             if (said !== undefined) return evaluate(said.value, scope);
+            // The field is one of a set of values, and which is not known here: the value handed over is noted,
+            // so that the call it was handed to is carried into the branches that tell the values apart.
+            if (field instanceof Sym && programs.within === 0 && typeof v.args[0] === "object" && v.args[0] !== null && (possible(programs, value, field)?.length ?? 0) > 1) metASet.add(v.args[0]);
           }
           // What is left names what is given where the field is not carried. While a function is specialized that is
           // evaluated now, ahead: left unevaluated, two readings of one field of one value would not be seen to be one.
@@ -1858,7 +1863,25 @@ export const createMachine: CreateKernel = () => {
         return ended(bounce(() => evaluate(fn.body, new ScopeV(home, env))));
       }
       if (leftAsCall) return programs !== undefined && programs.within === 0 ? specializedFor(programs, fn, given, scope, v.fn, v) : new Expr(fn, given);
-      return ended(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined));
+      const opening = ended(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined));
+      // A call handed a conditional not decided, whose branches carry different values of a field the body read
+      // (docs/records/book-pass/conforming-type.md, sections 22.4 and 24). The body could not know which, so the
+      // call is evaluated once more as the conditional of the two calls, on the conditional's own condition:
+      // each is then met in its branch, handed what that branch gives. Only the call the argument was written
+      // at is carried: a call inside it that hands the argument on is evaluated again with it.
+      if (programs === undefined || programs.within !== 0 || !fieldsExist()) return opening;
+      return after(opening, (value) => {
+        if (value instanceof Refuted) return value;
+        for (let i = 0; i < given.length; i++) {
+          const l = given[i];
+          if (l === v.args[i] || typeof l !== "object" || l === null || !metASet.has(l)) continue;
+          const choice = leftOf(l);
+          if (!(choice instanceof Expr) || leftOf(choice.fn) !== IF || choice.args.length !== 3) continue;
+          const handed = (branch: V): V[] => given.map((g, j) => (j === i ? branch : g));
+          return evaluate(new Expr(IF as V, [choice.args[0], new Expr(v.fn, handed(choice.args[1])), new Expr(v.fn, handed(choice.args[2]))]), scope);
+        }
+        return value;
+      });
     }
     if (!(fn instanceof Prim)) {
       if (known(fn)) return new Refuted("a call on something that is not a function", fn);
