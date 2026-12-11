@@ -1471,6 +1471,10 @@ Both fail with the change off.
 2. **Is part two, the split, next?** Recommended: yes, proposed
    on its own.
 
+**Ruled, 2026-12-11.** The maintainer: "All asks confirmed as
+recommended - including tackling the split next." So the change
+stands, and part two, the split, is next, proposed on its own.
+
 ### 21.7 Terms introduced
 
 No terms introduced.
