@@ -20,8 +20,8 @@ reserves: [B-223]
 > #489, the same day, which ruled §6. Chunk T1 merged at pull request
 > #493, chunk T2 at #497 and chunk T3 at #510. Chunk T6 (the program's
 > view), added on 2026-12-10, merged at #511. Chunk T7 (the
-> specialization view) is in §5.2, ruled on 2026-12-10; its first increment, T7a, is at
-> its pull request. §7 holds the record.
+> specialization view) is in §5.2, ruled on 2026-12-10; its first increment, T7a, merged at
+> #516. §7 holds the record.
 >
 > **Reader**: the maintainer, and the session that runs this stream.
 > The reader knows the kernel's interface file
@@ -229,7 +229,7 @@ rule 2).
 
 | 8 | At the end of an instance's body ("done", and "again"): the body as it was left | T7, second half | "done" carries the instance's number and what its answer carries. Nothing carries the body |
 | 9 | At the end of a specialization ("ended"): the function that was made, where one was | T7, second half | "ended" carries the function that was handed in |
-| 10 | When facts go out of force: told where a branch under a condition not decided ends | T7, the facts in force | "learnt" tells facts put in force. Nothing tells their end |
+| 10 | When facts go out of force: told where a branch under a condition not decided ends | T7, the facts in force | built by lane R in #518: "lapsed" closes each "learnt" |
 
 One request of lane Q, not needed before T1: the launcher's commands
 (`npm run allegro`) take an observer, so a recording can be made of a
@@ -319,7 +319,33 @@ pull request merges.
 
 ## 7. Record
 
-**T7a, the instance tree — 2026-12-10, at its pull request.**
+**The facts in force — 2026-12-11, at its pull request; built on the
+kernel stream's pull request #518.**
+
+The kernel stream built need 10 of §5.1 in #518: a "lapsed" entry
+closes each "learnt". Reviewed by probe on #518's head, with this
+stream's recorder: the test case `counted` tells 3,677 "learnt" and
+3,677 "lapsed"; each "lapsed" closes the newest "learnt" open, with
+the same words, in the same instance body. This stream's typecheck
+and tests pass on that head unchanged.
+
+What landed, under `next/trace/`: `factsAt` gives the facts in force
+where the recording holds "lapsed" entries, and the page says "Facts
+in force", with a link to the instance for the facts it was made
+knowing. Of a recording made before, the page lists the facts learnt
+and says so (`tellsLapsed`). The recorder keeps the condition of a
+"lapsed". It works on `main` with #518 and without, so the two merge
+in either order.
+
+What the oracle reported: this stream's tests 28 of 28, one new, on a
+recording made by hand.
+
+One finding, of this stream's recorder and not of #518: where a call
+is cut off inside a branch, the "lapsed" that closes the branch is
+said one deeper than its "learnt" (13 of 3,677 in `counted`).
+Nothing reads the depth of the two together.
+
+**T7a, the instance tree — 2026-12-10, merged at pull request #516.**
 
 The first increment of §5.2: items 1 to 3. It needed nothing new of
 the kernel.
