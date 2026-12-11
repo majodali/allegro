@@ -2030,17 +2030,26 @@ from an argument.
 ### 25.2 The mend
 
 Where a body is written out (`asBody` of `next/kernel/core.ts`),
-a value that carries a field whose value holds something to
-write is written as the field's writer applied: the value
-without that field, and the field's value as it is left. A run
-writes the field then. A field whose value holds nothing to
-write stays carried, as before: the type of `Sq(a)` is such a
-one.
+a value that carries a field whose value holds an unknown is
+written as the field's writer applied: the value without that
+field, and the field's value as it is left. A run writes the
+field then. A field with no unknown in it stays carried, as
+before: the type of `Sq(a)` is such a one.
 
-The value is bits, a structure or a function. What "holds
-something to write" means is what it meant already for a
-structure that holds itself: an unknown of the body, a value
-left unevaluated, a name written out.
+- The value is bits, a structure or a function.
+- **An unknown** is a parameter that is not of a function inside
+  the field's value. A parameter that a value put off in a run
+  reads in its own scope is none: it is what the call was given.
+- Nothing else of a field is asked or walked.
+
+**Two forms were tried first and dropped.** Writing every field
+that "holds something to write" walked the names inside types,
+and one program (`counted`, specialized early and then from its
+entry) came to a kernel fault. Counting a put-off value's own
+parameter as an unknown wrote fields that were sound, and cost 1
+to 4 steps a call in three programs. With the form above no
+figure of steps a call moved. One program's specialization takes
+one step more (`arrays`, specialized early: 24,965 to 24,966).
 
 ### 25.3 Tests
 
