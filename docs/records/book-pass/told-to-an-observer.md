@@ -404,3 +404,108 @@ valid at a pause and inside the observer's call. `evaluate` takes
 `within`, speculative only, at a pause only, and keeps nothing
 for the run. Needs 5 and 6 are built in one pull request and need
 7 in the next. The interface's version stays at 3.
+
+## 13. Built, 2026-12-11: a pause the observer asks for, and what is open
+
+Needs 5 and 6, as ruled in §12.9. Need 7 is not built.
+
+### 13.1 The pause
+
+- The observer may answer `"pause"`. The machine then stops at the
+  point where a spent slice would stop it. The call returns
+  "paused", and `advance` goes on.
+- The result carries `toldSince`: how many things were told after
+  the one that asked. In a plain run it is 0 in the test's
+  program.
+- A pause asked inside a specialization takes effect when the
+  specialization is over. The same holds for any evaluation ahead
+  of what is done, and one made from inside another.
+- A pause asked in a call that ends before a point where it could
+  stop is dropped. The next call does not inherit it.
+- A speculative evaluation is ahead throughout, so it never
+  pauses.
+- The reference kernel ignores the answer.
+
+### 13.2 What is open
+
+`Kernel.open(how?)` gives `calls`, innermost first. Each has
+`function`, `call`, `at`, `given` and `names`.
+
+- **Where it answers.** At a pause, and inside a call of the
+  observer. Anywhere else it gives no calls.
+- **At a pause** it also gives `part` and `at`: the call about to
+  be begun where the pause stands just before one, and else the
+  expression whose evaluation was begun last. That call is listed
+  among the open calls.
+- **Inside a call of the observer**, a call just told is not yet
+  listed: it is listed once its body is begun.
+- **Names.** The parameters first, then the names of the blocks
+  open in the call's body where the evaluation now is. Each value
+  is as it stands: one not yet evaluated is the expression
+  written. A name hidden by a nearer one is left out.
+- **The flag `all`** gives the names of the scopes around the
+  call too. §12.3 said "a module's names". The machine does not
+  mark a scope as a module's, so the flag gives every scope
+  around the call, a module's among them.
+- **Which calls.** Those of the evaluation that was paused. Work
+  a block left going, or a part split off to wait for a late
+  answer, is another evaluation: its calls are not listed with
+  it.
+- **A function opened ahead** (inside a specialization) is listed
+  with what it was given. It has no scope of its own there, so
+  its names are its parameters only.
+- Nothing is listed where no host listened when the call was
+  made (§2.3).
+
+### 13.3 What it costs
+
+Without an observer: one test in `evaluate` and one where a stack
+is begun, and nothing kept. The steps of every pinned program are
+the same. With an observer, each call told keeps one record on
+the frame it already kept.
+
+### 13.4 Tests
+
+`next/kernel/kernel.test.ts`, three tests, each seen to fail with
+its part taken out:
+
+1. Conditions 1 and 2 of §12.6: a program paused at the third
+   call told, and advanced to its end, gives the same value, and
+   the steps of the two calls are the steps of a plain run. At
+   the pause `open()` gives the three calls with their places,
+   names and values, and `all` adds the name of the block around.
+2. Condition 5: inside the observer's call, at each conditional
+   decided, `open()` gives the calls open then.
+3. Condition 4: a pause asked at a specialization's "begun" takes
+   effect after its "ended", and `toldSince` counts what was told
+   between.
+
+Condition 3 is need 7's.
+
+### 13.5 Found while building, for need 7
+
+An expression given as a name's value at a pause may hold values
+the paused run has not evaluated. Evaluating it, even with
+`speculative`, evaluates them and keeps them: the run then goes
+on in fewer steps. The test reads such values after the run is
+over. Need 7 has to evaluate them for the expression only, as
+§12.4 says.
+
+### 13.6 Asks
+
+1. **The count is named `toldSince`**, on `Result` and `Advance`.
+   §12.2 said the result carries the count and gave it no name.
+   Recommended: yes.
+2. **The flag is named `all`, and gives every scope around the
+   call** (§13.2). Recommended: yes.
+3. **A call just told is listed once its body is begun**, so the
+   observer told of a call does not yet see it in `open()`
+   (§13.2). Recommended: accept. The observer has the call in
+   hand.
+4. **Only the paused evaluation's calls are listed** (§13.2).
+   Recommended: accept until a program shows the need.
+
+### 13.7 Terms introduced
+
+No terms introduced. `toldSince` and `all` are names of the
+interface, asked above.
