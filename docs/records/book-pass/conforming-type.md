@@ -1711,3 +1711,77 @@ gives back beside the tag is what the ending paths read, which is
 the arguments in the two cases and may be more in another; and
 every call of the standard language goes through `applied`, so
 "calls itself last" is read off the body an instance left.
+
+## 23. Ruled, 2026-12-11: the forms of recursion there are
+
+Before the build of §22.9, the functions that call themselves and
+are specialized today were counted, so that the exception ruled
+there fires only on a form not yet seen. Nothing is built in this
+section.
+
+### 23.1 Counted
+
+Counted by a probe in a copy of the kernel, taken out again. A
+call counts as last where it is the whole of a branch of the
+conditionals the body left is made of.
+
+| Where | Functions | Calling themselves last only | With a call not last |
+|---|---|---|---|
+| The seven cases, the programs' own | 6 | 4 | 2 |
+| The standard library, in those cases | 14 | 12 | 2 |
+| The parser engine and Allegretto's grammar | 40 | 38 | 2 |
+| All | 60 | 54 | 6 |
+
+Not counted: the small programs of
+`next/ext/standard/specialized.test.ts` and
+`next/ext/standard/entries.test.ts`.
+
+### 23.2 The six, as three forms
+
+**Form A: the answer is built from the answer of the call.**
+`sum` of case `summed` (`n + sum(n - 1)`), and `outline_from` of
+`next/ext/lib/engine.alg`, which joins a text to what its call
+gives. Work is left after the call, so no loop can be split off
+as §22.9 has it. Neither gives a set.
+
+**Form B: a declared answer type leaves a check around the
+call.** `walk` of case `walked` is written with the call last and
+with `: Int`. As left, its body is a claim that the answer's type
+is `Int`, then the answer, and the claim reads the type of what
+the call gives. `count` of case `counted` has the same `: Int`
+and shows the call last: the type of its own answer was found, so
+the check was decided while specializing. `sum` has this form
+too, beside form A.
+
+**Form C: the function reaches itself through others, down a
+nested structure.** `has_each` and `holds_each` of
+`next/ext/standard/lib/conformance.alg`: the call written last is
+last, and a second call comes of `has_one` and `holds_all`, which
+are unfolded in place and lead back through `agreeing` to the
+same function for a member's own type. `body_of` of `engine.alg`
+reaches itself through `read`, down the rules. There is no one
+loop to split. None gives a set.
+
+The ways down to the calls not last were printed for `counted`,
+`walked` and `summed`. `outline_from` and `body_of` are placed by
+their text and the count.
+
+### 23.3 Ruled
+
+The maintainer, on being asked whether to look at the forms
+before the exception is built: "let's look at them first". Then,
+on the two asks: "Both asks confirmed as recommended."
+
+1. **Form B is moved out of the loop.** The loop gives back its
+   tag and arguments unchecked, and the function that replaces
+   the original checks the answer once. Every level checked the
+   same value against the same type, so one check says the same.
+   The function then calls itself last and is split as §22.9 has
+   it.
+2. **Forms A and C are named as known forms and left as they are
+   today.** The exception of §22.9 is kept for a form not named
+   here.
+
+### 23.4 Terms introduced
+
+No terms introduced.

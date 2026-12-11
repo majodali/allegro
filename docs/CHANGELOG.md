@@ -574,6 +574,13 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-11 — The forms of recursion there are, counted and
+  ruled (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §22.9 and §23. The
+  split is ruled as a loop split from the paths that end it, with a
+  tag. Of 60 functions that call themselves, 54 do so last. The
+  other six are three forms: one is moved out of the loop, two are
+  left as they are.
 - **2026-12-11 — Part two, the split, proposed (B-174 (the book
   pass)).** `docs/records/book-pass/conforming-type.md` §22, four
   asks. Nothing built. Measured: reads meet a set only in the three
