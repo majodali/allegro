@@ -555,7 +555,8 @@ export interface ArgumentTold {
  * and `ended` enclose a specialization, and one may be told inside
  * another: a function written in a body, specialized where it was made.
  *   "begun"    a specialization began: of `function`, with `allowed` steps.
- *   "ended"    it ended. "made": a function was made. "limit": the steps
+ *   "ended"    it ended. "made": a function was made, and `made` is that
+ *              function (added 2026-12-11). "limit": the steps
  *              did not cover it. "as written": a function written in a
  *              body did not fit its steps or was refuted, and stays as
  *              written. "refuted": the body is refuted whatever it is given.
@@ -575,6 +576,13 @@ export interface ArgumentTold {
  *              made for a knowledge.
  *   "done"     the body of `instance` is evaluated. `gives` is what the
  *              answer of any call of it carries, each a fact of a field.
+ *              `left` is the body as it was left: an expression over the
+ *              instance's unknowns, in which a call of an instance is a
+ *              call of that instance's name. It is not yet written as a
+ *              function's body: a value used twice is one value in it.
+ *              Where the instance is a loop split from the paths that end
+ *              it, `left` is the loop. "again" carries what the first
+ *              evaluation left. Added 2026-12-11.
  *   "learnt"   a branch under a condition not decided, or a claim, put
  *              `facts` facts in force: `condition` came out `held`.
  *   "lapsed"   the facts the "learnt" of this `condition` and `held` put
@@ -593,14 +601,14 @@ export interface ArgumentTold {
  */
 export type Specializing =
   | { readonly what: "begun"; readonly function: Value; readonly allowed: number }
-  | { readonly what: "ended"; readonly function: Value; readonly outcome: "made" | "limit" | "as written" | "refuted"; readonly spent: number; readonly instances: number }
+  | { readonly what: "ended"; readonly function: Value; readonly outcome: "made" | "limit" | "as written" | "refuted"; readonly spent: number; readonly instances: number; readonly made?: Value }
   | { readonly what: "met"; readonly function: Value; readonly conditions: number; readonly arguments: readonly ArgumentTold[] }
   | { readonly what: "left"; readonly function: Value; readonly why: "written in the body" | "nothing known" | "knows nothing more" }
   | { readonly what: "sent"; readonly function: Value; readonly instance: number; readonly how: "made" | "made before" | "open"; readonly applies: readonly FactTold[]; readonly answered: boolean }
   | { readonly what: "instance"; readonly function: Value; readonly instance: number; readonly knows: readonly FactTold[]; readonly beside?: number }
-  | { readonly what: "done"; readonly function: Value; readonly instance: number; readonly gives: readonly FactTold[] }
+  | { readonly what: "done"; readonly function: Value; readonly instance: number; readonly gives: readonly FactTold[]; readonly left: Value }
   /** The body of an instance is evaluated once more: it asked what a call of itself carries, and that is now found. */
-  | { readonly what: "again"; readonly function: Value; readonly instance: number; readonly gives: readonly FactTold[] }
+  | { readonly what: "again"; readonly function: Value; readonly instance: number; readonly gives: readonly FactTold[]; readonly left: Value }
   | { readonly what: "learnt"; readonly condition: Value; readonly held: boolean; readonly facts: number }
   | { readonly what: "lapsed"; readonly condition: Value; readonly held: boolean; readonly facts: number }
   | { readonly what: "used"; readonly rule: string; readonly fact: FactTold }

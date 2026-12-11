@@ -3219,7 +3219,7 @@ export const createMachine: CreateKernel = () => {
           // nothing is checked after, and once more is enough: the second evaluation asks nothing the first did not.
           if (!again && instance.askedOpen === true && gives.size > 0 && !(left instanceof Refuted)) {
             instance.gives = gives;
-            if (observed()) did(site, { what: "again", function: out(fn), instance: numberOfInstance(instance), gives: givenTold(gives, left) });
+            if (observed()) did(site, { what: "again", function: out(fn), instance: numberOfInstance(instance), gives: givenTold(gives, left), left: out(leftOf(left) ?? left) });
             return body(true);
           }
           // What the first evaluation proved stands, whatever shape the second left.
@@ -3235,7 +3235,7 @@ export const createMachine: CreateKernel = () => {
           instance.left = split?.loop() ?? left;
           instance.split = split?.split;
           instance.whole = true;
-          if (observed()) did(site, { what: "done", function: out(fn), instance: numberOfInstance(instance), gives: givenTold(instance.gives, left) });
+          if (observed()) did(site, { what: "done", function: out(fn), instance: numberOfInstance(instance), gives: givenTold(instance.gives, left), left: out(leftOf(instance.left) ?? instance.left) });
           // The loop gives its structure, of which nothing is known; what the paths give is read where each call is finished.
           if (split !== undefined) instance.gives = NOTHING_GIVEN;
           return then(instance);
@@ -3381,6 +3381,8 @@ export const createMachine: CreateKernel = () => {
     opened = { fn: f, given: undefined, up: openedBefore };
     if (observed()) did(f, { what: "begun", function: out(f), allowed });
     let outcome: "made" | "limit" | "as written" | "refuted" | undefined;
+    /** The steps the specialization took, as its end tells them. */
+    let took = 0;
     let left: V;
     try {
       left = run(evaluate(body, scope));
@@ -3466,7 +3468,9 @@ export const createMachine: CreateKernel = () => {
       opened = openedBefore;
       // Counted whether it ended or not: a specialization that ran out of budget spent its steps too.
       specializing.instances += mine.made.length;
-      if (outcome !== undefined && observed()) did(f, { what: "ended", function: out(f), outcome, spent: spent - spentBefore, instances: mine.made.length });
+      took = spent - spentBefore;
+      // Where a function is made, the end is told once it is written, with it (below).
+      if (outcome !== undefined && outcome !== "made" && observed()) did(f, { what: "ended", function: out(f), outcome, spent: took, instances: mine.made.length });
       if (wasPrograms === undefined) {
         specializing.calls += 1;
         specializing.steps += spent - spentBefore;
@@ -3526,7 +3530,9 @@ export const createMachine: CreateKernel = () => {
     specializing.written += partsLeft([whole]);
     const made = new Fn(params, whole);
     made.owner = f.owner;
-    return close(made, scope);
+    const closed = close(made, scope);
+    if (observed()) did(f, { what: "ended", function: out(f), outcome: "made", spent: took, instances: mine.made.length, made: out(closed) });
+    return closed;
   };
   /** A written body's parts, where it has any to walk: a settled structure and a restored expression are whole. */
   const writtenParts = (v: V): V[] | undefined =>
