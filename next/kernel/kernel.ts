@@ -1233,6 +1233,8 @@ export const createKernel: CreateKernel = () => {
     },
 
     evaluate: (expression, limits): Result => {
+      // The reference kernel never pauses, so there is no pause to evaluate in the scope of.
+      if (limits?.within !== undefined) throw new InterfaceError(limits.speculative === true ? "evaluate: `within` is read only at a pause" : "evaluate: `within` is read only with `speculative`");
       if (limits?.speculative === true) return speculated(expression, limits);
       const e = into(expression, "the expression");
       const s = new ScopeV(undefined);

@@ -4193,3 +4193,46 @@ test("a pause asked inside a specialization takes effect when the specialization
   assert.equal(first.steps + rest.steps, plain.steps);
   k.observe(undefined);
 });
+
+// ---- An expression evaluated in the scope of a pause (2026-12-11) ---------------------------
+//
+// docs/records/book-pass/told-to-an-observer.md, sections 12.4 and 14.
+
+test("an expression evaluated in the scope of a pause reads the names of the open call, performs nothing, and leaves the run its steps", () => {
+  const quiet = setup();
+  const plain = quiet.k.evaluate(countingUp(quiet));
+  const heard = { ...setup(), said: [] as number[] };
+  const { k, add, call } = heard;
+  const say = k.primitiveFunction({ purity: "effectful", capability: "output", part: "write", arity: 1, run: (a, c) => (heard.said.push(c.bitsOf(a[0]).bytes[0]), a[0]) });
+  const [x, acc, step] = ["x", "acc", "t.step"].map((n) => k.symbol(n));
+  // `within` is read only with `speculative`, and only at a pause.
+  assert.throws(() => k.evaluate(x, { within: 0 }), /speculative/);
+  assert.throws(() => k.evaluate(x, { speculative: true, within: 0 }), /only at a pause/);
+  if (!MACHINE) return;
+  let calls = 0;
+  k.observe((seen) => (seen.kind === "call" && ++calls === 3 ? "pause" : undefined));
+  const first = k.evaluate(countingUp(heard));
+  assert.equal(first.ended, "paused");
+  k.observe(undefined);
+  // The open calls, innermost first: count(3, 2), count(4, 1), count(5, 0). In each, x + acc is 5; where the body is begun, `step` is acc + 1.
+  const at = (e: Value, within: number) => k.evaluate(e, { speculative: true, steps: 1_000, within });
+  assert.deepEqual([0, 1, 2].map((n) => num(k, at(call(add, x, acc), n).value)), [5, 5, 5]);
+  assert.deepEqual([0, 1, 2].map((n) => num(k, at(x, n).value)), [3, 4, 5]);
+  assert.deepEqual([1, 2].map((n) => num(k, at(step, n).value)), [2, 1]);
+  // The innermost call is about to be begun: the block of its body is not open, so the name it binds is not there to read.
+  assert.equal(at(step, 0).refuted, true);
+  // Nothing is performed: an effect stays in what is left.
+  const left = at(call(say, x), 0);
+  assert.deepEqual(heard.said, []);
+  assert.equal(k.kind(left.value), "expression");
+  // A number that names no open call is refused.
+  assert.throws(() => at(x, 3), /names no open call/);
+  assert.throws(() => at(x, -1), /names no open call/);
+  // The run goes on in the steps it would have taken: what the expressions evaluated was not kept for it.
+  const rest = k.advance();
+  assert.equal(rest.ended, "complete");
+  assert.equal(num(k, k.current(first.value)), 5);
+  assert.equal(first.steps + rest.steps, plain.steps, "the run took the steps of a plain run");
+  // The run is over: there is no pause to evaluate in the scope of.
+  assert.throws(() => at(x, 0), /only at a pause/);
+});
