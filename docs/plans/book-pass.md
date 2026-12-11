@@ -3892,6 +3892,11 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-10 — a fact about an entry makes a structure known in
+  part** (the review session).
+  `docs/records/book-pass/conforming-type.md` §21, two asks: the
+  question of §20.4, built in one narrow change. Next: part two,
+  the split, proposed on its own.
 - **2026-12-10 — told when facts go out of force** (the review
   session). `docs/records/book-pass/told-to-an-observer.md` §10,
   one ask: the tool stream's need 10. Needs 8 and 9 stand.

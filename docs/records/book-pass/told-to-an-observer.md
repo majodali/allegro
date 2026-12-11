@@ -190,6 +190,10 @@ The tool stream's tests pass with the new thing told (27 of 27).
    "ended", which the end of a specialization has; "forgot",
    which says more than is so.
 
+**Ruled, 2026-12-11.** The maintainer set PR #518 to merge on
+green with the name as built, and it merged. A merged PR is the
+approval (`docs/book/process.md` §3), so "lapsed" stands.
+
 ### 10.4 Terms introduced
 
 No terms introduced. "lapsed" is a value of the interface, asked

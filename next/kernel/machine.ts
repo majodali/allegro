@@ -2840,7 +2840,10 @@ export const createMachine: CreateKernel = () => {
           return [key, y] as const;
         }
         const hole = new Param(`${fn.params[i].name}.${key instanceof Sym ? key.fqn : unknown.length}`);
-        if (fieldsOf(e).length > 0) fieldedEntries++;
+        // A field of it may be known by a fact in force too: the fact the instance whose body this is was made
+        // knowing of its own parameter. The fact is not carried again: what applies at the call is read of the
+        // facts in force as they are (`knowing`).
+        if (fieldsOf(e).length > 0 || p.facts.some((f) => f.field !== undefined && fieldKey(p, e, f.field) === f.key)) fieldedEntries++;
         unknown.push(e);
         holes.push(hole);
         return [key, hole as V] as const;

@@ -91,4 +91,22 @@ export const CASES: readonly SpecializationCase[] = [
       { says: "each fact told holds its one value among its values", holds: (lines) => lines.every((l) => l.did.what !== "done" || l.did.gives.every((g) => g.values.includes(g.value))) },
     ],
   },
+  {
+    // The same, with the argument handed on as it was handed in: `a` is the instance's own parameter where
+    // `Sq(a)` hands it over, and what is known of it is a fact the instance was made knowing. A structure
+    // with an entry such a fact is about is known in part (docs/records/book-pass/conforming-type.md, section 21).
+    name: "picked",
+    program: [
+      "Sq = Type.define({side: Int})",
+      "Rect = Type.define({side: Int, other: Int})",
+      "pick(n: Int, a: Int) => if n == 0 then Sq(a) else if n == 1 then Rect(a, a) else pick(n - 2, a)",
+      "shown(n, a) => pick(value.typed(n, Int), value.typed(a, Int)).side + 1",
+    ],
+    specialized: "shown",
+    calls: ["4, 5", "3, 5", "0, 5"],
+    trace: [
+      { says: "an instance's answer is found to carry a field with a set of two values", holds: (lines) => lines.some((l) => l.did.what === "done" && l.did.gives.some((g) => g.values.length === 2)) },
+      { says: "a read of a field written in the program is told that the field is one of two values", holds: (lines) => lines.some((l) => own(l) && l.did.what === "field" && !l.did.answered && l.did.among === 2) },
+    ],
+  },
 ];

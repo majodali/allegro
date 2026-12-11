@@ -1338,6 +1338,10 @@ So the two things are one question: how what is known of a value
 is said, so that a parameter handed on unchanged is the same
 knowledge at the next call. It is asked below.
 
+**Corrected, §21.1:** the first point above is wrong. The call
+inside does meet the open instance; the second point is the
+whole cause.
+
 ### 20.5 Measured
 
 No figure a test of `next/ext/` tells moved. The case added,
@@ -1388,3 +1392,89 @@ it.
 - **Set** — the values a field of a value not known may hold: it
   holds one of them, and which is not known where there are two
   or more. Ratified 2026-12-10.
+
+## 21. Built, 2026-12-10: a fact about an entry makes a structure known in part
+
+The question of §20.4, looked into as ruled in §20.7. One cause
+was found, and one narrow change answers it. It is built and
+measured; the ask is whether it stands.
+
+### 21.1 What was found
+
+§20.4 gave two points. Seen again in the trace of `pick` of
+§19.1, on the tree of §20:
+
+- **The first point was wrong.** The call inside does meet the
+  instance whose body is open: instance 64 is made for the first
+  call of `pick`, and the call at `pick(n - 2, a)` inside it goes
+  to instance 64, "made before". What is known of `a` is said the
+  same at both calls.
+- **The second point is the whole cause.** Inside the instance,
+  `Sq(a)` hands over the list of its arguments, with `a` its one
+  entry. A structure is known in part where an entry of it is
+  known, or where a rule lists a field of an entry. `a` is the
+  instance's own parameter: it is not known, and no rule lists
+  its fields. So the list counted as not known at all, the call
+  went to an instance knowing nothing, and nothing was found of
+  what `Sq(a)` gives. The join of the two branches then held
+  nothing.
+
+The fact the instance has of `a` was in force the whole time. A
+call already reads the facts in force for what applies to it
+(`knowing`), once the structure is known in part: `n == 1` inside
+the same instance was made knowing the type of `n` that way,
+because its list has a known entry beside `n`.
+
+### 21.2 What is built
+
+In `inPart` (`next/kernel/machine.ts`): an entry that a field
+fact in force is about counts as an entry something is known of,
+as an entry does that a rule lists a field of. Nothing else
+changes. The fact is not carried a second time: the call reads
+it of the facts in force, as before.
+
+This is narrower than the rule tried in §20.4. That rule listed
+the fact's field for every use, so it also changed what a call
+carries, and `counted` lost its meeting of the open instance.
+
+### 21.3 Measured
+
+- `pick`: instance 64 is found to give "type one of" `Sq`,
+  `Rect`. The reads at `pick(n - 2, a)` and at `.side` are told
+  "it is one of 2 values, and which is not known". Steps of the
+  specialization: 14,949 before and after. Instances: 111 before
+  and after. Parts written: 3,254 before, 2,981 after.
+- Every step figure the suite prints is as it was. One written
+  figure moves: `summed` writes 3,968 parts for 4,216.
+- No function made answers a read it did not answer before: a
+  set of two answers nothing (§20.1).
+
+### 21.4 Tests
+
+Case `picked` in `next/ext/standard/specialization-cases.ts`:
+the program of §19.1, three calls, two conditions on the trace
+(an instance's answer carries a field with a set of two values;
+a read written in the program is told the field is one of two).
+Both fail with the change off.
+
+### 21.5 Not built
+
+- A parameter handed over bare, outside a structure, with a fact
+  about it: the standard language hands every argument in a
+  list, so no program of it meets this.
+- Part two, the split (§19): proposed next, on its own.
+
+### 21.6 Asks
+
+1. **Does the change stand?** An entry a field fact in force is
+   about makes its structure known in part. Recommended: yes.
+2. **Is part two, the split, next?** Recommended: yes, proposed
+   on its own.
+
+**Ruled, 2026-12-11.** The maintainer: "All asks confirmed as
+recommended - including tackling the split next." So the change
+stands, and part two, the split, is next, proposed on its own.
+
+### 21.7 Terms introduced
+
+No terms introduced.
