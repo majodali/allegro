@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-11 — The body an instance left and the function made
+  are told; a pause proposed (B-174 (the book pass)).**
+  `docs/records/book-pass/told-to-an-observer.md` §11 and §12.
+  Built: "done" and "again" carry `left`, and an "ended" that made
+  a function carries `made` (needs 8 and 9 of the tool stream).
+  Proposed, six asks, nothing built: a pause the observer asks
+  for, a call that reads what is open, and an expression
+  evaluated in the scope of a pause (needs 5 to 7).
 - **2026-12-11 — A loop is split from the paths that end it (B-174
   (the book pass)).** `docs/records/book-pass/conforming-type.md`
   §24, two asks. A call handed a conditional is carried into its

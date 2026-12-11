@@ -65,3 +65,22 @@ test("what a branch or a claim learnt is told as lapsed, each once, the two nest
     assert.ok(learnt > 0, `${c.name}: nothing was learnt`);
   }
 });
+
+test("the end of an instance's body tells the body as it was left, and the end of a specialization the function made", () => {
+  // Since 2026-12-11 (docs/records/book-pass/told-to-an-observer.md, section 11): needs 8 and 9 of the tool
+  // stream. A host can then show the function as written beside what the specializer left of it.
+  for (const c of CASES) {
+    const r = ranCase(c);
+    let bodies = 0;
+    for (const l of r.lines) {
+      if (l.did.what !== "done" && l.did.what !== "again") continue;
+      assert.notEqual(l.did.left, undefined, `${c.name}: an instance's "${l.did.what}" tells no body`);
+      bodies++;
+    }
+    assert.equal(bodies >= (r.made.specializing?.instances ?? 0), true, c.name);
+    const end = r.lines[r.lines.length - 1].did;
+    assert.ok(end.what === "ended" && end.outcome === "made" && end.made !== undefined, `${c.name}: the end tells no function made`);
+    // The steps the end tells are those the specialization took: writing the function out adds none to them.
+    assert.equal(end.spent, r.made.specializing?.steps);
+  }
+});
