@@ -352,7 +352,7 @@ export const createMachine: CreateKernel = () => {
    * call to call (docs/records/book-pass/conforming-type.md, section 18).
    */
   const writtenOut = new WeakSet<object>();
-  /** The arguments a read of a field met as a set of values: see `carriedInto`. */
+  /** The arguments a read of a field met as a set of values: a call handed one that is a conditional is carried into its branches (where a function is opened). */
   const metASet = new WeakSet<object>();
   /**
    * The instance a name of one stands for, and the specialization it was made in. What an instance gives is said only
@@ -2891,7 +2891,7 @@ export const createMachine: CreateKernel = () => {
   /**
    * A call from outside its body of an instance that is split: the path that ended the loop, by its number, with
    * each unknown the paths read taken from what the loop gave back. The loop is called once and its structure
-   * held. What is left is a choice between the paths, so a use of it is carried into each (`carriedInto`).
+   * held. What is left is a choice between the paths, so a call handed it is carried into each (`metASet`).
    */
   const finished = (p: NonNullable<typeof programs>, to: Specialized, call: Expr, scope: ScopeV): V => {
     const s = to.split as Split;
@@ -3226,7 +3226,7 @@ export const createMachine: CreateKernel = () => {
           instance.gives = again ? new Map([...gives, ...(instance.gives ?? NOTHING_GIVEN)]) : gives;
           // Every body that calls its own instance is read for its form. The loop is split from the paths that end it
           // only where those paths give a set of values in some field: a loop whose answer is known as one thing gains
-          // nothing by it, and each call from outside would build a structure and read it (measured: section 24.3).
+          // nothing by it, and each call from outside would build a structure and read it (measured: conforming-type.md, section 24.3).
           const form = splitOf(p, instance, left);
           const split = form !== undefined && [...instance.gives.values()].some((g) => g.values.length > 1) ? form : undefined;
           instance.left = split?.loop() ?? left;

@@ -3892,6 +3892,11 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-11 — a loop is split from the paths that end it** (the
+  review session). `docs/records/book-pass/conforming-type.md`
+  §24, two asks: whether the split stays with loops that give a
+  set, and whether case `checked` stands. Next, once ruled: what
+  the maintainer names.
 - **2026-12-11 — the forms of recursion counted and ruled** (the
   review session). `docs/records/book-pass/conforming-type.md`
   §22.9 and §23. Next: the build of the loop split.
