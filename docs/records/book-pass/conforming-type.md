@@ -1693,14 +1693,18 @@ shape whatever path ends it, so nothing it gives is a set.
   point on where the split is made is replaced by this
   subsection.
 
-**Open, asked of the maintainer:** what "fail" covers. Read as
-written beside "every tail recursive function", every function
-that calls itself other than last would fail to specialize, and
-`sum` of case `summed` and much of the parser engine are such.
-The review session's reading: a function that calls itself other
-than last is left as it is today, and is logged and the
-specialization fails only where its instance is found to give a
-set, which is the case not yet met.
+**What "fail" covers, ruled the same day.** The review session
+asked whether a function that calls itself other than last is
+left as it is today, and fails only where its instance gives a
+set. The maintainer: "No - I mean throw an exception so we
+immediately investigate the case. It's important we handle every
+recursive form necessary, but no unnecessary ones." So a function
+that calls itself other than last, met while specializing, throws.
+`sum` of case `summed` is such a function (`n + sum(n - 1)`), and
+others are expected in the standard library and the parser
+engine. Each is a case to look into as it is met. They are
+counted first, before the build, so the forms there are can be
+seen together.
 
 **For the build, not settled here:** what the first function
 gives back beside the tag is what the ending paths read, which is
