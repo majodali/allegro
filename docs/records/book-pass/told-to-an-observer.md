@@ -510,6 +510,13 @@ over. Need 7 has to evaluate them for the expression only, as
 No terms introduced. `toldSince` and `all` are names of the
 interface, asked above.
 
+### 13.8 Ruled, 2026-12-11
+
+All four asks of §13.6 are confirmed as recommended. The count
+is named `toldSince`. The flag is named `all` and gives every
+scope around the call. A call just told is listed once its body
+is begun. Only the paused evaluation's calls are listed.
+
 ## 14. Built, 2026-12-11: an expression evaluated in the scope of a pause
 
 Need 7, as ruled in §12.9.
