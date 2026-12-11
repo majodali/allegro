@@ -860,6 +860,35 @@ export const createCore = () => {
       walks.set(v, n + 1);
       return true;
     };
+    // Whether what a value carries in one field holds an unknown: a parameter that is not of a function in it.
+    // Asked of each field once. Nothing else of a field is asked: a field with no unknown is carried as it is.
+    const fieldAsked = new Map<V, boolean>();
+    const holdsUnknown = (root: V): boolean => {
+      const before = fieldAsked.get(root);
+      if (before !== undefined) return before;
+      const seen = new Set<V>();
+      const own = new Set<Param>();
+      const stack: V[] = [root];
+      let found = false;
+      while (!found && stack.length > 0) {
+        const v = stack.pop() as V;
+        if (v instanceof Param) found = !own.has(v);
+        else if (v instanceof Lazy || v instanceof Expr || v instanceof Struct || v instanceof Fn || v instanceof Decided) {
+          if (seen.has(v) || ((v instanceof Struct || v instanceof Fn) && settled.has(v))) continue;
+          seen.add(v);
+          if (v instanceof Lazy) stack.push(v.value);
+          else if (v instanceof Expr) stack.push(v.fn, ...v.args);
+          else if (v instanceof Struct) for (const [, e] of v.entries) stack.push(e);
+          else if (v instanceof Fn) {
+            for (const q of v.params) own.add(q);
+            stack.push(v.body);
+          } else stack.push(v.inner);
+          if ((v instanceof Struct || v instanceof Fn) && v.fields !== undefined) stack.push(...v.fields.values());
+        }
+      }
+      fieldAsked.set(root, found);
+      return found;
+    };
     // How many functions written in what is left enclose the part being counted.
     let within = 0;
     const count = function* (v: V, inside: Set<V>): Walk<void> {
@@ -900,17 +929,17 @@ export const createCore = () => {
       } else if (v instanceof Struct) {
         if (!again(v)) return;
         if (!settled.has(v)) for (const [, e] of v.entries) yield count(e, inside);
-        // What it carries is written with it where that holds something to write.
-        if (v.fields !== undefined) for (const x of v.fields.values()) yield count(x, inside);
+        // What it carries is written with it where that holds an unknown.
+        if (v.fields !== undefined) for (const x of v.fields.values()) if (holdsUnknown(x)) yield count(x, inside);
       } else if (v instanceof Bits) {
-        if (v.fields !== undefined && again(v)) for (const x of v.fields.values()) yield count(x, inside);
+        if (v.fields !== undefined && again(v)) for (const x of v.fields.values()) if (holdsUnknown(x)) yield count(x, inside);
       } else if (v instanceof Fn) {
         if (inside.has(v) || !again(v)) return;
         inside.add(v);
         within++;
         yield count(v.body, inside);
         within--;
-        if (v.fields !== undefined) for (const x of v.fields.values()) yield count(x, inside);
+        if (v.fields !== undefined) for (const x of v.fields.values()) if (holdsUnknown(x)) yield count(x, inside);
         inside.delete(v);
       } else if (v instanceof Decided) yield count(v.inner, inside);
       else if (v instanceof Refuted) {
@@ -962,13 +991,9 @@ export const createCore = () => {
             for (const q of v.params) own.add(q);
             stack.push(v.body);
           } else stack.push(v.inner);
-          // And what it carries.
-          if ((v instanceof Struct || v instanceof Fn) && v.fields !== undefined) stack.push(...v.fields.values());
-        } else if (v instanceof Bits && v.fields !== undefined) {
-          if (seen.has(v)) continue;
-          seen.add(v);
-          stack.push(...v.fields.values());
-        }
+          // And what it carries, where that holds an unknown: it is written with the value.
+          if ((v instanceof Struct || v instanceof Fn) && v.fields !== undefined && [...v.fields.values()].some(holdsUnknown)) ok = false;
+        } else if (v instanceof Bits && v.fields !== undefined && [...v.fields.values()].some(holdsUnknown)) ok = false;
       }
       if (ok) for (const v of seen) whole.add(v);
       else notWhole.add(root);
@@ -989,16 +1014,15 @@ export const createCore = () => {
       return as;
     };
     const plain = function* (v: V): Walk<V> {
-      // A value that carries a field whose value holds something to write: an unknown of the body, a value left
-      // unevaluated, a name written out. A call puts its arguments into what is written and not into what a
+      // A value that carries a field whose value holds an unknown of the body. A call puts its arguments into what is written and not into what a
       // value carries, so the field would stay unknown at every call. It is written as the field's writer
       // applied: the value without that field, and the field's value as it is left. A run writes it then.
       if ((v instanceof Bits || v instanceof Struct || v instanceof Fn) && v.fields !== undefined) {
         const before = wrote.get(v);
         if (before !== undefined) return before;
-        const open = [...v.fields].filter(([, x]) => !nothingToWrite(x));
+        const open = [...v.fields].filter(([, x]) => holdsUnknown(x));
         if (open.length > 0) {
-          let made = (yield plain(carrying(v, new Map([...v.fields].filter(([, x]) => nothingToWrite(x)))))) as V;
+          let made = (yield plain(carrying(v, new Map([...v.fields].filter(([, x]) => !holdsUnknown(x)))))) as V;
           for (const [name, x] of open) made = new Expr((fields.get(name) as Field).writer, [made, (yield plain(x)) as V]);
           wrote.set(v, made);
           return made;
