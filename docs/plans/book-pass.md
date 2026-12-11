@@ -3897,6 +3897,17 @@ its approval.
   fault found while measuring arrays for element facts, mended.
   A second fault recorded (§25.5). Next, as asked there: the
   second fault, then element facts on case `built`.
+- **2026-12-11 — needs 5 and 6 built** (the review session).
+  `docs/records/book-pass/told-to-an-observer.md` §12.9: the six
+  asks ruled as recommended. §13: the pause and `open` built,
+  four asks on names and limits. Next: need 7, an expression
+  evaluated in the scope of a pause, then element facts.
+- **2026-12-11 — the trace stream's needs 5 to 9** (the review
+  session). `docs/records/book-pass/told-to-an-observer.md` §11:
+  needs 8 and 9 built. §12: needs 5 to 7 proposed, six asks.
+  Section 24 of the conforming-type record was ruled and merged
+  the same day. Next, as ruled: needs 5 to 7 once ruled, then
+  element facts.
 - **2026-12-11 — a loop is split from the paths that end it** (the
   review session). `docs/records/book-pass/conforming-type.md`
   §24, two asks: whether the split stays with loops that give a

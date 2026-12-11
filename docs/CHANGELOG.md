@@ -583,6 +583,23 @@ name.
   left it. It is now written as the field's writer applied. One
   kernel test and the case `built`. A second fault is recorded
   and not mended.
+- **2026-12-11 — The observer may ask for a pause, and `open`
+  gives the calls open (B-174 (the book pass)).**
+  `docs/records/book-pass/told-to-an-observer.md` §12.9 and §13,
+  four asks. Built: the observer may answer `"pause"`, and the
+  machine stops as a spent slice stops it, never inside a
+  specialization; the result carries `toldSince`. `Kernel.open()`
+  gives the calls open at a pause and inside the observer's call,
+  each with what it was handed and the names it can read (needs 5
+  and 6 of the tool stream). Need 7 is not built.
+- **2026-12-11 — The body an instance left and the function made
+  are told; a pause proposed (B-174 (the book pass)).**
+  `docs/records/book-pass/told-to-an-observer.md` §11 and §12.
+  Built: "done" and "again" carry `left`, and an "ended" that made
+  a function carries `made` (needs 8 and 9 of the tool stream).
+  Proposed, six asks, nothing built: a pause the observer asks
+  for, a call that reads what is open, and an expression
+  evaluated in the scope of a pause (needs 5 to 7).
 - **2026-12-11 — A loop is split from the paths that end it (B-174
   (the book pass)).** `docs/records/book-pass/conforming-type.md`
   §24, two asks. A call handed a conditional is carried into its
