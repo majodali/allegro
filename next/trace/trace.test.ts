@@ -13,7 +13,7 @@ import { test } from "node:test";
 
 import { runFile } from "../ext/run.js";
 import { page } from "./build.js";
-import { factsAt, openAt, specializations, tellsLapsed, between, frames, indent, isOwn, isProgram, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, shownAt, stepOver, summary, topBindings, where } from "./page/model.js";
+import { bodyOf, factsAt, openAt, specializations, tellsLapsed, between, frames, indent, isOwn, isProgram, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, shownAt, stepOver, summary, topBindings, where } from "./page/model.js";
 import { recorder } from "./record.js";
 import { RECORDING_VERSION, refusal, type Recording } from "./recording.js";
 import { recorded } from "./run.js";
@@ -498,6 +498,17 @@ test("the instance tree of a pinned specialization is the pinned tree", () => {
   assert.deepEqual(factsAt(r, 0), []);
   // Under the program's view the tree holds the specializations of the program's own functions: here, this one.
   assert.equal(specializations(r, true).length, 1);
+  // Before and after. The instance's body as left calls the instance itself where `count` called itself;
+  // the function made has the call with a known count evaluated away.
+  const instance = bodyOf(r, s, n);
+  assert.equal(instance.written?.text, "count(n, acc) => if n == 0 then acc else count(n - 1, acc + 1)");
+  assert.equal(instance.left, ["if(", "  same(p0, 0),", "  p1,", "  kernel.specialized.1(int.sub(p0, 1), int.add(p1, 1))", ")"].join("\n"));
+  const whole = bodyOf(r, s);
+  assert.equal(whole.written?.text, "main(a, b) => count(b, a) + count(2, a)");
+  assert.equal(
+    whole.left,
+    ["(p0, p1) =>", "  block(", "    a structure of 1,", "    int.add(", "      if(", "        same(p1, 0),", "        p0,", "        kernel.specialized.1(int.sub(p1, 1), int.add(p0, 1))", "      ),", "      int.add(int.add(p0, 1), 1)", "    )", "  )"].join("\n"),
+  );
 });
 
 test("the facts in force are those learnt and not yet lapsed, in the body open", () => {
