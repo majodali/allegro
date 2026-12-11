@@ -115,6 +115,8 @@ export function tracer(textOf: (source: string) => string | undefined, own?: str
         return `instance ${d.instance} evaluated once more: a call of itself is found to carry ${d.gives.map((g) => `${g.field} ${among(k, g)}`).join(", ")}`;
       case "learnt":
         return `learnt ${d.facts} fact${d.facts === 1 ? "" : "s"}: ${shown(k, d.condition)} is ${d.held}`;
+      case "lapsed":
+        return `no longer in force, ${d.facts} fact${d.facts === 1 ? "" : "s"}: ${shown(k, d.condition)} is ${d.held}`;
       case "used":
         return `answered by ${d.rule}: ${fact(k, d.fact)}`;
       case "field":

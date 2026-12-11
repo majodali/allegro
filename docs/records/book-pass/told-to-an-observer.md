@@ -140,3 +140,63 @@ So: the four additions of §2 are built; memory is kept for each
 open call while an observer is set; a parameter's first
 evaluation is not told; the reference kernel gets the same; the
 new kinds are "result" and "bound".
+
+## 10. Built, 2026-12-10: told when facts go out of force
+
+Need 10 of `docs/plans/trace-observer.md` §5.1, sent by the
+maintainer on 2026-12-10 ("There is another request from lane T in
+PR 516"). The tool stream's page shows the facts learnt in the
+open body, and cannot say which are still in force.
+
+### 10.1 What is built
+
+One more thing the specializer tells, `"lapsed"`, in
+`next/kernel/interface.ts` and `next/kernel/machine.ts`.
+
+- A branch under a condition not decided, or a claim, tells
+  `"learnt"` where it puts facts in force. It now tells `"lapsed"`
+  where they go out of force: when the branch is evaluated, or
+  what followed the claim is.
+- `"lapsed"` carries what its `"learnt"` did: the condition, how
+  it came out, and the count of facts.
+- Each `"learnt"` has one `"lapsed"`, and the two nest as brackets
+  do. The one exception: a specialization that ends at its limit
+  between the two.
+- The interface's version stays 3. Nothing is told where none
+  listens, and listening changes no step.
+
+**What a host can now work out.** The facts in force at a thing
+told are those of each `"learnt"` not yet answered by its
+`"lapsed"`. Inside an instance's body, from `"instance"` to
+`"done"`, they are the facts the instance `knows` and those learnt
+in that body. What was in force around the call is not in force
+inside: the kernel sets it aside there. The interface file says
+so at `"lapsed"`.
+
+`next/ext/trace.ts` prints it: "no longer in force, 1 fact: …".
+
+### 10.2 Tests
+
+`next/ext/standard/specialization-case.test.ts`: over every case
+in the one form, each `"lapsed"` answers the newest `"learnt"` not
+yet answered, with the same outcome and count; none is left open;
+and each case learns something.
+
+The tool stream's tests pass with the new thing told (27 of 27).
+
+### 10.3 Asks
+
+1. **Is the name "lapsed" accepted?** The other names in view:
+   "ended", which the end of a specialization has; "forgot",
+   which says more than is so.
+
+### 10.4 Terms introduced
+
+No terms introduced. "lapsed" is a value of the interface, asked
+above.
+
+### 10.5 Needs 8 and 9
+
+An instance's body as it was left, and the function a
+specialization made, stand for the tool stream's second
+increment. They are not built here.

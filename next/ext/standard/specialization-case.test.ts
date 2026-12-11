@@ -45,3 +45,23 @@ test("listening changes nothing: the program prints the same, in the same steps,
   const quiet = runFile(CASE_FILE, (f) => (f === CASE_FILE ? r.text : undefined), {}, undefined, LANGUAGE, `${HANDED}spec(f) => specialize(f, 100000)\nimport value\n`);
   assert.deepEqual([quiet.lines, quiet.steps, quiet.specializing], [r.made.lines, r.made.steps, r.made.specializing]);
 });
+
+test("what a branch or a claim learnt is told as lapsed, each once, the two nested as brackets are", () => {
+  // Since 2026-12-10 (docs/records/book-pass/told-to-an-observer.md, section 10): a host is told where facts go
+  // out of force, so that it can say which are in force at any thing told. A "lapsed" answers the newest
+  // "learnt" not yet answered, with the same outcome of the condition and the same count of facts.
+  for (const c of CASES) {
+    const r = ranCase(c);
+    const open: { held: boolean; facts: number }[] = [];
+    let learnt = 0;
+    for (const l of r.lines) {
+      if (l.did.what === "learnt") {
+        open.push({ held: l.did.held, facts: l.did.facts });
+        learnt++;
+      }
+      if (l.did.what === "lapsed") assert.deepEqual({ held: l.did.held, facts: l.did.facts }, open.pop(), `${c.name}: a lapse that answers no learning`);
+    }
+    assert.equal(open.length, 0, `${c.name}: ${open.length} of ${learnt} learnt and never lapsed`);
+    assert.ok(learnt > 0, `${c.name}: nothing was learnt`);
+  }
+});
