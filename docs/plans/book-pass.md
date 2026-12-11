@@ -3892,6 +3892,11 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-11 — needs 5 and 6 built** (the review session).
+  `docs/records/book-pass/told-to-an-observer.md` §12.9: the six
+  asks ruled as recommended. §13: the pause and `open` built,
+  four asks on names and limits. Next: need 7, an expression
+  evaluated in the scope of a pause, then element facts.
 - **2026-12-11 — the trace stream's needs 5 to 9** (the review
   session). `docs/records/book-pass/told-to-an-observer.md` §11:
   needs 8 and 9 built. §12: needs 5 to 7 proposed, six asks.

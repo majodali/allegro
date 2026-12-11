@@ -750,7 +750,19 @@ export const createCore = () => {
   };
   // ---- What a host is told ---------------------------------------------------
 
-  let observer: ((seen: Observed) => void) | undefined;
+  let observer: ((seen: Observed) => void | "pause") | undefined;
+  /** How many things were told after the one the observer answered "pause" to; undefined where it has not asked. */
+  let toldSince: number | undefined;
+  /** What the kernel does when the observer asks for a pause. The reference kernel does nothing. */
+  let pauseAsked: () => void = () => {};
+  const pauseIs = (asked: () => void): void => {
+    pauseAsked = asked;
+  };
+  const toldSinceAsked = (): number | undefined => toldSince;
+  /** A call of the interface begins: a pause asked in the one before is not this one's. */
+  const askForgotten = (): void => {
+    toldSince = undefined;
+  };
   /** Whether the evaluator is ahead of what is done. The evaluator says how to tell. */
   let aheadNow: () => boolean = () => false;
   const aheadIs = (reader: () => boolean): void => {
@@ -767,7 +779,12 @@ export const createCore = () => {
   const tell = (part: V, what: { kind: "branch"; taken: "then" | "else" | "both" | "neither" } | { kind: "call"; function: Value; arguments: readonly Value[] } | { kind: "result"; function: Value; value: Value } | { kind: "bound"; name: string; value: Value } | { kind: "claim"; outcome: Outcome | "waiting" } | { kind: "effect"; capability: string; operation: string } | { kind: "refutation"; reason: string } | { kind: "specializing"; did: Specializing }): void => {
     if (observer === undefined) return;
     const at = part instanceof Expr || part instanceof Fn || part instanceof Struct ? part.at : undefined;
-    observer({ part: out(part), ...(at === undefined ? {} : { at }), ahead: aheadNow(), steps: stepsNow(), ...what } as Observed);
+    if (toldSince !== undefined) toldSince++;
+    const answer = observer({ part: out(part), ...(at === undefined ? {} : { at }), ahead: aheadNow(), steps: stepsNow(), ...what } as Observed);
+    if (answer === "pause" && toldSince === undefined) {
+      toldSince = 0;
+      pauseAsked();
+    }
   };
 
   /** Records how one evaluation of a claim came out. `from` is what was evaluated: the claim, or what an earlier evaluation left of it. */
@@ -1649,6 +1666,7 @@ export const createCore = () => {
       if (o !== undefined && typeof o !== "function") throw new InterfaceError("observe: the observer is not a function");
       observer = o;
     },
+    open: () => ({ calls: [] }),
     placeOf: (value) => {
       const v = through(into(value, "the value"));
       return v instanceof Expr || v instanceof Fn || v instanceof Struct ? v.at : undefined;
@@ -1830,7 +1848,7 @@ export const createCore = () => {
     asData, blockNames, freeNames, utf8, intern, kindOf, wrong, bitsOf, symbolName, entriesOf, hex,
     contentOf, enclosing, markAll, identityOf, declarationsFor, closedFor, claimKey, text, number,
     numberOf, bitList, partOf, sameBits, whole, packed, count64, countOf, textOf, data, failure, list, build, closed,
-    restored, thenGroups, localKey, keep, writtenOf, asBody, tell, observed, aheadIs, stepsAre, tallies, waitingAt, waitingClaims, counted, tallyOf,
+    restored, thenGroups, localKey, keep, writtenOf, asBody, tell, observed, pauseIs, toldSinceAsked, askForgotten, aheadIs, stepsAre, tallies, waitingAt, waitingClaims, counted, tallyOf,
     tallied, claimRecords, supply, tie, close, capturedIn, substitute, heldByClaim, oneStep, sameInformation,
     truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites,
     fieldsExist, carriedBy, registered, written, ruled, asksRules,

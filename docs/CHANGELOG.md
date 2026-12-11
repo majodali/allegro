@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-11 — The observer may ask for a pause, and `open`
+  gives the calls open (B-174 (the book pass)).**
+  `docs/records/book-pass/told-to-an-observer.md` §12.9 and §13,
+  four asks. Built: the observer may answer `"pause"`, and the
+  machine stops as a spent slice stops it, never inside a
+  specialization; the result carries `toldSince`. `Kernel.open()`
+  gives the calls open at a pause and inside the observer's call,
+  each with what it was handed and the names it can read (needs 5
+  and 6 of the tool stream). Need 7 is not built.
 - **2026-12-11 — The body an instance left and the function made
   are told; a pause proposed (B-174 (the book pass)).**
   `docs/records/book-pass/told-to-an-observer.md` §11 and §12.

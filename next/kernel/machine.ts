@@ -59,7 +59,7 @@
 // and gives a function whose body is what is left. `sample` evaluates a
 // claim on the cases it is given, and records it as sampled.
 
-import type { Advance, ArgumentTold, Cell, CreateKernel, FactTold, Kernel, Limits, Place, PrimitiveContext, Rest, Result, Specializing, Untouched, Value } from "./interface.js";
+import type { Advance, ArgumentTold, Cell, CreateKernel, FactTold, Kernel, Limits, Open, OpenCall, Place, PrimitiveContext, Rest, Result, Specializing, Untouched, Value } from "./interface.js";
 import { INTERFACE_VERSION, InterfaceError, KernelFault, LimitFailure, Refusal } from "./interface.js";
 import { createCore } from "./core.js";
 import { walked, type Walk } from "./walk.js";
@@ -112,6 +112,16 @@ interface Ctl {
   heldWaits?: Map<Expr, number>;
   /** Cells the frame will come to wait for, beyond the one it waits for now. */
   cells?: CellV[];
+  /** The call this frame keeps open while a host listens. */
+  open?: OpenRecord;
+}
+/** A call kept open: the function, the call as written, what it was given, the scope of its body where it has one, and the scope the call was met in. */
+interface OpenRecord {
+  readonly fn: Fn;
+  readonly call: Expr;
+  readonly given: readonly V[];
+  readonly inner: ScopeV | undefined;
+  readonly site: ScopeV;
 }
 class Call {
   marks: Marks | undefined = undefined;
@@ -143,7 +153,7 @@ interface Frame {
 /** A suspended stack: the frames of a computation that waits or is paused, and what it waits for. */
 class Task {
   /** Where a slice paused it: what was about to be run, and the marks its value will take. */
-  paused: { item: Step; marks: Marks | undefined } | undefined = undefined;
+  paused: { item: Step; marks: Marks | undefined; part: V | undefined; scope: ScopeV | undefined } | undefined = undefined;
   frames: Frame[] = [];
   on: Waitable | undefined = undefined;
   /** The task whose value this one is handed when it goes on. */
@@ -202,7 +212,7 @@ export const createMachine: CreateKernel = () => {
     restored, thenGroups, localKey, keep, writtenOf, tallies, waitingAt, waitingClaims, counted, tallyOf,
     tallied, claimRecords, supply, tie, close, capturedIn, substitute, heldByClaim, oneStep, sameInformation,
     fieldsExist, carriedBy, registered, written, ruled, asksRules,
-    truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites, asBody, tell, observed, aheadIs, stepsAre,
+    truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites, asBody, tell, observed, pauseIs, toldSinceAsked, askForgotten, aheadIs, stepsAre,
     shared,
   } = core;
   /** The instances of each module: one for each distinct set of arguments. */
@@ -243,6 +253,11 @@ export const createMachine: CreateKernel = () => {
   let pauseAt = Infinity;
   /** True once the call now running has paused a task. */
   let pausedNow = false;
+  /** While a host listens: the expression whose evaluation was begun last, and its scope. */
+  let nowPart: V | undefined;
+  let nowScope: ScopeV | undefined;
+  /** While a host listens: the stacks being run, outermost first. */
+  const stacksRun: Stack[] = [];
   let spent = 0;
   let budget = Infinity;
   /** What the evaluations now under way rest on: one collector for each claim or binding being evaluated. */
@@ -878,7 +893,7 @@ export const createMachine: CreateKernel = () => {
       t = S.task = new Task(undefined, true, account);
       t.root = true;
     } else t.frames = S.frames;
-    t.paused = { item, marks };
+    t.paused = { item, marks, part: nowPart, scope: nowScope };
     park(t, S.frames, 0, undefined, undefined);
     if (t.queued) ready.splice(ready.indexOf(t), 1);
     t.queued = true;
@@ -892,6 +907,15 @@ export const createMachine: CreateKernel = () => {
    * function's body takes no room.
    */
   const runStack = (S: Stack, start: Step | undefined, thrown: Signal | undefined, marks0?: Marks): V | typeof SUSPENDED => {
+    if (!observed()) return runStackOf(S, start, thrown, marks0);
+    stacksRun.push(S);
+    try {
+      return runStackOf(S, start, thrown, marks0);
+    } finally {
+      stacksRun.pop();
+    }
+  };
+  const runStackOf = (S: Stack, start: Step | undefined, thrown: Signal | undefined, marks0?: Marks): V | typeof SUSPENDED => {
     const frames = S.frames;
     let item = start as Step; // what is being worked out for the frame on top
     let marks: Marks | undefined = marks0; // the marks its value will take
@@ -1305,6 +1329,7 @@ export const createMachine: CreateKernel = () => {
   /** The scope a value keeps once it is known: it no longer needs the one it was written in, nor what that scope holds. */
   const NO_SCOPE = new ScopeV(undefined);
   const evaluate = (v: V, scope: ScopeV): Step => {
+    if (v instanceof Expr && observed()) [nowPart, nowScope] = [v, scope];
     // A parameter of the call being evaluated is what the call was given.
     if (v instanceof Param) v = scope.params?.get(v) ?? v;
     // Ahead of a run, and specializing, what is evaluated is looked into as well: it has the arguments put in first.
@@ -1862,13 +1887,15 @@ export const createMachine: CreateKernel = () => {
       // (docs/records/book-pass/told-to-an-observer.md, section 2.3). A call refuted on the way has no end told.
       const telling = observed() && !leftAsCall;
       if (telling) tell(v, { kind: "call", function: out(fn), arguments: given.map((a) => out(a as V)) });
-      const ended = (body: Step): Step =>
-        !telling
-          ? body
-          : after(body, (value) => {
-              if (!(value instanceof Refuted)) tell(v, { kind: "result", function: out(fn), value: out(value) });
-              return value;
-            });
+      const ended = (body: Step, inner?: ScopeV): Step => {
+        if (!telling) return body;
+        const end = (value: V): V => {
+          if (!(value instanceof Refuted)) tell(v, { kind: "result", function: out(fn), value: out(value) });
+          return value;
+        };
+        // The frame that waits for the body says which call it keeps open, for a host that asks what is open.
+        return body instanceof Call ? framed(afterGen(body, end), { open: { fn, call: v, given, inner, site: scope } }) : end(body);
+      };
       if (!leftAsCall) reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
       // as the value of its body goes round with no frame kept for each turn.
@@ -1878,7 +1905,8 @@ export const createMachine: CreateKernel = () => {
         // The body is evaluated as written, in a scope that holds what its parameters were given. The scope's parent
         // is the parent of the caller's own call: a chain of calls does not keep a chain of scopes.
         const home = scope.call === undefined ? scope : scope.call.parent;
-        return ended(bounce(() => evaluate(fn.body, new ScopeV(home, env))));
+        const inner = new ScopeV(home, env);
+        return ended(bounce(() => evaluate(fn.body, inner)), inner);
       }
       if (leftAsCall) return programs !== undefined && programs.within === 0 ? specializedFor(programs, fn, given, scope, v.fn, v) : new Expr(fn, given);
       const opening = ended(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined));
@@ -4177,6 +4205,7 @@ export const createMachine: CreateKernel = () => {
       groups = [];
       account = { left: limits?.steps ?? Infinity, dead: false, handle: undefined };
       pauseAt = Infinity;
+      askForgotten();
       try {
         const r = within(limits, (): V => {
           const scope = new ScopeV(undefined);
@@ -4197,10 +4226,52 @@ export const createMachine: CreateKernel = () => {
         for (const { fn, instance } of reach.instances) instancesOf.set(fn, (instancesOf.get(fn) ?? []).filter((x) => x !== instance));
       }
       };
+  // The observer asked for a pause: the call now running stops at the first point a spent slice would stop it.
+  pauseIs(() => {
+    pauseAt = 0;
+  });
+  /** The calls open now: those of the stacks being run, or of the evaluation a pause stopped. */
+  const openNow = (all: boolean): Open => {
+    const paused = evaluating ? undefined : ready.find((t) => t.paused !== undefined);
+    if (!evaluating && paused === undefined) return { calls: [] };
+    const stacks = paused === undefined ? stacksRun.map((S) => S.frames) : [paused.frames];
+    const records: OpenRecord[] = [];
+    // A pause may stand just before the frame of a call told is begun: that call is open too, and is the part begun last.
+    const about = paused?.paused?.item;
+    const begun = about instanceof Call ? about.ctl?.open : undefined;
+    if (begun !== undefined) records.push(begun);
+    const [part, scope] = paused?.paused === undefined ? [nowPart, nowScope] : begun !== undefined ? [begun.call, begun.inner] : [paused.paused.part, paused.paused.scope];
+    for (let i = stacks.length - 1; i >= 0; i--)
+      for (let j = stacks[i].length - 1; j >= 0; j--) {
+        const record = stacks[i][j].ctl?.open;
+        if (record !== undefined) records.push(record);
+      }
+    const calls = records.map((r, i): OpenCall => {
+      const names: { name: string; value: Value }[] = [];
+      const listed = new Set<string>();
+      const name = (n: string, value: V): void => {
+        if (listed.has(n)) return;
+        listed.add(n);
+        names.push({ name: n, value: out(through(value)) });
+      };
+      r.fn.params.forEach((p, j) => name(p.name, r.given[j]));
+      // Where the evaluation now is within this call: the scope the next call inward was met in, or the scope
+      // of the part begun last. Either is this call's only where its nearest call is this one: an argument is
+      // evaluated when it is needed, in the scope it was written in.
+      const below = i === 0 ? scope : records[i - 1].site;
+      const from = r.inner === undefined ? undefined : below !== undefined && below.call === r.inner ? below : r.inner;
+      for (let s = from; s !== undefined && (all || s !== r.inner?.parent); s = s.parent) for (const [sym, b] of s.bindings) name(sym.fqn, b.memo ?? b.value);
+      return { function: out(r.fn), call: out(r.call), ...(r.call.at === undefined ? {} : { at: r.call.at }), given: r.given.map((g) => out(through(g))), names };
+    });
+    if (paused === undefined || part === undefined) return { calls };
+    const at = part instanceof Expr ? part.at : undefined;
+    return { calls, part: out(part), ...(at === undefined ? {} : { at }) };
+  };
   const kernel: Kernel = {
     interfaceVersion: INTERFACE_VERSION,
     variant: VARIANT,
     ...shared,
+    open: (how) => openNow(how?.all === true),
 
     fill: (cell, value, how): Advance => {
       const c = into(cell, "the cell");
@@ -4240,6 +4311,7 @@ export const createMachine: CreateKernel = () => {
       const mine: Account = (account = { left: limits?.steps ?? Infinity, dead: false, handle: undefined });
       pauseAt = limits?.slice === undefined ? Infinity : Math.max(1, limits.slice);
       pausedNow = false;
+      askForgotten();
       const r = within(limits, (): V => {
         const S: Stack = { frames: [], task: undefined, nested: false };
         const x = runStack(S, needStep(evaluate(e, s), s), undefined);
@@ -4262,6 +4334,7 @@ export const createMachine: CreateKernel = () => {
       return {
         value: out(value),
         ended: r.ended === "limit" ? "limit" : pausedNow ? "paused" : "complete",
+        ...(r.ended !== "limit" && pausedNow && toldSinceAsked() !== undefined ? { toldSince: toldSinceAsked() as number } : {}),
         steps: r.steps,
         depth: deepest,
         refuted: value instanceof Refuted,
@@ -4276,6 +4349,7 @@ export const createMachine: CreateKernel = () => {
       refutedNow = [];
       pauseAt = limits?.slice === undefined ? Infinity : Math.max(1, limits.slice);
       pausedNow = false;
+      askForgotten();
       const limited: Value[] = [];
       // Each task is taken up in the order its answer arrived, and what it wakes straight
       // after it. Once a root comes out refuted, no further effect is performed in this
@@ -4311,6 +4385,7 @@ export const createMachine: CreateKernel = () => {
       for (const x of refutedNow) if (!refuted.includes(out(x))) refuted.push(out(x));
       return {
         ended: r.ended === "limit" ? "limit" : pausedNow ? "paused" : "complete",
+        ...(r.ended !== "limit" && pausedNow && toldSinceAsked() !== undefined ? { toldSince: toldSinceAsked() as number } : {}),
         steps: r.steps,
         refuted,
         claims: claimRecords(), ...specializingSaid(),
