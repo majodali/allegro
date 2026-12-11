@@ -574,6 +574,23 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-11 — A loop is split from the paths that end it (B-174
+  (the book pass)).** `docs/records/book-pass/conforming-type.md`
+  §24, two asks. A call handed a conditional is carried into its
+  branches where its body read a field that is one of a set. A
+  loop whose ending paths give a set gives back the number of the
+  path and what the paths read; a call of it from outside is the
+  choice between the paths. `picked(4, 5)` takes 287 steps a call,
+  from 317; `either(1, 5)` 247, from 282. Applied to every loop
+  the split cost `counted` 20 steps a call, so it is applied only
+  where a set is given. One case added, `checked`.
+- **2026-12-11 — The forms of recursion there are, counted and
+  ruled (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §22.9 and §23. The
+  split is ruled as a loop split from the paths that end it, with a
+  tag. Of 60 functions that call themselves, 54 do so last. The
+  other six are three forms: one is moved out of the loop, two are
+  left as they are.
 - **2026-12-11 — Part two, the split, proposed (B-174 (the book
   pass)).** `docs/records/book-pass/conforming-type.md` §22, four
   asks. Nothing built. Measured: reads meet a set only in the three

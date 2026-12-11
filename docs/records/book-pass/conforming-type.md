@@ -1711,3 +1711,291 @@ gives back beside the tag is what the ending paths read, which is
 the arguments in the two cases and may be more in another; and
 every call of the standard language goes through `applied`, so
 "calls itself last" is read off the body an instance left.
+
+## 23. Ruled, 2026-12-11: the forms of recursion there are
+
+Before the build of §22.9, the functions that call themselves and
+are specialized today were counted, so that the exception ruled
+there fires only on a form not yet seen. Nothing is built in this
+section.
+
+### 23.1 Counted
+
+Counted by a probe in a copy of the kernel, taken out again. A
+call counts as last where it is the whole of a branch of the
+conditionals the body left is made of.
+
+| Where | Functions | Calling themselves last only | With a call not last |
+|---|---|---|---|
+| The seven cases, the programs' own | 6 | 4 | 2 |
+| The standard library, in those cases | 14 | 12 | 2 |
+| The parser engine and Allegretto's grammar | 40 | 38 | 2 |
+| All | 60 | 54 | 6 |
+
+Not counted: the small programs of
+`next/ext/standard/specialized.test.ts` and
+`next/ext/standard/entries.test.ts`.
+
+### 23.2 The six, as three forms
+
+**Form A: the answer is built from the answer of the call.**
+`sum` of case `summed` (`n + sum(n - 1)`), and `outline_from` of
+`next/ext/lib/engine.alg`, which joins a text to what its call
+gives. Work is left after the call, so no loop can be split off
+as §22.9 has it. Neither gives a set.
+
+**Form B: a declared answer type leaves a check around the
+call.** (Where the check stands is put right in §24.1.) `walk` of case `walked` is written with the call last and
+with `: Int`. As left, its body is a claim that the answer's type
+is `Int`, then the answer, and the claim reads the type of what
+the call gives. `count` of case `counted` has the same `: Int`
+and shows the call last: the type of its own answer was found, so
+the check was decided while specializing. `sum` has this form
+too, beside form A.
+
+**Form C: the function reaches itself through others, down a
+nested structure.** `has_each` and `holds_each` of
+`next/ext/standard/lib/conformance.alg`: the call written last is
+last, and a second call comes of `has_one` and `holds_all`, which
+are unfolded in place and lead back through `agreeing` to the
+same function for a member's own type. `body_of` of `engine.alg`
+reaches itself through `read`, down the rules. There is no one
+loop to split. None gives a set.
+
+The ways down to the calls not last were printed for `counted`,
+`walked` and `summed`. `outline_from` and `body_of` are placed by
+their text and the count.
+
+### 23.3 Ruled
+
+The maintainer, on being asked whether to look at the forms
+before the exception is built: "let's look at them first". Then,
+on the two asks: "Both asks confirmed as recommended."
+
+1. **Form B is moved out of the loop.** The loop gives back its
+   tag and arguments unchecked, and the function that replaces
+   the original checks the answer once. Every level checked the
+   same value against the same type, so one check says the same.
+   The function then calls itself last and is split as §22.9 has
+   it.
+2. **Forms A and C are named as known forms and left as they are
+   today.** The exception of §22.9 is kept for a form not named
+   here.
+
+### 23.4 Terms introduced
+
+No terms introduced.
+
+## 24. Built, 2026-12-11: a loop is split from the paths that end it
+
+The split of §22.9 and §23.3 is built, in two parts. One ask is
+open (§24.7): the split is applied to fewer loops than was ruled,
+because applied to every loop it cost steps.
+
+### 24.1 The shapes, as the instances show them
+
+Each instance's body was printed as it was left. Three things
+were found that §22 and §23 did not say.
+
+- **The loop is an instance of the one function every call goes
+  through.** For `pick` of case `picked` it is that function made
+  for `pick`, knowing that both arguments are `Int`. Its body is
+  the two conditionals, and each path is one call: of the instance
+  that makes a `Sq`, of the one that makes a `Rect`, or of itself.
+- **A declared type of the answer leaves its claim on each path,
+  and not around the whole.** §23.2 said of form B that the body
+  is "a claim that the answer's type is `Int`, then the answer".
+  It is not. The claim was carried into the paths. A path that
+  ends the loop holds the claim of what it gives. The path that
+  goes round holds the claim around the call of the instance
+  itself, and that claim reads what the call gives and nothing
+  else.
+- **Where the type of the answer is found, no claim is left.**
+  `walk` of case `walked` with `: Int` shows the call last.
+
+### 24.2 What is built
+
+**A call is carried into the branches of a conditional it was
+handed** (§22.4). A function that does not call itself is unfolded
+in place. Where a read of a field in its body met a set of values,
+and the argument read is a conditional not decided, the call is
+evaluated again for each branch, and what is left is the
+conditional of the two. Only the call that put the argument off is
+carried, so one use is carried once.
+
+**A loop is split from the paths that end it** (§22.9). Where an
+instance's body calls the instance only as the last thing a path
+does, and what the body gives carries a set of values in some
+field:
+
+- The body is made the loop. Each path that ends it gives a
+  structure: the number of the path, then the unknowns of the
+  instance that the ending paths read.
+- A call of the instance from outside its body is the choice
+  between the ending paths, by the number. Each path is written
+  there as the body left it, with each unknown read from the
+  structure. The loop is called once and its structure held.
+- The first part then carries a use of that choice into each
+  path.
+
+For `pick` the loop gives `[0, a]` or `[1, a]`, and
+`pick(n, a).side` is left as the choice, on the number, between
+the `side` of a `Sq` and the `side` of a `Rect`, each read with
+the type known.
+
+**The claim around the call is left out of the loop** (§23.3,
+form B). It reads what the call gives and none of the instance's
+unknowns, so every turn would make it of the one answer; and the
+path that ends the loop makes the same claim of what it gives.
+
+**Forms left as they are** (§23.3, forms A and C). A call of the
+instance that is an argument, an entry, or part of a condition
+leaves the body as it was. So does an instance that another body
+called while its own was open: it reaches itself through others.
+
+**Faults, said at once.** Two forms not met throw: a call of the
+instance from inside a function written in its body, and a claim
+around the call that reads an unknown of the instance. A third
+fault guards the build: a loop that was split is called only by
+its own turns and by the reading of a call from outside, and any
+other call of it, found when the parts left are counted, throws.
+
+### 24.3 Measured
+
+Steps a call, by the harness of
+`next/ext/standard/entries.test.ts` (the call made 100 and 200
+times, the difference taken). "Written" is the program as
+written.
+
+| Call | Written | Before | Carried only | With the split |
+|---|---|---|---|---|
+| `either(1, 5)` | 972 | 282 | 247 | 247 |
+| `picked(4, 5)` | 1,780 | 317 | 317 | 287 |
+| `picked(3, 5)` | 1,550 | 306 | 306 | 276 |
+| `picked(0, 5)` | 916 | 283 | 248 | 248 |
+| `grown(4, 5)` | 1,972 | 329 | 329 | 299 |
+| `grown(3, 5)` | 1,678 | 314 | 314 | 284 |
+| `grown(0, 5)` | 980 | 287 | 252 | 252 |
+
+**Applied to every loop, the split cost steps.** It was built
+first as ruled, for every function that calls itself last. Case
+`picked` then split 54 of its 111 instances, most of them loops of
+the standard library whose answer is one thing. Each call of such
+a loop from outside builds a structure and reads it back, for
+nothing:
+
+| Call | Before | Every loop split | Only loops that give a set |
+|---|---|---|---|
+| `counted(1, 3)` | 226 | 247 | 226 |
+| `counted(5, 0)` | 181 | 201 | 181 |
+| `walked(7, 2)` | 244 | 244 | 244 |
+| `summed(4)` | 324 | 324 | 324 |
+
+So the split is applied only where the ending paths give a set.
+In `picked` that is one instance of the 111.
+
+`specialize` takes more steps where a use is carried, since the
+function's body is evaluated once more for each branch: `either`
+6,271 to 6,555, `picked` 14,825 to 16,867, `grown` 23,009 to
+25,051. Case `checked` takes 21,842 with the split and 24,102
+without, and 363 steps a call of `checked(4, 5)`, of 1,978 as
+written. No other step figure of the suite moved.
+
+### 24.4 Where this departs from what was ruled
+
+1. **Not every tail-recursive function is split.** Ruled: "apply
+   the transformation to every tail recursive function." Built:
+   only where the ending paths give a set, for the cost measured
+   in §24.3. Every body that calls its own instance is still read
+   for its form, so the two faults fire for any of them. This is
+   ask 1.
+2. **The second function is not a function.** Ruled: the second
+   function "replaces the original function, but is itself
+   non-recursive, so is unfolded in place". Built: at each call
+   from outside, the ending paths are written in as the body left
+   them, with the unknowns replaced. Nothing is evaluated again
+   there. The effect is the same: the call is a choice between
+   the paths, in the caller's body.
+3. **A path that cannot be written in another body leaves the
+   loop unsplit.** (Changed by the ruling of §24.9: it is now a
+   fault.) That is a path holding a value not yet
+   evaluated that was made in the body, a decision with what it
+   rests on, a name of a block of the body, a refutation the body
+   came to, a function written in the body, or more than 150
+   levels. No case has such a path. It is not a fault: the loop
+   is then as it was before.
+
+### 24.5 Not built
+
+- A loop called with arguments whose type is not known where
+  they are handed over. Tried: `picked` with
+  `shown(n, a) => pick(n, a).side + 1`. The read of the type is
+  told nothing there, as it was before: the call goes to the
+  instance that knows nothing of its arguments, and that one does
+  not call itself. The cases hand their arguments over typed.
+- §22.5, the test of a field at run time: dropped by §22.9.
+- Transforms for forms A and C: ruled out on 2026-12-11, "these
+  are very unlikely to benefit us".
+
+### 24.6 Tests
+
+- One condition added to the cases `either`, `grown` and `picked`
+  of `next/ext/standard/specialization-cases.ts`: after the last
+  read told that a field is one of two values, the next read is
+  answered. With the first part off, all three fail. With the
+  split off, `grown` and `picked` fail.
+- A case added, `checked`: `picked` with `: Any` declared for the
+  answer, so that the claim around the call is there to be left
+  out. With the split off it fails. It is the test of form B, and
+  no new form of recursion.
+- No condition of a test was changed or taken out.
+
+Whole suite: 1,213 pass and one to-do; 431 pass and eight to-dos;
+36 pass. The to-dos are those there were.
+
+### 24.7 Asks
+
+1. **Is the split to stay with loops whose ending paths give a
+   set?** Recommended: yes. Applied to every loop it adds 20
+   steps to a call of `counted` and helps no call measured.
+2. **Is case `checked` taken as a test of what was built, and not
+   as a new case?** Recommended: yes. On 2026-12-11 it was ruled
+   that no new cases are written until one arises. Without it the
+   handling of form B has no test.
+
+### 24.8 Terms introduced
+
+No terms introduced.
+
+### 24.9 Ruled, 2026-12-11
+
+The maintainer: "Both asks confirmed as recommended." So the
+split stays with loops whose ending paths give a set, and case
+`checked` stands.
+
+And on cases, tests and exceptions: "we need to be strict about
+what forms are handled and throw exceptions for any cases that
+don't match. We do need test cases to match each handled case."
+
+**Changed for it.** Point 3 of §24.4 left a loop unsplit, without
+a word, where a path could not be written in another body. That
+is a case that does not match. Where such a loop gives a set, it
+now throws. A loop that gives no set is not split whatever its
+paths hold, so it does not throw.
+
+**Each handled form and its case:**
+
+| Form | Handled how | Case |
+|---|---|---|
+| Calls itself last, paths give a set | split | `picked`, `grown` |
+| The same, with a claim around the call (form B) | claim left out, split | `checked` |
+| Calls itself last, answer is one thing | left as it is | `counted`, `walked` |
+| Answer built from the call's (form A) | left as it is | `summed` |
+| Reached through others (form C) | left as it is | every case, in the standard library |
+| A conditional handed to a function that is opened | call carried into the branches | `either` |
+
+**The three faults have no test.** No program was found that
+reaches one: a call of itself inside a function written in the
+body, a claim around the call that reads an unknown, a path that
+cannot be written in another body. Each is a case to add when a
+program first throws it.
