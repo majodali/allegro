@@ -574,6 +574,15 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-11 — A field a value carries is written out where it
+  holds an unknown (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §25, two asks. A
+  function specialized whose answer carries a field worked out
+  from an argument, as `f(n) => [n]` does for the array's type,
+  never answered: the field was carried as the specialization
+  left it. It is now written as the field's writer applied. One
+  kernel test and the case `built`. A second fault is recorded
+  and not mended.
 - **2026-12-11 — A loop is split from the paths that end it (B-174
   (the book pass)).** `docs/records/book-pass/conforming-type.md`
   §24, two asks. A call handed a conditional is carried into its

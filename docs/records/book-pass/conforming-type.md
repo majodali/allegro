@@ -1999,3 +1999,103 @@ reaches one: a call of itself inside a function written in the
 body, a claim around the call that reads an unknown, a path that
 cannot be written in another body. Each is a case to add when a
 program first throws it.
+
+## 25. Mended, 2026-12-11: a field a value carries is written out where it holds an unknown
+
+Found while measuring arrays for element facts (step 4 of §8).
+
+### 25.1 The fault
+
+`f(n) => [n]`, specialized, gave a function whose answer was
+never known. `print(g(1).length)` printed nothing, and nothing
+was reported. The program as written prints 1.
+
+- An array written out is typed by its items. With the item not
+  known, the type is not known: it is an expression that holds
+  the unknown.
+- The specializer wrote the type on the structure as a field,
+  left as it was.
+- A body is written out part by part. What a value carries was
+  not written: the function made carried the field as the
+  specialization left it, with the unknown of the specialization
+  in it.
+- A call puts its arguments into what a body writes, and not
+  into what a value carries. So the type stayed unknown at every
+  call.
+
+It is on every tree looked at, back to 2026-12-09. No test
+specialized a function whose answer carries a field worked out
+from an argument.
+
+### 25.2 The mend
+
+Where a body is written out (`asBody` of `next/kernel/core.ts`),
+a value that carries a field whose value holds something to
+write is written as the field's writer applied: the value
+without that field, and the field's value as it is left. A run
+writes the field then. A field whose value holds nothing to
+write stays carried, as before: the type of `Sq(a)` is such a
+one.
+
+The value is bits, a structure or a function. What "holds
+something to write" means is what it meant already for a
+structure that holds itself: an unknown of the body, a value
+left unevaluated, a name written out.
+
+### 25.3 Tests
+
+- `next/kernel/fields.test.ts`, one test: a function whose
+  answer carries a field worked out from its argument, for a
+  structure, bits and a function. Specialized, it answers as
+  written. With the mend off it fails on the machine. It
+  passes on the reference kernel.
+- A case, `built`, in
+  `next/ext/standard/specialization-cases.ts`: an array built in
+  a loop of as many turns as the call says, then read by place.
+  It prints 10, 20 and 0, written and specialized. Before the
+  mend the function made printed nothing. On 2026-12-11 it was
+  ruled that no new case is written until one arises; this one
+  arose.
+
+### 25.4 Measured, for element facts
+
+Steps a call, by the harness of §24.3.
+
+| Program | Written | Specialized |
+|---|---|---|
+| a loop over `[Sq(a), Sq(a + 1)]` reading `.side` | 2,687 | 251 |
+| the same over `[Sq(a), Rect(a, a + 1)]` | 2,323 | 207 |
+| `[Sq(a), Sq(a + 1)].reduce(...)` | 1,700 | 251 |
+| `[Sq(a), Sq(a + 1)][b].side`, `b` not known | 1,145 | 320 |
+| `[Sq(a), Rect(a, a + 1)][b].side`, `b` not known | 1,082 | 273 |
+| `[a, b].map(x => Sq(x)).reduce(...)` | 1,892 | 181 |
+
+**An array written out in view needs no element fact.** Its items
+are in view, and the loop over it is opened turn by turn.
+
+**Not yet measured:** case `built`, where the array is made in a
+loop and its length is not known. Before the mend its function
+did not answer, so it had no figure. It is the first program
+where an element fact could tell something: every item is a
+`Sq`, and the read of `.side` in the second loop is told nothing
+(72 reads of a type are told nothing while it is specialized).
+
+### 25.5 A second fault, found and not mended
+
+`build(n, out) => if n == 0 then out else build(n - 1, [n])`,
+specialized, is refuted: "what is applied is no function". As
+written, `build(1, []).length` prints 1. The specialization does
+not end with a function made. It is on main as it was before
+this mend, and the mend does not touch it. Not yet traced.
+
+### 25.6 Asks
+
+1. **Is the second fault (§25.5) traced and mended next, before
+   element facts?** Recommended: yes. A function made that
+   answers wrongly comes before one that answers faster.
+2. **Is case `built` taken, as one that arose?** Recommended:
+   yes.
+
+### 25.7 Terms introduced
+
+No terms introduced.
