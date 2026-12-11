@@ -898,13 +898,19 @@ export const createCore = () => {
         for (const a of v.args) yield count(a, inside);
         inside.delete(v);
       } else if (v instanceof Struct) {
-        if (!settled.has(v) && again(v)) for (const [, e] of v.entries) yield count(e, inside);
+        if (!again(v)) return;
+        if (!settled.has(v)) for (const [, e] of v.entries) yield count(e, inside);
+        // What it carries is written with it where that holds something to write.
+        if (v.fields !== undefined) for (const x of v.fields.values()) yield count(x, inside);
+      } else if (v instanceof Bits) {
+        if (v.fields !== undefined && again(v)) for (const x of v.fields.values()) yield count(x, inside);
       } else if (v instanceof Fn) {
         if (inside.has(v) || !again(v)) return;
         inside.add(v);
         within++;
         yield count(v.body, inside);
         within--;
+        if (v.fields !== undefined) for (const x of v.fields.values()) yield count(x, inside);
         inside.delete(v);
       } else if (v instanceof Decided) yield count(v.inner, inside);
       else if (v instanceof Refuted) {
@@ -956,6 +962,12 @@ export const createCore = () => {
             for (const q of v.params) own.add(q);
             stack.push(v.body);
           } else stack.push(v.inner);
+          // And what it carries.
+          if ((v instanceof Struct || v instanceof Fn) && v.fields !== undefined) stack.push(...v.fields.values());
+        } else if (v instanceof Bits && v.fields !== undefined) {
+          if (seen.has(v)) continue;
+          seen.add(v);
+          stack.push(...v.fields.values());
         }
       }
       if (ok) for (const v of seen) whole.add(v);
@@ -977,6 +989,21 @@ export const createCore = () => {
       return as;
     };
     const plain = function* (v: V): Walk<V> {
+      // A value that carries a field whose value holds something to write: an unknown of the body, a value left
+      // unevaluated, a name written out. A call puts its arguments into what is written and not into what a
+      // value carries, so the field would stay unknown at every call. It is written as the field's writer
+      // applied: the value without that field, and the field's value as it is left. A run writes it then.
+      if ((v instanceof Bits || v instanceof Struct || v instanceof Fn) && v.fields !== undefined) {
+        const before = wrote.get(v);
+        if (before !== undefined) return before;
+        const open = [...v.fields].filter(([, x]) => !nothingToWrite(x));
+        if (open.length > 0) {
+          let made = (yield plain(carrying(v, new Map([...v.fields].filter(([, x]) => nothingToWrite(x)))))) as V;
+          for (const [name, x] of open) made = new Expr((fields.get(name) as Field).writer, [made, (yield plain(x)) as V]);
+          wrote.set(v, made);
+          return made;
+        }
+      }
       if (v instanceof NameRef) return written?.of(v)?.name ?? v;
       if (v instanceof Refuted) {
         const from = written?.refuted?.(v);
