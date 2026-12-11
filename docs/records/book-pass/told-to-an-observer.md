@@ -394,3 +394,13 @@ same paused or not.
 
 No terms introduced. `"pause"`, `open` and `within` are names of
 the interface, asked above.
+
+### 12.9 Ruled, 2026-12-11
+
+All six asks of §12.7 are confirmed as recommended. The pause is
+an answer of the observer and stops as a slice does. There is no
+pause inside a specialization. `open()` is one reading call,
+valid at a pause and inside the observer's call. `evaluate` takes
+`within`, speculative only, at a pause only, and keeps nothing
+for the run. Needs 5 and 6 are built in one pull request and need
+7 in the next. The interface's version stays at 3.
