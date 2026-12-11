@@ -876,8 +876,11 @@ export const createCore = () => {
         else if (v instanceof Lazy || v instanceof Expr || v instanceof Struct || v instanceof Fn || v instanceof Decided) {
           if (seen.has(v) || ((v instanceof Struct || v instanceof Fn) && settled.has(v))) continue;
           seen.add(v);
-          if (v instanceof Lazy) stack.push(v.value);
-          else if (v instanceof Expr) stack.push(v.fn, ...v.args);
+          if (v instanceof Lazy) {
+            // A value put off in a run reads a parameter in its scope: that is what the call was given, and no unknown.
+            if (!v.done && v.scope.params !== undefined) for (const q of v.scope.params.keys()) own.add(q);
+            stack.push(v.value);
+          } else if (v instanceof Expr) stack.push(v.fn, ...v.args);
           else if (v instanceof Struct) for (const [, e] of v.entries) stack.push(e);
           else if (v instanceof Fn) {
             for (const q of v.params) own.add(q);
