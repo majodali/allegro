@@ -78,6 +78,12 @@ export interface Thing {
   readonly gave?: number;
   /** Of a result: the place of its call. */
   readonly ends?: number;
+  /**
+   * Of the end of an instance's body ("done", "again"): the body as it was left, written out in lines. Of
+   * the end of a specialization that made a function: that function, written out. Absent of a recording
+   * whose kernel did not tell them.
+   */
+  readonly body?: string;
   /** The thing in one line of words. */
   readonly text: string;
   /** What the kernel told of it that is no value: which branch, the outcome, the reason. */

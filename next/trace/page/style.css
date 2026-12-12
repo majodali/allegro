@@ -150,3 +150,6 @@ dd { margin: 0; overflow-wrap: anywhere; }
   main { grid-template-columns: minmax(0, 1fr); }
   .pane { height: 60vh; }
 }
+details.body { margin: 10px 0; }
+details.body > summary { cursor: pointer; font-weight: 600; }
+details.body pre { margin: 4px 0 8px; padding: 8px; background: var(--ground); border: 1px solid var(--rule); border-radius: 6px; font: 12px/18px var(--mono); overflow: auto; max-height: 40vh; white-space: pre; }

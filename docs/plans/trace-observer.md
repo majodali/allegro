@@ -227,8 +227,8 @@ rule 2).
 | 6 | At a pause: the part being evaluated, the calls open, and the bindings of each | T4 | nothing |
 | 7 | At a pause: evaluate an expression in the scope there, ahead, so that nothing is performed and nothing of it stays | T5 | `Limits.speculative` evaluates ahead, but only an expression the host built, with no scope of a pause |
 
-| 8 | At the end of an instance's body ("done", and "again"): the body as it was left | T7, second half | "done" carries the instance's number and what its answer carries. Nothing carries the body |
-| 9 | At the end of a specialization ("ended"): the function that was made, where one was | T7, second half | "ended" carries the function that was handed in |
+| 8 | At the end of an instance's body ("done", and "again"): the body as it was left | T7, second half | built by lane R in #523: `left` |
+| 9 | At the end of a specialization ("ended"): the function that was made, where one was | T7, second half | built by lane R in #523: `made` |
 | 10 | When facts go out of force: told where a branch under a condition not decided ends | T7, the facts in force | built by lane R in #518: "lapsed" closes each "learnt" |
 
 One request of lane Q, not needed before T1: the launcher's commands
@@ -319,8 +319,43 @@ pull request merges.
 
 ## 7. Record
 
-**The facts in force — 2026-12-11, at its pull request; built on the
-kernel stream's pull request #518.**
+**T7b, bodies as left — 2026-12-11, at its pull request; built on the
+kernel stream's pull request #523.**
+
+The kernel stream built needs 8 and 9 of §5.1 in #523, and needs 5
+and 6 in #524; both merged on 2026-12-11. Reviewed on `main` with
+both: this stream's typecheck and tests pass unchanged. In the test
+case `counted` each of the 109 "done" entries and the one "again"
+carries `left`, and the "ended" carries `made`.
+
+What landed, under `next/trace/`: the recorder writes out the body an
+instance left, and the function a specialization made, as lines of
+text (`body` on an entry; the recording's form stays version 3, the
+field is one more that a reader may not find). `bodyOf` of
+`page/model.ts` gives a body before and after, and the pane on the
+right shows the two, one above the other, where a body is open.
+
+What the oracle reported: this stream's tests 28 of 28. The pinned
+specialization now pins both bodies: the instance of `count` as left
+calls `kernel.specialized.1` where `count` called itself, and the
+function made has `count(2, a)` evaluated to two additions. The
+recording of `counted` grew from 4.4 MB to 6.1 MB; its longest body
+is 43,537 characters.
+
+What differed from the proposal:
+
+- **The two are one above the other in the pane on the right**, not
+  side by side: that pane is narrow. A pane of its own, or a view of
+  differences, is the trial the maintainer named on 2026-12-10.
+- **No call is marked as sent, left or answered.** A part the
+  specializer changed still carries the place it was written at, so
+  the body as left is written out from the value and tied to no
+  place. The "sent" entries of the tree say where each call went.
+- **A body is written out to 3,000 parts**, and ends in "…" past
+  that.
+
+**The facts in force — 2026-12-11, merged at pull request #519; built
+on the kernel stream's pull request #518.**
 
 The kernel stream built need 10 of §5.1 in #518: a "lapsed" entry
 closes each "learnt". Reviewed by probe on #518's head, with this
