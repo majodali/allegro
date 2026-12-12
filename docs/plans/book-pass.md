@@ -3898,6 +3898,10 @@ its approval.
   A specialization that does not settle is recorded (§25.5).
   Next, as asked there: that one, then element facts on case
   `built`.
+- **2026-12-11 — need 7 built** (the review session).
+  `docs/records/book-pass/told-to-an-observer.md` §14, one ask.
+  The trace stream's needs 5 to 9 are all built. Next: element
+  facts.
 - **2026-12-11 — needs 5 and 6 built** (the review session).
   `docs/records/book-pass/told-to-an-observer.md` §12.9: the six
   asks ruled as recommended. §13: the pause and `open` built,
