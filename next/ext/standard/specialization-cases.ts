@@ -142,4 +142,20 @@ export const CASES: readonly SpecializationCase[] = [
     calls: ["4, 5", "3, 5", "0, 5"],
     trace: [CARRIED],
   },
+  {
+    // An array written out with an unknown in it, built in a loop of as many turns as the call says and then read
+    // by place. The array's type is worked out from its item, so the function made writes the type at each
+    // call. Found on 2026-12-11: the made function carried the type as it was left, with the unknown in it,
+    // and printed nothing (next/kernel/fields.test.ts holds the kernel's part). It holds what every case
+    // holds: the function made prints what the program as written prints.
+    name: "built",
+    program: [
+      "Sq = Type.define({side: Int})",
+      "build(n: Int, a: Int, out) => if n == 0 then out else build(n - 1, a, out.concat([Sq(a)]))",
+      "total(xs, i: Int, acc: Int): Int => if i == xs.length then acc else total(xs, i + 1, acc + xs[i].side)",
+      "shown(a, b) => total(build(value.typed(b, Int), value.typed(a, Int), []), 0, 0)",
+    ],
+    specialized: "shown",
+    calls: ["5, 2", "5, 4", "5, 0"],
+  },
 ];
