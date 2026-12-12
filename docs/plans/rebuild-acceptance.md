@@ -4581,3 +4581,102 @@ PR #283 on 2026-11-20, for the work after milestone 3.
   `next/ext/reading-score.test.ts`. They are the kernel stream's. With
   the records kept a run takes six to seven and a half minutes; one that
   makes them takes about ten.
+- **2026-12-08 — Q11: a text in the standard language, read by the engine.**
+  Chunk Q11 (a text in the standard language, read by the engine). What
+  is built: a second reader, by the kernel stream's engine and loader,
+  that gives records as the bootstrap's driver does; the setting
+  `language`; the corpus line `// language: standard`; three programs of
+  milestone 4. The launcher, its `Launch` type, its result and its checks
+  are unchanged. The seven points of the brief, as built:
+  1. **A reader by the engine.** `readByEngine` of
+     `next/launch/engine-reader.ts` has the loader read a text on one
+     reading kernel per process, started from `shipped()`, in the
+     standard language's usual configuration (`LANGUAGE` and `HANDED`).
+     Each module made is saved with `save`. It gives the text's record
+     last, and before it every module the text imports, directly or
+     through another, each after those it imports, each once. A module the
+     reading did not make is a shipped one, given by its shipped record.
+     For `print(1 + 2)` that is 19 records: the text's, and 18 shipped
+     ones, `standard` and the modules it imports. A refusal gives the
+     loader's findings, each with its file, and its line and column where
+     the loader names them; on the command line they are written
+     `file:line:column: message`, as the driver's are. The texts are read
+     through the reader the command already has: `projectReader` for
+     `allegro`, the corpus's bounded reader for `runProgram`.
+  2. **The setting `language`.** `allegretto` and `standard`, from the
+     command line's `--language`, the project's file's `"language"`, and
+     the launcher's default, `allegretto` (`next/launch/language.ts`). A
+     name that is no language is refused before anything is read, as
+     `--kernel` refuses one. The result's sources name it. `npm run
+     launch` reads a saved program, so it neither takes nor names it.
+  3. **The commands.** `allegro`, `allegro run`, `allegro check`,
+     `allegro test` and `npm run allegretto` take it. Everything after
+     the reading is as before. A text handed `capability output` declares
+     it, so `--ceiling timer` refuses it. The engine's reader is imported
+     only for a text of the standard language.
+  4. **The corpus runner.** `runProgram` reads `// language: standard`
+     and has the engine read the program. A name that is no language, and
+     two lines, fail the program before it is read. The README documents
+     the line.
+  5. **First programs.** `m4/logical.alg`, `m4/types.alg` and
+     `m4/objects.alg` are the present tree's `tests/logical.alg`,
+     `tests/types.alg` and `tests/objects.alg` as written, below their
+     convention lines. They realise 19, 12 and 10 pins of milestone 4:
+     41 cases. Each passes on both kernel variants.
+  6. **Tests.** `next/launch/engine-reader.test.ts` (five), six in
+     `next/launch/allegro.test.ts`, four in
+     `next/corpus/allegretto.test.ts`, and the three programs. The new
+     file is loaded on the reference by `next/launch/reference-run.ts`.
+     Every record runs on the machine and on the reference.
+  7. **`CLAUDE.md`.** The line of `npm run allegro` names `--language`.
+  What a check of a standard program shows. With the shipped checks'
+  defaults, `allegro check --language standard` on `print(1 + 2)` does
+  not end: the check goes into the uncalled functions of the standard
+  language and the platform, and was stopped after two minutes at 1.5 GB.
+  With `--steps 1000000` it ends refuted after 56 seconds, with findings
+  of level `error` in `next/ext/standard/lib/*.alg` and
+  `next/ext/lib/*.alg`, and some with no place, such as "a module of 0
+  capability and input parameter(s) was given 13 argument(s)". The
+  modules' lines are then the program's and
+  `next/ext/standard/lib/defined.alg` (undecided, one claim waiting): the
+  standard library's own claims appear as modules. With
+  `--check uncalled=off --check arguments=off` it completes, and the
+  modules' lines are the program's alone (undecided, every claim
+  waiting, since the check withholds `output`). Nothing was changed to
+  hide or show them. The test of `check` uses those two settings.
+  What the result could not give: nothing for a run. For a check, the
+  broader analysis of the shipped records ends only under a budget, and
+  applies a module function to every argument, which the kernel refuses.
+  Existing lines changed: `SETTINGS`, `MAY_SET`, `Settings`, `Resolved`,
+  `resolve` and `readProjectFile` of `next/tools/configuration.ts` gain
+  `language`; `resolveOnTerminal` of `next/launch/terminal.ts` takes a
+  fourth parameter, `readsText`, and `TerminalConfiguration` gains
+  `language`; `main` of `next/launch/allegro.ts` reads the text through
+  `readAllegretto` or `readStandard`; `runProgram` reads the language
+  line before it reads the text. Existing assertions changed: the list of
+  settings in `next/tools/configuration.test.ts` and the message that
+  lists them there and in `next/launch/launcher.test.ts` gain
+  `language`; the table's test lists `language` among the settings any
+  source may set; the count of source pairs is `6 * 3 + 3 * 1` where it
+  was `5 * 3 + 3 * 1`; and the helper `launchedHere` of
+  `next/launch/allegro.test.ts` resolves as the entry does, so its
+  sources name the language.
+  Measured, on a container of four cores. The first `shipped()` with no
+  built records: 149 seconds. Starting a reading kernel with the records
+  present: 3.1 to 3.9 seconds and 872,431 steps. Reading `print(1 + 2)`
+  on a started kernel: 1.0 to 1.4 seconds and 380,477 steps the first
+  time, then 0.56 to 0.68 seconds and 226,655 steps. A whole `allegro
+  --language standard` of a three-line text: 6.6 seconds. Each program's
+  reading, then its launch: `m4/logical.alg` 3.1 seconds and 924,986
+  steps, then 4,633 steps; `m4/types.alg` 1.9 seconds and 583,506 steps,
+  then 3,257; `m4/objects.alg` 2.7 seconds and 717,138 steps, then 3,265.
+  `npm run test:next` took 775 seconds before and 757 after, 1,647 tests
+  before and 1,665 after, none failing and 9 marked to do. The kernel
+  stream's test "a module of 200 lines is read" took 10.87 seconds
+  before and 10.87 after; it holds a count of steps, and passed both
+  times.
+  Open asks. The default language: it stays `allegretto` in this chunk,
+  and making it `standard` is the maintainer's to rule. The check over
+  the shipped records, above, for the kernel stream and this stream's
+  checks. A command reads the shipped records from `dist/next-built/`
+  under the working directory, so it runs from the repository's root.

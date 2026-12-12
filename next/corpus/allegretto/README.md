@@ -41,6 +41,7 @@ Each statement is a comment line of its own:
 | `// serves: <METHOD> <url> = <status> <literal>` | the network answers this request; one line per request served (see "Requests") |
 | `// reports: <level>: <text>` | a message the program hands to `report.message`; one line per message, in order (see "Messages and status") |
 | `// status: <n>` | the highest status the program hands to `report.status`; at most one line (see "Messages and status") |
+| `// language: standard` | the program is a text of the standard language, read by the engine; at most one line (see "A text of the standard language") |
 
 A program written for the purpose that shows no case of the present
 tree has no `// realises:` line.
@@ -77,7 +78,9 @@ launcher's count of the lines printed before each phase
 
 `runProgram` of `next/corpus/allegretto.ts` reads these lines. It emits
 the text and the texts it imports with the driver of
-`next/bootstrap/driver.ts` and runs the records with the launcher of
+`next/bootstrap/driver.ts`, or reads them with the engine for a program
+of the standard language (see "A text of the standard language"), and
+runs the records with the launcher of
 `next/launch/launcher.ts` on the kernel `next/kernel/create.ts` gives, the imported ones
 loaded first, with the output capability, the timer capability, the
 HTTP capability, the check-output capability, the shipped primitives,
@@ -422,10 +425,34 @@ versions a project supplies are not built.
 
 ## A text of the standard language
 
-By the maintainer's ruling, an Allegretto program may hand a text of the
-standard language to the parser engine. That engine is to be written in
-Allegretto by the kernel stream and does not exist yet, so no program
-here does so.
+`// language: standard` states that the program is a text of the
+standard language. A program with no such line is Allegretto, as every
+program was before the line existed. `// language: allegretto` says the
+same as no line. A name that is neither, and two lines, each fail the
+program, and it is not launched.
+
+A program of the standard language is read by the kernel stream's engine
+and loader, not by the bootstrap's driver (`readByEngine` of
+`next/launch/engine-reader.ts`). It is read in the usual configuration of
+the language (`next/ext/standard/configuration.ts`): it is handed
+`capability output`, `import standard`, `print` and the types by name, as
+if it wrote them first. So `print(1 + 2)` is a whole program. A text it
+imports is read the same way, by the same rule for where it is found: the
+file `name.alg` in the directory of the importing text. A text beside a
+program hides a shipped module of its name, so no program here is named
+`standard.alg`.
+
+The reading gives the records of the program and of every module it
+imports, the shipped ones among them, and everything after the reading is
+as for any program: the launcher, the capabilities, the budget of
+1,000,000 steps, which counts the launch and not the reading, and every
+other line of this convention. A text the engine refuses is stated with
+`// end: refused: <the finding>`, its message without the line and column
+the engine puts first.
+
+The programs of `m4/` are the first: the present tree's
+`tests/logical.alg`, `tests/types.alg` and `tests/objects.alg`, each as
+written below its convention lines.
 
 ## Checks
 

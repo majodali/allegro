@@ -159,7 +159,8 @@ npm run launch -- program.json      # run a saved program (--import, --steps,
 npm run allegro -- f.alg            # emit and run a text and what it imports, under the
                                     #   project's phases; `allegro run|check|test f.alg`
                                     #   names the phase (--input, --later and the flags of
-                                    #   launch; --claims, --untouched, --summary, --result <file>)
+                                    #   launch; --claims, --untouched, --summary, --result <file>;
+                                    #   --language standard has the engine read the text)
 npm run allegretto -- f.alg         # another name for npm run allegro
 npm run bench:next                  # the speed tests on the new kernel and against
                                     #   the present tree; gates nothing (minutes; --kernel <name>)
