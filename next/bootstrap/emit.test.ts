@@ -615,6 +615,37 @@ test("made is the kernel's primitive of that name: the record applies it, and an
   assert.equal(run(text).refuted, true);
 });
 
+test("apply, register and carried are the kernel's primitives of those names: the record applies each, and a field is written and read", () => {
+  const text = [
+    "input see",
+    "of_first(on) => if count(on.args) == 0 then [] else on.args[0]",
+    "write = register(`unit, of_first)",
+    "m = write(5, `m)",
+    "see(spelling(carried(m, `unit, `none)))",
+    "see(spelling(carried(5, `unit, `none)))",
+    "see(apply((a, b) => a + b, [40, 2]))",
+  ].join("\n");
+  const doc = emitted(text);
+  for (const name of ["apply", "register", "carried"]) {
+    assert.ok(doc.nodes.some((n) => n.k === "kernel" && n.name === name), `the record names the kernel primitive ${name}`);
+    assert.ok(doc.nodes.some(kernelNamed(doc, name)), `the record applies ${name}`);
+  }
+  const r = run(text);
+  assert.equal(r.refuted, false);
+  assert.deepEqual(seen(r).map((v, i) => (i === 2 ? String(intOf(r.k, v)) : textOf(r.k, v))), ["m", "none", "42"]);
+});
+
+test("a text that binds apply, register or carried has its own: the record names no kernel primitive of that name", () => {
+  const text = "input see\napply(f, x) => f(x)\nregister(x) => x + 1\ncarried = 2\nsee(apply(register, 39) + carried)";
+  const doc = emitted(text);
+  for (const name of ["apply", "register", "carried"]) {
+    assert.ok(!doc.nodes.some((n) => n.k === "kernel" && n.name === name), `the record does not name the kernel primitive ${name}`);
+  }
+  const r = run(text);
+  assert.equal(r.refuted, false);
+  assert.deepEqual(seenInts(r), [42n]);
+});
+
 test("a computed key in a structure literal is put: {a: e, [k]: f} is put({a: e}, k, f), and an entry after it is put too", () => {
   const text = 'input see\nk = symbol("z")\ns = {a: 1, [k]: 2, b: 3}\nsee(s.z)\nsee(s.b)\nsee(spelling(key(s, 1)))\nsee(count(s))';
   const doc = emitted(text);
