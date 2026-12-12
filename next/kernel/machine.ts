@@ -253,6 +253,12 @@ export const createMachine: CreateKernel = () => {
   let pauseAt = Infinity;
   /** True once the call now running has paused a task. */
   let pausedNow = false;
+  /**
+   * While an expression is evaluated in the scope of a pause: what to put back when it is over. A value of the
+   * paused run that the expression needed is evaluated for the expression and not kept, so the run goes on in
+   * the steps it would have taken (docs/records/book-pass/told-to-an-observer.md, sections 12.4 and 14).
+   */
+  let scratch: { readonly from: number; readonly undo: (() => void)[] } | undefined;
   /** While a host listens: the expression whose evaluation was begun last, and its scope. */
   let nowPart: V | undefined;
   let nowScope: ScopeV | undefined;
@@ -1380,6 +1386,12 @@ export const createMachine: CreateKernel = () => {
             if (p !== undefined) p.using.splice(p.using.lastIndexOf(used), 1);
             rests.forEach(rest);
             if (known(r) && used.size === 0) {
+              if (scratch !== undefined) {
+                const [b, wasMemo, wasRests] = [found.binding, found.binding.memo, found.binding.rests];
+                scratch.undo.push(() => {
+                  [b.memo, b.rests] = [wasMemo, wasRests];
+                });
+              }
               found.binding.memo = r;
               found.binding.rests = rests;
             }
@@ -1558,6 +1570,13 @@ export const createMachine: CreateKernel = () => {
     }
     const rests = [...mine.values()];
     rests.forEach(rest);
+    if (scratch !== undefined && v.serial < scratch.from) {
+      const [wasRests, wasScope] = [v.rests, v.scope];
+      scratch.undo.push(() => {
+        [v.value, v.rests, v.scope, v.done] = [written, wasRests, wasScope, false];
+        finals?.delete(v);
+      });
+    }
     v.rests = [...v.rests, ...rests];
     v.value = r;
     if (r instanceof Refuted && p !== undefined && !counted) refutedAs(r, written, v.scope);
@@ -4189,6 +4208,9 @@ export const createMachine: CreateKernel = () => {
    */
   const speculated = (expression: Value, limits: Limits | undefined): Result => {
       const e = into(expression, "the expression");
+      // In the scope of a pause: the names are read in one open call's scope, and nothing it evaluates is kept.
+      const inside = limits?.within === undefined ? undefined : scopeWithin(limits.within);
+      if (inside !== undefined) scratch = { from: Lazy.made, undo: [] };
       tallies.clear();
       cut = false;
       const reach: Reaching = { lazies: [], why: new Map(), instances: [], fns: [], opened: new Set<Fn>(), found: [], noted: new Set<Refuted>() };
@@ -4208,7 +4230,7 @@ export const createMachine: CreateKernel = () => {
       askForgotten();
       try {
         const r = within(limits, (): V => {
-          const scope = new ScopeV(undefined);
+          const scope = inside ?? new ScopeV(undefined);
           const value = run(evaluate(e, scope));
           // What the evaluation left untouched is listed: whoever asked goes over it, part by part.
           untouched = leftBy(reach);
@@ -4217,6 +4239,11 @@ export const createMachine: CreateKernel = () => {
         const value = r.value ?? e;
         return { value: out(value), ended: r.ended, steps: r.steps, depth: deepest, refuted: value instanceof Refuted, claims: claimRecords(), ...specializingSaid(), refutations: reach.found, ...(untouched === undefined ? {} : { untouched }), ...(cut ? { cutShort: true as const } : {}) };
       } finally {
+        if (inside !== undefined) {
+          const undo = (scratch as { undo: (() => void)[] }).undo;
+          scratch = undefined;
+          for (let i = undo.length - 1; i >= 0; i--) undo[i]();
+        }
         ahead = wasAhead;
         speculative = wasSpeculative;
         reaching = undefined;
@@ -4231,9 +4258,10 @@ export const createMachine: CreateKernel = () => {
     pauseAt = 0;
   });
   /** The calls open now: those of the stacks being run, or of the evaluation a pause stopped. */
-  const openNow = (all: boolean): Open => {
+  /** The calls kept open now, innermost first: those of the stacks being run, or of the evaluation a pause stopped. */
+  const openRecords = (): { paused: boolean; records: OpenRecord[]; part: V | undefined; scope: ScopeV | undefined } | undefined => {
     const paused = evaluating ? undefined : ready.find((t) => t.paused !== undefined);
-    if (!evaluating && paused === undefined) return { calls: [] };
+    if (!evaluating && paused === undefined) return undefined;
     const stacks = paused === undefined ? stacksRun.map((S) => S.frames) : [paused.frames];
     const records: OpenRecord[] = [];
     // A pause may stand just before the frame of a call told is begun: that call is open too, and is the part begun last.
@@ -4246,6 +4274,22 @@ export const createMachine: CreateKernel = () => {
         const record = stacks[i][j].ctl?.open;
         if (record !== undefined) records.push(record);
       }
+    return { paused: paused !== undefined, records, part, scope };
+  };
+  /**
+   * Where the evaluation now is within an open call: the scope the next call inward was met in, or the scope of
+   * the part begun last. Either is this call's only where its nearest call is this one: an argument is evaluated
+   * when it is needed, in the scope it was written in.
+   */
+  const whereIn = (records: readonly OpenRecord[], i: number, scope: ScopeV | undefined): ScopeV | undefined => {
+    const r = records[i];
+    const below = i === 0 ? scope : records[i - 1].site;
+    return r.inner === undefined ? undefined : below !== undefined && below.call === r.inner ? below : r.inner;
+  };
+  const openNow = (all: boolean): Open => {
+    const now = openRecords();
+    if (now === undefined) return { calls: [] };
+    const { records, part } = now;
     const calls = records.map((r, i): OpenCall => {
       const names: { name: string; value: Value }[] = [];
       const listed = new Set<string>();
@@ -4255,17 +4299,28 @@ export const createMachine: CreateKernel = () => {
         names.push({ name: n, value: out(through(value)) });
       };
       r.fn.params.forEach((p, j) => name(p.name, r.given[j]));
-      // Where the evaluation now is within this call: the scope the next call inward was met in, or the scope
-      // of the part begun last. Either is this call's only where its nearest call is this one: an argument is
-      // evaluated when it is needed, in the scope it was written in.
-      const below = i === 0 ? scope : records[i - 1].site;
-      const from = r.inner === undefined ? undefined : below !== undefined && below.call === r.inner ? below : r.inner;
-      for (let s = from; s !== undefined && (all || s !== r.inner?.parent); s = s.parent) for (const [sym, b] of s.bindings) name(sym.fqn, b.memo ?? b.value);
+      for (let s = whereIn(records, i, now.scope); s !== undefined && (all || s !== r.inner?.parent); s = s.parent) for (const [sym, b] of s.bindings) name(sym.fqn, b.memo ?? b.value);
       return { function: out(r.fn), call: out(r.call), ...(r.call.at === undefined ? {} : { at: r.call.at }), given: r.given.map((g) => out(through(g))), names };
     });
-    if (paused === undefined || part === undefined) return { calls };
+    if (!now.paused || part === undefined) return { calls };
     const at = part instanceof Expr ? part.at : undefined;
     return { calls, part: out(part), ...(at === undefined ? {} : { at }) };
+  };
+  /**
+   * The scope an expression is evaluated in at a pause, within one open call: the names that call can read where
+   * the evaluation now is, and each of its parameters under its name.
+   */
+  const scopeWithin = (n: unknown): ScopeV => {
+    const now = evaluating ? undefined : openRecords();
+    if (now === undefined || !now.paused) throw new InterfaceError("evaluate: `within` is read only at a pause");
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n >= now.records.length) throw new InterfaceError(`evaluate: \`within\` names no open call: there are ${now.records.length}`);
+    const r = now.records[n];
+    const scope = new ScopeV(whereIn(now.records, n, now.scope) ?? r.site);
+    r.fn.params.forEach((p, j) => {
+      const sym = intern(p.name);
+      if (!scope.bindings.has(sym)) scope.bindings.set(sym, { value: r.given[j], memo: undefined, rests: [] });
+    });
+    return scope;
   };
   const kernel: Kernel = {
     interfaceVersion: INTERFACE_VERSION,
@@ -4300,6 +4355,7 @@ export const createMachine: CreateKernel = () => {
     },
 
     evaluate: (expression, limits): Result => {
+      if (limits?.within !== undefined && limits.speculative !== true) throw new InterfaceError("evaluate: `within` is read only with `speculative`");
       if (limits?.speculative === true) return speculated(expression, limits);
       const e = into(expression, "the expression");
       const s = new ScopeV(undefined);

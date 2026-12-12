@@ -173,6 +173,20 @@ export interface Limits {
    * that whoever asked can evaluate what it chooses of it.
    */
   readonly speculative?: boolean;
+  /**
+   * Evaluate in the scope of a pause: the number of an open call, as
+   * `Kernel.open` lists them, 0 the innermost. The names of the
+   * expression are then read where the paused evaluation is within that
+   * call, and a symbol spelled as one of the call's parameters is what
+   * the parameter was given. Read only with `speculative`, and only at a
+   * pause: anywhere else the call is refused. A value the paused run
+   * has not evaluated, and that the expression needs, is evaluated for
+   * the expression and not kept, so the run goes on in the steps it
+   * would have taken. The reference kernel never pauses, and refuses it.
+   * Since 2026-12-11 (docs/records/book-pass/told-to-an-observer.md,
+   * sections 12.4 and 14).
+   */
+  readonly within?: number;
 }
 
 /**

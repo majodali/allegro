@@ -516,3 +516,57 @@ All four asks of §13.6 are confirmed as recommended. The count
 is named `toldSince`. The flag is named `all` and gives every
 scope around the call. A call just told is listed once its body
 is begun. Only the paused evaluation's calls are listed.
+
+## 14. Built, 2026-12-11: an expression evaluated in the scope of a pause
+
+Need 7, as ruled in §12.9.
+
+### 14.1 What is built
+
+`Kernel.evaluate(expression, { speculative: true, within: n })`.
+`n` is the number of an open call as `Kernel.open()` lists them,
+0 the innermost.
+
+- **Names.** The expression's names are read where the paused
+  evaluation is within that call: the scope `open()` takes the
+  call's names from.
+- **Parameters.** The host does not hold a function's parameters.
+  So a symbol spelled as a parameter's name is what the parameter
+  was given. A block's name spelled the same is hidden by it, as
+  in `open()`.
+- **Nothing is kept.** A value of the paused run that the
+  expression needed is evaluated, and put back as it was when the
+  call is over. So is a binding's remembered value. The run goes
+  on in the steps it would have taken.
+- **Nothing is performed.** It is a speculative evaluation: an
+  effect stays in what is left.
+- **Refused** with an `InterfaceError`: `within` without
+  `speculative`; `within` where nothing is paused, inside the
+  observer's call among them; a number that names no open call.
+  The reference kernel never pauses, and refuses every `within`.
+
+### 14.2 A case to know
+
+The innermost call at a pause may be about to be begun. Its
+body's blocks are then not open, and a name one of them binds
+comes to a refutation, as a name not bound does anywhere.
+
+### 14.3 Test
+
+`next/kernel/kernel.test.ts`, "an expression evaluated in the
+scope of a pause…": condition 3 of §12.6. At the pause of §13.4
+it reads a parameter, a sum of two and a block's name in each of
+the three open calls, holds that an effect is not performed, and
+that the run then ends in the steps of a plain run. It holds each
+refusal. With the putting back taken out, the run ends in 33
+steps for 35 and the test fails.
+
+### 14.4 Asks
+
+1. **A symbol spelled as a parameter's name reads the parameter**
+   (§14.1). §12.4 did not say how a host names a parameter.
+   Recommended: yes.
+
+### 14.5 Terms introduced
+
+No terms introduced.
