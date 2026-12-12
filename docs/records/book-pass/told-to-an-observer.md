@@ -570,3 +570,8 @@ steps for 35 and the test fails.
 ### 14.5 Terms introduced
 
 No terms introduced.
+
+### 14.6 Ruled, 2026-12-12
+
+The ask of §14.4 is confirmed as recommended. A symbol spelled
+as a parameter's name reads that parameter.

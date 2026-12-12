@@ -576,7 +576,8 @@ name.
 
 - **2026-12-11 — A field a value carries is written out where it
   holds an unknown (B-174 (the book pass)).**
-  `docs/records/book-pass/conforming-type.md` §25, two asks. A
+  `docs/records/book-pass/conforming-type.md` §25, two asks
+  ruled as recommended (§25.8). A
   function specialized whose answer carries a field worked out
   from an argument, as `f(n) => [n]` does for the array's type,
   never answered: the field was carried as the specialization

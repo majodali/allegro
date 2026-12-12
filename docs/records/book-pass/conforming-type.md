@@ -2124,3 +2124,9 @@ holds it, and nothing wrong is answered.
 ### 25.7 Terms introduced
 
 No terms introduced.
+
+### 25.8 Ruled, 2026-12-12
+
+Both asks of §25.6 are confirmed as recommended. The
+specialization that does not settle (§25.5) is traced and mended
+next, before element facts. Case `built` stands.
