@@ -2977,6 +2977,14 @@ Plan `docs/plans/rebuild-acceptance.md`; lane Q; merge on green where a
 chunk's row says so. Opened 2026-11-13 with the plan; entries newest
 first, directly below this line.
 
+### 2026-12 — The bootstrap's reader reserves `use` (B-196)
+
+B-196 (the rebuild's acceptance side). The forms reserve `use`, as they
+do `import`. The bootstrap's reader now refuses a text that binds it,
+as a binding, a function's name, a parameter or `x <- e`. It waited on
+two test texts of the kernel stream that bound the word, which their PR
+#474 renamed. The line `use NAME` is refused with its reason as before.
+
 ### 2026-12 — The new tree's tests in four CI jobs, and the records made once (B-196)
 
 B-196 (the rebuild's acceptance side). The kernel stream asked for both

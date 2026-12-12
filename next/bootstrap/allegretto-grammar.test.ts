@@ -126,9 +126,15 @@ test("import takes a with list and a without list, each comma-separated, in eith
   refused("import lib without");
 });
 
-test("use, with and without are no keywords: they stay names elsewhere", () => {
-  assert.ok(tagsOf("use(1)").includes("call"));
-  assert.ok(!tagsOf("use(1)").includes("use_decl"));
+// `use` was a name until 2026-12-08. forms.md §2 reserves it since the maintainer's ruling of 2026-12-04, and
+// the kernel stream's texts no longer bind it (their PR #474), so the two assertions that read `use(1)` as a
+// call are now the refusals below.
+test("use is a reserved word, as import is; with and without are no keywords: they stay names elsewhere", () => {
+  refused("use(1)");
+  refused("use = 1");
+  refused("f(use) => use");
+  refused("use <- 1");
+  assert.ok(tagsOf("x = `use").includes("binding"));
   assert.ok(tagsOf("with = 1").includes("binding"));
   assert.ok(tagsOf("without = with").includes("binding"));
 });
