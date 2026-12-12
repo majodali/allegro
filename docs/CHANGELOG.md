@@ -574,6 +574,14 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-11 — An expression is evaluated in the scope of a
+  pause (B-174 (the book pass)).**
+  `docs/records/book-pass/told-to-an-observer.md` §14, one ask.
+  `Kernel.evaluate` takes `within`, the number of an open call:
+  the expression's names are read in that call's scope, nothing
+  is performed, and what it evaluates of the paused run is put
+  back, so the run goes on in the same steps (need 7 of the tool
+  stream).
 - **2026-12-11 — The observer may ask for a pause, and `open`
   gives the calls open (B-174 (the book pass)).**
   `docs/records/book-pass/told-to-an-observer.md` §12.9 and §13,
