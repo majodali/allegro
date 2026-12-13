@@ -1,7 +1,9 @@
 # The repository made smaller — a clean-up, proposed
 
-> **Status: proposed** on 2026-12-13, at the maintainer's request.
-> Nothing here is built. Each recommendation is an ask of §6.
+> **Status: active.** Proposed on 2026-12-13 at the maintainer's
+> request and ruled the same day: all thirteen asks of §6 as
+> recommended (§9). Nothing is built yet. §10 holds the order of
+> work.
 >
 > **Reader**: the maintainer. The reader knows the rebuild program
 > (`docs/plans/rebuild.md`) and the two trees.
@@ -298,3 +300,43 @@ are an estimate, not a measurement.
 ## 8. Terms introduced
 
 No terms introduced.
+
+## 9. Ruled, 2026-12-13
+
+The maintainer, in session: "All recommendations confirmed. For
+ask 7, we are suspending all lanes and this session will take
+responsibility for the entire repo." (Ask 7 of the report is ask
+13 of §6.)
+
+So all thirteen asks stand as recommended, and:
+
+- Both the present tree and the reference kernel are retired.
+- All lanes are suspended. One session, the one that wrote this
+  plan, may edit every file of the repository. The Tier-0
+  documents still change only by the maintainer's word.
+- The decision "One reference kernel is the root of trust" is
+  reversed.
+
+## 10. The order of work
+
+Each line is one pull request, merged on green where it opens no
+ask.
+
+1. **The process.** The lanes suspended in `CLAUDE.md`,
+   `docs/book/process.md` §3 and §7 as far as they state lanes,
+   CI and `package.json`; the deviations entered in
+   `docs/classification.md`. First, so that what follows is
+   allowed by the rules in force.
+2. **Housekeeping.** The merged remote branches, the stale
+   memory files.
+3. **Cut one of the present tree.**
+4. **The documents**, in several pull requests: the changelog
+   and backlog; the plans; the records; the book's chapters on
+   the present tree; one home for the decisions.
+5. **The oracle recorded**, measured first; then **cut two.**
+6. **The survey of §3.4**, and what it finds.
+7. Element facts (step 4 of
+   `docs/records/book-pass/conforming-type.md` §8) goes on
+   beside these, one pull request at a time.
+8. **Part two**, after element facts: the measuring script, the
+   reference kernel, then items 2 to 7 of §4.
