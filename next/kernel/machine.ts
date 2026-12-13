@@ -1599,7 +1599,7 @@ export const createMachine: CreateKernel = () => {
     if (fn instanceof KernelPrim) {
       if (v.args.length !== fn.arity) return new Refuted(`"${fn.name}" takes ${fn.arity} argument(s) and was given ${v.args.length}`, undefined);
       // A field's writer: the value given, carrying the field. The value is needed; what the field holds is kept as it is.
-      if (fn instanceof Writer) return after(evaluate(v.args[0], scope), (value) => (value instanceof Refuted ? value : known(value) ? written(fn, value, later(v.args[1], scope)) : programs !== undefined ? after(evaluate(v.args[1], scope), (held) => new Expr(fn, [value, held])) : new Expr(fn, [value, later(v.args[1], scope)])));
+      if (fn instanceof Writer) return after(evaluate(v.args[0], scope), (value) => (value instanceof Refuted ? value : known(value) ? anewAs(value, written(fn, value, later(v.args[1], scope))) : programs !== undefined ? after(evaluate(v.args[1], scope), (held) => new Expr(fn, [value, held])) : new Expr(fn, [value, later(v.args[1], scope)])));
       if (fn.name === "carried") {
         // The value and the field's name are needed. What is given where the field is not carried is evaluated only then.
         return each([v.args[0], v.args[1]], scope, evaluate, ([value, name]) => {
@@ -2209,6 +2209,17 @@ export const createMachine: CreateKernel = () => {
   /** The kernel's primitives that compute and do nothing else, for this purpose: those of one step, and reading a part and choosing. */
   const PERFORMS_NOTHING = new Set(["join", "length", "slice", "same", "count", "kind", "key", "symbol", "spelling", "get", "if", "carried", "refuse"]);
   /** Whether a function, as `leftOf` finds it, computes and does nothing else: a primitive declared pure, or one of the kernel's that performs nothing. */
+  /**
+   * What a writer makes of a value made anew is made anew too: it holds what the value held, an unknown of the
+   * body among it. Without this an array written `[n]`, which the standard language types through a writer,
+   * was handed to a call as a known argument holding the unknown `n` of the body around it. No two such
+   * calls were alike, and each made an instance (docs/records/book-pass/conforming-type.md, section 26).
+   */
+  const anewAs = (from: V, made: V): V => {
+    const p = programs;
+    if (p !== undefined && p.within === 0 && typeof from === "object" && from !== null && p.anew.has(from) && (made instanceof Bits || made instanceof Struct)) p.anew.add(made);
+    return made;
+  };
   const performsNothing = (f: V | undefined): f is Prim | KernelPrim => (f instanceof Prim && f.declaration.purity === "pure") || (f instanceof KernelPrim && (PERFORMS_NOTHING.has(f.name) || f instanceof Writer));
   /**
    * Notes in `empty` that an expression comes out empty for good. That is so where its function is there and

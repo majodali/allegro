@@ -158,4 +158,19 @@ export const CASES: readonly SpecializationCase[] = [
     specialized: "shown",
     calls: ["5, 2", "5, 4", "5, 0"],
   },
+  {
+    // A loop that hands itself an array written out, holding what it was given: `[n]`. The array is typed
+    // through a writer, and what the writer made was not taken as made in the specialization. So the call
+    // took `[n]` for a known argument, and every call made an instance: the specialization spent its whole
+    // budget and made no function (docs/records/book-pass/conforming-type.md, section 26). Found on
+    // 2026-12-11, mended on 2026-12-13.
+    name: "handed on",
+    program: ["build(n, out) => if n == 0 then out else build(n - 1, [n])", "shown(n, a) => build(n, [a])[0]"],
+    specialized: "shown",
+    calls: ["2, 7", "0, 7", "5, 9"],
+    trace: [
+      { says: "the specialization ends with a function made", holds: (lines) => lines.some((l) => l.did.what === "ended" && l.did.outcome === "made") },
+      { says: "fewer than 20 instances are made", holds: (lines) => lines.filter((l) => l.did.what === "instance").length < 20 },
+    ],
+  },
 ];
