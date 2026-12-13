@@ -3091,8 +3091,8 @@ export const createMachine: CreateKernel = () => {
     // A structure a writer was applied to is not made anew, and what it carries is read as given. Handed over
     // as known, it may hold an unknown of the body the call is met in. Met inside a call of the same function,
     // one that is not the structure handed over there is known in part only: no two such are alike, each
-    // holding the unknown of its own body, and a loop handing itself `[n]` made an instance at every call
-    // (docs/records/book-pass/conforming-type.md, section 26). Every call of the standard language goes
+    // holding the unknown of its own body, and a loop handing itself `[n]` made an instance at every call,
+    // until its steps were spent. Every call of the standard language goes
     // through one function, so the call around is of the same function only where each function handed over
     // is the one handed over there.
     const sameFunctions = open !== undefined && met.every((m, k) => !(seen(m) instanceof Fn) || sameInformation(open[k], m));

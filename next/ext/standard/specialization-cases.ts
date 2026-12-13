@@ -160,10 +160,11 @@ export const CASES: readonly SpecializationCase[] = [
   },
   {
     // A loop that hands itself an array written out, holding what it was given: `[n]`. The array is typed
-    // through a writer, and what the writer made was not taken as made in the specialization. So the call
-    // took `[n]` for a known argument, and every call made an instance: the specialization spent its whole
-    // budget and made no function (docs/records/book-pass/conforming-type.md, section 26). Found on
-    // 2026-12-11, mended on 2026-12-13.
+    // through a writer, and what a writer makes is not marked as made in the specialization. So the call took
+    // `[n]` for a known argument, though it held the unknown `n` of the body around it; no two such calls were
+    // alike, and every call made an instance: 1,235 of them before the 100,000 steps were spent, and no
+    // function made. Such a structure is now known in part where the call is met inside a call of the same
+    // function (`holdsAnUnknown` of next/kernel/machine.ts).
     name: "handed on",
     program: ["build(n, out) => if n == 0 then out else build(n - 1, [n])", "shown(n, a) => build(n, [a])[0]"],
     specialized: "shown",

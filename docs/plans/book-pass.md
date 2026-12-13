@@ -3892,10 +3892,6 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
-- **2026-12-13 — what a writer makes is made anew** (the review
-  session). `docs/records/book-pass/conforming-type.md` §26: the
-  specialization that did not settle (§25.5) is mended. No asks.
-  Next: element facts, starting from case `built`.
 - **2026-12-11 — a carried field is written out** (the review
   session). `docs/records/book-pass/conforming-type.md` §25: a
   fault found while measuring arrays for element facts, mended.
