@@ -139,6 +139,11 @@ fragmentation mechanism this process exists to kill.
 
 ## 5. Landing checklist (definition of done)
 
+> **Since 2026-12-13** (deviation D-4 (the pull request is the
+> record), `docs/classification.md`): the changelog, backlog and
+> plan-status lines below are suspended. The gate, the tests and the
+> book's chapters stand.
+
 Before every commit that lands functionality:
 
 - [ ] `bash scripts/typecheck.sh` clean (the sanctioned typecheck; it
@@ -220,6 +225,10 @@ gotcha list lives in `CLAUDE.md`):
   before commit" rule means updating the *right* doc: CHANGELOG for history,
   design docs for design deltas, BACKLOG for status, CLAUDE.md only for
   invariants.
+- **Since 2026-12-13 the lanes are suspended** (deviation D-3 (one
+  session, no lanes), `docs/classification.md`): one session may edit
+  every file, and the rule below binds nothing until lanes are
+  readopted.
 - Parallel sessions: work is organized into LANES (`docs/backlog.md`
   §"Parallel lanes") — a lane is a set of items that edit the same files,
   so two lanes can run concurrently without colliding. Before starting:
