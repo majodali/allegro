@@ -146,6 +146,13 @@ not yet lapsed, with a link to the instance for those it was made
 knowing. Over and Out step past
 an instance's body and out of it.
 
+With a body open, the pane on the right also offers **the body, as
+written and as left**: the function's text beside what the
+specializer left of it, written out in lines. In the function's own
+body it shows the function a specialization made. A value not known
+reads `p0`, `p1`; a call of an instance reads
+`kernel.specialized.3(…)`, by the instance's number.
+
 Under the program's view the tree holds only the specializations of
 functions written in the program. A typed program specializes the
 language's own functions; untick the program's view to see those.
@@ -165,9 +172,9 @@ language's own functions; untick the program's view to see those.
 
 ## What a recording does not hold yet
 
-- **An instance's body as it was left, and the function a
-  specialization made.** The kernel tells neither. So the tree says
-  what was made and sent, and cannot show the result.
+- **Which call of a body as left came of which call as written.**
+  The two are shown one above the other, and nothing ties a part of
+  one to a part of the other.
 - **When a fact goes out of force**, in a recording made before the
   kernel told it. Of such a recording the page lists the facts learnt
   in the open body so far, and says so.

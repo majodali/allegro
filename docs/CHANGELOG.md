@@ -3939,6 +3939,12 @@ Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
 2026-12-09 with the plan; entries newest first, directly below this
 line.
 
+- **2026-12-11 — T7b, bodies as left (B-223 (a trace observer and
+  debugger for the new kernel)).** With a body open, the trace page
+  shows the function as written and, beneath it, what the specializer
+  left of it, written out in lines; for a specialization, the function
+  it made. It reads `left` and `made`, which the kernel stream built
+  in PR #523.
 - **2026-12-11 — The facts in force (B-223 (a trace observer and
   debugger for the new kernel)).** The specialization view lists the
   facts in force in the open body at the selected entry: those learnt
