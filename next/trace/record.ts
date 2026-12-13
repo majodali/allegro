@@ -280,8 +280,59 @@ export function recorder(textOf: (source: string) => string | undefined, program
     });
   };
 
-  /** The values a thing the specializer did names, and what it says that is no value. */
-  const specializing = (k: Kernel, d: Specializing): { values: Named[]; detail: Record<string, string | number | boolean> } => {
+  /**
+   * An expression written out in full, as lines of text: the body an instance left, or the one of a function
+   * a specialization made. It is built from the value alone and never cut from the text, because a part the
+   * specializer changed still carries the place it was written at. A call that fits a line is on one line;
+   * a longer one has an argument to a line. No more than `BODY_PARTS` parts are written.
+   */
+  const BODY_PARTS = 3000;
+  const writtenOut = (k: Kernel, body: Value): string => {
+    type Node = string | { readonly head: string; readonly args: readonly Node[] };
+    let parts = 0;
+    const read = (v0: Value): Node => {
+      if (++parts > BODY_PARTS) return "…";
+      let v = v0;
+      try {
+        v = k.current(v0);
+        if (k.kind(v) !== "expression") return values[snap(k, v, 0)].short;
+        const { fn, args } = k.expressionOf(v);
+        const f = k.current(fn);
+        if (k.kind(f) === "primitive-function" && (k.primitiveFunctionOf(f) as { readonly name?: string }).name === "get" && args.length === 2 && k.kind(k.current(args[1])) === "symbol") {
+          const of = read(args[0]);
+          const member = values[snap(k, k.current(args[1]), 0)].short.replace(/^`/, "");
+          if (typeof of === "string") return `${of.replace(/^use /, "")}.${member}`;
+        }
+        const head = read(fn);
+        return { head: typeof head === "string" ? head : flat(head), args: args.map(read) };
+      } catch {
+        return "a value not evaluated";
+      }
+    };
+    const flat = (n: Node): string => (typeof n === "string" ? n : `${n.head}(${n.args.map(flat).join(", ")})`);
+    const lines = (n: Node, indent: number): string => {
+      const one = flat(n);
+      if (typeof n === "string" || one.length + indent <= 96) return one;
+      const pad = " ".repeat(indent + 2);
+      return `${n.head}(\n${n.args.map((a) => pad + lines(a, indent + 2)).join(",\n")}\n${" ".repeat(indent)})`;
+    };
+    // A value not known is named as the kernel names it, without the words before the name.
+    return lines(read(body), 0).replace(/the unknown /g, "");
+  };
+  /** A function a specialization made, written out: its parameters and its body. */
+  const functionWrittenOut = (k: Kernel, fn: Value): string => {
+    try {
+      const f = k.current(fn);
+      if (k.kind(f) !== "composed-function") return values[snap(k, f, 0)].short;
+      const { params, body } = k.composedFunctionOf(f);
+      return `(${params.map((p) => values[snap(k, p, 0)].short.replace(/^the unknown /, "")).join(", ")}) =>\n  ${writtenOut(k, body).replace(/\n/g, "\n  ")}`;
+    } catch {
+      return "a function not read";
+    }
+  };
+
+  /** The values a thing the specializer did names, what it says that is no value, and the body it carries, written out. */
+  const specializing = (k: Kernel, d: Specializing): { values: Named[]; detail: Record<string, string | number | boolean>; body?: string } => {
     const named: Named[] = [];
     const detail: Record<string, string | number | boolean> = { what: d.what };
     const value = (role: string, v: Value): void => void named.push([role, snap(k, v, maxDepth)]);
@@ -299,7 +350,13 @@ export function recorder(textOf: (source: string) => string | undefined, program
     // "lapsed" closes a "learnt" and names the same condition (the kernel stream's pull request #518).
     if ("condition" in d) value("condition", d.condition);
     if (d.what === "used") facts("fact", [d.fact]);
-    return { values: named, detail };
+    // The body an instance left, and the function a specialization made (the kernel stream's pull request #523).
+    const left = (d as { readonly left?: Value }).left;
+    const made = (d as { readonly made?: Value }).made;
+    if (left !== undefined) value("left", left);
+    if (made !== undefined) value("made", made);
+    const body = left !== undefined ? writtenOut(k, left) : made !== undefined ? functionWrittenOut(k, made) : undefined;
+    return { values: named, detail, ...(body === undefined ? {} : { body }) };
   };
 
   /**
@@ -327,6 +384,7 @@ export function recorder(textOf: (source: string) => string | undefined, program
     let within = open[open.length - 1]?.thing;
     let detail: Record<string, string | number | boolean> = {};
     let named: Named[] = [part];
+    let body: string | undefined;
     let ends: number | undefined;
     switch (seen.kind) {
       case "branch":
@@ -410,13 +468,14 @@ export function recorder(textOf: (source: string) => string | undefined, program
         const s = specializing(k, seen.did);
         detail = s.detail;
         named = [part, ...s.values];
+        body = s.body;
         break;
       }
       default:
         // A kind this recorder does not know yet is passed over.
         return;
     }
-    things.push({ kind: seen.kind, ...(seen.at === undefined ? {} : { at: span(seen.at) }), ...(madeAround(k, seen.part) ? { made: true } : {}), ahead: seen.ahead, steps: seen.steps, depth, ...(within === undefined ? {} : { within }), ...(ends === undefined ? {} : { ends }), text: line, ...(Object.keys(detail).length === 0 ? {} : { detail }), values: named });
+    things.push({ kind: seen.kind, ...(seen.at === undefined ? {} : { at: span(seen.at) }), ...(madeAround(k, seen.part) ? { made: true } : {}), ahead: seen.ahead, steps: seen.steps, depth, ...(within === undefined ? {} : { within }), ...(ends === undefined ? {} : { ends }), ...(body === undefined ? {} : { body }), text: line, ...(Object.keys(detail).length === 0 ? {} : { detail }), values: named });
   };
   /** The specializations and instance bodies open now. */
   let depthNow = 0;

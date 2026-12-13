@@ -544,3 +544,19 @@ export function factsAt(r: Recording, entry: number): number[] {
   }
   return [...latest.values()];
 }
+
+/**
+ * A body of a specialization, before and after: the function as it was written, cut from its text, and
+ * what the specializer left of it, written out. Of an instance, the function it is an instance of and the
+ * body its "done" tells. With no instance, the function specialized and the function its "ended" made.
+ * `written` is absent where the function has no place or its text was not at hand; `left` where the
+ * recording's kernel did not tell it, or the body's end was not told.
+ */
+export function bodyOf(r: Recording, s: Specialization, n?: Instance): { readonly written?: { readonly at: Span; readonly text: string }; readonly left?: string } {
+  const fn = r.things[n === undefined ? s.begun : n.entry].values.find(([role]) => role === "function");
+  const at = fn === undefined ? undefined : r.values[fn[1]].at;
+  const text = at === undefined ? null : r.sources[at[0]].text;
+  const end = n === undefined ? s.ended : n.done;
+  const left = end === undefined ? undefined : r.things[end].body;
+  return { ...(at === undefined || text === null ? {} : { written: { at, text: text.slice(at[1], at[4]) } }), ...(left === undefined ? {} : { left }) };
+}

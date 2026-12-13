@@ -14,7 +14,7 @@
 // Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
 import { refusal, type Named, type Recording, type Span } from "../recording.js";
-import { between, factsAt, frames, indent, isOwn, isProgram, kept, marked, shownAt, topBindings, onLines, position, runTo, shown, sourceName, specializations, openAt, tellsLapsed, step, stepLine, stepOut, stepOver, summary, where, type Instance, type Specialization, type View } from "./model.js";
+import { between, bodyOf, factsAt, frames, indent, isOwn, isProgram, kept, marked, shownAt, topBindings, onLines, position, runTo, shown, sourceName, specializations, openAt, tellsLapsed, step, stepLine, stepOut, stepOver, summary, where, type Instance, type Specialization, type View } from "./model.js";
 
 /** The height of one line of the list of things, as style.css sets it. */
 const ROW = 24;
@@ -341,6 +341,7 @@ function start(): void {
         return node;
       }),
       ...factsOpen(selected),
+      ...bodyOpen(selected),
       ...callsOpen(selected),
     );
   };
@@ -405,6 +406,29 @@ function start(): void {
     const b = specBody.querySelector<HTMLElement>(`[data-node="${key}"]`);
     b?.classList.add("open");
     b?.scrollIntoView({ block: "nearest" });
+  };
+  /** Whether the body of the open instance is shown, as written and as left: kept as the selection moves. */
+  let bodyShown = false;
+  /** The body open at an entry, before and after: the function as written, and what the specializer left of it. */
+  const bodyOpen = (entry: number): Node[] => {
+    const open = openAt(r, entry);
+    if (open === undefined) return [];
+    const s = specializations(r)[open.specialization];
+    const n = open.instance === undefined ? undefined : s.instances[open.instance];
+    const { written, left } = bodyOf(r, s, n);
+    if (written === undefined && left === undefined) return [];
+    const d = el(
+      "details",
+      { class: "body" },
+      el("summary", {}, n === undefined ? `The function specialized, ${s.of}: as written and as made` : `The body of instance ${n.number} of ${n.of}: as written and as left`),
+      el("h3", {}, "As written", written !== undefined && " at ", written !== undefined && placeLink(written.at)),
+      written === undefined ? el("p", { class: "note" }, "The text of this function was not at hand.") : el("pre", {}, written.text),
+      el("h3", {}, n === undefined ? "As made" : "As left"),
+      left === undefined ? el("p", { class: "note" }, n === undefined ? "No function was made, or this recording does not hold it." : "The body's end was not told, or this recording does not hold what it left.") : el("pre", {}, left),
+    );
+    d.open = bodyShown;
+    d.addEventListener("toggle", () => (bodyShown = d.open));
+    return [d];
   };
   /**
    * The facts in force in the body open at an entry: the newest fifty, each a link to where it was learnt.
