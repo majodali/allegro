@@ -327,6 +327,8 @@ ask.
    CI and `package.json`; the deviations entered in
    `docs/classification.md`. First, so that what follows is
    allowed by the rules in force.
+   The lane check left CI in the pull request that brought this
+   plan, since the plan's own file is in no lane.
 2. **Housekeeping.** The merged remote branches, the stale
    memory files.
 3. **Cut one of the present tree.**
