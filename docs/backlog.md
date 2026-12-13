@@ -4202,7 +4202,8 @@ table and the stream plans.
   specialization view, is in the plan's §5.2, ruled on 2026-12-10; its first increment,
   the instance tree, merged at PR #516. The facts in force, built on
   lane R's PR #518, merged at PR #519. T7b, bodies as left, built on
-  lane R's PR #523, is at its pull request. The specializer's trace
+  lane R's PR #523, merged at PR #526. Chunk T4, a live session,
+  built on lane R's PR #524, is at its pull request. The specializer's trace
   (`next/ext/show-trace.ts`) explains one kind of evaluation as lines
   of text. The maintainer's words: "it needs a wrapper that helps
   explain the output in the context of the source itself, for any

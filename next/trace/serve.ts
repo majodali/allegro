@@ -21,7 +21,10 @@ export function stepped(session: Live, asked: StepAsked, heard: { things: number
   const marks = new Set(asked.marks);
   const before = session.recording();
   const stops = stopsOf(before, asked.kind === "run" ? "mark" : asked.kind, asked.from, marks);
-  const at = session.go((t, r) => isShown(r, asked.view, t) && stops(t), ENTRIES);
+  // A marked line stops the run at any entry on it, shown or not: under the program's view a line inside a
+  // function may have none that is shown, and a mark there must still stop.
+  const toMark = asked.kind === "run" || asked.kind === "mark";
+  const at = session.go((t, r) => (toMark || isShown(r, asked.view, t)) && stops(t), ENTRIES);
   const r = session.recording();
   const gave: StepGave = {
     thingsFrom: heard.things,

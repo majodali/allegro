@@ -87,6 +87,7 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 mark { background: var(--mark); color: inherit; border-radius: 2px; }
 mark.value { background: var(--mark-value); }
 
+.pane[hidden] { display: none; }
 .middle { display: grid; grid-template-rows: minmax(0, 1fr); gap: 10px; min-height: 0; }
 .middle.split { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
 .spec { flex: 1; overflow: auto; font: 13px/24px var(--mono); padding: 4px 0; }

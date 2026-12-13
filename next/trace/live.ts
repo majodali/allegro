@@ -163,8 +163,12 @@ export function live(file: string, text?: string, options: RunOptions = {}): Liv
       k.observe((seen) => {
         const had = r.things.length;
         rec.observer(seen, k);
-        if (asked || r.things.length === had) return undefined;
+        if (r.things.length === had) return undefined;
         const i = r.things.length - 1;
+        // The kernel counts an entry's steps from the call that is going on: the first evaluation, or the
+        // last `advance`. The recording counts them from the start of the run, as a plain run's does.
+        (r.things[i] as { steps: number }).steps += spent;
+        if (asked) return undefined;
         if (stops(r.things[i], r)) at = i;
         else if (entries === undefined || i - from < entries) return undefined;
         asked = true;
