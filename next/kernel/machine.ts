@@ -3088,6 +3088,28 @@ export const createMachine: CreateKernel = () => {
         if (typeof held === "object" && held !== null && p.anew.has(held)) return [];
         return [{ field, held }];
       });
+    // A structure a writer was applied to is not made anew, and what it carries is read as given. Handed over
+    // as known, it may hold an unknown of the body the call is met in. Met inside a call of the same function,
+    // one that is not the structure handed over there is known in part only: no two such are alike, each
+    // holding the unknown of its own body, and a loop handing itself `[n]` made an instance at every call,
+    // until its steps were spent. Every call of the standard language goes
+    // through one function, so the call around is of the same function only where each function handed over
+    // is the one handed over there.
+    const sameFunctions = open !== undefined && met.every((m, k) => !(seen(m) instanceof Fn) || sameInformation(open[k], m));
+    const holdsAnUnknown = (x: V, there: V | undefined): boolean =>
+      sameFunctions &&
+      x instanceof Struct &&
+      !(there !== undefined && sameInformation(there, x)) &&
+      carriedBy(x) !== undefined &&
+      x.entries.some(([, e]) => {
+        const y = seen(e);
+        return y instanceof Param || y instanceof Expr || y instanceof NameRef || (y instanceof Lazy && !y.done);
+      });
+    // The entry at a place of the structure handed over at a place in the call around, where there is one.
+    const thereAt = (i: number, j: number): V | undefined => {
+      const was = open === undefined ? undefined : seen(open[i]);
+      return was instanceof Struct ? was.entries[j]?.[1] : undefined;
+    };
     const partsGiven = new Map<number, V[]>();
     const inPart = (x: V, i: number): V | undefined => {
       if (!(x instanceof Struct) || settled.has(x)) return undefined;
@@ -3096,7 +3118,7 @@ export const createMachine: CreateKernel = () => {
       let knownEntries = 0;
       // An entry that is not known and carries a field that is: something is known of it too.
       let fieldedEntries = 0;
-      const entries = x.entries.map(([key, e]) => {
+      const entries = x.entries.map(([key, e], j) => {
         if (e instanceof Lazy && !e.done && !e.busy && !finals?.has(e)) {
           collectors.push(new Map());
           try {
@@ -3113,7 +3135,8 @@ export const createMachine: CreateKernel = () => {
         const isKnown =
           !(y instanceof Refuted || y instanceof Lazy || y instanceof Expr || y instanceof NameRef || y instanceof Param || y instanceof Sym || y instanceof CellV) &&
           known(y) &&
-          !(typeof y === "object" && y !== null && p.anew.has(y));
+          !(typeof y === "object" && y !== null && p.anew.has(y)) &&
+          !holdsAnUnknown(y, thereAt(i, j));
         if (isKnown) {
           knownEntries++;
           return [key, y] as const;
@@ -3150,7 +3173,7 @@ export const createMachine: CreateKernel = () => {
       // A symbol that is data is known. It is handed over quoted: put into the body bare, it would be read as a name.
       if (x instanceof Sym && through(l) instanceof Quoted) return through(l);
       if (x instanceof Refuted || x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV || !known(x)) return undefined;
-      if (typeof x === "object" && x !== null && p.anew.has(x) && !(open !== undefined && sameInformation(open[i], x) && contained(p, x, new Set()))) return inPart(x, i);
+      if (typeof x === "object" && x !== null && (p.anew.has(x) || holdsAnUnknown(x, open?.[i])) && !(open !== undefined && sameInformation(open[i], x) && contained(p, x, new Set()))) return inPart(x, i);
       return x;
     });
     const rest = given.flatMap((l, i) => (args[i] === undefined ? [l] : (partsGiven.get(i) ?? [])));

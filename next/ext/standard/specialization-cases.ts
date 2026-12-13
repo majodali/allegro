@@ -158,4 +158,20 @@ export const CASES: readonly SpecializationCase[] = [
     specialized: "shown",
     calls: ["5, 2", "5, 4", "5, 0"],
   },
+  {
+    // A loop that hands itself an array written out, holding what it was given: `[n]`. The array is typed
+    // through a writer, and what a writer makes is not marked as made in the specialization. So the call took
+    // `[n]` for a known argument, though it held the unknown `n` of the body around it; no two such calls were
+    // alike, and every call made an instance: 1,235 of them before the 100,000 steps were spent, and no
+    // function made. Such a structure is now known in part where the call is met inside a call of the same
+    // function (`holdsAnUnknown` of next/kernel/machine.ts).
+    name: "handed on",
+    program: ["build(n, out) => if n == 0 then out else build(n - 1, [n])", "shown(n, a) => build(n, [a])[0]"],
+    specialized: "shown",
+    calls: ["2, 7", "0, 7", "5, 9"],
+    trace: [
+      { says: "the specialization ends with a function made", holds: (lines) => lines.some((l) => l.did.what === "ended" && l.did.outcome === "made") },
+      { says: "fewer than 20 instances are made", holds: (lines) => lines.filter((l) => l.did.what === "instance").length < 20 },
+    ],
+  },
 ];
