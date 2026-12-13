@@ -574,6 +574,13 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-13 — What a writer makes of a value made anew is made
+  anew (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §26, no asks. A
+  loop that hands itself an array written out, `build(n - 1, [n])`,
+  was specialized without end: the array, typed through a writer,
+  counted as a known argument while it held an unknown. It now
+  settles. One case, `handed on`.
 - **2026-12-11 — A field a value carries is written out where it
   holds an unknown (B-174 (the book pass)).**
   `docs/records/book-pass/conforming-type.md` §25, two asks
