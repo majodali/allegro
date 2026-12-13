@@ -1599,7 +1599,7 @@ export const createMachine: CreateKernel = () => {
     if (fn instanceof KernelPrim) {
       if (v.args.length !== fn.arity) return new Refuted(`"${fn.name}" takes ${fn.arity} argument(s) and was given ${v.args.length}`, undefined);
       // A field's writer: the value given, carrying the field. The value is needed; what the field holds is kept as it is.
-      if (fn instanceof Writer) return after(evaluate(v.args[0], scope), (value) => (value instanceof Refuted ? value : known(value) ? anewAs(value, written(fn, value, later(v.args[1], scope))) : programs !== undefined ? after(evaluate(v.args[1], scope), (held) => new Expr(fn, [value, held])) : new Expr(fn, [value, later(v.args[1], scope)])));
+      if (fn instanceof Writer) return after(evaluate(v.args[0], scope), (value) => (value instanceof Refuted ? value : known(value) ? written(fn, value, later(v.args[1], scope)) : programs !== undefined ? after(evaluate(v.args[1], scope), (held) => new Expr(fn, [value, held])) : new Expr(fn, [value, later(v.args[1], scope)])));
       if (fn.name === "carried") {
         // The value and the field's name are needed. What is given where the field is not carried is evaluated only then.
         return each([v.args[0], v.args[1]], scope, evaluate, ([value, name]) => {
@@ -2209,17 +2209,6 @@ export const createMachine: CreateKernel = () => {
   /** The kernel's primitives that compute and do nothing else, for this purpose: those of one step, and reading a part and choosing. */
   const PERFORMS_NOTHING = new Set(["join", "length", "slice", "same", "count", "kind", "key", "symbol", "spelling", "get", "if", "carried", "refuse"]);
   /** Whether a function, as `leftOf` finds it, computes and does nothing else: a primitive declared pure, or one of the kernel's that performs nothing. */
-  /**
-   * What a writer makes of a value made anew is made anew too: it holds what the value held, an unknown of the
-   * body among it. Without this an array written `[n]`, which the standard language types through a writer,
-   * was handed to a call as a known argument holding the unknown `n` of the body around it. No two such
-   * calls were alike, and each made an instance (docs/records/book-pass/conforming-type.md, section 26).
-   */
-  const anewAs = (from: V, made: V): V => {
-    const p = programs;
-    if (p !== undefined && p.within === 0 && typeof from === "object" && from !== null && p.anew.has(from) && (made instanceof Bits || made instanceof Struct)) p.anew.add(made);
-    return made;
-  };
   const performsNothing = (f: V | undefined): f is Prim | KernelPrim => (f instanceof Prim && f.declaration.purity === "pure") || (f instanceof KernelPrim && (PERFORMS_NOTHING.has(f.name) || f instanceof Writer));
   /**
    * Notes in `empty` that an expression comes out empty for good. That is so where its function is there and
@@ -3099,6 +3088,22 @@ export const createMachine: CreateKernel = () => {
         if (typeof held === "object" && held !== null && p.anew.has(held)) return [];
         return [{ field, held }];
       });
+    // A structure a writer was applied to is not made anew, and what it carries is read as given. Handed over
+    // as known, it may hold an unknown of the body the call is met in. Met inside a call of the same function,
+    // one that is not the structure handed over there is known in part only: no two such are alike, each
+    // holding the unknown of its own body, and a loop handing itself `[n]` made an instance at every call
+    // (docs/records/book-pass/conforming-type.md, section 26). Every call of the standard language goes
+    // through one function, so the call around is of the same function only where each function handed over
+    // is the one handed over there.
+    const sameFunctions = open !== undefined && met.every((m, k) => !(seen(m) instanceof Fn) || sameInformation(open[k], m));
+    const holdsAnUnknown = (x: V): boolean =>
+      sameFunctions &&
+      x instanceof Struct &&
+      carriedBy(x) !== undefined &&
+      x.entries.some(([, e]) => {
+        const y = seen(e);
+        return y instanceof Param || y instanceof Expr || y instanceof NameRef || (y instanceof Lazy && !y.done);
+      });
     const partsGiven = new Map<number, V[]>();
     const inPart = (x: V, i: number): V | undefined => {
       if (!(x instanceof Struct) || settled.has(x)) return undefined;
@@ -3124,7 +3129,8 @@ export const createMachine: CreateKernel = () => {
         const isKnown =
           !(y instanceof Refuted || y instanceof Lazy || y instanceof Expr || y instanceof NameRef || y instanceof Param || y instanceof Sym || y instanceof CellV) &&
           known(y) &&
-          !(typeof y === "object" && y !== null && p.anew.has(y));
+          !(typeof y === "object" && y !== null && p.anew.has(y)) &&
+          !holdsAnUnknown(y);
         if (isKnown) {
           knownEntries++;
           return [key, y] as const;
@@ -3161,7 +3167,7 @@ export const createMachine: CreateKernel = () => {
       // A symbol that is data is known. It is handed over quoted: put into the body bare, it would be read as a name.
       if (x instanceof Sym && through(l) instanceof Quoted) return through(l);
       if (x instanceof Refuted || x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV || !known(x)) return undefined;
-      if (typeof x === "object" && x !== null && p.anew.has(x) && !(open !== undefined && sameInformation(open[i], x) && contained(p, x, new Set()))) return inPart(x, i);
+      if (typeof x === "object" && x !== null && (p.anew.has(x) || holdsAnUnknown(x)) && !(open !== undefined && sameInformation(open[i], x) && contained(p, x, new Set()))) return inPart(x, i);
       return x;
     });
     const rest = given.flatMap((l, i) => (args[i] === undefined ? [l] : (partsGiven.get(i) ?? [])));
