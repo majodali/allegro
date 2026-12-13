@@ -3949,14 +3949,6 @@ Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
 2026-12-09 with the plan; entries newest first, directly below this
 line.
 
-- **2026-12-13 — T4, a live session (B-223 (a trace observer and
-  debugger for the new kernel)).** `npx tsx next/trace/show.ts --live
-  f.alg` holds a run and serves its trace page on a port of this
-  machine. A step forward runs the program as far as the step goes;
-  Run goes to the next marked line or the end; a pause lists the calls
-  open with every name each can read. It uses the pause and `open()`
-  the kernel stream built in PR #524. A live run tells what a plain
-  run tells, in the same steps.
 - **2026-12-11 — T7b, bodies as left (B-223 (a trace observer and
   debugger for the new kernel)).** With a body open, the trace page
   shows the function as written and, beneath it, what the specializer
