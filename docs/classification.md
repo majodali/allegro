@@ -69,6 +69,35 @@ PR #117, merged 2026-10-30; §3 now carries the paragraph
 when the pinned methodology version carries merge-on-green as a
 standard, which the maintainer says an upcoming version will.
 
+**D-3 — one session, no lanes** (the methodology's parallel lanes and
+streams; recorded 2026-12-13, owner `docs/plans/clean-up.md` §9). The
+maintainer suspended all lanes: one session may edit every file of the
+repository. While it holds:
+
+1. No lane bounds a pull request. The lane check is out of CI, and the
+   lane table, the lane manifest and the stream-plan headers bind
+   nothing.
+2. One branch and one pull request are open at a time. The session
+   merges a pull request once the gate is green and no ask is open in
+   it, on the conditions of D-2 (merge-on-green streams) less its third (there is no other lane
+   to be disjoint from).
+3. Tier-0 documents still change only by the maintainer's word.
+
+**Retires** when the maintainer readopts lanes, or rules that they are
+gone for good.
+
+**D-4 — the pull request is the record** (K-rules on status documents
+and the deliverable map of W-008 (reports map their deliverables) as this project applied them; recorded
+2026-12-13, owner `docs/plans/clean-up.md` §9). A change no longer
+edits four status documents (`docs/CHANGELOG.md`, `docs/backlog.md`,
+the plans manifest, a record file). A proposal with asks is the pull
+request's description; a ruling is the merge, or a line in
+`docs/decisions.md` where it outlives the change; what landed is the
+list of merged pull requests. The four-part report to the maintainer
+is unchanged. The status documents themselves are cut down by the
+clean-up plan; until each is, it is left as it stands and not added
+to. **Retires** with a maintainer ruling.
+
 **D-1** (W-001, the per-chunk gate) was recorded
 2026-09-01 and **retired 2026-09-05**: methodology v1.5.0 released the
 pre-ratified sequence mode with allegro as its evidencing instance, and

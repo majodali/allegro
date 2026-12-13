@@ -52,13 +52,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Lane check (B-163) — the PR's files stay inside its lane
-        if: github.event_name == 'pull_request'
-        env:
-          # Through env, never interpolated into the script: a title is
-          # untrusted text.
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: npm run lint:lanes -- --base HEAD^1
       - name: Fetch methodology-tools (B-173) — the IR checks run from a checkout
         # `mtool ir check` is not published as a package; its node_modules
         # are committed, so a shallow clone is the whole install.
