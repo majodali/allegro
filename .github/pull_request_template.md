@@ -4,8 +4,10 @@
 
 ## Summary
 
-<What this PR delivers and why. Cite the Backlog item (B-###) and, for
-plan-driven work, the plan + chunk.>
+<What this PR delivers and why, in the four parts of a report: Asks ·
+What is already covered · What changed · Terms introduced. State an
+empty part. The pull request is the record (deviation D-4,
+docs/classification.md): a proposal with asks is written here.>
 
 ## Changes
 
@@ -21,5 +23,4 @@ public surface changes.>
 
 ## Notes
 
-<Deviations touched, decisions recorded (docs/decisions.md), follow-ups
-added to docs/backlog.md.>
+<Deviations touched, decisions recorded (docs/decisions.md).>

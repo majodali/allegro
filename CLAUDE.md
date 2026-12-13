@@ -8,8 +8,9 @@ document lifecycles and workflows. Read it before any work; nothing
 in this file or under `.claude/` overrides it.
 
 Classification: C2 / S0 / language-tool-platform / static-site
-Deviations: D-2 (merge-on-green streams) — `docs/classification.md`
-§Deviation register
+Deviations: D-2 (merge-on-green streams), D-3 (one session, no
+lanes), D-4 (the pull request is the record) —
+`docs/classification.md` §Deviation register
 
 Everything authoritative lives under `docs/` (K-001). This file only
 bootstraps a session: commands, invariants, pointers. A reader who
@@ -108,11 +109,10 @@ npm run lint:streams                # B-166: every stream plan's header names
                                     #   a real lane, real backlog ids and real
                                     #   oracle commands — IN THE GATE (suite)
 npx tsx scripts/stream-plan.ts      # list the stream plans and their headers
-npm run lint:lanes                  # B-163: the PR's changed files stay inside
-                                    #   the lane its backlog id declares
-                                    #   (scripts/analyze/lanes.json) — IN CI on
-                                    #   pull requests; --check: manifest vs
-                                    #   lane table (in the suite)
+npm run lint:lanes                  # B-163: the lane check. NOT IN CI since
+                                    #   2026-12-13: the lanes are suspended
+                                    #   (docs/plans/clean-up.md section 9), and
+                                    #   one session may edit every file
 npm run lint:ir                     # B-173: every *.ir.md passes the methodology's
                                     #   IR checks (mtool ir check from a
                                     #   methodology-tools checkout: $MTOOL_HOME or
@@ -329,8 +329,8 @@ evaluator/runtime set; this is the complete session list):
 - Chunk discipline (PROCESS §3): land a tight increment, summarize,
   STOP for the gate. Maintainer decides chunk boundaries.
 - Landing checklist (PROCESS §5): typecheck + full suite green,
-  CHANGELOG entry, BACKLOG updated, design docs synced, plan status
-  current, website loop when the public surface changes.
+  design docs synced. No changelog, backlog or plan-status entry for
+  each change (D-4 (the pull request is the record)).
 - Tests are append-only in spirit: never remove or weaken an existing
   test condition (incl. `// expect:` comments) without discussing
   first (PROCESS §6).
@@ -355,14 +355,13 @@ evaluator/runtime set; this is the complete session list):
   (PROCESS §3, "The PR is the gate"). Before opening a PR, fetch
   `origin/main`: the maintainer may have merged while you worked.
   Deploys (`deploy.sh`) are owner-run only.
-- Status documents under streams (B-162 (conflict-free status
-  documents); `docs/backlog.md` §"Parallel lanes"): a changelog entry
-  goes under the stream's own `## Stream <lane>` section, newest first,
-  or under `## Unstreamed` outside a stream. In the backlog a stream
-  edits only its own items and its lane row; in the plans manifest only
-  its own row, new rows appended. Bring the branch up to date with
+- One session, no lanes (D-3 (one session, no lanes)): this session may edit every file. One
+  branch and one pull request at a time, merged by the session on
+  green where no ask is open. Bring the branch up to date with
   `origin/main` before its PR merges, and re-run the gate when the
   update touched files outside `docs/`.
+- The clean-up in force: `docs/plans/clean-up.md` (§10, the order of
+  work).
 
 ## Status pointers
 
