@@ -328,7 +328,13 @@ ask.
    `docs/classification.md`. First, so that what follows is
    allowed by the rules in force.
    The lane check left CI in the pull request that brought this
-   plan, since the plan's own file is in no lane.
+   plan, since the plan's own file is in no lane. **Done,
+   2026-12-13**: deviations D-3 (one session, no lanes) and D-4
+   (the pull request is the record) in `docs/classification.md`;
+   `docs/book/process.md` §5 and §7 point at them; `CLAUDE.md` and
+   the pull request form follow. The scripts of the lane and
+   stream-plan checks, and their tests in the present tree's
+   suite, go with cut two.
 2. **Housekeeping.** The merged remote branches, the stale
    memory files.
 3. **Cut one of the present tree.**
