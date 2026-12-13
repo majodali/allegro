@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 
 import { buildSync } from "esbuild";
 
+import type { LiveStart } from "./live-protocol.js";
 import type { Recording } from "./recording.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -25,8 +26,11 @@ function script(): string {
 
 const escaped = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
-/** The page of a recording, as the text of an .html file. */
-export function page(r: Recording): string {
+/**
+ * The page of a recording, as the text of an .html file. With `live`, the page of a live session (chunk
+ * T4): it holds the recording so far and asks the server it came from for the steps that go beyond it.
+ */
+export function page(r: Recording, live?: LiveStart): string {
   const style = fs.readFileSync(path.join(HERE, "page/style.css"), "utf8");
   // Inside a script element only `</` and `<!--` end or change the data; every `<` is written as its escape.
   const data = JSON.stringify(r).replace(/</g, "\\u003c");
@@ -42,7 +46,7 @@ ${style}</style>
 </head>
 <body>
 <div id="page"></div>
-<script type="application/json" id="recording">${data}</script>
+<script type="application/json" id="recording">${data}</script>${live === undefined ? "" : `\n<script type="application/json" id="live">${JSON.stringify(live).replace(/</g, "\\u003c")}</script>`}
 <script>
 ${code}</script>
 </body>

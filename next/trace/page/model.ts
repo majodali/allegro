@@ -165,20 +165,50 @@ export function indent(r: Recording, isShown: (entry: number) => boolean, entry:
 /** The bindings told within no call: those of the program's top. */
 export const topBindings = (r: Recording): readonly number[] => bindings(r).get(-1) ?? [];
 
+/** True of an entry a view shows. */
+export function isShown(r: Recording, view: View, t: Thing): boolean {
+  if (view.own && !isOwn(r, t)) return false;
+  if (view.program === true && !isProgram(r, t)) return false;
+  if ((view.hidden ?? []).includes(t.kind)) return false;
+  if (view.done === true && t.ahead) return false;
+  const find = (view.find ?? "").trim().toLowerCase();
+  return find === "" || t.text.toLowerCase().includes(find);
+}
+
 /** The things shown under a view, as their places in `Recording.things`, in order. */
 export function shown(r: Recording, view: View): number[] {
   const out: number[] = [];
-  const hidden = new Set(view.hidden ?? []);
-  const find = (view.find ?? "").trim().toLowerCase();
   r.things.forEach((t, i) => {
-    if (view.own && !isOwn(r, t)) return;
-    if (view.program === true && !isProgram(r, t)) return;
-    if (hidden.has(t.kind)) return;
-    if (view.done === true && t.ahead) return;
-    if (find !== "" && !t.text.toLowerCase().includes(find)) return;
-    out.push(i);
+    if (isShown(r, view, t)) out.push(i);
   });
   return out;
+}
+
+/** The steps a person takes forward: one entry, to another line, over, out, and to a marked line. */
+export type StepKind = "entry" | "line" | "over" | "out" | "mark";
+
+/**
+ * What a step forward from an entry stops at, as a test of an entry told after it. It is the same test
+ * `step`, `stepLine`, `stepOver`, `stepOut` and `runTo` make of a recording, so that a live session (chunk
+ * T4) stops a run where a recording of the whole run would have a step land. `from` is undefined before
+ * the first entry: every step then stops at the first entry shown, but a run to a mark goes to one.
+ */
+export function stopsOf(r: Recording, kind: StepKind, from: number | undefined, marks: ReadonlySet<string>): (t: Thing) => boolean {
+  const start = from === undefined ? undefined : r.things[from];
+  if (kind === "mark")
+    return (t) => {
+      const line = lineOf(t);
+      return line !== undefined && marks.has(line);
+    };
+  if (start === undefined || kind === "entry") return () => true;
+  const [here, depth] = [lineOf(start), start.depth];
+  return kind === "line" ? (t) => lineOf(t) !== here : kind === "over" ? (t) => t.depth <= depth : (t) => t.depth < depth;
+}
+
+/** The first entry shown after `selected` that `stops` holds of, or undefined where the recording holds none: a live session then runs on. */
+export function ahead(r: Recording, list: readonly number[], selected: number | undefined, stops: (t: Thing) => boolean): number | undefined {
+  for (let p = selected === undefined ? 0 : position(list, selected + 1); p < list.length; p++) if (stops(r.things[list[p]])) return list[p];
+  return undefined;
 }
 
 /** The line a trace entry's part starts on, as one word for its source and line; undefined where it has no place. */
