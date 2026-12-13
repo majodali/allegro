@@ -108,11 +108,10 @@ npm run lint:streams                # B-166: every stream plan's header names
                                     #   a real lane, real backlog ids and real
                                     #   oracle commands — IN THE GATE (suite)
 npx tsx scripts/stream-plan.ts      # list the stream plans and their headers
-npm run lint:lanes                  # B-163: the PR's changed files stay inside
-                                    #   the lane its backlog id declares
-                                    #   (scripts/analyze/lanes.json) — IN CI on
-                                    #   pull requests; --check: manifest vs
-                                    #   lane table (in the suite)
+npm run lint:lanes                  # B-163: the lane check. NOT IN CI since
+                                    #   2026-12-13: the lanes are suspended
+                                    #   (docs/plans/clean-up.md section 9), and
+                                    #   one session may edit every file
 npm run lint:ir                     # B-173: every *.ir.md passes the methodology's
                                     #   IR checks (mtool ir check from a
                                     #   methodology-tools checkout: $MTOOL_HOME or

@@ -1,0 +1,344 @@
+# The repository made smaller — a clean-up, proposed
+
+> **Status: active.** Proposed on 2026-12-13 at the maintainer's
+> request and ruled the same day: all thirteen asks of §6 as
+> recommended (§9). Nothing is built yet. §10 holds the order of
+> work.
+>
+> **Reader**: the maintainer. The reader knows the rebuild program
+> (`docs/plans/rebuild.md`) and the two trees.
+
+## 1. The outcome wanted
+
+The maintainer's words, 2026-12-13: "The repo has become bloated, so
+we want to shrink it to a fraction of the current size." In scope:
+retiring the old kernel, documentation and process (the lanes
+suspended for now), code quality, anything that removes bloat.
+
+The clean-up is in two parts, as the maintainer ruled the same day:
+outside the kernel (§3) and inside it (§4).
+
+## 2. What is there, measured
+
+Tracked files on `origin/main`, 2026-12-13: 940 files, 15.6 MB,
+about 230,000 lines.
+
+| Where | Files | Lines | Share |
+|---|---|---|---|
+| `docs/` | 186 | 96,600 | 42% |
+| `next/` (the new tree) | 485 | 65,300 | 28% |
+| `src/` (the present tree's code) | 58 | 51,600 | 22% |
+| `lib/`, `tests/`, `demos/`, `bench/`, `pcp/`, `grammar/`, `web/`, `website/`, `previews/` | 170 | 20,100 | 9% |
+| `scripts/` and the root files | 46 | 5,000 | 2% |
+
+Inside `docs/`: plans 37,400 lines in 47 files; records 24,700 in
+62; the book 17,700 in 40; `docs/CHANGELOG.md` 11,100;
+`docs/backlog.md` 4,700.
+
+Inside `next/`: `ext` 16,300; `kernel` 15,300; `corpus` 11,700
+(and two data files of 1.1 MB); `launch` 7,500; `bootstrap` 4,400;
+`tools` 3,000; `trace` 2,900; `prims` 2,600; `models` 1,400.
+
+Inside `next/kernel/`: `machine.ts` 4,471; `kernel.test.ts` 4,238;
+`core.ts` 1,913; `kernel.ts` (the reference kernel) 1,333;
+`interface.ts` 1,017, of which 737 are comment lines.
+
+The remote holds 129 branches. 111 are merged into main.
+
+Two things are each called the old kernel. This proposal treats
+both, and ask 1 of §6 asks which is meant:
+
+- **The present tree**: `src/`, `lib/`, `tests/` and the rest of
+  the table's rows 3 and 4. Milestone 9 of `docs/plans/rebuild.md`
+  §5 deletes it.
+- **The reference kernel**: `next/kernel/kernel.ts`, kept beside
+  the machine to compare against.
+
+## 3. Part one: outside the kernel
+
+It collides with no kernel work and can start on a ruling.
+
+### 3.1 The present tree
+
+What the new tree still takes from it, found by reading the
+imports and the commands of `next/`:
+
+1. **The first notation's parser.** `next/bootstrap/` reads
+   programs with the present parser engine: `src/grammar2/`, 7,300
+   lines. Milestone 8 replaces it.
+2. **The oracle.** `next/corpus/harness.ts` runs `src/index.ts`
+   in a child process beside the new kernel. That needs the whole
+   present language: `src/` and `lib/`.
+3. **The corpus's source.** `next/tools/corpus.ts` lists the
+   present suite (`src/test/`) to keep
+   `next/corpus/registered-tests.json` in step.
+4. **A speed comparison.** `next/corpus/speed/` times the present
+   tree beside the new one.
+
+Recommended, in two cuts:
+
+- **Cut one, now.** Delete what nothing in `next/` reads: `web/`,
+  `website/`, `pcp/`, `bench/`, `previews/`, `deploy.sh`,
+  `V1-INVENTORY.md`, the root `BACKLOG.md`, and the scripts and
+  gates that serve only them. About 11,000 lines. The public site
+  stops being built from this repository; ask 3. (`demos/` and
+  `tests/` stay until cut two: 10 and 61 corpus cases name a
+  program there. `grammar/` stays too: one file of `next/` names
+  it.)
+- **Cut two, after one piece of work.** Record the oracle's
+  answers once: every corpus case keeps the lines the present tree
+  printed for it, as data. The harness then compares against the
+  record, and the programs the cases name are copied under
+  `next/corpus/`. After that `src/` goes except `src/grammar2/`,
+  and `lib/`, `tests/`, `demos/` and `grammar/` go, with the
+  present tree's gate (the
+  shards, the plane, unit, load and boundary lints, and their four
+  baselines). About 53,000 lines. `src/grammar2/` goes at
+  milestone 8.
+
+The last commit that holds the present tree gets a tag, so it is
+one command away. Milestone 9's condition changes from "the corpus
+passes" to "the oracle's answers are recorded"; that is a change
+to `docs/plans/rebuild.md` and to lane Q's plan, and it is the
+maintainer's.
+
+Not measured: how many corpus cases need the oracle run live
+because their expected lines are not yet in the data. That count
+decides the size of cut two's one piece of work, and is the first
+thing to measure.
+
+### 3.2 Documentation
+
+The documents are 42% of the repository and the larger part
+records how something came to be, not what is so. Git holds how
+it came to be.
+
+Recommended:
+
+1. **`docs/CHANGELOG.md` (11,100 lines) is deleted.** Merged pull
+   requests are the record of what landed. A short file of
+   milestones signed takes its place.
+2. **`docs/backlog.md` (4,700 lines) is cut to its open items.**
+   Items closed, dissolved or frozen go.
+3. **Plans (37,400 lines): only plans in force stay.**
+   `docs/plans/rebuild.md` and the plans of the work under way,
+   each cut to outcome, state and what is next. The dated entry
+   lists inside a plan (`docs/plans/book-pass.md` is 5,500 lines,
+   mostly those) go. Closed plans and `docs/plans/archive/` go.
+4. **Records (24,700 lines): a record goes once its ruling is
+   built.** What a ruling decided is kept in one place: a line in
+   the decisions file, and the book where it is about the
+   language. The two extracts under
+   `docs/records/book-pass/adversarial*/` (2,500 lines, generated)
+   go first.
+5. **The book (17,700 lines): chapters about the present tree go
+   with it.** `docs/book/implementation-map.md`,
+   `docs/book/units.md`, `docs/book/layers.md` describe `src/`.
+   The chapters that state the ruled design stay, and are the one
+   place design truth lives.
+6. **The 231 ruled decisions stay,** in one file. Today they are
+   in `docs/plans/book-pass-inventory.md` (4,700 lines) and
+   `next/decisions.json`. One of the two is enough; ask 6.
+7. **`CLAUDE.md` (377 lines) shrinks to the new tree's commands
+   and invariants.** Most of its gotcha list is the present
+   tree's.
+
+A target, to rule on: `docs/` under 15,000 lines.
+
+The two Tier-0 documents are untouched unless the maintainer says
+otherwise. `docs/book/process.md` changes under §3.3.
+
+### 3.3 Process
+
+Recommended while one stream runs:
+
+1. **The lanes are suspended.** The lane check leaves CI
+   (`npm run lint:lanes`), with the stream-plan check
+   (`npm run lint:streams`) and the lane manifest
+   (`scripts/analyze/lanes.json`). The "For the other stream"
+   section leaves the pull request form. The rule that the
+   interface file is merged only by the maintainer is kept or
+   dropped by ask 8.
+2. **One branch and one pull request at a time, merged on green**
+   where no ask is open. That is today's practice.
+3. **The pull request is the record.** A proposal with asks is
+   the pull request's description. A ruling is the merge, or a
+   line in the decisions file where it outlives the change. No
+   separate record file, changelog entry, plan entry and backlog
+   edit for each change: four status documents are edited in
+   every pull request today.
+4. **The four-part report stays** for asks to the maintainer. It
+   is short and it works.
+5. **The document lints are cut to what the smaller book needs:**
+   links resolve, and the reading order holds. The identifier
+   ratchet (782 today) is dropped: it polices a habit of citing
+   by number that items 1 to 3 of §3.2 remove.
+6. **The methodology binding is restated.** Suspending lanes and
+   dropping the per-change status documents are deviations from
+   the methodology declared in `docs/classification.md`. They are
+   entered in its deviation register, or the classification is
+   lowered; ask 9.
+
+### 3.4 The rest of `next/` outside the kernel
+
+`next/corpus/`, `next/launch/`, `next/bootstrap/`, `next/tools/`
+and `next/models/` are 27,500 lines that the acceptance stream
+wrote. I have not read them closely enough to recommend cuts.
+Recommended: one survey, with the tools of §5, before any
+proposal. Two candidates are visible already:
+
+- `next/corpus/registered-tests.json` (148 KB) is generated from
+  the present suite. It goes with cut two of §3.1.
+- `next/tools/` holds the decision map and the corpus tooling
+  that kept two sessions in step. Part of it loses its purpose
+  with the lanes.
+
+### 3.5 Housekeeping
+
+- The 111 merged remote branches are deleted.
+- `.claude/memory/` holds eight files from before the rebuild.
+  They are read at the start of every session. Stale ones go.
+- `package.json` scripts and CI jobs that serve what was deleted
+  go with it.
+
+## 4. Part two: inside the kernel
+
+Recommended after step 4 of
+`docs/records/book-pass/conforming-type.md` §8 (element facts),
+which adds to the same code. Each item changes no behaviour. The
+gate for each is the whole suite with every step figure unchanged.
+
+1. **The reference kernel is retired.** `next/kernel/kernel.ts`,
+   1,333 lines, with `next/kernel/reference.test.ts`. It was the
+   root of trust while the machine was new. Since then the work
+   has gone into the machine: the reference specializes in a
+   plainer way (8 lines name it in `kernel.ts`, 124 in
+   `machine.ts`) and refuses the scope of a pause. Five test
+   files run twice to keep it. This
+   reverses the ruled decision "One reference kernel is the root
+   of trust", so it is an ask and not a clean-up; ask 10.
+2. **`machine.ts` is split.** 4,471 lines in one closure. Four
+   files by what they do: evaluation; the specializer; the rules
+   of facts and fields; the observer and the pause.
+   `specializedFor` alone is about 310 lines.
+3. **History leaves the comments.** 251 comment lines in `next/`
+   carry a date: what was so until a day, what was found when. A
+   comment says what the code does and why. Git says when.
+4. **`interface.ts` is cut.** 1,017 lines, 737 of comment. With
+   one stream it is no longer a contract between sessions, and
+   kinds that nothing reads can go (`FactTold.value` is one,
+   already ruled to go).
+5. **`kernel.test.ts` is split by subject.** 4,238 lines. Tests
+   move and none is weakened.
+6. **Dead code is found by tool and removed:** exports nothing
+   imports, mechanisms a later one replaced, the six `*-score.ts`
+   files if nothing runs them.
+7. **`next/ext/` is surveyed** (16,300 lines, 152 files) the same
+   way before any cut is proposed.
+
+## 5. Code quality: measured before, and after
+
+Recommended: one script, kept, that prints for `next/`:
+
+- lines by directory, and comment share;
+- the longest functions and the deepest nesting;
+- duplicated blocks (a duplicate finder);
+- exports nothing imports (an unused-export finder);
+- casts to `any` and unchecked casts, by file.
+
+It runs before part two, to choose the work, and after, to show
+the result. It is not a gate.
+
+## 6. Asks
+
+1. **Which is the old kernel to retire: the present tree, the
+   reference kernel, or both?** Recommended: both, as §3.1 and
+   §4 item 1.
+2. **The present tree goes in two cuts (§3.1).** Recommended: yes.
+3. **The public site (`web/`, `website/`, `deploy.sh`) leaves
+   this repository in cut one.** Recommended: yes, if the site
+   can rest as it is deployed. Otherwise it is kept until the new
+   tree can build it.
+4. **The oracle's answers are recorded as data, and milestone 9's
+   condition changes to that (§3.1).** Recommended: yes.
+5. **The documentation recommendations of §3.2, items 1 to 5 and
+   7, and the target of 15,000 lines.** Recommended: yes.
+6. **One home for the 231 decisions (§3.2 item 6).** Recommended:
+   `next/decisions.json` moved to `docs/`, the inventory deleted
+   once checked to hold nothing the data lacks.
+7. **The process of §3.3, items 1 to 5.** Recommended: yes.
+8. **The interface file is merged by the maintainer only.**
+   Recommended: dropped while one stream runs.
+9. **The methodology: deviations registered, or the
+   classification lowered (§3.3 item 6).** Recommended: register
+   the deviations; it is the smaller change.
+10. **The reference kernel is retired (§4 item 1).** Recommended:
+    yes.
+11. **Part two's items 2 to 7 (§4), after element facts.**
+    Recommended: yes.
+12. **The measuring script of §5.** Recommended: yes.
+13. **Who makes part one.** Most of it is outside the files I
+    may edit today. Recommended: I make it, by your word, as a
+    run of small pull requests, each a deletion with its gate
+    green.
+
+## 7. What it comes to
+
+If every ask is ruled as recommended, by lines:
+
+| Where | Today | After |
+|---|---|---|
+| `docs/` | 96,600 | under 15,000 |
+| Present tree | 71,700 | 0 (7,300 until milestone 8) |
+| `next/` | 65,300 | about 55,000, less what §3.4 and §4 item 7 find |
+| The rest | 5,000 | about 2,000 |
+| **All** | **about 230,000** | **about 72,000 to 80,000** |
+
+About a third of today's size. The "after" figures for `next/`
+are an estimate, not a measurement.
+
+## 8. Terms introduced
+
+No terms introduced.
+
+## 9. Ruled, 2026-12-13
+
+The maintainer, in session: "All recommendations confirmed. For
+ask 7, we are suspending all lanes and this session will take
+responsibility for the entire repo." (Ask 7 of the report is ask
+13 of §6.)
+
+So all thirteen asks stand as recommended, and:
+
+- Both the present tree and the reference kernel are retired.
+- All lanes are suspended. One session, the one that wrote this
+  plan, may edit every file of the repository. The Tier-0
+  documents still change only by the maintainer's word.
+- The decision "One reference kernel is the root of trust" is
+  reversed.
+
+## 10. The order of work
+
+Each line is one pull request, merged on green where it opens no
+ask.
+
+1. **The process.** The lanes suspended in `CLAUDE.md`,
+   `docs/book/process.md` §3 and §7 as far as they state lanes,
+   CI and `package.json`; the deviations entered in
+   `docs/classification.md`. First, so that what follows is
+   allowed by the rules in force.
+   The lane check left CI in the pull request that brought this
+   plan, since the plan's own file is in no lane.
+2. **Housekeeping.** The merged remote branches, the stale
+   memory files.
+3. **Cut one of the present tree.**
+4. **The documents**, in several pull requests: the changelog
+   and backlog; the plans; the records; the book's chapters on
+   the present tree; one home for the decisions.
+5. **The oracle recorded**, measured first; then **cut two.**
+6. **The survey of §3.4**, and what it finds.
+7. Element facts (step 4 of
+   `docs/records/book-pass/conforming-type.md` §8) goes on
+   beside these, one pull request at a time.
+8. **Part two**, after element facts: the measuring script, the
+   reference kernel, then items 2 to 7 of §4.
