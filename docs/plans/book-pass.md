@@ -3892,6 +3892,13 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-11 — a carried field is written out** (the review
+  session). `docs/records/book-pass/conforming-type.md` §25: a
+  fault found while measuring arrays for element facts, mended.
+  A specialization that does not settle is recorded (§25.5).
+  Ruled 2026-12-12 (§25.8, and §14.6 of
+  `docs/records/book-pass/told-to-an-observer.md`): next that
+  one, then element facts on case `built`.
 - **2026-12-11 — need 7 built** (the review session).
   `docs/records/book-pass/told-to-an-observer.md` §14, one ask.
   The trace stream's needs 5 to 9 are all built. Next: element
