@@ -1,7 +1,7 @@
 # What is known of a value not known — one form
 
-> **Status: proposed** — 2026-12-14, at the maintainer's request.
-> Nothing here is ruled. The asks are in §9. Nothing is built.
+> **Status: active** — proposed 2026-12-14 at the maintainer's request and
+> ruled the same day (§11.1, §11.7). Where §3 to §7 and §11 differ, §11 holds.
 
 This plan proposes one form for what the specializer knows of a
 value it cannot work out, how that is found, and how it is used.
@@ -662,3 +662,10 @@ whole. Whether that costs enough to matter is not measured.
   (§11.2). An item is the form of its answer.
 - **Table**: for each head of a node, how the answer to each
   question follows from the answers of the node's parts.
+
+### 11.7 Ruled, 2026-12-14
+
+The maintainer: "All three asks approved, both terms ratified -
+merge and proceed". The three asks of §11.5 stand as recommended,
+and the terms of §11.6 are ratified. Building starts with the
+entry of an answer (§8, step 2, on the model of §11.2).
