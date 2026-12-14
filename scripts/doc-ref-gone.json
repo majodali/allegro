@@ -43,6 +43,11 @@
   "docs/plans/units-dsl.md",
   "docs/plans/visibility.md",
   "docs/records/book-pass/adversarial-review-2.md",
-  "docs/records/book-pass/adversarial-review.md"
+  "docs/records/book-pass/adversarial-review.md",
+  "docs/records/book-pass/experiments-case-by-case.md",
+  "docs/records/book-pass/f1-readme.md",
+  "docs/records/book-pass/k16-specializer-diagnosis.md",
+  "docs/records/concepts-analyses.md",
+  "docs/records/rebuild/backlog-under-the-freeze.md"
  ]
 }
