@@ -2582,6 +2582,176 @@ export const createMachine: CreateKernel = () => {
     }
     return carried;
   };
+  // ---- What every entry of a structure carries (docs/plans/knowledge.md, sections 6.12, 6.13 and 11.2) ----
+  //
+  // One question more: what does every entry of this carry in a field? It is asked where an entry is read by a
+  // place that is not known, and answered by the head of what is asked, from where the entries of the result come:
+  //
+  //   a structure                  the entries it holds
+  //   an entry put                 the entries of the first, and what is put
+  //   a field written              the entries of what it is written on
+  //   a conditional not decided    the entries of one branch or of the other
+  //   a call of an instance        asked of what the instance left, in its terms
+  //   a parameter of an instance   asked of the call
+  //
+  // Nothing is set when a structure is made: the expression left is the record, and the question is answered
+  // from it when it is asked. The question is said as a field of its own, so a fact of it is kept, carried to a
+  // call and matched on what a body asked as a fact of any field is.
+  const eachFields = new Map<string, { readonly each: Sym; readonly of: Sym }>();
+  const eachOf = (field: Sym): Sym => {
+    for (const e of eachFields.values()) if (e.of.fqn === field.fqn) return e.each;
+    const each = new Sym(`each ${field.fqn}`);
+    eachFields.set(each.fqn, { each, of: field });
+    return each;
+  };
+  /** The answer for a structure of no entry, and for a path that gives no answer: it takes nothing away from what the others say. */
+  const NO_ENTRY: V = new Param("no entry");
+  /** What two sources of entries carry alike: one that has no entry takes nothing away. */
+  const alike = (a: V | undefined, b: V | undefined): V | undefined => (a === undefined || b === undefined ? undefined : a === NO_ENTRY ? b : b === NO_ENTRY ? a : sameInformation(a, b) ? a : undefined);
+  /** The body of an instance being read for a call of it: what the call hands over, and what was found of each unknown of the instance. */
+  interface Within {
+    readonly instance: Specialized;
+    readonly args: readonly V[];
+    readonly outer: Within | undefined;
+    /** What every entry of an unknown carries, and what the unknown itself carries: each asked of the call once. */
+    readonly each: Map<number, V | undefined>;
+    readonly own: Map<number, V | undefined>;
+    /** The calls of the instance to itself met in its body: what each hands over is held to what was found. */
+    calls: (readonly V[])[];
+  }
+  const EACH_DEPTH = 48;
+  const EACH_ENTRIES = 32;
+  const refusal = (branch: V): boolean => {
+    const left = leftOf(branch);
+    const head = left instanceof Expr ? leftOf(left.fn) : undefined;
+    return left instanceof Refuted || (head instanceof KernelPrim && head.name === "refuse");
+  };
+  /** A question asked in the body being specialized: by the rules, with what the answer rests on kept. */
+  const askedHere = (p: NonNullable<typeof programs>, of: V, field: Sym, rests: Fact[]): V | undefined => {
+    const a = asked(p, { of, field });
+    if (a === undefined) return undefined;
+    const value = seen(a.value);
+    if (value !== NO_ENTRY && !settledBefore(p, value)) return undefined;
+    rests.push(...a.rests);
+    return value;
+  };
+  const eachAt = (p: NonNullable<typeof programs>, v: V, field: Sym, within: Within | undefined, rests: Fact[], depth: number): V | undefined =>
+    within === undefined ? askedHere(p, v, eachOf(field), rests) : entriesCarry(p, v, field, within, rests, depth);
+  const fieldAt = (p: NonNullable<typeof programs>, v: V, field: Sym, within: Within | undefined, rests: Fact[], depth: number): V | undefined =>
+    within === undefined ? askedHere(p, v, field, rests) : entryCarries(p, v, field, within, rests, depth);
+  /** What every entry of `v` carries in the field, by the head of `v`: nothing where the head is not one of the table's. */
+  const entriesCarry = (p: NonNullable<typeof programs>, v: V, field: Sym, within: Within | undefined, rests: Fact[], depth: number): V | undefined => {
+    if (depth > EACH_DEPTH) return undefined;
+    const x = leftOf(v);
+    if (x === undefined) return undefined;
+    if (x instanceof Refuted) return NO_ENTRY;
+    if (x instanceof Param) {
+      const at = within === undefined ? -1 : within.instance.params.indexOf(x);
+      if (within === undefined || at < 0 || at >= within.args.length) return undefined;
+      if (!within.each.has(at)) within.each.set(at, eachAt(p, within.args[at], field, within.outer, rests, depth + 1));
+      return within.each.get(at);
+    }
+    if (x instanceof Struct) {
+      if (x.entries.length > EACH_ENTRIES) return undefined;
+      let all: V | undefined = NO_ENTRY;
+      for (const [, e] of x.entries) {
+        all = alike(all, fieldAt(p, e, field, within, rests, depth + 1));
+        if (all === undefined) return undefined;
+      }
+      return all;
+    }
+    if (!(x instanceof Expr)) return undefined;
+    const f = leftOf(x.fn);
+    if (f instanceof Writer && x.args.length === 2) return eachAt(p, x.args[0], field, within, rests, depth + 1);
+    if (f instanceof KernelPrim) {
+      if (f.name === "refuse") return NO_ENTRY;
+      if (f.name === "then" && x.args.length === 2) return eachAt(p, x.args[1], field, within, rests, depth + 1);
+      if (f.name === "if" && x.args.length === 3) {
+        const [a, b] = [x.args[1], x.args[2]].map((branch) => (refusal(branch) ? NO_ENTRY : eachAt(p, branch, field, within, rests, depth + 1)));
+        return alike(a, b);
+      }
+      if (f.name === "put" && x.args.length === 3) {
+        const first = eachAt(p, x.args[0], field, within, rests, depth + 1);
+        return first === undefined ? undefined : alike(first, fieldAt(p, x.args[2], field, within, rests, depth + 1));
+      }
+      return undefined;
+    }
+    const instance = instanceNamed(p, f);
+    if (instance === undefined) return undefined;
+    // A call of the instance whose body is being read, in that body: its answer carries what this reading finds,
+    // where what it hands over is as what was found of each unknown. That is held below, and the call takes nothing away.
+    for (let w = within; w !== undefined; w = w.outer)
+      if (w.instance === instance) {
+        if (w !== within) return undefined;
+        within.calls.push(x.args);
+        return NO_ENTRY;
+      }
+    if (!instance.whole || instance.left === undefined || instance.split !== undefined) return undefined;
+    const inner: Within = { instance, args: x.args, outer: within, each: new Map(), own: new Map(), calls: [] };
+    // What is found of an unknown is first what the call hands over carries. A call of the instance to itself may
+    // hand over more: a structure of no entry, and then one of an entry. So what is found is widened by what each
+    // such call hands over, and the body read again, until nothing changes. Each unknown changes once at most.
+    for (let turn = 0; turn < 2 * instance.params.length + 2; turn++) {
+      inner.calls = [];
+      const all = entriesCarry(p, instance.left, field, inner, rests, depth + 1);
+      if (all === undefined) return undefined;
+      let changed = false;
+      for (let c = 0; c < inner.calls.length; c++) {
+        const handed = inner.calls[c];
+        const [eachBefore, ownBefore] = [inner.each.size, inner.own.size];
+        for (const [at, held] of [...inner.each]) {
+          const wider = at < handed.length ? alike(held, entriesCarry(p, handed[at], field, inner, rests, depth + 1)) : undefined;
+          if (wider === undefined) return undefined;
+          if (wider !== held) (inner.each.set(at, wider), (changed = true));
+        }
+        for (const [at, held] of [...inner.own]) {
+          const again = at < handed.length ? entryCarries(p, handed[at], field, inner, rests, depth + 1) : undefined;
+          if (held === undefined || again === undefined || alike(held, again) !== held || again === NO_ENTRY) return undefined;
+        }
+        if (inner.each.size !== eachBefore || inner.own.size !== ownBefore) changed = true;
+      }
+      if (!changed) return all;
+    }
+    return undefined;
+  };
+  /** What `v` carries in the field, read in the body of an instance for a call of it: by its head, and of an unknown by what the call hands over. */
+  const entryCarries = (p: NonNullable<typeof programs>, v: V, field: Sym, within: Within, rests: Fact[], depth: number): V | undefined => {
+    if (depth > EACH_DEPTH) return undefined;
+    const x = leftOf(v);
+    if (x === undefined) return undefined;
+    if (x instanceof Refuted) return NO_ENTRY;
+    if (x instanceof Param) {
+      const at = within.instance.params.indexOf(x);
+      if (at < 0 || at >= within.args.length) return undefined;
+      if (!within.own.has(at)) within.own.set(at, fieldAt(p, within.args[at], field, within.outer, rests, depth + 1));
+      return within.own.get(at);
+    }
+    if (x instanceof Bits || x instanceof Struct || x instanceof Fn) {
+      const held = [...(carriedBy(x) ?? [])].find(([f]) => f.fqn === field.fqn);
+      const value = held === undefined ? undefined : seen(held[1]);
+      return value !== undefined && settledBefore(p, value) ? value : undefined;
+    }
+    if (!(x instanceof Expr)) return undefined;
+    const f = leftOf(x.fn);
+    if (f instanceof Writer && x.args.length === 2) {
+      if (f.field.fqn !== field.fqn) return entryCarries(p, x.args[0], field, within, rests, depth + 1);
+      const value = seen(x.args[1]);
+      return settledBefore(p, value) ? value : undefined;
+    }
+    if (f instanceof KernelPrim) {
+      if (f.name === "refuse") return NO_ENTRY;
+      if (f.name === "then" && x.args.length === 2) return entryCarries(p, x.args[1], field, within, rests, depth + 1);
+      if (f.name === "if" && x.args.length === 3) {
+        const [a, b] = [x.args[1], x.args[2]].map((branch) => (refusal(branch) ? NO_ENTRY : entryCarries(p, branch, field, within, rests, depth + 1)));
+        return alike(a, b);
+      }
+      // An entry read by its place carries what every entry carries.
+      if (f.name === "get" && x.args.length === 2) return entriesCarry(p, x.args[0], field, within, rests, depth + 1);
+      return undefined;
+    }
+    const given = instanceNamed(p, f)?.gives?.get(field.fqn);
+    return given !== undefined && given.values.length === 1 ? given.values[0] : undefined;
+  };
   const RULES: readonly Rule[] = [
     {
       name: "what an instance gives back",
@@ -2657,12 +2827,34 @@ export const createMachine: CreateKernel = () => {
       },
     },
     {
+      name: "what every entry carries",
+      says: "every entry of a structure carries in a field what each place its entries come from carries there alike",
+      answers: (p, q) => {
+        const e = q.field === undefined ? undefined : eachFields.get(q.field.fqn);
+        if (e === undefined) return undefined;
+        const rests: Fact[] = [];
+        const value = entriesCarry(p, q.of, e.of, undefined, rests, 0);
+        return value === undefined ? undefined : { value, rests };
+      },
+    },
+    {
+      name: "an entry by its place",
+      says: "an entry read of a structure carries in a field what every entry of the structure carries there",
+      answers: (p, q) => {
+        const w = leftOf(q.of);
+        const f = w instanceof Expr ? leftOf(w.fn) : undefined;
+        if (q.field === undefined || !(w instanceof Expr) || !(f instanceof KernelPrim && f.name === "get") || w.args.length !== 2) return undefined;
+        const a = asked(p, { of: w.args[0], field: eachOf(q.field) });
+        return a === undefined || seen(a.value) === NO_ENTRY ? undefined : a;
+      },
+    },
+    {
       name: "what both branches carry",
       says: "a conditional not decided carries in a field what both its branches carry there alike; a branch refuted takes nothing away",
       answers: (p, q) => {
         const w = leftOf(q.of);
         const f = w instanceof Expr ? leftOf(w.fn) : undefined;
-        if (q.field === undefined || !(w instanceof Expr) || !(f instanceof KernelPrim && f.name === "if") || w.args.length !== 3) return undefined;
+        if (q.field === undefined || eachFields.has(q.field.fqn) || !(w instanceof Expr) || !(f instanceof KernelPrim && f.name === "if") || w.args.length !== 3) return undefined;
         const [a, b] = [w.args[1], w.args[2]].map((branch) => {
           const left = leftOf(branch);
           const head = left instanceof Expr ? leftOf(left.fn) : undefined;
@@ -3363,21 +3555,37 @@ export const createMachine: CreateKernel = () => {
           // known in full). So each such entry is evaluated ahead now, in the instance's own body and knowing what
           // the instance knows: a run may not need it, so it performs nothing and a refutation it comes to is held.
           const answer = leftOf(left);
-          if (answer instanceof Struct)
-            for (const e of [...answer.entries.map(([, x]) => x), ...(answer.fields?.values() ?? [])]) {
-              if (!(e instanceof Lazy) || e.done || e.busy || finals?.has(e)) continue;
-              const wasUnsure = unsure;
-              unsure = 1;
-              forcing = true;
-              collectors.push(new Map());
-              try {
-                run(evaluate(e, e.scope));
-              } finally {
-                collectors.pop();
-                unsure = wasUnsure;
-                forcing = false;
-              }
+          // And what an answer puts in a structure is asked for where a call of the instance is asked what every
+          // entry of its answer carries (`entriesCarry`): each thing put that nothing read yet is evaluated ahead too.
+          const ahead: V[] = answer instanceof Struct ? [...answer.entries.map(([, x]) => x), ...(answer.fields?.values() ?? [])] : [];
+          {
+            const [stack, met]: [V[], Set<V>] = [[left], new Set()];
+            while (stack.length > 0 && met.size < 256) {
+              const x = leftOf(stack.pop() as V);
+              if (!(x instanceof Expr) || met.has(x)) continue;
+              met.add(x);
+              const f = leftOf(x.fn);
+              if (f instanceof Writer && x.args.length === 2) stack.push(x.args[0]);
+              else if (f instanceof KernelPrim && f.name === "if" && x.args.length === 3) stack.push(x.args[1], x.args[2]);
+              else if (f instanceof KernelPrim && f.name === "then" && x.args.length === 2) stack.push(x.args[1]);
+              else if (f instanceof KernelPrim && f.name === "put" && x.args.length === 3) (stack.push(x.args[0]), ahead.push(x.args[2]));
+              else if (instanceNamed(p, f) !== undefined) stack.push(...x.args);
             }
+          }
+          for (const e of ahead) {
+            if (!(e instanceof Lazy) || e.done || e.busy || finals?.has(e)) continue;
+            const wasUnsure = unsure;
+            unsure = 1;
+            forcing = true;
+            collectors.push(new Map());
+            try {
+              run(evaluate(e, e.scope));
+            } finally {
+              collectors.pop();
+              unsure = wasUnsure;
+              forcing = false;
+            }
+          }
           unsure = was;
           p.current = wasCurrent;
           forcing = wasForcing;
@@ -3418,6 +3626,19 @@ export const createMachine: CreateKernel = () => {
     // body looks up is noted. Then, where knowledge applies to a call, an instance is made
     // for that knowledge. An instance made with one knowledge is never called where another applies.
     const chosen = (general: Specialized): Step => {
+      // What the body asked of every entry of something it was handed is asked of what this call hands over, and
+      // what is found is a fact of that in force at this call, as a field the argument carries is.
+      for (const ask of general.asks) {
+        const cut = ask.lastIndexOf("@p");
+        const e = cut < 0 ? undefined : eachFields.get(ask.slice(0, cut));
+        const at = e === undefined ? -1 : Number(ask.slice(cut + 2));
+        if (e === undefined || !Number.isInteger(at) || at < 0 || at >= rest.length) continue;
+        const key = fieldKey(p, rest[at], e.each);
+        if (key === undefined || carried.some((c) => c.key === key) || p.facts.some((c) => c.key === key)) continue;
+        const a = asked(p, { of: rest[at], field: e.each });
+        const value = a === undefined ? undefined : seen(a.value);
+        if (value !== undefined && value !== NO_ENTRY && settledBefore(p, value)) carried.push({ key, value, about: rest[at], field: e.each });
+      }
       const applies = knowing(p, places, general.asks, carried);
       if (applies.text === "") return sent(general, wasMade === general ? "made" : "made before", []);
       const found = (p.instancesMade.get(fn) ?? []).find((c) => c.knowing === applies.text && sameArguments(c));
