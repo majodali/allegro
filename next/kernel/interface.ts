@@ -173,6 +173,20 @@ export interface Limits {
    * that whoever asked can evaluate what it chooses of it.
    */
   readonly speculative?: boolean;
+  /**
+   * Evaluate in the scope of a pause: the number of an open call, as
+   * `Kernel.open` lists them, 0 the innermost. The names of the
+   * expression are then read where the paused evaluation is within that
+   * call, and a symbol spelled as one of the call's parameters is what
+   * the parameter was given. Read only with `speculative`, and only at a
+   * pause: anywhere else the call is refused. A value the paused run
+   * has not evaluated, and that the expression needs, is evaluated for
+   * the expression and not kept, so the run goes on in the steps it
+   * would have taken. The reference kernel never pauses, and refuses it.
+   * Since 2026-12-11 (docs/records/book-pass/told-to-an-observer.md,
+   * sections 12.4 and 14).
+   */
+  readonly within?: number;
 }
 
 /**
@@ -265,10 +279,16 @@ export interface Result {
   /**
    * "complete": evaluation went as far as the information allows.
    * "limit": a limit was reached; what was unfinished is undecided.
-   * "paused": the call's slice was spent. `value` stands for the value,
-   * as it does for an evaluation that waits, and `advance` goes on.
+   * "paused": the call's slice was spent, or the observer asked for a
+   * pause. `value` stands for the value, as it does for an evaluation
+   * that waits, and `advance` goes on.
    */
   readonly ended: "complete" | "limit" | "paused";
+  /**
+   * Where the observer asked for the pause: how many things it was told
+   * after the one it answered `"pause"` to, before the kernel stopped.
+   */
+  readonly toldSince?: number;
   /** The number of steps spent. */
   readonly steps: number;
   /**
@@ -361,9 +381,15 @@ export interface Advance {
    * nested some thousands deep in its own arguments, in the walks that
    * are not evaluation. An evaluation whose budget is spent does not end
    * the call: see `limited`.
-   * "paused": the call's slice was spent; call `advance` again to go on.
+   * "paused": the call's slice was spent, or the observer asked for a
+   * pause; call `advance` again to go on.
    */
   readonly ended: "complete" | "limit" | "paused";
+  /**
+   * Where the observer asked for the pause: how many things it was told
+   * after the one it answered `"pause"` to, before the kernel stopped.
+   */
+  readonly toldSince?: number;
   /** The number of steps spent. */
   readonly steps: number;
   /** The values on which a refutation was recorded during this call. */
@@ -524,10 +550,16 @@ export type Observed =
   | { readonly kind: "refutation"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly steps: number; readonly reason: string }
   | { readonly kind: "specializing"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly steps: number; readonly did: Specializing };
 
-/** A fact as a host is told it: what it is about, as that was left, the value known of it, and the field where it is a fact of a field. */
+/**
+ * A fact as a host is told it: what it is about, as that was left, the values known of it, and the field where
+ * it is a fact of a field. `values` is a set: what it is about has one of them, and which is not known where
+ * there are two or more (docs/records/book-pass/conforming-type.md, section 20). `value` is one of `values`,
+ * and is kept only until every reader reads `values`.
+ */
 export interface FactTold {
   readonly about: Value;
   readonly value: Value;
+  readonly values: readonly Value[];
   readonly field?: string;
 }
 
@@ -549,7 +581,8 @@ export interface ArgumentTold {
  * and `ended` enclose a specialization, and one may be told inside
  * another: a function written in a body, specialized where it was made.
  *   "begun"    a specialization began: of `function`, with `allowed` steps.
- *   "ended"    it ended. "made": a function was made. "limit": the steps
+ *   "ended"    it ended. "made": a function was made, and `made` is that
+ *              function (added 2026-12-11). "limit": the steps
  *              did not cover it. "as written": a function written in a
  *              body did not fit its steps or was refuted, and stays as
  *              written. "refuted": the body is refuted whatever it is given.
@@ -569,8 +602,23 @@ export interface ArgumentTold {
  *              made for a knowledge.
  *   "done"     the body of `instance` is evaluated. `gives` is what the
  *              answer of any call of it carries, each a fact of a field.
+ *              `left` is the body as it was left: an expression over the
+ *              instance's unknowns, in which a call of an instance is a
+ *              call of that instance's name. It is not yet written as a
+ *              function's body: a value used twice is one value in it.
+ *              Where the instance is a loop split from the paths that end
+ *              it, `left` is the loop. "again" carries what the first
+ *              evaluation left. Added 2026-12-11.
  *   "learnt"   a branch under a condition not decided, or a claim, put
  *              `facts` facts in force: `condition` came out `held`.
+ *   "lapsed"   the facts the "learnt" of this `condition` and `held` put
+ *              in force are in force no longer: the branch, or what
+ *              followed the claim, is evaluated. Each "learnt" has one,
+ *              and the two nest as brackets do, unless the specialization
+ *              ends at its limit in between. Inside an instance's body,
+ *              from its "instance" to its "done", the facts in force are
+ *              those the instance `knows` and those learnt in that body:
+ *              what was in force around the call is not.
  *   "used"     what `part` would have left was answered, by the rule
  *              named, from the fact told.
  *   "field"    a field of a value not known was read. `answered` says
@@ -579,17 +627,18 @@ export interface ArgumentTold {
  */
 export type Specializing =
   | { readonly what: "begun"; readonly function: Value; readonly allowed: number }
-  | { readonly what: "ended"; readonly function: Value; readonly outcome: "made" | "limit" | "as written" | "refuted"; readonly spent: number; readonly instances: number }
+  | { readonly what: "ended"; readonly function: Value; readonly outcome: "made" | "limit" | "as written" | "refuted"; readonly spent: number; readonly instances: number; readonly made?: Value }
   | { readonly what: "met"; readonly function: Value; readonly conditions: number; readonly arguments: readonly ArgumentTold[] }
   | { readonly what: "left"; readonly function: Value; readonly why: "written in the body" | "nothing known" | "knows nothing more" }
   | { readonly what: "sent"; readonly function: Value; readonly instance: number; readonly how: "made" | "made before" | "open"; readonly applies: readonly FactTold[]; readonly answered: boolean }
   | { readonly what: "instance"; readonly function: Value; readonly instance: number; readonly knows: readonly FactTold[]; readonly beside?: number }
-  | { readonly what: "done"; readonly function: Value; readonly instance: number; readonly gives: readonly FactTold[] }
+  | { readonly what: "done"; readonly function: Value; readonly instance: number; readonly gives: readonly FactTold[]; readonly left: Value }
   /** The body of an instance is evaluated once more: it asked what a call of itself carries, and that is now found. */
-  | { readonly what: "again"; readonly function: Value; readonly instance: number; readonly gives: readonly FactTold[] }
+  | { readonly what: "again"; readonly function: Value; readonly instance: number; readonly gives: readonly FactTold[]; readonly left: Value }
   | { readonly what: "learnt"; readonly condition: Value; readonly held: boolean; readonly facts: number }
+  | { readonly what: "lapsed"; readonly condition: Value; readonly held: boolean; readonly facts: number }
   | { readonly what: "used"; readonly rule: string; readonly fact: FactTold }
-  | { readonly what: "field"; readonly field: string; readonly answered: boolean; readonly rule?: string };
+  | { readonly what: "field"; readonly field: string; readonly answered: boolean; readonly rule?: string; readonly among?: number };
 
 /** What `Kernel.keyOf` reads of a key. */
 export interface KeyDescription {
@@ -611,6 +660,32 @@ export interface KeyDescription {
  * narrow as the launcher chooses (restore under one builder's name,
  * for one).
  */
+/** One call that is open: made, and its body not yet at its value. */
+export interface OpenCall {
+  /** The function called. */
+  readonly function: Value;
+  /** The call as written. */
+  readonly call: Value;
+  /** Where the call was written, where whoever made it said. */
+  readonly at?: Place;
+  /** What the function's parameters were given, each as it stands. */
+  readonly given: readonly Value[];
+  /**
+   * The names the call can read, nearest first: its parameters, then the
+   * names of the blocks open in its body where the evaluation now is.
+   * Each value is given as it stands: one not yet evaluated is the
+   * expression written. A name hidden by a nearer one is left out.
+   */
+  readonly names: readonly { readonly name: string; readonly value: Value }[];
+}
+/** What `Kernel.open` gives. */
+export interface Open {
+  readonly calls: readonly OpenCall[];
+  /** At a pause: the part whose evaluation was begun last. */
+  readonly part?: Value;
+  /** Where that part was written. */
+  readonly at?: Place;
+}
 export interface Kernel {
   readonly interfaceVersion: typeof INTERFACE_VERSION;
   /** The hash that identifies this kernel variant. */
@@ -792,8 +867,27 @@ export interface Kernel {
    * read values with the calls of this interface that only read. It may
    * not evaluate, advance or fill from inside the call. Allegro code
    * never sees this.
+   *
+   * Since 2026-12-11 the observer may answer `"pause"`
+   * (docs/records/book-pass/told-to-an-observer.md, sections 12 and 13).
+   * The machine then stops at the first point it can, as a spent slice
+   * does: the call returns "paused" with `toldSince`, and `advance` goes
+   * on. It does not stop inside a specialization, nor in any evaluation
+   * ahead of what is done or made from inside another: the pause takes
+   * effect when that is over, and is dropped where the call ends first.
+   * The reference kernel ignores the answer, as it ignores a slice.
    */
-  observe(observer: ((seen: Observed) => void) | undefined): void;
+  observe(observer: ((seen: Observed) => void | "pause") | undefined): void;
+  /**
+   * The calls open now, innermost first. It only reads, and answers at a
+   * pause and from inside a call of the observer; anywhere else it gives
+   * no calls. A call is listed where a host listened when it was made:
+   * the machine keeps a call open only then. At a pause, the calls are
+   * those of the evaluation that was paused, and `part` is the part
+   * whose evaluation was begun last. With `all`, the names of the scopes
+   * around each call are given too. The reference kernel gives no calls.
+   */
+  open(how?: { readonly all?: boolean }): Open;
   /**
    * Where a part was written, where whoever made it said: an application,
    * a function or a structure written in a text. A copy keeps it, and so

@@ -15,6 +15,8 @@
   --effect: #a23a7c;
   --refutation: #b3261e;
   --specializing: #5b4bb3;
+  --result: #2456c4;
+  --bound: #0f766e;
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -35,6 +37,8 @@
     --effect: #e58cc5;
     --refutation: #ff8a80;
     --specializing: #b3a6ff;
+    --result: #8fb0ff;
+    --bound: #5eead4;
   }
 }
 * { box-sizing: border-box; }
@@ -83,6 +87,16 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 mark { background: var(--mark); color: inherit; border-radius: 2px; }
 mark.value { background: var(--mark-value); }
 
+.middle { display: grid; grid-template-rows: minmax(0, 1fr); gap: 10px; min-height: 0; }
+.middle.split { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+.spec { flex: 1; overflow: auto; font: 13px/24px var(--mono); padding: 4px 0; }
+.spec .node { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; font: inherit; color: inherit; white-space: nowrap; height: 24px; padding: 0 8px; cursor: pointer; }
+.spec .node:hover { background: color-mix(in srgb, var(--select) 45%, transparent); }
+.spec .node.open { background: var(--select); }
+.spec .node .number { display: inline-block; min-width: 2.5em; text-align: right; color: var(--quiet); }
+.spec .node .of { color: var(--quiet); }
+.spec .sent { margin-left: 8px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 10px; font-size: 12px; cursor: pointer; }
+.spec .sent.open { border-style: dashed; }
 .things { flex: 1; overflow: auto; position: relative; font: 13px/24px var(--mono); }
 .rows { position: relative; min-width: 100%; }
 .row { position: absolute; left: 0; right: 0; height: 24px; display: flex; gap: 8px; padding: 0 8px; white-space: nowrap; overflow: hidden; cursor: pointer; }
@@ -91,6 +105,7 @@ mark.value { background: var(--mark-value); }
 .row.ahead .said { font-style: italic; opacity: 0.8; }
 .index { flex: none; width: 4.5em; text-align: right; color: var(--quiet); }
 .place { flex: none; width: 9.5em; overflow: hidden; text-overflow: ellipsis; color: var(--quiet); }
+.place.borrowed { font-style: italic; opacity: 0.75; }
 .row .said { overflow: hidden; text-overflow: ellipsis; }
 .kind { flex: none; width: 7.5em; font-size: 11px; font-weight: 600; }
 .kind.branch { color: var(--branch); }
@@ -99,6 +114,8 @@ mark.value { background: var(--mark-value); }
 .kind.effect { color: var(--effect); }
 .kind.refutation { color: var(--refutation); }
 .kind.specializing { color: var(--specializing); }
+.kind.result { color: var(--result); }
+.kind.bound { color: var(--bound); }
 
 .values { flex: 1; overflow: auto; padding: 10px; }
 .values > .said { font: 13px/1.5 var(--mono); margin: 0 0 8px; overflow-wrap: anywhere; }
@@ -115,6 +132,12 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .inside { margin: 0 0 4px 8px; padding-left: 10px; border-left: 1px solid var(--rule); }
 .inside .note { font-family: var(--sans); font-size: 12px; margin: 2px 0; }
 .group h3 { margin: 6px 0 2px; font-family: var(--sans); }
+.placed.entry { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.frame { margin: 6px 0; padding: 4px 8px; border-left: 2px solid var(--rule); }
+.frame.here { border-left-color: var(--accent); }
+.frame .head { margin: 0 0 2px; }
+.binding.later > .value, .binding.later > details { opacity: 0.6; display: inline-block; }
+.binding .note { font-family: var(--sans); font-size: 12px; }
 .placed { font: 12px var(--mono); padding: 0 6px; color: var(--accent); }
 
 .printed { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px; display: flex; gap: 12px; align-items: baseline; max-height: 6.5em; overflow: auto; }
@@ -127,3 +150,6 @@ dd { margin: 0; overflow-wrap: anywhere; }
   main { grid-template-columns: minmax(0, 1fr); }
   .pane { height: 60vh; }
 }
+details.body { margin: 10px 0; }
+details.body > summary { cursor: pointer; font-weight: 600; }
+details.body pre { margin: 4px 0 8px; padding: 8px; background: var(--ground); border: 1px solid var(--rule); border-radius: 6px; font: 12px/18px var(--mono); overflow: auto; max-height: 40vh; white-space: pre; }

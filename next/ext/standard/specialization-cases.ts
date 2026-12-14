@@ -3,7 +3,22 @@
 //
 // Whose: the kernel stream (lane R).
 
-import { own, type SpecializationCase } from "./specialization-case.js";
+import { own, type SpecializationCase, type TraceCondition } from "./specialization-case.js";
+
+/**
+ * Since 2026-12-11 (docs/records/book-pass/conforming-type.md, section 24): the use of a value that is one of
+ * two is carried into each. The last read told that a field is one of two values is of the value the program
+ * hands on; the read after it is the same read made of one of the two, and is answered.
+ */
+const CARRIED: TraceCondition = {
+  says: "after the last read told that a field is one of two values, the read is made of each and answered",
+  holds: (lines) => {
+    const reads = lines.filter((l) => l.did.what === "field");
+    const last = reads.reduce((at, l, i) => (l.did.what === "field" && !l.did.answered && l.did.among === 2 ? i : at), -1);
+    const next = reads[last + 1]?.did;
+    return last >= 0 && next !== undefined && next.what === "field" && next.answered;
+  },
+};
 
 export const CASES: readonly SpecializationCase[] = [
   {
@@ -56,5 +71,107 @@ export const CASES: readonly SpecializationCase[] = [
     specialized: "swapped",
     calls: ["2, 7", "3, 7"],
     trace: [{ says: "no instance is evaluated once more", holds: (lines) => !lines.some((l) => l.did.what === "again") }],
+  },
+  {
+    // A call written inside another, with another count of arguments: `Sq(a)` inside `either(n, a)`. Every call
+    // goes through one function, handed the list of arguments written out. The list of one was known in no part
+    // inside a call handed a list of two, so nothing said the type of what `Sq(a)` gives
+    // (docs/records/book-pass/conforming-type.md, section 18).
+    name: "either",
+    program: ["Sq = Type.define({side: Int})", "Rect = Type.define({side: Int, other: Int})", "either(n: Int, a: Int) => if n == 0 then Sq(a) else Rect(a, a)", "picked(n, a) => either(value.typed(n, Int), value.typed(a, Int)).side + 1"],
+    specialized: "picked",
+    calls: ["1, 5", "0, 4"],
+    trace: [
+      { says: "each list of arguments written in the program is known in part", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "met" && l.did.arguments.length === 2 && l.did.arguments[1].known === "none") },
+      { says: "no read of a field of what the program makes goes unanswered", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "field" && !l.did.answered) },
+      CARRIED,
+    ],
+  },
+  {
+    // A function that calls itself and gives a value of one type on one path and of another on a second. What
+    // its instance gives back holds the set of the two types, and the read of the type of its answer is told that
+    // it is one of two (docs/records/book-pass/conforming-type.md, section 20). Every argument is worked out
+    // anew at each call, so the call inside meets the instance whose body is open.
+    name: "grown",
+    program: [
+      "Sq = Type.define({side: Int})",
+      "Rect = Type.define({side: Int, other: Int})",
+      "grow(n: Int, a: Int) => if n == 0 then Sq(a + 0) else if n == 1 then Rect(a + 0, a + 1) else grow(n - 2, a + 1)",
+      "shown(n, a) => grow(value.typed(n, Int), value.typed(a, Int)).side + 1",
+    ],
+    specialized: "shown",
+    calls: ["4, 5", "3, 5", "0, 5"],
+    trace: [
+      { says: "an instance's answer is found to carry a field with a set of two values", holds: (lines) => lines.some((l) => l.did.what === "done" && l.did.gives.some((g) => g.values.length === 2)) },
+      { says: "a read of a field written in the program is told that the field is one of two values", holds: (lines) => lines.some((l) => own(l) && l.did.what === "field" && !l.did.answered && l.did.among === 2) },
+      { says: "each fact told holds its one value among its values", holds: (lines) => lines.every((l) => l.did.what !== "done" || l.did.gives.every((g) => g.values.includes(g.value))) },
+      CARRIED,
+    ],
+  },
+  {
+    // The same, with the argument handed on as it was handed in: `a` is the instance's own parameter where
+    // `Sq(a)` hands it over, and what is known of it is a fact the instance was made knowing. A structure
+    // with an entry such a fact is about is known in part (docs/records/book-pass/conforming-type.md, section 21).
+    name: "picked",
+    program: [
+      "Sq = Type.define({side: Int})",
+      "Rect = Type.define({side: Int, other: Int})",
+      "pick(n: Int, a: Int) => if n == 0 then Sq(a) else if n == 1 then Rect(a, a) else pick(n - 2, a)",
+      "shown(n, a) => pick(value.typed(n, Int), value.typed(a, Int)).side + 1",
+    ],
+    specialized: "shown",
+    calls: ["4, 5", "3, 5", "0, 5"],
+    trace: [
+      { says: "an instance's answer is found to carry a field with a set of two values", holds: (lines) => lines.some((l) => l.did.what === "done" && l.did.gives.some((g) => g.values.length === 2)) },
+      { says: "a read of a field written in the program is told that the field is one of two values", holds: (lines) => lines.some((l) => own(l) && l.did.what === "field" && !l.did.answered && l.did.among === 2) },
+      CARRIED,
+    ],
+  },
+  {
+    // The same, with a type declared for the answer. The declaration leaves a claim around the call of the
+    // function itself, which every turn would make of the one answer. The claim is left out of the loop
+    // (docs/records/book-pass/conforming-type.md, sections 23.3 and 24).
+    name: "checked",
+    program: [
+      "Sq = Type.define({side: Int})",
+      "Rect = Type.define({side: Int, other: Int})",
+      "pick(n: Int, a: Int): Any => if n == 0 then Sq(a) else if n == 1 then Rect(a, a) else pick(n - 2, a)",
+      "shown(n, a) => pick(value.typed(n, Int), value.typed(a, Int)).side + 1",
+    ],
+    specialized: "shown",
+    calls: ["4, 5", "3, 5", "0, 5"],
+    trace: [CARRIED],
+  },
+  {
+    // An array written out with an unknown in it, built in a loop of as many turns as the call says and then read
+    // by place. The array's type is worked out from its item, so the function made writes the type at each
+    // call. Found on 2026-12-11: the made function carried the type as it was left, with the unknown in it,
+    // and printed nothing (next/kernel/fields.test.ts holds the kernel's part). It holds what every case
+    // holds: the function made prints what the program as written prints.
+    name: "built",
+    program: [
+      "Sq = Type.define({side: Int})",
+      "build(n: Int, a: Int, out) => if n == 0 then out else build(n - 1, a, out.concat([Sq(a)]))",
+      "total(xs, i: Int, acc: Int): Int => if i == xs.length then acc else total(xs, i + 1, acc + xs[i].side)",
+      "shown(a, b) => total(build(value.typed(b, Int), value.typed(a, Int), []), 0, 0)",
+    ],
+    specialized: "shown",
+    calls: ["5, 2", "5, 4", "5, 0"],
+  },
+  {
+    // A loop that hands itself an array written out, holding what it was given: `[n]`. The array is typed
+    // through a writer, and what a writer makes is not marked as made in the specialization. So the call took
+    // `[n]` for a known argument, though it held the unknown `n` of the body around it; no two such calls were
+    // alike, and every call made an instance: 1,235 of them before the 100,000 steps were spent, and no
+    // function made. Such a structure is now known in part where the call is met inside a call of the same
+    // function (`holdsAnUnknown` of next/kernel/machine.ts).
+    name: "handed on",
+    program: ["build(n, out) => if n == 0 then out else build(n - 1, [n])", "shown(n, a) => build(n, [a])[0]"],
+    specialized: "shown",
+    calls: ["2, 7", "0, 7", "5, 9"],
+    trace: [
+      { says: "the specialization ends with a function made", holds: (lines) => lines.some((l) => l.did.what === "ended" && l.did.outcome === "made") },
+      { says: "fewer than 20 instances are made", holds: (lines) => lines.filter((l) => l.did.what === "instance").length < 20 },
+    ],
   },
 ];
