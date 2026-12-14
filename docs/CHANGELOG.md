@@ -2999,6 +2999,14 @@ no existing invocation changes. The corpus gains the line
 the present tree's `tests/logical.alg`, `tests/types.alg` and
 `tests/objects.alg` as written, which realise 41 pins.
 
+### 2026-12 — The bootstrap's reader reserves `use` (B-196)
+
+B-196 (the rebuild's acceptance side). The forms reserve `use`, as they
+do `import`. The bootstrap's reader now refuses a text that binds it,
+as a binding, a function's name, a parameter or `x <- e`. It waited on
+two test texts of the kernel stream that bound the word, which their PR
+#474 renamed. The line `use NAME` is refused with its reason as before.
+
 ### 2026-12 — The new tree's tests in four CI jobs, and the records made once (B-196)
 
 B-196 (the rebuild's acceptance side). The kernel stream asked for both
