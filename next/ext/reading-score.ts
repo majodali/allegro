@@ -28,6 +28,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { start } from "./run.js";
+import { shipped } from "./shipped.js";
 import type { Kernel, Value } from "../kernel/interface.js";
 
 const DIR = "next/ext/reading";
@@ -64,14 +65,10 @@ const DRIVER = [
   "",
 ].join("\n");
 
+// The notations a line `use` may name. The standard language's own modules are not here: the kernel starts
+// from what is shipped built (next/ext/shipped.ts), so `import standard` finds the module already made and
+// no text of it is read. Read from their texts they took 220 seconds before the first text of the list.
 const BESIDE: Readonly<Record<string, string>> = {
-  "conformance.alg": "next/ext/standard/lib/conformance.alg",
-  "defined.alg": "next/ext/standard/lib/defined.alg",
-  "members.alg": "next/ext/standard/lib/members.alg",
-  "methods.alg": "next/ext/standard/lib/methods.alg",
-  "standard.alg": "next/ext/standard/lib/standard.alg",
-  "types.alg": "next/ext/standard/lib/types.alg",
-  "value.alg": "next/ext/standard/lib/value.alg",
   "ratio.alg": "next/ext/examples/ratio.alg",
   "plus.alg": "next/ext/examples/plus.alg",
   "six.alg": "next/ext/examples/six.alg",
@@ -120,7 +117,7 @@ const written = (k: Kernel, v: Value, count: (steps: number) => void): string =>
 
 /** Reads every text of the list, in its order, on one kernel. */
 export function readings(texts: readonly Listed[] = listed()): Reading[] {
-  const l = start();
+  const l = start(shipped());
   const { k } = l;
   const loaded = l.load(`${DIR}/score.alg`, (file) => (file === `${DIR}/score.alg` ? DRIVER : Object.hasOwn(BESIDE, path.basename(file)) && path.dirname(file) === DIR ? fs.readFileSync(BESIDE[path.basename(file)], "utf8") : undefined));
   if ("findings" in loaded) throw new Error(`the score's own module is not loaded: ${loaded.findings.join("; ")}`);
