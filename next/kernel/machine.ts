@@ -2636,7 +2636,20 @@ export const createMachine: CreateKernel = () => {
         const x = leftOf(q.of);
         const carried = x === undefined || x instanceof Expr || q.field === undefined ? undefined : carriedBy(x);
         const held = carried === undefined ? undefined : [...carried].find(([f]) => f.fqn === q.field?.fqn);
-        return held === undefined ? undefined : { value: seen(held[1]), rests: [] };
+        if (held === undefined) return undefined;
+        // What the field holds may not have been needed yet: a list written out carries a type nothing has read.
+        // It is evaluated ahead, as an argument is: it performs nothing, and a refutation it comes to is held.
+        const e = held[1];
+        if (e instanceof Lazy && !e.done && !e.busy && !finals?.has(e)) {
+          collectors.push(new Map());
+          try {
+            run(evaluate(e, e.scope));
+          } finally {
+            collectors.pop();
+          }
+        }
+        const value = seen(e);
+        return value instanceof Lazy || value instanceof Expr || value instanceof NameRef || value instanceof Refuted ? undefined : { value, rests: [] };
       },
       fields: (_p, of) => {
         const x = leftOf(of);
