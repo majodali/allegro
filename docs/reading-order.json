@@ -69,7 +69,6 @@
       "chapters": [
         { "doc": "docs/decisions.md", "title": "Decision register", "register": true },
         { "doc": "docs/backlog.md", "title": "Backlog", "register": true },
-        { "doc": "docs/CHANGELOG.md", "title": "Changelog", "register": true },
         { "doc": "docs/documentation-census.md", "title": "Documentation census", "register": true },
         { "doc": "docs/book-changes.md", "title": "Book change log (non-monotonic structural changes)", "register": true },
         { "doc": "docs/audits.md", "title": "Audit log", "register": true },

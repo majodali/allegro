@@ -43,7 +43,9 @@ Inside `next/kernel/`: `machine.ts` 4,471; `kernel.test.ts` 4,238;
 `core.ts` 1,913; `kernel.ts` (the reference kernel) 1,333;
 `interface.ts` 1,017, of which 737 are comment lines.
 
-The remote holds 129 branches. 111 are merged into main.
+The remote holds about a dozen branches with no pull request, none
+merged; the 129 and 111 first written here counted stale local
+records of branches GitHub had already deleted on merge.
 
 Two things are each called the old kernel. This proposal treats
 both, and ask 1 of §6 asks which is meant:
@@ -195,7 +197,8 @@ proposal. Two candidates are visible already:
 
 ### 3.5 Housekeeping
 
-- The 111 merged remote branches are deleted.
+- The remote's branches with no pull request are the maintainer's
+  to keep or delete; none is merged.
 - `.claude/memory/` holds eight files from before the rebuild.
   They are read at the start of every session. Stale ones go.
 - `package.json` scripts and CI jobs that serve what was deleted
@@ -344,13 +347,28 @@ ask.
    the pull request form follow. The scripts of the lane and
    stream-plan checks, and their tests in the present tree's
    suite, go with cut two.
-2. **Housekeeping.** The merged remote branches, the stale
-   memory files.
-3. **Cut one of the present tree.**
+2. **Housekeeping.** The stale memory files.
+3. **Cut one of the present tree.** **Found smaller, 2026-12-14.**
+   The present suite's tests import `web/`, `website/`, `bench/`
+   and `pcp/`, and the corpus lists that suite: about 100 of those
+   tests are acceptance cases with a milestone, which a deletion
+   now would drop from the corpus. What can go cleanly is about
+   1,200 lines (`previews/`, `deploy.sh`, `V1-INVENTORY.md`, the
+   root `BACKLOG.md`, the lane and stream-plan scripts with their
+   tooling tests). It goes after the documents, which name those
+   files in many places; the rest goes with cut two.
 4. **The documents**, in several pull requests: the changelog
    and backlog; the plans; the records; the book's chapters on
    the present tree; one home for the decisions.
+   **First, 2026-12-14**: the changelog, the archived plans, the
+   two generated extracts and the 27 plans of the present tree,
+   about 36,000 lines. A document that names one of them names
+   history: `scripts/doc-ref-gone.json` lists what was removed and
+   the reference lint passes a reference to it. The list shrinks
+   as the documents that name them go, and is removed when empty.
 5. **The oracle recorded**, measured first; then **cut two.**
+   Brought forward to follow the documents: it is what lets the
+   present tree go in one cut.
 6. **The survey of §3.4**, and what it finds.
 7. Element facts (step 4 of
    `docs/records/book-pass/conforming-type.md` §8) goes on
