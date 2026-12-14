@@ -282,5 +282,7 @@ test("a list built in a loop and read in another: what is known of the list reac
   t.diagnostic(`steps for one call: a list of two built and summed ${written.steps - none.steps} as written, ${made.steps - none.steps} specialized`);
   assert.equal(made.printed, written.printed);
   // Measured 2026-12-14: 3,519 as written and 1,096 specialized; 1,210 before the three rules, and 1,610 that morning.
-  assert.ok(made.steps - none.steps < 1150, `${made.steps - none.steps} steps a call specialized, ${written.steps - none.steps} as written`);
+  // Then 818: the type of `[]` and the type `concat` gives were two values, and are one (`Array` of the library),
+  // so the list carries one type whichever branch it came by, and the second loop's call of itself is told it.
+  assert.ok(made.steps - none.steps < 900, `${made.steps - none.steps} steps a call specialized, ${written.steps - none.steps} as written`);
 });
