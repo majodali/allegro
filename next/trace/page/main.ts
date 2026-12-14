@@ -13,8 +13,10 @@
 //
 // Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
+import type { Pause, Standing } from "../live.js";
+import type { StepAsked, StepGave } from "../live-protocol.js";
 import { refusal, type Named, type Recording, type Span } from "../recording.js";
-import { between, bodyOf, factsAt, frames, indent, isOwn, isProgram, kept, marked, shownAt, topBindings, onLines, position, runTo, shown, sourceName, specializations, openAt, tellsLapsed, step, stepLine, stepOut, stepOver, summary, where, type Instance, type Specialization, type View } from "./model.js";
+import { ahead, between, bodyOf, factsAt, frames, indent, isOwn, isProgram, kept, marked, shownAt, topBindings, onLines, position, runTo, shown, sourceName, specializations, openAt, tellsLapsed, stopsOf, step, stepLine, stepOut, stepOver, summary, where, type Instance, type Specialization, type StepKind, type View } from "./model.js";
 
 /** The height of one line of the list of things, as style.css sets it. */
 const ROW = 24;
@@ -40,8 +42,16 @@ function start(): void {
     return;
   }
 
+  // A live session (chunk T4): the page came from a local server that holds a run under way, and asks it
+  // for the steps that go beyond what is recorded so far. `live` is undefined on the page of a recording.
+  const liveAt = document.getElementById("live");
+  let live: { standing: Standing; pause?: Pause } | undefined = liveAt === null ? undefined : (JSON.parse(liveAt.textContent ?? "{}") as { standing: Standing; pause?: Pause });
+  /** True while the server is advancing the run, and whether a person asked it to stop at the next look. */
+  let running = false;
+  let pauseAsked = false;
+
   // The program's view is on when a page opens, where it shows anything (ruled 2026-12-10).
-  let view: View = { own: r.things.some((t) => isOwn(r, t)), program: r.things.some((t) => isProgram(r, t)) };
+  let view: View = live !== undefined ? { own: true, program: true } : { own: r.things.some((t) => isOwn(r, t)), program: r.things.some((t) => isProgram(r, t)) };
   let list = shown(r, view);
   /** The entries shown, for asking of one whether it is. */
   let listed = new Set(list);
@@ -54,17 +64,26 @@ function start(): void {
 
   // ---- The top: what was run, how it ended, and the steps ---------------------------------------------
   const counts = summary(r);
-  const ended = r.ended;
-  const title = el("h1", {}, "Trace of ", el("code", {}, r.sources[r.program].name));
-  const facts = el(
-    "p",
-    { class: "facts" },
-    `${counts.things.toLocaleString()} trace ${counts.things === 1 ? "entry" : "entries"}, ${counts.own.toLocaleString()} about the program's own text`,
-    counts.told > counts.things ? ` (the kernel told ${counts.told.toLocaleString()}; the rest were not kept)` : "",
-    ` · ${ended.steps.toLocaleString()} steps with the loading`,
-    ended.refuted === undefined ? "" : ` · refuted: ${ended.refuted}`,
-    ended.findings.length === 0 ? "" : ` · not loaded: ${ended.findings.join("; ")}`,
-  );
+  const title = el("h1", {}, live === undefined ? "Trace of " : "Live session of ", el("code", {}, r.sources[r.program].name));
+  const facts = el("p", { class: "facts" });
+  /** Says the counts at the top, and what was printed: again whenever a live session's recording grows. */
+  const drawFacts = (): void => {
+    const [c, ended] = [summary(r), r.ended];
+    const standing =
+      live === undefined ? ""
+      : live.standing === "ended" ? "the run has ended · "
+      : live.standing === "ready" ? "nothing is run yet: take a step, or Run · "
+      : running ? "running… · "
+      : "paused · ";
+    facts.textContent =
+      standing +
+      `${c.things.toLocaleString()} trace ${c.things === 1 ? "entry" : "entries"}, ${c.own.toLocaleString()} about the program's own text` +
+      (c.told > c.things ? ` (the kernel told ${c.told.toLocaleString()}; the rest were not kept)` : "") +
+      ` · ${ended.steps.toLocaleString()} steps with the loading` +
+      (ended.refuted === undefined ? "" : ` · refuted: ${ended.refuted}`) +
+      (ended.findings.length === 0 ? "" : ` · not loaded: ${ended.findings.join("; ")}`);
+    printedPre.textContent = ended.printed.length === 0 ? "(nothing)" : ended.printed.join("\n");
+  };
   /** The steps: each a name, what it does, its two keys, and where it goes from the selected entry. */
   const steps: readonly { name: string; does: string; back: string; on: string; to: (by: 1 | -1) => number | undefined }[] = [
     { name: "Entry", does: "one trace entry", back: "Left, or K", on: "Right, or J", to: (by) => step(list, selected, by) },
@@ -77,27 +96,35 @@ function start(): void {
     const back = el("button", { type: "button", title: `Back ${s.does} (${s.back})`, "aria-label": `${s.name}, back` }, "◀");
     const on = el("button", { type: "button", title: `On ${s.does} (${s.on})`, "aria-label": `${s.name}, on` }, "▶");
     back.addEventListener("click", () => go(s.to(-1)));
-    on.addEventListener("click", () => go(s.to(1)));
+    on.addEventListener("click", () => forward(steps.indexOf(s)));
     return { back, on, group: el("span", { class: "group" }, back, el("span", { class: "name" }, s.name), on) };
   });
   const standing = el("span", { class: "standing" });
   const passed = el("span", { class: "passed" });
-  const bar = el("div", { class: "bar" }, ...stepButtons.map((b) => b.group), standing, passed);
+  // A live session has two more: Run, to the next marked line or the end, and Pause, which stops a run at its next look.
+  const runButton = el("button", { type: "button", title: "Run to the next entry on a marked line, or to the end (R)" }, "Run ▶");
+  const pauseButton = el("button", { type: "button", title: "Stop the run where it next looks up" }, "Pause");
+  runButton.addEventListener("click", () => void advance("run"));
+  pauseButton.addEventListener("click", () => (pauseAsked = true));
+  const bar = el("div", { class: "bar" }, ...stepButtons.map((b) => b.group), live !== undefined && el("span", { class: "group" }, runButton, pauseButton), standing, passed);
 
   // ---- What is shown ------------------------------------------------------------------------------------
   const ownBox = el("input", { type: "checkbox", id: "own" });
   ownBox.checked = view.own;
   const programBox = el("input", { type: "checkbox", id: "program" });
   programBox.checked = view.program === true;
-  const kindBoxes = Object.entries(counts.byKind).map(([kind, n]) => {
+  // A live session's recording begins empty, so its page has a box for every kind the kernel tells.
+  const kinds = live === undefined ? Object.keys(counts.byKind) : ["call", "result", "bound", "branch", "claim", "effect", "refutation", "specializing"];
+  const kindBoxes = kinds.map((kind) => {
     const box = el("input", { type: "checkbox", id: `kind-${kind}` });
     box.checked = true;
-    return { kind, box, label: el("label", { for: `kind-${kind}`, title: `${n.toLocaleString()} in all` }, box, " ", el("span", { class: `kind ${kind}` }, kind)) };
+    return { kind, box, label: el("label", { for: `kind-${kind}`, title: live === undefined ? `${(counts.byKind[kind] ?? 0).toLocaleString()} in all` : "" }, box, " ", el("span", { class: `kind ${kind}` }, kind)) };
   });
   const doneBox = el("input", { type: "checkbox", id: "done" });
   // The specialization view is off when a page opens (ruled 2026-12-10); the label says how many there are.
   const specBox = el("input", { type: "checkbox", id: "spec" });
   const specCount = specializations(r).length;
+  const specSaid = el("span", {}, ` the specialization view (${specCount.toLocaleString()})`);
   const anyAhead = r.things.some((t) => t.ahead);
   const find = el("input", { type: "search", id: "find", placeholder: "find: a function's name", "aria-label": "Show only the trace entries whose words hold this" });
   const marksSaid = el("span", { class: "marks" });
@@ -107,7 +134,7 @@ function start(): void {
     { class: "bar filters" },
     el("label", { for: "program", title: "Only what the program's author wrote and would name: calls of the program's functions and their results, its branches and bindings, effects, and claims that are not decided. The language's own work is hidden." }, programBox, " the program's view"),
     el("label", { for: "own" }, ownBox, " only the program's own text"),
-    specCount > 0 && el("label", { for: "spec", title: "The instances each specialization made, as a tree, in a pane beneath the list" }, specBox, ` the specialization view (${specCount.toLocaleString()})`),
+    (specCount > 0 || live !== undefined) && el("label", { for: "spec", title: "The instances each specialization made, as a tree, in a pane beneath the list" }, specBox, specSaid),
     ...kindBoxes.map((k) => k.label),
     anyAhead && el("label", { for: "done", title: "Hide what was evaluated ahead of what is done: nothing was performed there" }, doneBox, " hide what was evaluated ahead"),
     find,
@@ -133,7 +160,9 @@ function start(): void {
   const valuesBody = el("div", { class: "values" });
   const valuesPane = el("section", { class: "pane", "aria-label": "Selected" }, valuesBody);
 
-  const printed = el("section", { class: "printed" }, el("h2", {}, "Printed"), el("pre", {}, ended.printed.length === 0 ? "(nothing)" : ended.printed.join("\n")));
+  const printedPre = el("pre", {});
+  const printed = el("section", { class: "printed" }, el("h2", {}, "Printed"), printedPre);
+  drawFacts();
   root.append(el("header", { class: "top" }, title, facts, bar, filters), el("main", {}, sourcePane, middle, valuesPane), printed);
 
   // ---- Drawing ------------------------------------------------------------------------------------------
@@ -329,7 +358,7 @@ function start(): void {
         t.gave !== undefined && el("dt", {}, "Its result"),
         t.gave !== undefined && el("dd", {}, entryLink(t.gave, r.things[t.gave].text)),
         t.kind === "call" && t.gave === undefined && el("dt", {}, "Its result"),
-        t.kind === "call" && t.gave === undefined && el("dd", {}, "none told: the call was refuted or cut off on the way"),
+        t.kind === "call" && t.gave === undefined && el("dd", {}, live !== undefined && live.standing !== "ended" ? "none yet: the run is under way" : "none told: the call was refuted or cut off on the way"),
         t.ends !== undefined && el("dt", {}, "Its call"),
         t.ends !== undefined && el("dd", {}, entryLink(t.ends, r.things[t.ends].text)),
         ...detail.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, String(v))]),
@@ -340,6 +369,7 @@ function start(): void {
         if (node instanceof HTMLDetailsElement && n[0] === "part") node.open = false;
         return node;
       }),
+      ...pausedAt(selected),
       ...factsOpen(selected),
       ...bodyOpen(selected),
       ...callsOpen(selected),
@@ -348,8 +378,6 @@ function start(): void {
 
   /** The specializations the tree holds: under the program's view, those of the program's own functions. */
   const specsShown = (): readonly Specialization[] => specializations(r, view.program === true);
-  /** The place of a specialization in the whole list, which `openAt` speaks of. */
-  const specPlace = new Map<Specialization, number>(specializations(r).map((s, i) => [s, i]));
   /** One line of the tree: a button that selects an entry, set in by its depth. */
   const specLine = (depth: number, key: string, to: number, ...children: Child[]): HTMLElement => {
     const b = el("button", { type: "button", class: "node", "data-node": key, style: `padding-left:${8 + Math.min(depth, 30) * 16}px`, title: `Go to trace entry ${(to + 1).toLocaleString()}` }, ...children);
@@ -376,6 +404,8 @@ function start(): void {
     specBody.replaceChildren();
     if (specPane.hidden) return;
     const specs = specsShown();
+    /** The place of a specialization in the whole list, which `openAt` speaks of. */
+    const specPlace = new Map<Specialization, number>(specializations(r).map((s, i) => [s, i]));
     if (specs.length === 0) {
       specBody.append(el("p", { class: "none" }, view.program === true ? "No function written in the program was specialized. Untick the program's view to see the specializations of the language's functions." : "The run specialized nothing."));
       return;
@@ -406,6 +436,32 @@ function start(): void {
     const b = specBody.querySelector<HTMLElement>(`[data-node="${key}"]`);
     b?.classList.add("open");
     b?.scrollIntoView({ block: "nearest" });
+  };
+  /**
+   * Where a live session is paused: the calls open where the kernel stopped, each with every name it can
+   * read. It is shown at the entry the step stopped at and after it: the kernel stops at the first point
+   * it can, which may be some entries later.
+   */
+  const pausedAt = (entry: number): Node[] => {
+    const p = live?.pause;
+    if (live === undefined || live.standing !== "paused" || p === undefined || (p.entry !== undefined && entry < p.entry)) return [];
+    const calls = view.program === true ? p.calls.filter((c) => c.own) : p.calls;
+    const lines: (Node | undefined | false)[] = [
+      el("h3", {}, "Where the run is paused"),
+      el("p", { class: "note" }, p.part === undefined ? "" : "about to go on with ", p.part !== undefined && el("code", {}, p.part), p.at !== undefined && " at ", p.at !== undefined && placeLink(p.at), p.toldSince > 0 && ` · the kernel told ${p.toldSince.toLocaleString()} more ${p.toldSince === 1 ? "entry" : "entries"} before it stopped`),
+      calls.length === 0 && el("p", { class: "note" }, p.calls.length === 0 ? "No call is open." : "No call of the program's own functions is open; untick the program's view for the language's."),
+      calls.length < p.calls.length && calls.length > 0 && el("p", { class: "note" }, `${p.calls.length - calls.length} calls of the modules are left out by the program's view.`),
+      ...calls.map((c) =>
+        el(
+          "div",
+          { class: "frame" },
+          el("p", { class: "said" }, el("b", {}, c.function), " ", el("code", {}, c.call), c.at !== undefined && " at ", c.at !== undefined && placeLink(c.at)),
+          ...c.names.map((n) => valueNode(n, [])),
+          c.names.length === 0 && el("p", { class: "note" }, "It can read no name."),
+        ),
+      ),
+    ];
+    return lines.filter((n): n is Node => n !== undefined && n !== false);
   };
   /** Whether the body of the open instance is shown, as written and as left: kept as the selection moves. */
   let bodyShown = false;
@@ -453,11 +509,15 @@ function start(): void {
 
   const drawStanding = (): void => {
     const at = selected === undefined ? -1 : position(list, selected);
-    standing.textContent = list.length === 0 ? "nothing is shown" : `${(at + 1).toLocaleString()} of ${list.length.toLocaleString()} shown`;
+    const hidden = selected !== undefined && list[at] !== selected;
+    standing.textContent = list.length === 0 ? "nothing is shown" : hidden ? `entry ${((selected ?? 0) + 1).toLocaleString()}, which the view hides · ${list.length.toLocaleString()} shown` : `${(at + 1).toLocaleString()} of ${list.length.toLocaleString()} shown`;
+    const more = live !== undefined && live.standing !== "ended";
     for (const b of stepButtons) {
-      b.back.disabled = at <= 0;
-      b.on.disabled = at < 0 || at >= list.length - 1;
+      b.back.disabled = at <= 0 || running;
+      b.on.disabled = running || (!more && (at < 0 || at >= list.length - 1));
     }
+    runButton.disabled = running || !more;
+    pauseButton.disabled = !running;
     marksSaid.textContent = marks.size === 0 ? "" : `${marks.size} marked line${marks.size === 1 ? "" : "s"}`;
     unmark.hidden = marks.size === 0;
     if (moved === undefined) passed.textContent = "";
@@ -471,6 +531,61 @@ function start(): void {
   /** Takes a step to an entry, and says what the step passed. */
   const go = (to: number | undefined): void => {
     const from = selected;
+    moved = from === undefined || to === undefined || from === to ? undefined : { from, to };
+    select(to);
+  };
+  /** The kinds of step, in the order of the buttons. */
+  const KINDS: readonly StepKind[] = ["entry", "line", "over", "out", "mark"];
+  /**
+   * A step forward. On a recording it is the step's own. In a live session the step lands in what is
+   * recorded where an entry there stops it, and asks the server to advance the run where none does.
+   */
+  const forward = (which: number): void => {
+    if (live === undefined || live.standing === "ended") return go(steps[which].to(1));
+    const stops = stopsOf(r, KINDS[which], selected, marks);
+    const hit = ahead(r, list, selected, stops);
+    if (hit !== undefined) go(hit);
+    else void advance(KINDS[which]);
+  };
+  /** Asks the server to advance the run by a step, and takes in what the recording gained. A long run is answered in parts, and goes on until it stops or Pause is asked. */
+  const advance = async (kind: StepKind | "run"): Promise<void> => {
+    if (live === undefined || running || live.standing === "ended") return;
+    running = true;
+    pauseAsked = false;
+    const from = selected;
+    drawFacts();
+    drawStanding();
+    let landed: number | undefined;
+    try {
+      for (;;) {
+        const asked: StepAsked = { kind, ...(from === undefined ? {} : { from }), view, marks: [...marks] };
+        const answer = await fetch("/step", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(asked) });
+        if (!answer.ok) throw new Error(await answer.text());
+        const gave = (await answer.json()) as StepGave;
+        const things = r.things.slice(0, gave.thingsFrom).concat(gave.things);
+        for (const [at, thing] of gave.changed) things[at] = thing;
+        // A new object, so that what model.ts remembers of a recording is worked out again.
+        r = { ...r, things, values: r.values.slice(0, gave.valuesFrom).concat(gave.values), sources: r.sources.slice(0, gave.sourcesFrom).concat(gave.sources), ended: gave.ended };
+        live = { standing: gave.standing, ...(gave.pause === undefined ? {} : { pause: gave.pause }) };
+        landed = gave.at;
+        drawFacts();
+        if (gave.at !== undefined || gave.standing === "ended" || pauseAsked) break;
+      }
+    } catch (e) {
+      live = { standing: "ended" };
+      drawFacts();
+      facts.textContent = `The server of this live session did not answer (${(e as Error).message}). The page shows what was recorded. · ${facts.textContent ?? ""}`;
+    }
+    running = false;
+    if (live.standing !== "ended" || !(facts.textContent ?? "").startsWith("The server")) drawFacts();
+    list = shown(r, view);
+    listed = new Set(list);
+    specSaid.textContent = ` the specialization view (${specializations(r).length.toLocaleString()})`;
+    sourcePick.replaceChildren(...r.sources.map((s, i) => el("option", { value: String(i) }, `${sourceName(s.name)}${i === r.program ? " (the program)" : ""}`)));
+    drawSpec();
+    // Where the step stopped at an entry, that entry; where the run ended or was paused by hand, the last shown.
+    // An entry a mark stopped at may be one the view hides: it is selected all the same, and the text shows its part.
+    const to = landed !== undefined ? landed : list[list.length - 1];
     moved = from === undefined || to === undefined || from === to ? undefined : { from, to };
     select(to);
   };
@@ -537,12 +652,21 @@ function start(): void {
     if (on.tagName === "SELECT" || (on.tagName === "INPUT" && (on as HTMLInputElement).type !== "checkbox") || e.metaKey || e.ctrlKey || e.altKey) return;
     const coarse = ({ l: 1, o: 2, u: 3, m: 4 } as Record<string, number>)[e.key.toLowerCase()];
     const to =
-      e.key === "ArrowRight" || e.key === "j" ? steps[0].to(1)
-      : e.key === "ArrowLeft" || e.key === "k" ? steps[0].to(-1)
-      : coarse !== undefined ? steps[coarse].to(e.shiftKey ? -1 : 1)
+      e.key === "ArrowLeft" || e.key === "k" ? steps[0].to(-1)
+      : coarse !== undefined && e.shiftKey ? steps[coarse].to(-1)
       : e.key === "Home" ? list[0]
       : e.key === "End" ? list[list.length - 1]
       : undefined;
+    // A step forward may leave what is recorded, in a live session: `forward` decides.
+    const onward = e.key === "ArrowRight" || e.key === "j" ? 0 : coarse !== undefined && !e.shiftKey ? coarse : undefined;
+    if (onward !== undefined) {
+      e.preventDefault();
+      return forward(onward);
+    }
+    if (e.key.toLowerCase() === "r" && live !== undefined) {
+      e.preventDefault();
+      return void advance("run");
+    }
     if (to === undefined) return;
     e.preventDefault();
     go(to);

@@ -174,7 +174,9 @@ npm run bench:next                  # the speed tests on the new kernel and agai
 npx tsx next/trace/show.ts f.alg    # the trace page of a run: one .html file with the
                                     #   text, every thing the kernel told and the values
                                     #   (--text '<lines>', --case <name>, --allegretto,
-                                    #   -o <page>, --json <recording>; next/trace/README.md)
+                                    #   -o <page>, --json <recording>; --live steps a run
+                                    #   under way from a page on a local port;
+                                    #   next/trace/README.md)
 ```
 
 The first notation is `next/ext/allegretto/forms.md`. The lines a
