@@ -1905,7 +1905,7 @@ export const createCore = () => {
     restored, thenGroups, localKey, keep, writtenOf, asBody, tell, observed, pauseIs, toldSinceAsked, askForgotten, aheadIs, stepsAre, tallies, waitingAt, waitingClaims, counted, tallyOf,
     tallied, claimRecords, supply, tie, close, capturedIn, substitute, heldByClaim, oneStep, sameInformation,
     truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites,
-    fieldsExist, carriedBy, registered, written, ruled, asksRules,
+    fieldsExist, carriedBy, carrying, registered, written, ruled, asksRules,
     shared,
   };
 };

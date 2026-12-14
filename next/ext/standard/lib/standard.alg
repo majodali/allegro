@@ -192,7 +192,8 @@ member_from(p, t, name, e) =>
   else if e.kind == `method then typed({bound: e.f, self: p}, Function)
   else if e.kind == `computed then apply(e.f, [p])
   else get(p, name)
-is_plain(p) => kind(p) == `structure && count(carried(p, `type, [])) == 0
+// The type is asked first: where it is known and the kind is not, the test is decided without the kind.
+is_plain(p) => count(carried(p, `type, [])) == 0 && kind(p) == `structure
 // A type is known by its shape: a structure with no type whose first entries are its name and its members.
 is_type(p) => count(p) > 1 && key(p, 0) == `name && key(p, 1) == `members
 // A member of a value by its symbol, which `A.symbol("x")` gives: the way to one of two members held apart.
