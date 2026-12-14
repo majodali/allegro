@@ -444,6 +444,10 @@ export const createMachine: CreateKernel = () => {
     readonly fn: Fn;
     readonly given: readonly V[] | undefined;
     readonly up: Opened | undefined;
+    /** The conditions not decided when it was opened, and the specialization and the body it was opened in. */
+    readonly unsure: number;
+    readonly within: object | undefined;
+    readonly body: object | undefined;
   }
   let opened: Opened | undefined;
   // ---- Functions that call each other in a ring, read from what is written.
@@ -498,6 +502,19 @@ export const createMachine: CreateKernel = () => {
   const isOpening = (fn: Fn): boolean => {
     for (let o = opened; o !== undefined; o = o.up) if (o.fn === fn) return true;
     return false;
+  };
+  /**
+   * The conditions not decided that a call of a function being opened is measured against. Specializing, that
+   * is the count there was when the function was last opened, in the same body: a call of itself met under no
+   * condition more is one a run that opened the function comes to, whatever is undecided around the first call.
+   * So a walk over what is known is opened turn by turn inside a branch as it is outside one. Anywhere else,
+   * and in a value left unevaluated, it is none: any condition not decided leaves the call a call.
+   */
+  const unsureWhenOpened = (fn: Fn): number => {
+    // Outside a specialization, and in a value left unevaluated, a function being opened is never opened again.
+    if (programs === undefined || forcing) return -1;
+    for (let o = opened; o !== undefined; o = o.up) if (o.fn === fn) return o.within === programs && o.body === programs.current ? o.unsure : -1;
+    return -1;
   };
   /**
    * For a value put off while a function is specialized: the functions that were being opened where it was
@@ -1900,7 +1917,7 @@ export const createMachine: CreateKernel = () => {
       // whether or not the function is being opened: nothing there decides a condition, and opening
       // each function of the ring until it closes follows every way round it. A function in no ring
       // is opened there as anywhere (docs/records/book-pass/what-is-known.md, sections 22.10 to 22.12).
-      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && (isOpening(fn) || isWrittenInstance(fn) || (forcing && programs !== undefined && programs.within === 0 && inRingOfCalls(fn)));
+      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && ((isOpening(fn) && unsure > unsureWhenOpened(fn)) || isWrittenInstance(fn) || (forcing && programs !== undefined && programs.within === 0 && inRingOfCalls(fn)));
       // While a host listens, the end of the call is told too, with the value its body gave: the call is kept
       // open until then, where otherwise a call that is the value of its caller's body keeps nothing
       // (docs/records/book-pass/told-to-an-observer.md, section 2.3). A call refuted on the way has no end told.
@@ -3469,7 +3486,7 @@ export const createMachine: CreateKernel = () => {
     const params = f.params.map((p) => new Param(p.name));
     const body = substitute(f.body, new Map(f.params.map((p, i) => [p, params[i]] as const)), new Map());
     const openedBefore = opened;
-    opened = { fn: f, given: undefined, up: openedBefore };
+    opened = { fn: f, given: undefined, up: openedBefore, unsure, within: programs, body: programs?.current };
     if (observed()) did(f, { what: "begun", function: out(f), allowed });
     let outcome: "made" | "limit" | "as written" | "refuted" | undefined;
     /** The steps the specialization took, as its end tells them. */
@@ -3949,7 +3966,7 @@ export const createMachine: CreateKernel = () => {
   };
   const openingGen = function* (fn: Fn, body: () => Step, given?: readonly V[]): Gen {
     const openedBefore = opened;
-    opened = { fn, given, up: openedBefore };
+    opened = { fn, given, up: openedBefore, unsure, within: programs, body: programs?.current };
     try {
       const s = body();
       return s instanceof Call ? yield s : s;
