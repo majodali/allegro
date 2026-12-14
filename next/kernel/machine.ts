@@ -511,9 +511,10 @@ export const createMachine: CreateKernel = () => {
    * and in a value left unevaluated, it is none: any condition not decided leaves the call a call.
    */
   const unsureWhenOpened = (fn: Fn): number => {
-    if (programs === undefined || forcing) return 0;
-    for (let o = opened; o !== undefined; o = o.up) if (o.fn === fn) return o.within === programs && o.body === programs.current ? o.unsure : 0;
-    return 0;
+    // Outside a specialization, and in a value left unevaluated, a function being opened is never opened again.
+    if (programs === undefined || forcing) return -1;
+    for (let o = opened; o !== undefined; o = o.up) if (o.fn === fn) return o.within === programs && o.body === programs.current ? o.unsure : -1;
+    return -1;
   };
   /**
    * For a value put off while a function is specialized: the functions that were being opened where it was
