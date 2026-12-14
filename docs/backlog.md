@@ -4196,8 +4196,13 @@ table and the stream plans.
   plan `docs/plans/trace-observer.md` (stream T, active since PR
   #489 merged). Chunk T1, a recorded run on a page, merged at PR
   #493; chunk T2, stepping as a debugger does, merged at PR
-  #497. Chunk T3, bindings and results, waits on lane R for needs 1
-  to 4 of the plan's §5.1. The specializer's trace
+  #497. Chunk T3, bindings and results, merged at PR #510, built on
+  lane R's PR #507. Chunk T6, the program's view, added by the
+  maintainer on 2026-12-10, merged at PR #511. Chunk T7, the
+  specialization view, is in the plan's §5.2, ruled on 2026-12-10; its first increment,
+  the instance tree, merged at PR #516. The facts in force, built on
+  lane R's PR #518, merged at PR #519. T7b, bodies as left, built on
+  lane R's PR #523, is at its pull request. The specializer's trace
   (`next/ext/show-trace.ts`) explains one kind of evaluation as lines
   of text. The maintainer's words: "it needs a wrapper that helps
   explain the output in the context of the source itself, for any

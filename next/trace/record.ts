@@ -43,7 +43,7 @@ const short = (s: string): string => (s.length > LONG ? `${s.slice(0, LONG - 1)}
  */
 export function recorder(textOf: (source: string) => string | undefined, program: string, options: RecorderOptions = {}): Recorder {
   const [maxDepth, maxEntries, limit] = [options.depth ?? 3, options.entries ?? 32, options.limit ?? 200_000];
-  const things: Thing[] = [];
+  const things: { -readonly [K in keyof Thing]: Thing[K] }[] = [];
   const values: Snapshot[] = [];
   const sources: { name: string; text: string | null }[] = [{ name: program, text: textOf(program) ?? null }];
   const sourceAt = new Map<string, number>([[program, 0]]);
@@ -136,7 +136,9 @@ export function recorder(textOf: (source: string) => string | undefined, program
     const { fn, args } = k.expressionOf(v);
     const at = placeOf(k, v);
     const made = at === undefined || samePlace(at, under) || [fn, ...args].some((p) => samePlace(at, placeOf(k, p)));
-    if (!made) return written(at) ?? "an expression";
+    // Written in a text that is at hand: shown as written. Where the text is not at hand it is built, as one made is.
+    const text = made ? undefined : written(at);
+    if (text !== undefined) return text;
     if (levels <= 0) return "…";
     const brief = (p0: Value): string => {
       let p = p0;
@@ -155,6 +157,18 @@ export function recorder(textOf: (source: string) => string | undefined, program
       // Shown as any other call.
     }
     return `${brief(fn)}(${args.map(brief).join(", ")})`;
+  };
+  /** True of an expression a reader made around a part: it has the place of its own function or of an argument. */
+  const madeAround = (k: Kernel, part: Value): boolean => {
+    try {
+      const p = k.current(part);
+      if (k.kind(p) !== "expression") return false;
+      const at = placeOf(k, p);
+      const { fn, args } = k.expressionOf(p);
+      return at !== undefined && [fn, ...args].some((x) => samePlace(at, placeOf(k, x)));
+    } catch {
+      return false;
+    }
   };
   /** What a claim claims: the argument of the call the claim is, where it is one. */
   const claimed = (k: Kernel, part: Value): string | undefined => {
@@ -224,12 +238,14 @@ export function recorder(textOf: (source: string) => string | undefined, program
         else cut = true;
       } else if (kind === "structure") {
         const all = k.entriesOf(v);
-        said = written(at) ?? "";
+        // A structure written on one line is shown as written. One whose place is many lines is not: a module is
+        // a structure with the place of its whole text.
+        said = at !== undefined && at.start.line === at.end.line ? (written(at) ?? "") : "";
         if (deep > 0) {
           entries = all.slice(0, maxEntries).map(([key, value], i) => below(key === null ? String(i) : keyName(k, key), value));
           if (all.length > maxEntries) cut = true;
         } else if (all.length > 0) cut = true;
-        if (said === "") said = entries === undefined || cut ? `a structure of ${all.length}` : `{${entries.map((e) => (/^\d+$/.test(e[0]) ? "" : `${e[0]}: `) + values[e[1]].short).join(", ")}}`;
+        if (said === "") said = entries === undefined || cut || entries.length > 6 ? `a structure of ${all.length}` : `{${entries.map((e) => (/^\d+$/.test(e[0]) ? "" : `${e[0]}: `) + values[e[1]].short).join(", ")}}`;
       } else {
         said = kind; // a cell, a key, or a kind added since
       }
@@ -264,8 +280,59 @@ export function recorder(textOf: (source: string) => string | undefined, program
     });
   };
 
-  /** The values a thing the specializer did names, and what it says that is no value. */
-  const specializing = (k: Kernel, d: Specializing): { values: Named[]; detail: Record<string, string | number | boolean> } => {
+  /**
+   * An expression written out in full, as lines of text: the body an instance left, or the one of a function
+   * a specialization made. It is built from the value alone and never cut from the text, because a part the
+   * specializer changed still carries the place it was written at. A call that fits a line is on one line;
+   * a longer one has an argument to a line. No more than `BODY_PARTS` parts are written.
+   */
+  const BODY_PARTS = 3000;
+  const writtenOut = (k: Kernel, body: Value): string => {
+    type Node = string | { readonly head: string; readonly args: readonly Node[] };
+    let parts = 0;
+    const read = (v0: Value): Node => {
+      if (++parts > BODY_PARTS) return "…";
+      let v = v0;
+      try {
+        v = k.current(v0);
+        if (k.kind(v) !== "expression") return values[snap(k, v, 0)].short;
+        const { fn, args } = k.expressionOf(v);
+        const f = k.current(fn);
+        if (k.kind(f) === "primitive-function" && (k.primitiveFunctionOf(f) as { readonly name?: string }).name === "get" && args.length === 2 && k.kind(k.current(args[1])) === "symbol") {
+          const of = read(args[0]);
+          const member = values[snap(k, k.current(args[1]), 0)].short.replace(/^`/, "");
+          if (typeof of === "string") return `${of.replace(/^use /, "")}.${member}`;
+        }
+        const head = read(fn);
+        return { head: typeof head === "string" ? head : flat(head), args: args.map(read) };
+      } catch {
+        return "a value not evaluated";
+      }
+    };
+    const flat = (n: Node): string => (typeof n === "string" ? n : `${n.head}(${n.args.map(flat).join(", ")})`);
+    const lines = (n: Node, indent: number): string => {
+      const one = flat(n);
+      if (typeof n === "string" || one.length + indent <= 96) return one;
+      const pad = " ".repeat(indent + 2);
+      return `${n.head}(\n${n.args.map((a) => pad + lines(a, indent + 2)).join(",\n")}\n${" ".repeat(indent)})`;
+    };
+    // A value not known is named as the kernel names it, without the words before the name.
+    return lines(read(body), 0).replace(/the unknown /g, "");
+  };
+  /** A function a specialization made, written out: its parameters and its body. */
+  const functionWrittenOut = (k: Kernel, fn: Value): string => {
+    try {
+      const f = k.current(fn);
+      if (k.kind(f) !== "composed-function") return values[snap(k, f, 0)].short;
+      const { params, body } = k.composedFunctionOf(f);
+      return `(${params.map((p) => values[snap(k, p, 0)].short.replace(/^the unknown /, "")).join(", ")}) =>\n  ${writtenOut(k, body).replace(/\n/g, "\n  ")}`;
+    } catch {
+      return "a function not read";
+    }
+  };
+
+  /** The values a thing the specializer did names, what it says that is no value, and the body it carries, written out. */
+  const specializing = (k: Kernel, d: Specializing): { values: Named[]; detail: Record<string, string | number | boolean>; body?: string } => {
     const named: Named[] = [];
     const detail: Record<string, string | number | boolean> = { what: d.what };
     const value = (role: string, v: Value): void => void named.push([role, snap(k, v, maxDepth)]);
@@ -279,18 +346,28 @@ export function recorder(textOf: (source: string) => string | undefined, program
     if (d.what === "met") d.arguments.forEach((a, i) => (detail[`argument ${i}`] = `${a.known === "all" ? "known" : a.known === "none" ? "not known" : `known in part, ${a.unknowns} not known`}${a.fields.length === 0 ? "" : `, carrying ${a.fields.join(", ")}`}`));
     if (d.what === "sent") facts("applies", d.applies);
     if (d.what === "instance") facts("knows", d.knows);
-    if (d.what === "again") facts("gives", d.gives);
-    if (d.what === "learnt") value("condition", d.condition);
+    if (d.what === "again" || d.what === "done") facts("gives", d.gives);
+    // "lapsed" closes a "learnt" and names the same condition (the kernel stream's pull request #518).
+    if ("condition" in d) value("condition", d.condition);
     if (d.what === "used") facts("fact", [d.fact]);
-    return { values: named, detail };
+    // The body an instance left, and the function a specialization made (the kernel stream's pull request #523).
+    const left = (d as { readonly left?: Value }).left;
+    const made = (d as { readonly made?: Value }).made;
+    if (left !== undefined) value("left", left);
+    if (made !== undefined) value("made", made);
+    const body = left !== undefined ? writtenOut(k, left) : made !== undefined ? functionWrittenOut(k, made) : undefined;
+    return { values: named, detail, ...(body === undefined ? {} : { body }) };
   };
 
+  /**
+   * A call in words. The list shows an entry's kind beside its line, so the line does not say it again. It
+   * is the call as written, and the function's name before it only where the text does not begin with it: a
+   * call the standard language makes around a part, `applied: print(x)`, is told apart from the call of
+   * `print` itself. A function with no name adds nothing.
+   */
+  const callSaid = (fn: string, part: string): string => (fn === "a function" || part.startsWith(`${fn}(`) ? part : `${fn}: ${part}`);
+
   const observer = (seen: Observed, k: Kernel): void => {
-    // The kernel is about to tell two kinds more, the end of a call ("result") and a binding evaluated
-    // ("bound"): pull request #507. Chunk T3 records them. Until then they are passed over, and not counted,
-    // so that this file holds before that merge and after it. The kinds are compared as words because the
-    // interface does not name them yet.
-    if ((seen.kind as string) === "result" || (seen.kind as string) === "bound") return;
     told++;
     // The words of the specializer's lines keep their own count of what is open, so they hear every thing.
     const before = words.lines.length;
@@ -303,50 +380,109 @@ export function recorder(textOf: (source: string) => string | undefined, program
     // A line says the part as it was written, where it was: the values pane shows what a reader made of it.
     const partShort = written(seen.at) === undefined ? values[part[1]].short : short(written(seen.at) as string);
     let line: string;
-    let depth = depthNow;
+    let depth = open.length + depthNow;
+    let within = open[open.length - 1]?.thing;
     let detail: Record<string, string | number | boolean> = {};
     let named: Named[] = [part];
+    let body: string | undefined;
+    let ends: number | undefined;
     switch (seen.kind) {
       case "branch":
-        line = `branch ${seen.taken === "neither" ? "not taken" : seen.taken}: ${partShort}`;
+        line = `${seen.taken === "neither" ? "not taken" : seen.taken}: ${partShort}`;
         detail = { taken: seen.taken };
         break;
       case "call": {
         const fn = snap(k, seen.function, maxDepth);
-        line = `call of ${values[fn].short}: ${partShort}`;
-        named = [part, ["function", fn]];
+        line = callSaid(values[fn].short, partShort);
+        const given = seen.arguments.map((a) => snap(k, a, maxDepth));
+        named = [part, ["function", fn], ...given.map((at, i): Named => [`argument ${i}`, at])];
+        open.push({ thing: things.length, part: seen.part, given: seen.arguments, snapped: given, said: line });
+        break;
+      }
+      case "result": {
+        // The call it ends is the innermost one open with the same part. A call above it that was refuted or
+        // cut off on the way had no end told, and is closed with it.
+        let at = open.length - 1;
+        while (at >= 0 && open[at].part !== seen.part) at--;
+        const value = snap(k, seen.value, maxDepth);
+        line = `${at >= 0 ? open[at].said : callSaid(values[snap(k, seen.function, 0)].short, partShort)} = ${values[value].short}`;
+        named = [part, ["function", snap(k, seen.function, maxDepth)], ["value", value]];
+        if (at >= 0) {
+          const call = open[at];
+          ends = call.thing;
+          // An argument not evaluated when the call was told may be evaluated by now: it is read again.
+          const ended = call.given.map((a, i) => {
+            const now = snap(k, a, maxDepth);
+            if (now !== call.snapped[i]) named.push([`argument ${i}, at the end`, now]);
+            return now;
+          });
+          // A call with no place of its own was worded from what it was handed, and an argument not evaluated
+          // then read as the expression it was. Now that the call has ended it is worded by the values: the
+          // standard language's call of `area` reads `area(3, 4)`, and not `area(literal(int, 3), …)`.
+          if (seen.at === undefined && call.thing < things.length) {
+            const fn = values[snap(k, seen.function, 0)].short;
+            const said = callSaid(fn, `${fn}(${ended.map((at) => values[at].short).join(", ")})`);
+            things[call.thing].text = said;
+            line = `${said} = ${values[value].short}`;
+          }
+          open.length = at;
+          depth = open.length + depthNow;
+          within = open[open.length - 1]?.thing;
+          if (call.thing < things.length) things[call.thing].gave = things.length;
+        }
+        break;
+      }
+      case "bound": {
+        const value = snap(k, seen.value, maxDepth);
+        line = `${seen.name} = ${values[value].short}`;
+        detail = { name: seen.name };
+        named = [part, ["value", value]];
         break;
       }
       case "claim":
-        line = `claim ${seen.outcome}: ${claimed(k, seen.part) ?? partShort}`;
+        line = `${seen.outcome}: ${claimed(k, seen.part) ?? partShort}`;
         detail = { outcome: seen.outcome };
         break;
       case "effect":
-        line = `effect ${seen.capability}.${seen.operation}: ${partShort}`;
+        line = `${seen.capability}.${seen.operation}: ${partShort}`;
         detail = { capability: seen.capability, operation: seen.operation };
         break;
       case "refutation":
-        line = `refuted: ${seen.reason}`;
+        line = seen.reason;
         detail = { reason: seen.reason };
         break;
       case "specializing": {
         const l = words.lines[before];
         line = l.text;
-        depth = l.depth;
-        depthNow = l.depth + (seen.did.what === "begun" || seen.did.what === "instance" ? 1 : 0);
+        const what = seen.did.what;
+        // A specialization or an instance body that ends closes the calls opened inside it and left open: one
+        // the steps did not cover has no end told.
+        if (what === "ended" || what === "done") {
+          const mark = marks.pop();
+          if (mark !== undefined && open.length > mark) open.length = mark;
+          within = open[open.length - 1]?.thing;
+        }
+        depth = open.length + l.depth;
+        depthNow = l.depth + (what === "begun" || what === "instance" ? 1 : 0);
+        if (what === "begun" || what === "instance") marks.push(open.length);
         const s = specializing(k, seen.did);
         detail = s.detail;
         named = [part, ...s.values];
+        body = s.body;
         break;
       }
       default:
         // A kind this recorder does not know yet is passed over.
         return;
     }
-    things.push({ kind: seen.kind, ...(seen.at === undefined ? {} : { at: span(seen.at) }), ahead: seen.ahead, ...(seen.kind === "specializing" ? { steps: seen.steps } : {}), depth, text: line, ...(Object.keys(detail).length === 0 ? {} : { detail }), values: named });
+    things.push({ kind: seen.kind, ...(seen.at === undefined ? {} : { at: span(seen.at) }), ...(madeAround(k, seen.part) ? { made: true } : {}), ahead: seen.ahead, steps: seen.steps, depth, ...(within === undefined ? {} : { within }), ...(ends === undefined ? {} : { ends }), ...(body === undefined ? {} : { body }), text: line, ...(Object.keys(detail).length === 0 ? {} : { detail }), values: named });
   };
   /** The specializations and instance bodies open now. */
   let depthNow = 0;
+  /** The calls open now, outermost first: where each was told, its part, and what it was handed, as values and as snapped. */
+  const open: { readonly thing: number; readonly part: Value; readonly given: readonly Value[]; readonly snapped: readonly number[]; readonly said: string }[] = [];
+  /** For each specialization and instance body open, how many calls were open when it began. */
+  const marks: number[] = [];
 
   return {
     observer,

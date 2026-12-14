@@ -9,7 +9,7 @@ oracle:
   - npm run test:next
   - npm run lint:streams
   - npm run lint:lanes
-chunks: [T1, T2, T3, T4, T5]
+chunks: [T1, T2, T3, T6, T7, T4, T5]
 reserves: [B-223]
 ---
 
@@ -18,8 +18,10 @@ reserves: [B-223]
 > **Status: active** — proposed 2026-12-09 at the maintainer's
 > request and active since the maintainer merged its pull request,
 > #489, the same day, which ruled §6. Chunk T1 merged at pull request
-> #493 and chunk T2 at #497. Chunk T3 waits on the kernel stream for
-> needs 1 to 4 of §5.1. §7 holds the record.
+> #493, chunk T2 at #497 and chunk T3 at #510. Chunk T6 (the program's
+> view), added on 2026-12-10, merged at #511. Chunk T7 (the
+> specialization view) is in §5.2, ruled on 2026-12-10; its first increment, T7a, merged at
+> #516. §7 holds the record.
 >
 > **Reader**: the maintainer, and the session that runs this stream.
 > The reader knows the kernel's interface file
@@ -74,6 +76,22 @@ page a person can use.
   maintainer's ruling of 2026-12-09 ("590 trace entries"). This plan's
   prose written before the ruling says "thing told", and the
   recording's field and type names keep `things` and `Thing` for now.
+- <a id="def-calls-open"></a>**Calls open**: the calls opened and not
+  yet ended when a [trace entry](#def-trace-entry) was told, innermost
+  first. Ratified 2026-12-10.
+- <a id="def-programs-view"></a>**The program's view**: a setting of
+  the [trace page](#def-trace-page) that shows only what the program's
+  author wrote and would name, and hides the language at work.
+  Ratified 2026-12-10.
+- <a id="def-specialization-view"></a>**The specialization view**: a
+  setting of the [trace page](#def-trace-page) that shows what the
+  specializer did as an [instance tree](#def-instance-tree), in a pane
+  of its own beneath the list of [trace entries](#def-trace-entry).
+  Ratified 2026-12-10.
+- <a id="def-instance-tree"></a>**Instance tree**: the instances one
+  specialization made, each under the instance whose body was open
+  when it was made, with a line for each call sent to an instance made
+  before or to the one open. Ratified 2026-12-10.
 - <a id="def-trace-page"></a>**Trace page**: the web page. It reads a
   recording, or in chunk T4 a [live session](#def-live-session).
 - <a id="def-live-session"></a>**Live session**: a run that is under
@@ -184,6 +202,8 @@ to add, on request.
 | T1 | **A recorded run on a page.** The recording's form, with a version. The recorder. A command: `npx tsx next/trace/show.ts f.alg` runs the text, writes one self-contained `.html` file and prints its path. The page has three panes: the text, with the part of the selected thing marked; the things told, one line each, indented by the calls and specializations open; the values the selected thing names, each as its snapshot with its metadata fields. Next and previous step through it one thing told at a time, the fine scale of §1 | pull request #488 merged | the three tests of §3; the maintainer opens the page on a case of `next/ext/standard/specialization-cases.ts` and on a plain run |
 | T2 | **Stepping as a debugger does, over a recording.** The coarse scale of §1, beside the fine one: step by line, and into, over and out, by depth. The fine scale stays one key away, and a coarse step says how many things told it passed. Run to the next thing told at a marked line, forward or back: a breakpoint over a recording. Filters: by kind, by the program's own text, by what was evaluated ahead. Search by a function's name. The steps spent between two things | T1 | the stepping functions' tests; the maintainer steps through `counted` (38 of its own lines among 9,018) |
 | T3 | **Bindings and results.** The values pane shows the bindings in scope at the selected thing, each with its value and its metadata, and what each call gave back | lane R: requests 1 to 4 of §5.1 | a recording of a pinned program holds each binding's value; the page shows them |
+| T6 | **The program's view.** Added by the maintainer's ruling of 2026-12-10, and built before T4. A setting that shows a higher-level reading of a trace: the calls of the program's own functions and their results, the branches and bindings the program wrote, effects, and claims that are not decided. The calls, bindings and decided claims of the language at work are hidden | T3 | a typed program's view is the pinned list of its own calls, branches and results |
+| T7 | **The specialization view.** Proposed and ruled 2026-12-10 (§5.2). The instances a specialization made, as a tree; stepping moves through it; the facts in force at the selected entry. Then, for each instance, the function as written beside the body as left | T3 for the tree, the steps and the facts; lane R: requests 8 and 9 for the bodies | the instance tree of a pinned specialization is the pinned tree: its instances, what each knows, and where each call was sent |
 | T4 | **A live session.** The page drives a run under way: step, run, pause, breakpoints at a line. Everything of T1 to T3 works on the part of the run already done | lane R: requests 5 and 6; ruling R3 | a pinned program paused at a marked line shows the pinned bindings; run to the end prints what a plain run prints, in the same steps |
 | T5 | **Evaluate again.** Edit the text in the page, run again, and see the two recordings side by side with the first thing that differs. At a pause, evaluate an expression in the scope there, performing nothing | lane R: request 7, for the second half | two recordings of a pinned pair differ at the pinned thing; an expression at a pause gives the pinned value and the run then goes on unchanged |
 
@@ -207,9 +227,79 @@ rule 2).
 | 6 | At a pause: the part being evaluated, the calls open, and the bindings of each | T4 | nothing |
 | 7 | At a pause: evaluate an expression in the scope there, ahead, so that nothing is performed and nothing of it stays | T5 | `Limits.speculative` evaluates ahead, but only an expression the host built, with no scope of a pause |
 
+| 8 | At the end of an instance's body ("done", and "again"): the body as it was left | T7, second half | built by lane R in #523: `left` |
+| 9 | At the end of a specialization ("ended"): the function that was made, where one was | T7, second half | built by lane R in #523: `made` |
+| 10 | When facts go out of force: told where a branch under a condition not decided ends | T7, the facts in force | built by lane R in #518: "lapsed" closes each "learnt" |
+
 One request of lane Q, not needed before T1: the launcher's commands
 (`npm run allegro`) take an observer, so a recording can be made of a
 run under the project's phases, and an `npm run` name for the tool.
+
+### 5.2 The specialization view (T7)
+
+Proposed on 2026-12-10, after the maintainer asked how specialization
+might be viewed as it happens. The maintainer ruled in session that an
+instance tree is the centre for now, and that a source pane beside it
+or a view of differences may be tried later.
+
+**What is told today.** The kernel tells eleven kinds of specializing
+entry (`Specializing` of `next/kernel/interface.ts`), and the recorder
+keeps each: "begun" and "ended" around a specialization; "met",
+"sent" and "left" for a call met while a body is open; "instance",
+"done" and "again" around the evaluation of an instance's body;
+"learnt", "used" and "field" for the facts.
+
+**The problem, measured.** The test case `counted`
+(`next/ext/standard/specialization-cases.ts`), recorded on
+2026-12-10, tells 12,005 trace entries. 4,989 are specializing
+entries: 3,677 "learnt", 457 "met", 456 "sent", 177 "field", 109
+"instance", 109 "done", and one each of "begun", "ended", "left" and
+"again". As a list they cannot be read. The unit a reader thinks in is
+the instance, not the entry.
+
+**The tree can be built from a recording as it is.** In that
+recording every "instance" is closed by its own "done", in order: 109
+of 109, nested nine deep at most. So the instance whose body is open
+at any entry is known. Every "instance" carries a place. Of the 456
+calls sent, 88 went to an instance made for the call, 307 to one made
+before, and 61 to the one whose body was open; 43 were sent from the
+body of the function being specialized, outside any instance.
+
+**What the view shows.**
+
+1. **The instance tree.** One root for each specialization, named by
+   the function and its outcome ("made", 109 instances, 13,407
+   steps). Under it, one node for each instance: the function, the
+   facts it was made knowing, and what its answer carries. A call
+   sent to an instance made before, or to the one open, is a line
+   under the node it was sent from, linked to that instance: this
+   shows what was shared and what recurs.
+2. **Stepping through the tree.** The selected trace entry marks the
+   node whose body is open, and the call being decided in the text.
+   Selecting a node selects its "instance" entry. Over and Out step
+   by instance, as they step by call today.
+3. **The facts in force.** At the selected entry, the facts learnt
+   and not yet out of force in the open instance, as one list, in
+   place of the "learnt" lines.
+4. **Before and after.** For the selected instance, the function as
+   written beside the body as left, each call marked as sent, left or
+   answered. This needs requests 8 and 9 of §5.1.
+
+**Two increments.** T7a is items 1 to 3. It needs nothing new of the
+kernel. T7b is item 4, when lane R has built requests 8 and 9.
+
+**Choices, ruled by the maintainer in session on 2026-12-10.** S1 was
+ruled (b), in this form: a fourth pane beneath the list of trace
+entries, the middle column split into two panes of equal size. S2, S3
+and S4 were ruled as recommended. The two terms of §1 are ratified,
+and needs 8 and 9 of §5.1 are sent to the kernel stream.
+
+| # | Choice | Options | Recommended | Ruled |
+|---|---|---|---|---|
+| S1 | Where the tree is shown | (a) in the middle pane, in place of the list, when the box "the specialization view" is ticked; (b) a fourth pane | (a). Three panes fill a screen now, and the tree and the list are two readings of the same entries | (b): beneath the list, the middle column split in two equal panes |
+| S2 | When the view is on as a page opens | (a) off, and the page says how many specializations the run made; (b) on where the run made any | (a). A typed program specializes the language's own functions, and the program's view is the ruled opening view | (a) |
+| S3 | Which specializations the tree holds | (a) all; (b) under the program's view, only those of a function written in the program | (b), with (a) when the program's view is off | (b) |
+| S4 | T7b when requests 8 and 9 are built, or T7a alone until asked | (a) T7b follows; (b) wait | (a) | (a) |
 
 ## 6. Rulings
 
@@ -228,6 +318,190 @@ pull request merges.
 | R5 | **The merge policy.** Human-gated | (a) human-gated; (b) merge on green | (a). What a page should show is a judgment, which deviation D-2 (merge-on-green streams) excludes |
 
 ## 7. Record
+
+**T7b, bodies as left — 2026-12-11, at its pull request; built on the
+kernel stream's pull request #523.**
+
+The kernel stream built needs 8 and 9 of §5.1 in #523, and needs 5
+and 6 in #524; both merged on 2026-12-11. Reviewed on `main` with
+both: this stream's typecheck and tests pass unchanged. In the test
+case `counted` each of the 109 "done" entries and the one "again"
+carries `left`, and the "ended" carries `made`.
+
+What landed, under `next/trace/`: the recorder writes out the body an
+instance left, and the function a specialization made, as lines of
+text (`body` on an entry; the recording's form stays version 3, the
+field is one more that a reader may not find). `bodyOf` of
+`page/model.ts` gives a body before and after, and the pane on the
+right shows the two, one above the other, where a body is open.
+
+What the oracle reported: this stream's tests 28 of 28. The pinned
+specialization now pins both bodies: the instance of `count` as left
+calls `kernel.specialized.1` where `count` called itself, and the
+function made has `count(2, a)` evaluated to two additions. The
+recording of `counted` grew from 4.4 MB to 6.1 MB; its longest body
+is 43,537 characters.
+
+What differed from the proposal:
+
+- **The two are one above the other in the pane on the right**, not
+  side by side: that pane is narrow. A pane of its own, or a view of
+  differences, is the trial the maintainer named on 2026-12-10.
+- **No call is marked as sent, left or answered.** A part the
+  specializer changed still carries the place it was written at, so
+  the body as left is written out from the value and tied to no
+  place. The "sent" entries of the tree say where each call went.
+- **A body is written out to 3,000 parts**, and ends in "…" past
+  that.
+
+**The facts in force — 2026-12-11, merged at pull request #519; built
+on the kernel stream's pull request #518.**
+
+The kernel stream built need 10 of §5.1 in #518: a "lapsed" entry
+closes each "learnt". Reviewed by probe on #518's head, with this
+stream's recorder: the test case `counted` tells 3,677 "learnt" and
+3,677 "lapsed"; each "lapsed" closes the newest "learnt" open, with
+the same words, in the same instance body. This stream's typecheck
+and tests pass on that head unchanged.
+
+What landed, under `next/trace/`: `factsAt` gives the facts in force
+where the recording holds "lapsed" entries, and the page says "Facts
+in force", with a link to the instance for the facts it was made
+knowing. Of a recording made before, the page lists the facts learnt
+and says so (`tellsLapsed`). The recorder keeps the condition of a
+"lapsed". It works on `main` with #518 and without, so the two merge
+in either order.
+
+What the oracle reported: this stream's tests 28 of 28, one new, on a
+recording made by hand.
+
+One finding, of this stream's recorder and not of #518: where a call
+is cut off inside a branch, the "lapsed" that closes the branch is
+said one deeper than its "learnt" (13 of 3,677 in `counted`).
+Nothing reads the depth of the two together.
+
+**T7a, the instance tree — 2026-12-10, merged at pull request #516.**
+
+The first increment of §5.2: items 1 to 3. It needed nothing new of
+the kernel.
+
+What landed, under `next/trace/`: a box "the specialization view",
+off as a page opens, which opens a fourth pane beneath the list; the
+middle column is two panes of equal size. The tree is built by
+`specializations` of `page/model.ts`; `openAt` says which body is open
+at an entry and `factsAt` the facts learnt in it. The recorder now
+keeps what an instance's answer carries, at "done".
+
+What the oracle reported: this stream's tests 27 of 27, two new. The
+pinned specialization is of a function whose callee calls itself: one
+instance, made for one call, with one call in its own body sent back
+to it. In a headless browser the page of the test case `counted`
+shows 110 lines, one specialization and 109 instances.
+
+What differed from the proposal. The maintainer confirmed these in
+session on 2026-12-10 and sent need 10 of §5.1 to the kernel stream:
+
+- **The call an instance was made for is told after the instance's
+  body is done**, not before it. The tree ties the two by the
+  instance's number.
+- **The facts listed are those learnt, not those in force.** The
+  kernel does not tell when a fact goes out of force. A condition
+  learnt again replaces what was learnt of it before, which covers the
+  two sides of one branch. Need 10 of §5.1 asks for the rest.
+- **Over and Out needed no change.** The depth of an entry already
+  counts the instance bodies open.
+- **A body that sent calls to more than six instances shows six
+  pills and counts the rest.**
+
+**T6, the program's view — 2026-12-10, merged at pull request #511.**
+
+Ruled by the maintainer in session on 2026-12-10: the chunk is
+approved with the rules proposed in pull request #510, and the terms
+calls open and the program's view are ratified.
+
+What landed, under `next/trace/`: a setting "the program's view"
+(`isProgram` in `page/model.ts` states its rules). The recording's
+form is version 3: an entry says where its part is an expression a
+reader made around what was written.
+
+What the oracle reported: this stream's tests 25 of 25, two new. A
+typed program of six lines tells 1,090 things; its view is 13 trace
+entries, pinned: `area(3, 4)`, `area(3, 4) = 24`, `fact(2)`, its
+branches, `fact(1)`, `fact(0)`, their results, and the two effects.
+
+What differed from the proposal, each confirmed by the maintainer in
+session on 2026-12-10. The maintainer also ruled that the view is on
+when a page opens; the page does so where the view shows anything:
+
+- **The specializer's entries are shown where they are about the
+  program's own text.** The proposal's table did not name them.
+- **A call with no place is worded by the values it was handed**, once
+  it has ended: `area(3, 4)`, where the kernel's call reads
+  `area(literal(int, 3), literal(int, 4))`. The standard language
+  makes the call while the program runs, and hands its arguments not
+  yet evaluated.
+- **An entry with no place is shown at the place of the call it was
+  told within**, the nearest that has one in the program's text, and
+  the page says the place is borrowed. So the call of `area` marks
+  `area(3, 4)` in the text.
+- **A block binding is not in the view yet**, as the proposal said:
+  the kernel tells it with no place, within a call of a module. A
+  binding with a place in the program's text is shown, and a test
+  holds that `doubled` is not, so that the day the kernel tells the
+  place the test says what changed.
+
+**T3, bindings and results — 2026-12-10, merged at pull request #510;
+built on the kernel stream's pull request #507, merged that day.**
+
+Ruled by the maintainer in session on 2026-12-10: the four choices
+below marked "ruled" stand; the page's "Calls open" holds what is
+wanted; and a line no longer says its entry's kind, which the list
+shows beside it. `call of f: f(3)` is `f(3)`; its result is
+`f(3) = 0`; a binding is `b = 5`. A call the standard language makes
+around a part keeps the function's name, `applied: print(x)`, to tell
+it from the call of `print`.
+
+What is built, under `next/trace/`: the recording's form is version 2.
+Every trace entry carries the steps spent. A call carries what it was
+handed. The result of a call and a binding evaluated are trace entries
+of their own. Each entry says which call it was told within, a call
+names its result and a result its call. The depth of an entry counts
+the calls open, so Over a call lands on its result and Out of a body
+lands on the call's result: the ruling of 2026-12-10 said they widen
+when the kernel tells a call's end. The selected pane lists the calls
+open, innermost first, each with its arguments, what it gave and its
+bindings, and then the bindings of the program's top.
+
+What the oracle reported: this stream's tests 23 of 23, with the
+pinned program's recording rewritten (31 trace entries where there
+were 21) and five tests new: a call tied to its result, a binding
+told, a binding's owner by its place, and how far a line is set in.
+The typecheck of `next/trace` is clean. All on #507's head merged
+with `main`.
+
+Measured there. A typed program of seven lines: 1,363 trace entries
+(462 calls, 462 results, 60 bindings), 129 about its own text. The
+case `counted`: 12,005 entries, a page of 4.5 MB.
+
+What differed from the plan:
+
+- **A block binding is listed under the call that first read it, not
+  the call it is written in**, until the kernel tells a binding's
+  place (ruled yes on 2026-12-10, for the kernel stream to build). In
+  the first notation that is nearly always the same call. In the
+  standard language it is a call deep in a module: `doubled` in the
+  body of `area` is told inside `type_or`. The page assigns a binding
+  by its place where it has one, and a hand-made recording tests it.
+- **An argument is shown as it stood at the call's end** (ruled). It is handed
+  as it stands, and in the standard language that is an expression
+  not yet evaluated. Read again at the result it is the value.
+- **A line is set in by the calls shown around it** (ruled), and not by every
+  call open: a typed program reaches depth 52 inside its modules.
+- **Under "only the program's own text" the calls of the modules are
+  left out of the calls open** (ruled), and counted.
+- **A call with no place of its own counts as the program's where the
+  function called is written in the program** (ruled). In the standard
+  language the call of `area` itself carries no place.
 
 **T2, stepping as a debugger does, over a recording — 2026-12-09,
 merged at pull request #497 on 2026-12-10.**

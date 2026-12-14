@@ -1,7 +1,8 @@
 // The trace page: draws a recording in a browser.
 //
 // Three panes. The text, with the part of the selected thing marked. The things the kernel told, one line
-// each, in order. The values the selected entry names, each as its snapshot.
+// each, in order. The values the selected entry names, each as its snapshot. A fourth pane, beneath the
+// list, is the specialization view (chunk T7): the instances each specialization made, as a tree.
 //
 // Stepping has the two scales of the plan's section 1. Entry steps one trace entry at a time, the fine
 // scale. Line, Over, Out and Mark are the coarse scale: by the line of the text, past what was opened from
@@ -13,7 +14,7 @@
 // Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
 import { refusal, type Named, type Recording, type Span } from "../recording.js";
-import { between, isOwn, kept, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, stepOver, summary, where, type View } from "./model.js";
+import { between, bodyOf, factsAt, frames, indent, isOwn, isProgram, kept, marked, shownAt, topBindings, onLines, position, runTo, shown, sourceName, specializations, openAt, tellsLapsed, step, stepLine, stepOut, stepOver, summary, where, type Instance, type Specialization, type View } from "./model.js";
 
 /** The height of one line of the list of things, as style.css sets it. */
 const ROW = 24;
@@ -39,8 +40,11 @@ function start(): void {
     return;
   }
 
-  let view: View = { own: r.things.some((t) => isOwn(r, t)) };
+  // The program's view is on when a page opens, where it shows anything (ruled 2026-12-10).
+  let view: View = { own: r.things.some((t) => isOwn(r, t)), program: r.things.some((t) => isProgram(r, t)) };
   let list = shown(r, view);
+  /** The entries shown, for asking of one whether it is. */
+  let listed = new Set(list);
   let selected: number | undefined = list[0];
   let source = r.program;
   /** The lines a person marked, each as `lineOf` says a line: a run stops at the next entry on one. */
@@ -65,7 +69,7 @@ function start(): void {
   const steps: readonly { name: string; does: string; back: string; on: string; to: (by: 1 | -1) => number | undefined }[] = [
     { name: "Entry", does: "one trace entry", back: "Left, or K", on: "Right, or J", to: (by) => step(list, selected, by) },
     { name: "Line", does: "to an entry on another line of the text", back: "Shift+L", on: "L", to: (by) => stepLine(r, list, selected, by) },
-    { name: "Over", does: "to an entry no deeper than this one, past the specializations and instance bodies opened from here", back: "Shift+O", on: "O", to: (by) => stepOver(r, list, selected, by) },
+    { name: "Over", does: "to an entry no deeper than this one, past the calls and specializations opened from here; from a call, to its result", back: "Shift+O", on: "O", to: (by) => stepOver(r, list, selected, by) },
     { name: "Out", does: "to an entry less deep than this one", back: "Shift+U", on: "U", to: (by) => stepOut(r, list, selected, by) },
     { name: "Mark", does: "to an entry on a marked line; click a line's number in the text to mark it", back: "Shift+M", on: "M", to: (by) => runTo(r, list, selected, marks, by) },
   ];
@@ -83,12 +87,17 @@ function start(): void {
   // ---- What is shown ------------------------------------------------------------------------------------
   const ownBox = el("input", { type: "checkbox", id: "own" });
   ownBox.checked = view.own;
+  const programBox = el("input", { type: "checkbox", id: "program" });
+  programBox.checked = view.program === true;
   const kindBoxes = Object.entries(counts.byKind).map(([kind, n]) => {
     const box = el("input", { type: "checkbox", id: `kind-${kind}` });
     box.checked = true;
     return { kind, box, label: el("label", { for: `kind-${kind}`, title: `${n.toLocaleString()} in all` }, box, " ", el("span", { class: `kind ${kind}` }, kind)) };
   });
   const doneBox = el("input", { type: "checkbox", id: "done" });
+  // The specialization view is off when a page opens (ruled 2026-12-10); the label says how many there are.
+  const specBox = el("input", { type: "checkbox", id: "spec" });
+  const specCount = specializations(r).length;
   const anyAhead = r.things.some((t) => t.ahead);
   const find = el("input", { type: "search", id: "find", placeholder: "find: a function's name", "aria-label": "Show only the trace entries whose words hold this" });
   const marksSaid = el("span", { class: "marks" });
@@ -96,7 +105,9 @@ function start(): void {
   const filters = el(
     "div",
     { class: "bar filters" },
+    el("label", { for: "program", title: "Only what the program's author wrote and would name: calls of the program's functions and their results, its branches and bindings, effects, and claims that are not decided. The language's own work is hidden." }, programBox, " the program's view"),
     el("label", { for: "own" }, ownBox, " only the program's own text"),
+    specCount > 0 && el("label", { for: "spec", title: "The instances each specialization made, as a tree, in a pane beneath the list" }, specBox, ` the specialization view (${specCount.toLocaleString()})`),
     ...kindBoxes.map((k) => k.label),
     anyAhead && el("label", { for: "done", title: "Hide what was evaluated ahead of what is done: nothing was performed there" }, doneBox, " hide what was evaluated ahead"),
     find,
@@ -114,11 +125,16 @@ function start(): void {
   const scroller = el("div", { class: "things", tabindex: "0" }, rows);
   const thingsPane = el("section", { class: "pane", "aria-label": "The trace" }, scroller);
 
+  const specBody = el("div", { class: "spec", tabindex: "0" });
+  const specPane = el("section", { class: "pane", "aria-label": "The specialization view" }, specBody);
+  specPane.hidden = true;
+  const middle = el("div", { class: "middle" }, thingsPane, specPane);
+
   const valuesBody = el("div", { class: "values" });
   const valuesPane = el("section", { class: "pane", "aria-label": "Selected" }, valuesBody);
 
   const printed = el("section", { class: "printed" }, el("h2", {}, "Printed"), el("pre", {}, ended.printed.length === 0 ? "(nothing)" : ended.printed.join("\n")));
-  root.append(el("header", { class: "top" }, title, facts, bar, filters), el("main", {}, sourcePane, thingsPane, valuesPane), printed);
+  root.append(el("header", { class: "top" }, title, facts, bar, filters), el("main", {}, sourcePane, middle, valuesPane), printed);
 
   // ---- Drawing ------------------------------------------------------------------------------------------
   const drawSource = (): void => {
@@ -129,7 +145,7 @@ function start(): void {
       sourceBody.append(el("p", { class: "none" }, "The text of this source was not at hand when the run was recorded."));
       return;
     }
-    const at = selected === undefined ? undefined : r.things[selected].at;
+    const at = selected === undefined ? undefined : shownAt(r, selected).at;
     const here = at !== undefined && at[0] === source ? at : undefined;
     const told = onLines(r, source, list);
     let first: HTMLElement | undefined;
@@ -164,8 +180,8 @@ function start(): void {
         { class: `row${i === selected ? " selected" : ""}${t.ahead ? " ahead" : ""}`, style: `top:${p * ROW}px`, "data-thing": String(i), title: t.text },
         el("span", { class: "index" }, String(i + 1)),
         el("span", { class: `kind ${t.kind}` }, t.kind),
-        el("span", { class: "place" }, where(r, t.at)),
-        el("span", { class: "said", style: `padding-left:${t.depth * 14}px` }, t.text),
+        el("span", { class: `place${t.at === undefined ? " borrowed" : ""}`, title: t.at === undefined && shownAt(r, i).at !== undefined ? "This entry carries no place: this is the place of the call it was told within" : "" }, where(r, shownAt(r, i).at)),
+        el("span", { class: "said", style: `padding-left:${Math.min(indent(r, (e) => listed.has(e), i), 30) * 14}px` }, t.text),
       );
       rows.append(row);
     }
@@ -227,6 +243,66 @@ function start(): void {
     return d;
   };
 
+  /** A link that selects another trace entry. */
+  const entryLink = (to: number, words: string): HTMLElement => {
+    const b = el("button", { type: "button", class: "placed entry", title: `Go to trace entry ${(to + 1).toLocaleString()}` }, words);
+    b.addEventListener("click", () => {
+      if (position(list, to) >= list.length || list[position(list, to)] !== to) {
+        // The entry is hidden: every filter is lifted, so that it can be shown.
+        ownBox.checked = false;
+        programBox.checked = false;
+        doneBox.checked = false;
+        find.value = "";
+        for (const k of kindBoxes) k.box.checked = true;
+        view = { own: false };
+        list = shown(r, view);
+        listed = new Set(list);
+      }
+      go(to);
+    });
+    return b;
+  };
+  /** A binding as the calls-open list says it: its name, its value, and whether it was evaluated after the entry. */
+  const bindingNode = (at: number, entry: number): HTMLElement => {
+    const b = r.things[at];
+    const value = b.values.find(([role]) => role === "value");
+    const node = value === undefined ? el("div", { class: "value leaf" }, b.text) : valueNode([String(b.detail?.name ?? "?"), value[1]], []);
+    return el("div", { class: `binding${at > entry ? " later" : ""}` }, node, at > entry && el("span", { class: "note" }, " evaluated later, at "), at > entry && entryLink(at, `entry ${(at + 1).toLocaleString()}`));
+  };
+  /** The calls open at an entry, innermost first: each with what it was handed, what it gave, and its bindings. */
+  const callsOpen = (entry: number): Node[] => {
+    const every = frames(r, entry);
+    // Under "only the program's own text" the calls of the modules are left out of the list, and counted.
+    const open = view.program === true ? every.filter((f) => f.call === entry || isProgram(r, r.things[f.call])) : view.own ? every.filter((f) => f.call === entry || isOwn(r, r.things[f.call])) : every;
+    const between = every.length - open.length;
+    const top = topBindings(r);
+    return [
+      top.length > 0 && every.length === 0 && el("h3", {}, "Bindings of the program's top"),
+      ...(every.length === 0 ? top.map((b) => bindingNode(b, entry)) : []),
+      every.length > 0 && el("h3", {}, `Calls open (${every.length}), innermost first`),
+      between > 0 && el("p", { class: "note" }, `${between} of them are left out: calls of the modules, hidden by the view chosen above.`),
+      ...open.map((f) => {
+        const call = r.things[f.call];
+        const fn = call.values.find(([role]) => role === "function");
+        const result = call.gave === undefined ? undefined : r.things[call.gave];
+        const gave = result?.values.find(([role]) => role === "value");
+        const atEnd = new Map((result?.values ?? []).filter(([role]) => role.endsWith(", at the end")).map(([role, v]) => [role.replace(", at the end", ""), v] as const));
+        return el(
+          "div",
+          { class: `frame${f.call === entry ? " here" : ""}` },
+          el("p", { class: "head" }, entryLink(f.call, fn === undefined ? call.text : r.values[fn[1]].short), " ", el("span", { class: "of" }, where(r, call.at))),
+          // An argument is handed as it stands, and one not evaluated yet is an expression. Where it was
+          // evaluated by the call's end, that value is shown: it is the value the parameter has.
+          ...call.values.filter(([role]) => role.startsWith("argument ")).map(([role, v]) => valueNode([role, atEnd.get(role) ?? v], [])),
+          gave !== undefined && call.gave !== undefined && el("div", { class: `binding${call.gave > entry ? " later" : ""}` }, valueNode(["gave", gave[1]], []), call.gave > entry && el("span", { class: "note" }, " later, at "), call.gave > entry && entryLink(call.gave, `entry ${(call.gave + 1).toLocaleString()}`)),
+          ...f.bindings.map((b) => bindingNode(b, entry)),
+        );
+      }),
+      top.length > 0 && every.length > 0 && el("h3", {}, "Bindings of the program's top"),
+      ...(every.length > 0 ? top.map((b) => bindingNode(b, entry)) : []),
+    ].filter((n): n is HTMLElement => n !== false);
+  };
+
   const drawValues = (): void => {
     valuesBody.replaceChildren();
     if (selected === undefined) {
@@ -243,13 +319,19 @@ function start(): void {
         el("dt", {}, "Trace entry"),
         el("dd", {}, `${(selected + 1).toLocaleString()} of ${r.things.length.toLocaleString()}`),
         el("dt", {}, "Written at"),
-        el("dd", {}, placeLink(t.at) ?? "no place"),
+        el("dd", {}, placeLink(t.at) ?? (shownAt(r, selected).at === undefined ? "no place" : el("span", {}, "no place of its own; told within the call at ", placeLink(shownAt(r, selected).at)))),
         el("dt", {}, "Evaluated ahead"),
         el("dd", {}, t.ahead ? "yes: nothing was performed" : "no"),
-        t.steps !== undefined && el("dt", {}, "Steps spent"),
-        t.steps !== undefined && el("dd", {}, t.steps.toLocaleString()),
-        t.depth > 0 && el("dt", {}, "Open"),
-        t.depth > 0 && el("dd", {}, `${t.depth} specialization${t.depth === 1 ? "" : "s"} and instance bodies`),
+        el("dt", {}, "Steps spent"),
+        el("dd", {}, t.steps.toLocaleString()),
+        t.depth > 0 && el("dt", {}, "Depth"),
+        t.depth > 0 && el("dd", {}, `${t.depth}: the calls, specializations and instance bodies open`),
+        t.gave !== undefined && el("dt", {}, "Its result"),
+        t.gave !== undefined && el("dd", {}, entryLink(t.gave, r.things[t.gave].text)),
+        t.kind === "call" && t.gave === undefined && el("dt", {}, "Its result"),
+        t.kind === "call" && t.gave === undefined && el("dd", {}, "none told: the call was refuted or cut off on the way"),
+        t.ends !== undefined && el("dt", {}, "Its call"),
+        t.ends !== undefined && el("dd", {}, entryLink(t.ends, r.things[t.ends].text)),
         ...detail.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, String(v))]),
       ),
       el("h3", {}, "Values it names"),
@@ -258,7 +340,115 @@ function start(): void {
         if (node instanceof HTMLDetailsElement && n[0] === "part") node.open = false;
         return node;
       }),
+      ...factsOpen(selected),
+      ...bodyOpen(selected),
+      ...callsOpen(selected),
     );
+  };
+
+  /** The specializations the tree holds: under the program's view, those of the program's own functions. */
+  const specsShown = (): readonly Specialization[] => specializations(r, view.program === true);
+  /** The place of a specialization in the whole list, which `openAt` speaks of. */
+  const specPlace = new Map<Specialization, number>(specializations(r).map((s, i) => [s, i]));
+  /** One line of the tree: a button that selects an entry, set in by its depth. */
+  const specLine = (depth: number, key: string, to: number, ...children: Child[]): HTMLElement => {
+    const b = el("button", { type: "button", class: "node", "data-node": key, style: `padding-left:${8 + Math.min(depth, 30) * 16}px`, title: `Go to trace entry ${(to + 1).toLocaleString()}` }, ...children);
+    b.addEventListener("click", () => go(to));
+    return b;
+  };
+  /** The calls sent from a body to an instance not made for them, as one link for each instance and way. */
+  const sentLinks = (sent: Instance["sent"]): Node[] => {
+    const groups = new Map<string, typeof sent>();
+    for (const s of sent) groups.set(`${s.to} ${s.how}`, [...(groups.get(`${s.to} ${s.how}`) ?? []), s]);
+    const all = [...groups.values()];
+    // A body that sends to many instances shows the first six, and counts the rest.
+    const rest = all.length > 6 ? el("span", { class: "of", title: `${all.length - 6} more instances were sent calls from this body` }, ` +${all.length - 6} more`) : undefined;
+    return [...all.slice(0, 6).map((g): Node => {
+      const link = el("span", { class: `sent${g[0].how === "open" ? " open" : ""}`, role: "button", tabindex: "0", title: `${g.length} call${g.length === 1 ? "" : "s"} sent to instance ${g[0].to}, ${g[0].how === "open" ? "whose body was open: the function calls itself" : "made before"}. Click for the next of them.` }, `→ ${g[0].to}${g[0].how === "open" ? " (open)" : ""}${g.length > 1 ? ` ×${g.length}` : ""}`);
+      link.addEventListener("click", (e) => {
+        e.stopPropagation();
+        go((g.find((s) => selected === undefined || s.entry > selected) ?? g[0]).entry);
+      });
+      return link;
+    }), ...(rest === undefined ? [] : [rest])];
+  };
+  const drawSpec = (): void => {
+    specBody.replaceChildren();
+    if (specPane.hidden) return;
+    const specs = specsShown();
+    if (specs.length === 0) {
+      specBody.append(el("p", { class: "none" }, view.program === true ? "No function written in the program was specialized. Untick the program's view to see the specializations of the language's functions." : "The run specialized nothing."));
+      return;
+    }
+    for (const s of specs) {
+      const at = specPlace.get(s) ?? 0;
+      specBody.append(
+        specLine(0, `${at}`, s.begun, el("span", { class: "kind specializing" }, "specialization"), " ", el("b", {}, s.of), el("span", { class: "of" }, ` ${s.outcome ?? "not ended"} · ${s.instances.length.toLocaleString()} instance${s.instances.length === 1 ? "" : "s"}${s.spent === undefined ? "" : ` · ${s.spent.toLocaleString()} steps`}`), ...sentLinks(s.sent)),
+      );
+      const draw = (place: number, depth: number): void => {
+        const n = s.instances[place];
+        specBody.append(
+          specLine(depth, `${at}:${place}`, n.entry, el("span", { class: "number" }, String(n.number)), " ", el("b", {}, n.of), el("span", { class: "of" }, ` ${n.knows === 0 ? "knowing nothing" : `knowing ${n.knows} fact${n.knows === 1 ? "" : "s"}`}${n.beside === undefined ? "" : `, beside ${n.beside}`}${n.done === undefined ? " · not done" : ""}${n.again.length === 0 ? "" : " · evaluated again"}`), ...sentLinks(n.sent)),
+        );
+        for (const c of n.children) draw(c, depth + 1);
+      };
+      for (const c of s.top) draw(c, 1);
+    }
+    markSpec();
+  };
+  /** Marks the line of the body open at the selected entry. */
+  const markSpec = (): void => {
+    if (specPane.hidden) return;
+    const open = selected === undefined ? undefined : openAt(r, selected);
+    const key = open === undefined ? undefined : open.instance === undefined ? `${open.specialization}` : `${open.specialization}:${open.instance}`;
+    for (const b of specBody.querySelectorAll<HTMLElement>(".node.open")) b.classList.remove("open");
+    if (key === undefined) return;
+    const b = specBody.querySelector<HTMLElement>(`[data-node="${key}"]`);
+    b?.classList.add("open");
+    b?.scrollIntoView({ block: "nearest" });
+  };
+  /** Whether the body of the open instance is shown, as written and as left: kept as the selection moves. */
+  let bodyShown = false;
+  /** The body open at an entry, before and after: the function as written, and what the specializer left of it. */
+  const bodyOpen = (entry: number): Node[] => {
+    const open = openAt(r, entry);
+    if (open === undefined) return [];
+    const s = specializations(r)[open.specialization];
+    const n = open.instance === undefined ? undefined : s.instances[open.instance];
+    const { written, left } = bodyOf(r, s, n);
+    if (written === undefined && left === undefined) return [];
+    const d = el(
+      "details",
+      { class: "body" },
+      el("summary", {}, n === undefined ? `The function specialized, ${s.of}: as written and as made` : `The body of instance ${n.number} of ${n.of}: as written and as left`),
+      el("h3", {}, "As written", written !== undefined && " at ", written !== undefined && placeLink(written.at)),
+      written === undefined ? el("p", { class: "note" }, "The text of this function was not at hand.") : el("pre", {}, written.text),
+      el("h3", {}, n === undefined ? "As made" : "As left"),
+      left === undefined ? el("p", { class: "note" }, n === undefined ? "No function was made, or this recording does not hold it." : "The body's end was not told, or this recording does not hold what it left.") : el("pre", {}, left),
+    );
+    d.open = bodyShown;
+    d.addEventListener("toggle", () => (bodyShown = d.open));
+    return [d];
+  };
+  /**
+   * The facts in force in the body open at an entry: the newest fifty, each a link to where it was learnt.
+   * Of a recording whose kernel did not tell when facts go out of force, the facts learnt so far.
+   */
+  const factsOpen = (entry: number): Node[] => {
+    const facts = factsAt(r, entry);
+    const open = openAt(r, entry);
+    const body = open?.instance === undefined ? undefined : specializations(r)[open.specialization].instances[open.instance];
+    const knows = body !== undefined && body.knows > 0 ? el("p", { class: "note" }, `The instance was made knowing ${body.knows} fact${body.knows === 1 ? "" : "s"} more: `, entryLink(body.entry, `instance ${body.number}`)) : undefined;
+    if (facts.length === 0 && knows === undefined) return [];
+    const few = facts.slice(-50);
+    const told = tellsLapsed(r);
+    const lines: (Node | undefined | false)[] = [
+      el("h3", {}, `${told ? "Facts in force" : "Facts learnt"} in the open body (${facts.length.toLocaleString()})`),
+      knows,
+      (facts.length > few.length || !told) && el("p", { class: "note" }, `${facts.length > few.length ? `The newest ${few.length} are listed. ` : ""}${told ? "" : "A fact of a branch that has ended is still listed: this recording does not say when a fact goes out of force."}`),
+      ...few.map((f) => el("div", { class: "value leaf" }, entryLink(f, r.things[f].text.replace(/^learnt \d+ facts?: /, "")))),
+    ];
+    return lines.filter((n): n is Node => n !== undefined && n !== false);
   };
 
   const drawStanding = (): void => {
@@ -273,9 +463,8 @@ function start(): void {
     if (moved === undefined) passed.textContent = "";
     else {
       const b = between(r, moved.from, moved.to);
-      const spent = b.steps === undefined ? "" : `, ${b.exact ? "" : "about "}${b.steps.toLocaleString()} steps`;
-      passed.textContent = `${moved.to < moved.from ? "back " : ""}past ${b.entries.toLocaleString()} trace ${b.entries === 1 ? "entry" : "entries"}${spent}`;
-      passed.title = b.steps === undefined ? "The kernel told no steps with these entries" : b.exact ? "The steps the evaluation spent between the two entries" : "The kernel tells the steps with some kinds of entry only: these are the steps between the nearest entries before each that carry them";
+      passed.textContent = `${moved.to < moved.from ? "back " : ""}past ${b.entries.toLocaleString()} trace ${b.entries === 1 ? "entry" : "entries"}, ${b.steps.toLocaleString()} steps`;
+      passed.title = "The steps the evaluation spent between the two entries";
     }
   };
 
@@ -287,10 +476,12 @@ function start(): void {
   };
   /** Shows the entries the boxes and the search leave, keeping the selection where it can. */
   const review = (): void => {
-    view = { own: ownBox.checked, hidden: kindBoxes.filter((k) => !k.box.checked).map((k) => k.kind), done: doneBox.checked, find: find.value };
+    view = { own: ownBox.checked, program: programBox.checked, hidden: kindBoxes.filter((k) => !k.box.checked).map((k) => k.kind), done: doneBox.checked, find: find.value };
     list = shown(r, view);
+    listed = new Set(list);
     moved = undefined;
     scroller.scrollTop = 0;
+    drawSpec();
     select(kept(list, selected));
   };
 
@@ -298,7 +489,7 @@ function start(): void {
   const select = (thing: number | undefined, scroll = true): void => {
     selected = thing;
     if (thing !== undefined) {
-      const at = r.things[thing].at;
+      const at = shownAt(r, thing).at;
       if (at !== undefined) source = at[0];
       if (scroll) {
         // The list's height is set first: it may have just grown, and a scroll past the old height would not hold.
@@ -312,11 +503,18 @@ function start(): void {
     drawSource();
     drawValues();
     drawStanding();
+    markSpec();
   };
 
   // ---- What a person does ---------------------------------------------------------------------------------
-  for (const box of [ownBox, doneBox, ...kindBoxes.map((k) => k.box)]) box.addEventListener("change", review);
+  for (const box of [ownBox, programBox, doneBox, ...kindBoxes.map((k) => k.box)]) box.addEventListener("change", review);
   find.addEventListener("input", review);
+  specBox.addEventListener("change", () => {
+    specPane.hidden = !specBox.checked;
+    middle.classList.toggle("split", specBox.checked);
+    drawSpec();
+    drawRows();
+  });
   unmark.addEventListener("click", () => {
     marks.clear();
     drawSource();

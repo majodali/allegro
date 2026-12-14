@@ -574,6 +574,115 @@ newest first, directly below this line. A second stream in lane A, told
 apart from the closed `## Stream A — the book chapters` above by its
 name.
 
+- **2026-12-11 — A field a value carries is written out where it
+  holds an unknown (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §25, two asks
+  ruled as recommended (§25.8). A
+  function specialized whose answer carries a field worked out
+  from an argument, as `f(n) => [n]` does for the array's type,
+  never answered: the field was carried as the specialization
+  left it. It is now written as the field's writer applied. One
+  kernel test and the case `built`. A specialization that does
+  not settle is recorded and not mended.
+- **2026-12-11 — An expression is evaluated in the scope of a
+  pause (B-174 (the book pass)).**
+  `docs/records/book-pass/told-to-an-observer.md` §14, one ask.
+  `Kernel.evaluate` takes `within`, the number of an open call:
+  the expression's names are read in that call's scope, nothing
+  is performed, and what it evaluates of the paused run is put
+  back, so the run goes on in the same steps (need 7 of the tool
+  stream).
+- **2026-12-11 — The observer may ask for a pause, and `open`
+  gives the calls open (B-174 (the book pass)).**
+  `docs/records/book-pass/told-to-an-observer.md` §12.9 and §13,
+  four asks. Built: the observer may answer `"pause"`, and the
+  machine stops as a spent slice stops it, never inside a
+  specialization; the result carries `toldSince`. `Kernel.open()`
+  gives the calls open at a pause and inside the observer's call,
+  each with what it was handed and the names it can read (needs 5
+  and 6 of the tool stream). Need 7 is not built.
+- **2026-12-11 — The body an instance left and the function made
+  are told; a pause proposed (B-174 (the book pass)).**
+  `docs/records/book-pass/told-to-an-observer.md` §11 and §12.
+  Built: "done" and "again" carry `left`, and an "ended" that made
+  a function carries `made` (needs 8 and 9 of the tool stream).
+  Proposed, six asks, nothing built: a pause the observer asks
+  for, a call that reads what is open, and an expression
+  evaluated in the scope of a pause (needs 5 to 7).
+- **2026-12-11 — A loop is split from the paths that end it (B-174
+  (the book pass)).** `docs/records/book-pass/conforming-type.md`
+  §24, two asks. A call handed a conditional is carried into its
+  branches where its body read a field that is one of a set. A
+  loop whose ending paths give a set gives back the number of the
+  path and what the paths read; a call of it from outside is the
+  choice between the paths. `picked(4, 5)` takes 287 steps a call,
+  from 317; `either(1, 5)` 247, from 282. Applied to every loop
+  the split cost `counted` 20 steps a call, so it is applied only
+  where a set is given. One case added, `checked`.
+- **2026-12-11 — The forms of recursion there are, counted and
+  ruled (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §22.9 and §23. The
+  split is ruled as a loop split from the paths that end it, with a
+  tag. Of 60 functions that call themselves, 54 do so last. The
+  other six are three forms: one is moved out of the loop, two are
+  left as they are.
+- **2026-12-11 — Part two, the split, proposed (B-174 (the book
+  pass)).** `docs/records/book-pass/conforming-type.md` §22, four
+  asks. Nothing built. Measured: reads meet a set only in the three
+  cases written to show one, and the parser engine reads no field.
+  Proposed in two steps: a call carried into the branches of a
+  conditional it is handed, then the test of a field at run time.
+- **2026-12-10 — A fact about an entry makes a structure known in
+  part (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §21, two asks. The
+  question of §20.4. Inside an instance, a list whose entry is the
+  instance's own parameter counted as not known, though a fact in
+  force says a field of the parameter. It now counts as known in
+  part, so a function that hands a value on unchanged shows its
+  set. Case `picked`. No step figure moves.
+- **2026-12-10 — A host is told when facts go out of force (B-174
+  (the book pass)).**
+  `docs/records/book-pass/told-to-an-observer.md` §10, one ask.
+  The tool stream's need 10. The specializer tells `"lapsed"`
+  where what a branch or a claim learnt is in force no longer;
+  each `"learnt"` has one, nested as brackets are.
+- **2026-12-10 — The set of a field's values, in a join and in
+  what an instance gives back (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §20, ruled.
+  Where two branches give a field two values, both are kept, up to
+  4. A read is answered only by a set of one, so no function made
+  changes. A fact told to an observer gains `values`; `value`
+  stays, one of them. A function that hands a value on unchanged
+  shows no set yet (§20.4).
+- **2026-12-10 — Lists, in two parts: proposed (B-174 (the book
+  pass)).** `docs/records/book-pass/conforming-type.md` §19, four
+  asks. A proposal; nothing is built. A field of a value not known
+  is kept as a short list of values, carried and told first; the
+  choice the specializer writes over a list is proposed after that
+  has measured.
+- **2026-12-10 — A structure written out is known in part inside
+  a call of the same function (B-174 (the book pass)).**
+  `docs/records/book-pass/conforming-type.md` §18, ruled. Every
+  call of the standard language goes through one function, so a
+  call written inside another with another count of arguments
+  lost the types of what it was handed. A call of `summed` made
+  takes 288 steps in place of 1,096; specializing it takes 10,910
+  steps in place of 5,430.
+- **2026-12-10 — A structure with an entry left unevaluated is
+  not a known answer (B-174 (the book pass)).**
+  `docs/records/book-pass/what-is-known.md` §24, no asks. A fault
+  on `main` since a known answer became the value (§18): a
+  function made answered wrongly where a branch gave a structure
+  made of what the function was handed. The answer must now be
+  known in full. A test holds it. The parser engine's figures are
+  unchanged.
+- **2026-12-10 — More is told to an observer (B-174 (the book
+  pass)).** `docs/records/book-pass/told-to-an-observer.md`,
+  ruled in its §9. Every kind carries the steps taken so far; a
+  call carries what it was handed; a call's end is told with its
+  value, kind "result"; a binding's evaluation is told, kind
+  "bound". Both kernels. The interface's version stays 3. This
+  entry was owed by the build's own PR #507.
 - **2026-12-10 — In a value evaluated after, only a function in
   a ring of calls stays a call (B-174 (the book pass)).**
   `docs/records/book-pass/what-is-known.md` §23, three asks. The
@@ -3848,6 +3957,56 @@ Plan `docs/plans/trace-observer.md`; lane T; human-gated. Opened
 2026-12-09 with the plan; entries newest first, directly below this
 line.
 
+- **2026-12-11 — T7b, bodies as left (B-223 (a trace observer and
+  debugger for the new kernel)).** With a body open, the trace page
+  shows the function as written and, beneath it, what the specializer
+  left of it, written out in lines; for a specialization, the function
+  it made. It reads `left` and `made`, which the kernel stream built
+  in PR #523.
+- **2026-12-11 — The facts in force (B-223 (a trace observer and
+  debugger for the new kernel)).** The specialization view lists the
+  facts in force in the open body at the selected entry: those learnt
+  and not yet lapsed. It reads the "lapsed" entries the kernel stream
+  built in PR #518, and falls back to the facts learnt, saying so, for
+  a recording without them.
+- **2026-12-10 — T7a, the instance tree (B-223 (a trace observer and
+  debugger for the new kernel)).** The specialization view's first
+  increment: a fourth pane beneath the list of trace entries shows
+  each specialization and the instances it made as a tree, marks the
+  body open at the selected entry, and links the calls sent to an
+  instance made before or to the one open. The pane on the right
+  lists the facts learnt in the open body. The test case `counted`
+  reads as one specialization and 109 instances, where the list
+  holds 4,989 specializing entries.
+- **2026-12-10 — The specialization view proposed (B-223 (a trace
+  observer and debugger for the new kernel)).** Chunk T7 in the plan
+  `docs/plans/trace-observer.md` §5.2: the instances a specialization
+  made as a tree, stepped through, with the facts in force. Two needs
+  of the kernel are added, 8 and 9: an instance's body as left, and
+  the function made. No code.
+- **2026-12-10 — The program's view is on when a page opens (B-223 (a
+  trace observer and debugger for the new kernel)).** Ruled by the
+  maintainer. Where the view would show nothing, the page opens
+  without it.
+- **2026-12-10 — T6, the program's view (B-223 (a trace observer and
+  debugger for the new kernel)).** A setting of the trace page that
+  shows a higher-level reading of a trace: the calls of the program's
+  own functions and their results, the branches the program wrote,
+  effects, and claims that are not decided. The language at work is
+  hidden. A typed program that tells 1,090 things reads as 13 trace
+  entries: `area(3, 4)`, `area(3, 4) = 24`, `fact(2)` and so on. A
+  call with no place is worded by the values it was handed and shown
+  at the place of the call around it. The recording's form is
+  version 3.
+- **2026-12-10 — T3, bindings and results (B-223 (a trace observer
+  and debugger for the new kernel)).** The trace page shows what a
+  call was handed, what it gave, and the bindings evaluated. The
+  result of a call and a binding evaluated are trace entries of their
+  own. The selected pane lists the calls open, innermost first, each
+  with its arguments, result and bindings. Depth now counts calls:
+  Over a call lands on its result. Every entry carries the steps
+  spent. The recording's form is version 2. Built on the kernel
+  stream's pull request #507.
 - **2026-12-10 — The recorder holds before and after the kernel
   tells more (B-223 (a trace observer and debugger for the new
   kernel)).** The kernel stream's pull request #507 builds needs 1 to

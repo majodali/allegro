@@ -3892,6 +3892,74 @@ its approval.
     built. The fault found is mended in a chunk of its own, next
     after chunk N2e (the standard language's grammar prepared once):
     chunk K22 (the cause of a function made that applies an unknown where it means nothing).
+- **2026-12-11 — a carried field is written out** (the review
+  session). `docs/records/book-pass/conforming-type.md` §25: a
+  fault found while measuring arrays for element facts, mended.
+  A specialization that does not settle is recorded (§25.5).
+  Ruled 2026-12-12 (§25.8, and §14.6 of
+  `docs/records/book-pass/told-to-an-observer.md`): next that
+  one, then element facts on case `built`.
+- **2026-12-11 — need 7 built** (the review session).
+  `docs/records/book-pass/told-to-an-observer.md` §14, one ask.
+  The trace stream's needs 5 to 9 are all built. Next: element
+  facts.
+- **2026-12-11 — needs 5 and 6 built** (the review session).
+  `docs/records/book-pass/told-to-an-observer.md` §12.9: the six
+  asks ruled as recommended. §13: the pause and `open` built,
+  four asks on names and limits. Next: need 7, an expression
+  evaluated in the scope of a pause, then element facts.
+- **2026-12-11 — the trace stream's needs 5 to 9** (the review
+  session). `docs/records/book-pass/told-to-an-observer.md` §11:
+  needs 8 and 9 built. §12: needs 5 to 7 proposed, six asks.
+  Section 24 of the conforming-type record was ruled and merged
+  the same day. Next, as ruled: needs 5 to 7 once ruled, then
+  element facts.
+- **2026-12-11 — a loop is split from the paths that end it** (the
+  review session). `docs/records/book-pass/conforming-type.md`
+  §24, two asks: whether the split stays with loops that give a
+  set, and whether case `checked` stands. Next, once ruled: what
+  the maintainer names.
+- **2026-12-11 — the forms of recursion counted and ruled** (the
+  review session). `docs/records/book-pass/conforming-type.md`
+  §22.9 and §23. Next: the build of the loop split.
+- **2026-12-11 — part two, the split, proposed** (the review
+  session). `docs/records/book-pass/conforming-type.md` §22, four
+  asks. Section 21 was ruled yes the same day and merged.
+- **2026-12-10 — a fact about an entry makes a structure known in
+  part** (the review session).
+  `docs/records/book-pass/conforming-type.md` §21, two asks: the
+  question of §20.4, built in one narrow change. Next: part two,
+  the split, proposed on its own.
+- **2026-12-10 — told when facts go out of force** (the review
+  session). `docs/records/book-pass/told-to-an-observer.md` §10,
+  one ask: the tool stream's need 10. Needs 8 and 9 stand.
+- **2026-12-10 — the set of a field's values is carried** (the
+  review session). `docs/records/book-pass/conforming-type.md`
+  §20, three asks, ruled yes the same day: part one of §19, in
+  part. Next: how what is known of a value is said, so that a parameter handed
+  on unchanged is the same knowledge at the next call (§20.4);
+  then the split.
+- **2026-12-10 — lists, in two parts: proposed** (the review
+  session). `docs/records/book-pass/conforming-type.md` §19, four
+  asks, ruled yes the same day (§19.8): the set of a field's
+  values is carried and told first, and the split is proposed on
+  its own once that has measured. Next: part one. Owed: terms for
+  results with unions (§19.8).
+- **2026-12-10 — a structure written out is known in part** (the
+  review session). `docs/records/book-pass/conforming-type.md`
+  §18, one ask, ruled yes the same day: found while preparing
+  lists, and built ahead of them. Next: lists, as a proposal, from a
+  program where a choice of two types leaves the place it was
+  made (§18.8).
+- **2026-12-10 — a known answer holds no entry unevaluated** (the
+  review session). `docs/records/book-pass/what-is-known.md` §24,
+  no asks: a fault found while preparing lists, mended and held
+  by a test. Next: lists, as a proposal
+  (`docs/records/book-pass/conforming-type.md` §8, step 3).
+- **2026-12-10 — more told to an observer: built** (the review
+  session). Ruled in `docs/records/book-pass/told-to-an-observer.md`
+  §9 and merged in PR #507. The item below on the function made
+  of `facts` is closed by what-is-known §23.8.
 - **2026-12-10 — more told to an observer: proposed** (the
   review session). `docs/records/book-pass/told-to-an-observer.md`,
   five asks: the tool stream's first four requests

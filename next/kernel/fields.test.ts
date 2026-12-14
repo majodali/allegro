@@ -304,3 +304,23 @@ test("specializing, a known argument that carries a field is not the same known 
     assert.equal(k.symbolName(value(call(g, k.bits(Uint8Array.of(2, 5, 5))))), "nothing");
   }
 });
+
+// Found on 2026-12-11 with `f(n) => [n]` of the standard language, whose array is typed by its item: the function
+// made carried the type as it was left, with the unknown `n` in it. A call puts its arguments into what a body
+// writes and not into what a value carries, so the type was unknown at every call and the answer never known.
+test("a function specialized whose answer carries a field worked out from what it is given: each call writes the field", () => {
+  const { k, byte, num, add, call, kp, value, none, register, carried } = setup();
+  const write = register("unit", none);
+  const n = k.param("n");
+  // write([n], n + 1), write(7, n + 1) and write(m => m, n + 1): a structure, bits and a function, each carrying what the call works out.
+  const m = k.param("m");
+  for (const carrier of [k.structure([[null, n]]), byte(7), k.composedFunction([m], m)]) {
+    const f = k.composedFunction([n], call(write, carrier, call(add, n, byte(1))));
+    const made = value(call(kp("specialize"), f, k.bits(Uint8Array.of(0, 0, 39, 16))));
+    assert.equal(k.kind(made), "composed-function");
+    for (const g of [f, made]) {
+      assert.equal(num(value(carried(call(g, byte(5)), "unit"))), 6);
+      assert.equal(num(value(carried(call(g, byte(9)), "unit"))), 10);
+    }
+  }
+});
