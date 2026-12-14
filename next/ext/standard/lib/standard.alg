@@ -128,8 +128,10 @@ export Int = types.Int
 export Float = types.Float
 export String = types.String
 export Bool = types.Bool
-// `Array[Int]` reads as `at(Array, Int)`, and `at` on a type asks the type's entry `at`.
-export Array = put(types.Array, `at, defined.applied_array)
+// `Array[Int]` reads as `at(Array, Int)`. `Array` is the one value the members of an array type their answers
+// with (`types.Array`), so the type of `[]` and the type of `[].concat(xs)` are one and the same: `at` knows it
+// (`at_in`), and it holds no entry `at` of its own.
+export Array = types.Array
 export Any = types.Any
 export Object = types.Object
 export Function = put(types.Function, `of, defined.signature_of)
@@ -207,7 +209,7 @@ symbol_from(p, t, i) =>
 export at(p, i) => at_in(p, i, carried(p, `type, []))
 at_in(p, i, t) =>
   if count(t) > 0 then at_of(p, i, t)
-  else if kind(p) == `structure && is_type(p) && kind(i) != `symbol then (if count(p) > 2 && has_key(p, `at, 0) then apply(p.at, [p, i]) else refuse(p.name ++ " is no generic type"))
+  else if kind(p) == `structure && is_type(p) && kind(i) != `symbol then (if count(p) == 2 && p.name == "Array" then defined.applied_array(p, i) else if count(p) > 2 && has_key(p, `at, 0) then apply(p.at, [p, i]) else refuse(p.name ++ " is no generic type"))
   else at_of(p, i, type_of(p))
 at_of(p, i, t) =>
   if types.is_array(t) then get(p, i)

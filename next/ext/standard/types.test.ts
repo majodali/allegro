@@ -1075,6 +1075,19 @@ print(Any)
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["8", "true", "true", "true", "true", "true", "false", "false", "Any"]], told(r));
 });
 
+test("Array is one value: what an array's members give, what Array[Any] gives and the type of a list written out are the same type", () => {
+  // Found on 2026-12-14: the members of an array typed their answers with one value, and a list written out
+  // carried another, that one with an entry more. So the type of `[]` and the type of `[].concat(xs)` were not
+  // the same, the specializer could not say what a list that is one or the other carries, and `Array[Any]`,
+  // which is `Array`, could not be applied.
+  const r = standard(`import value
+print(Array[Any][Int])
+print(value.type_of([1].concat([2]))[Int])
+print(value.type_of([])[Int])
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Array[Int]", "Array[Int]", "Array[Int]"]], told(r));
+});
+
 test("Array applied to a type is a type named by it: an array conforms where each element conforms, and a parameter of that type claims it", () => {
   const r = standard(`total(xs: Array[Int]): Int => xs.reduce((a, x) => a + x, 0)
 print(Array[Int])
