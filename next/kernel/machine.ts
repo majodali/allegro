@@ -3277,6 +3277,27 @@ export const createMachine: CreateKernel = () => {
         p.facts = facts;
         if (general) p.asking.push(instance);
         return after(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), fn.params.map((_, i) => args[i] ?? UNKNOWN_ARGUMENT)), undefined), (left) => {
+          // An instance handed nothing that is not known leaves an answer that hangs on nothing a call hands over.
+          // Where that answer is a structure, an entry nothing read yet is still to evaluate, and a call of the
+          // instance would be told nothing of the structure (`sent`: a known answer is the value only where it is
+          // known in full). So each such entry is evaluated ahead now, in the instance's own body and knowing what
+          // the instance knows: a run may not need it, so it performs nothing and a refutation it comes to is held.
+          const answer = instance.params.length === 0 ? leftOf(left) : undefined;
+          if (answer instanceof Struct)
+            for (const [, e] of answer.entries) {
+              if (!(e instanceof Lazy) || e.done || e.busy || finals?.has(e)) continue;
+              const wasUnsure = unsure;
+              unsure = 1;
+              forcing = true;
+              collectors.push(new Map());
+              try {
+                run(evaluate(e, e.scope));
+              } finally {
+                collectors.pop();
+                unsure = wasUnsure;
+                forcing = false;
+              }
+            }
           unsure = was;
           p.current = wasCurrent;
           forcing = wasForcing;
