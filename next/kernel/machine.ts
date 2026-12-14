@@ -2630,6 +2630,33 @@ export const createMachine: CreateKernel = () => {
       },
     },
     {
+      name: "a field a value carries",
+      says: "a value that is known carries what it carries",
+      answers: (_p, q) => {
+        const x = leftOf(q.of);
+        const carried = x === undefined || x instanceof Expr || q.field === undefined ? undefined : carriedBy(x);
+        const held = carried === undefined ? undefined : [...carried].find(([f]) => f.fqn === q.field?.fqn);
+        if (held === undefined) return undefined;
+        // What the field holds may not have been needed yet: a list written out carries a type nothing has read.
+        // It is evaluated ahead, as an argument is: it performs nothing, and a refutation it comes to is held.
+        const e = held[1];
+        if (e instanceof Lazy && !e.done && !e.busy && !finals?.has(e)) {
+          collectors.push(new Map());
+          try {
+            run(evaluate(e, e.scope));
+          } finally {
+            collectors.pop();
+          }
+        }
+        const value = seen(e);
+        return value instanceof Lazy || value instanceof Expr || value instanceof NameRef || value instanceof Refuted ? undefined : { value, rests: [] };
+      },
+      fields: (_p, of) => {
+        const x = leftOf(of);
+        return x === undefined || x instanceof Expr ? [] : [...(carriedBy(x)?.keys() ?? [])];
+      },
+    },
+    {
       name: "what both branches carry",
       says: "a conditional not decided carries in a field what both its branches carry there alike; a branch refuted takes nothing away",
       answers: (p, q) => {
@@ -2644,6 +2671,21 @@ export const createMachine: CreateKernel = () => {
         if (a === "none") return b === "none" ? undefined : b;
         if (b === "none") return a;
         return a !== undefined && b !== undefined && sameInformation(a.value, b.value) ? { value: a.value, rests: [...a.rests, ...b.rests] } : undefined;
+      },
+      // The fields it can answer for: those a rule lists for both branches, or for the one that is not refuted.
+      fields: (p, of) => {
+        const w = leftOf(of);
+        const f = w instanceof Expr ? leftOf(w.fn) : undefined;
+        if (!(w instanceof Expr) || !(f instanceof KernelPrim && f.name === "if") || w.args.length !== 3) return [];
+        const [a, b] = [w.args[1], w.args[2]].map((branch) => {
+          const left = leftOf(branch);
+          const head = left instanceof Expr ? leftOf(left.fn) : undefined;
+          if (left instanceof Refuted || (head instanceof KernelPrim && head.name === "refuse")) return undefined;
+          return RULES.flatMap((rule) => rule.fields?.(p, branch) ?? []);
+        });
+        if (a === undefined) return b ?? [];
+        if (b === undefined) return a;
+        return a.filter((x) => b.some((y) => y.fqn === x.fqn));
       },
     },
   ];
