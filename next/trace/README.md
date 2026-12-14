@@ -21,6 +21,46 @@ the path of one `.html` file. Open the file in a browser. It needs
 nothing beside it and asks nothing of a network. `-o <file>` says where
 the page goes; `--json <file>` also writes the recording alone.
 
+## A live session
+
+```bash
+npx tsx next/trace/show.ts --live f.alg          # add --allegretto for a file of Allegretto; --port <n> to choose the port
+```
+
+The command loads the text, runs nothing, and prints an address on
+this machine (`http://127.0.0.1:<port>/`). Open it. The page is the
+one a recording is shown on, and the run is held by the command until
+you stop it with Ctrl+C.
+
+- **Every step forward runs the program** as far as that step goes,
+  where it leaves what is already recorded: Entry, Line, Over, Out and
+  Mark stop where they would land in a recording of the whole run. A
+  step back, or a step forward inside what is recorded, asks nothing
+  of the run: everything the page does with a recording works on the
+  part of the run already done.
+- **Run** (the key R) goes to the next marked line, or to the end.
+  Mark a line by its number in the text. A marked line stops the run
+  at any entry on it, also one the view hides: under the program's
+  view a line inside a function often has none that is shown.
+- **Pause** stops a long run where it next looks up: the run is
+  answered in parts of 20,000 entries.
+- **Where the run is paused**, in the pane on the right, lists the
+  calls open where the kernel stopped, innermost first, each with
+  every name it can read and the value as it stands. A value not yet
+  evaluated reads as the expression written.
+
+What a pause is not:
+
+- **Exact.** The kernel stops at the first point it can after the
+  entry, and tells some entries on the way; the page says how many.
+  It does not stop inside a specialization, nor in an evaluation
+  ahead of what is done: the run stops when that is over.
+- **Named as the text names.** A parameter reads `p0`, `p1`: the
+  kernel gives a parameter no other name. A block's name reads as
+  written.
+- **Rewindable.** A step back moves the selection. It does not undo
+  what the run did, and what was printed stays printed.
+
 ## The page
 
 A **trace entry** is one thing the kernel told while the program ran

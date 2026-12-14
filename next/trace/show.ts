@@ -20,9 +20,11 @@ import * as path from "node:path";
 import { CASES } from "../ext/standard/specialization-cases.js";
 import { page } from "./build.js";
 import { summary } from "./page/model.js";
+import { live } from "./live.js";
 import { recorded, type RunOptions } from "./run.js";
+import { serve } from "./serve.js";
 
-const USAGE = "usage: npx tsx next/trace/show.ts (<file.alg> | --text '<lines; separated>' | --case <name>) [--allegretto] [-o <page.html>] [--json <recording.json>] [--depth <n>] [--limit <n>]";
+const USAGE = "usage: npx tsx next/trace/show.ts (<file.alg> | --text '<lines; separated>' | --case <name>) [--allegretto] [-o <page.html>] [--json <recording.json>] [--depth <n>] [--limit <n>] [--live [--port <n>]]";
 
 function main(): void {
   const args = process.argv.slice(2);
@@ -37,12 +39,25 @@ function main(): void {
   };
   const [out, json, depth, limit, lines, named] = [option("-o"), option("--json"), option("--depth"), option("--limit"), option("--text"), option("--case")];
   const allegretto = flag("--allegretto");
+  const [isLive, port] = [flag("--live"), option("--port")];
   const file = args[0];
   if ([file, lines, named].filter((x) => x !== undefined).length !== 1 || args.length > 1) {
     console.error(USAGE);
     process.exit(2);
   }
   const options: RunOptions = { ...(allegretto ? { notation: "allegretto" as const } : {}), ...(depth === undefined ? {} : { depth: Number(depth) }), ...(limit === undefined ? {} : { limit: Number(limit) }) };
+  if (isLive) {
+    // A live session: the run is held here, and a page on a port of this machine steps it (chunk T4).
+    if (file === undefined || !fs.existsSync(file)) {
+      console.error(file === undefined ? "a live session takes a file" : `there is no file ${file}`);
+      process.exit(2);
+    }
+    void serve(live(file, undefined, options), port === undefined ? 0 : Number(port)).then((served) => {
+      console.log(`a live session of ${file}: open ${served.url}`);
+      console.log("stop it with Ctrl+C");
+    });
+    return;
+  }
   let recording;
   let name: string;
   if (named !== undefined) {
