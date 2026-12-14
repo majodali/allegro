@@ -56,7 +56,7 @@ cache — amend it upstream, never here.
 - **Durable design truth per area:** `docs/book/` (structures, type system, core types, effects, pattern matching, grammar, modules)
 - **Plans:** `docs/plans/` — read `README.md` (manifest) first
 - **The rebuild (2026-11-13):** `docs/plans/rebuild.md` is the program: the code is rebuilt to the ruled decisions of `docs/plans/book-pass-inventory.md` in a new tree `next/`, beside the present one. Read its §4 (paths and lanes), §5 (milestones) and §8 (how the two sessions meet) before any work; the orchestrating session's stream is `docs/plans/rebuild-acceptance.md`
-- **What's next:** `docs/backlog.md` · **What landed:** `docs/CHANGELOG.md` (incl. the migrated v1-era record) · **v1 dispositions:** `V1-INVENTORY.md`
+- **What's next:** `docs/backlog.md` · **What landed:** the merged pull requests (the changelog was removed by the clean-up of `docs/plans/clean-up.md`) · **v1 dispositions:** `V1-INVENTORY.md`
 - **Consumables:** `docs/book/getting-started.md`, `docs/book/language-reference.md` (syntax by example), `docs/book/grammar-formalism.md`, `docs/book/proving-in-allegro.md`
 
 ## Build, run, test
@@ -346,7 +346,7 @@ evaluator/runtime set; this is the complete session list):
   test condition (incl. `// expect:` comments) without discussing
   first (PROCESS §6).
 - This file changes ONLY for commands, invariants, architecture —
-  never history (→ CHANGELOG), never design rationale (→ design
+  never history (→ the pull request), never design rationale (→ design
   docs), never status (→ BACKLOG) (PROCESS §1).
 - **The present tree is frozen** (`docs/plans/rebuild.md` §4): `src/`,
   `lib/`, `tests/`, `demos/`, `pcp/`, `bench/`, `web/`, `website/` and
@@ -378,7 +378,7 @@ evaluator/runtime set; this is the complete session list):
 
 - What's next → `docs/backlog.md` (one dependency-ordered list; stage tags
   per `docs/classification.md`)
-- What landed → `docs/CHANGELOG.md` · v1 feature dispositions →
+- What landed → the merged pull requests · v1 feature dispositions →
   `V1-INVENTORY.md`
 - Active plans → `docs/plans/README.md` · decisions → `docs/decisions.md`
 - Document types, reader-facing findings and migration order →

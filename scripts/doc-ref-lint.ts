@@ -17,6 +17,11 @@
 // citing a path that does not resolve — and pushed the failure to CI, one
 // commit too late to be useful. (Found that way, 2026-08.)
 //
+// A document the clean-up removed (docs/plans/clean-up.md) is listed in
+// `scripts/doc-ref-gone.json`. A reference to it is a reference to
+// history and passes. A listed path that exists is a finding: the list
+// names only what is gone.
+//
 // Run standalone: npx tsx scripts/doc-ref-lint.ts
 // Also invoked as a test from src/test/tooling.ts.
 
@@ -53,7 +58,11 @@ export function lintDocRefs(repoRoot: string): DocRefFinding[] {
         !f.startsWith("docs/plans/archive/") && !f.includes("node_modules")
     );
 
+  const goneFile = path.join(repoRoot, "scripts/doc-ref-gone.json");
+  const gone = new Set<string>(fs.existsSync(goneFile) ? (JSON.parse(fs.readFileSync(goneFile, "utf-8")) as { paths: string[] }).paths : []);
+
   const findings: DocRefFinding[] = [];
+  for (const ref of gone) if (fs.existsSync(path.join(repoRoot, ref))) findings.push({ file: "scripts/doc-ref-gone.json", line: 0, ref });
   for (const file of tracked) {
     const lines = fs
       .readFileSync(path.join(repoRoot, file), "utf-8")
@@ -62,7 +71,7 @@ export function lintDocRefs(repoRoot: string): DocRefFinding[] {
       for (const pattern of REF_PATTERNS) {
         for (const m of text.matchAll(pattern)) {
           const ref = m[0];
-          if (!fs.existsSync(path.join(repoRoot, ref))) {
+          if (!gone.has(ref) && !fs.existsSync(path.join(repoRoot, ref))) {
             findings.push({ file, line: i + 1, ref });
           }
         }
