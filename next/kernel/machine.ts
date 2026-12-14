@@ -211,7 +211,7 @@ export const createMachine: CreateKernel = () => {
     numberOf, bitList, partOf, sameBits, whole, packed, count64, countOf, textOf, data, failure, list, build, closed,
     restored, thenGroups, localKey, keep, writtenOf, tallies, waitingAt, waitingClaims, counted, tallyOf,
     tallied, claimRecords, supply, tie, close, capturedIn, substitute, heldByClaim, oneStep, sameInformation,
-    fieldsExist, carriedBy, registered, written, ruled, asksRules,
+    fieldsExist, carriedBy, carrying, registered, written, ruled, asksRules,
     truthOf, describe, closedTo, boundValue, describeWhole, withdrawnModules, withdrawnSites, asBody, tell, observed, pauseIs, toldSinceAsked, askForgotten, aheadIs, stepsAre,
     shared,
   } = core;
@@ -3235,6 +3235,27 @@ export const createMachine: CreateKernel = () => {
       const answered = answer !== undefined && (answer instanceof Bits || answer instanceof Struct || answer instanceof Fn) && settledBefore(p, answer) && knownInFull(answer);
       if (observed()) did(site, { what: "sent", function: out(fn), instance: numberOfInstance(to), how, applies: applies.map(factTold), answered });
       if (answered) return answer as V;
+      // An answer that is a structure made of what is known and of what the instance was handed, each as it was
+      // handed: a call of it is that structure, written with what this call hands over. Whoever is handed it
+      // then knows its shape and the entries that are known.
+      if (answer instanceof Struct && to.whole && to.split === undefined) {
+        const entries: (readonly [V | null, V])[] = [];
+        for (const [k, e] of answer.entries) {
+          const y = seen(e);
+          const at = y instanceof Param ? to.params.indexOf(y) : -1;
+          if (at >= 0 && at < rest.length) entries.push([k, rest[at]]);
+          else if (settledBefore(p, y) && knownInFull(y)) entries.push([k, y]);
+          else break;
+        }
+        const carried = [...(answer.fields ?? [])];
+        if (entries.length === answer.entries.length && carried.every(([, f]) => settledBefore(p, seen(f)))) {
+          const written = carrying(new Struct(entries), answer.fields) as Struct;
+          built.add(written);
+          p.anew.add(written);
+          writtenOut.add(written);
+          return written;
+        }
+      }
       // Called from another body while its own is open, the instance reaches itself through others: it is not split.
       if (!to.whole && p.current !== to) to.calledElsewhere = true;
       const call = new Expr(to.ref, rest);
@@ -3299,9 +3320,9 @@ export const createMachine: CreateKernel = () => {
           // instance would be told nothing of the structure (`sent`: a known answer is the value only where it is
           // known in full). So each such entry is evaluated ahead now, in the instance's own body and knowing what
           // the instance knows: a run may not need it, so it performs nothing and a refutation it comes to is held.
-          const answer = instance.params.length === 0 ? leftOf(left) : undefined;
+          const answer = leftOf(left);
           if (answer instanceof Struct)
-            for (const [, e] of answer.entries) {
+            for (const e of [...answer.entries.map(([, x]) => x), ...(answer.fields?.values() ?? [])]) {
               if (!(e instanceof Lazy) || e.done || e.busy || finals?.has(e)) continue;
               const wasUnsure = unsure;
               unsure = 1;
