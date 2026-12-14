@@ -115,5 +115,8 @@ test(`two expressions nested ${DEEP} levels are known to be the same, as two nes
 test(`what a branch learnt of an expression nested ${DEEP_SAID} levels is said to the function called, as of one nested ${SHALLOW}`, () => {
   const [shallow, deep] = [specialized("said", SHALLOW), specialized("said", DEEP_SAID)];
   assert.equal(shallow.made && deep.made && shallow.same && deep.same, true);
-  assert.equal(deep.steps - 8 * DEEP_SAID, shallow.steps - 8 * SHALLOW, "the steps beyond eight for each level");
+  // Until 2026-12-14 the function made took eight steps for each level. A call of a function to itself met
+  // under no condition more than its opening was under is opened since, and it takes two.
+  assert.equal(deep.steps - 2 * DEEP_SAID, shallow.steps - 2 * SHALLOW, "the steps beyond two for each level");
+  assert.equal(shallow.steps, 2 * SHALLOW + 26, "the steps where the nesting is shallow");
 });
