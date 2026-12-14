@@ -27,7 +27,18 @@ export interface RecorderOptions {
 /** What listens, and the recording once the run has ended. */
 export interface Recorder {
   readonly observer: (seen: Observed, k: Kernel) => void;
+  /**
+   * The recording as it now stands. It may be asked for while the run is under way (a live session, chunk
+   * T4): the recording then holds what was told so far, and shares its lists with the recorder, which goes
+   * on adding to them.
+   */
   finish(ended: Ended): Recording;
+  /** Reads a value as the recorder reads one told, and gives its place in the recording's `values`. */
+  snapshot(k: Kernel, value: Value): number;
+  /** A place as the recording holds one, its source added to the recording's where it is new. */
+  spanOf(at: Place | undefined): Span | undefined;
+  /** The entries changed after they were told, since this was last asked: a call that has since ended. */
+  changes(): number[];
 }
 
 /** A short value longer than this many characters is shown in part. */
@@ -428,7 +439,10 @@ export function recorder(textOf: (source: string) => string | undefined, program
           open.length = at;
           depth = open.length + depthNow;
           within = open[open.length - 1]?.thing;
-          if (call.thing < things.length) things[call.thing].gave = things.length;
+          if (call.thing < things.length) {
+            things[call.thing].gave = things.length;
+            changed.add(call.thing);
+          }
         }
         break;
       }
@@ -483,9 +497,18 @@ export function recorder(textOf: (source: string) => string | undefined, program
   const open: { readonly thing: number; readonly part: Value; readonly given: readonly Value[]; readonly snapped: readonly number[]; readonly said: string }[] = [];
   /** For each specialization and instance body open, how many calls were open when it began. */
   const marks: number[] = [];
+  /** The entries changed after they were told, until `changes` is asked. */
+  const changed = new Set<number>();
 
   return {
     observer,
     finish: (ended) => ({ version: RECORDING_VERSION, program: 0, sources, things, values, ended, ...(told > things.length ? { told } : {}) }),
+    snapshot: (k, value) => snap(k, value, maxDepth),
+    spanOf: span,
+    changes: () => {
+      const out = [...changed].sort((a, b) => a - b);
+      changed.clear();
+      return out;
+    },
   };
 }

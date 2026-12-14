@@ -13,10 +13,12 @@ import { test } from "node:test";
 
 import { runFile } from "../ext/run.js";
 import { page } from "./build.js";
-import { bodyOf, factsAt, openAt, specializations, tellsLapsed, between, frames, indent, isOwn, isProgram, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, shownAt, stepOver, summary, topBindings, where } from "./page/model.js";
+import { ahead, stopsOf, bodyOf, factsAt, openAt, specializations, tellsLapsed, between, frames, indent, isOwn, isProgram, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, shownAt, stepOver, summary, topBindings, where } from "./page/model.js";
 import { recorder } from "./record.js";
 import { RECORDING_VERSION, refusal, type Recording } from "./recording.js";
+import { live } from "./live.js";
 import { recorded } from "./run.js";
+import { stepped } from "./serve.js";
 
 const FILE = "pinned/main.alg";
 const TEXT = ["capability output", "f(n) => if n == 0 then 0 else f(n - 1)", "g(a) =>", "  b = a + 1", "  b * 2", "output.write(int.text(f(3)))", "output.write(int.text(g(4)))", ""].join("\n");
@@ -557,6 +559,99 @@ test("the specialization view of a typed program leaves out the language's own s
   const r = recorded("pinned/typed.alg", "twice(n: Int): Int => n * 2\nprint(twice(21))\n");
   for (const s of specializations(r)) assert.equal(s.ended !== undefined, true, "every specialization begun has ended");
   assert.deepEqual(specializations(r, true).filter((s) => !s.own), []);
+});
+
+test("a live session run to its end tells what a plain run tells, in the same steps", () => {
+  const plain = pinned();
+  const s = live(FILE, TEXT, { notation: "allegretto" });
+  assert.equal(s.standing(), "ready");
+  assert.equal(s.recording().things.length, 0, "nothing is run before the first step");
+  // One entry at a time: each step stops the run, and the next goes on from there.
+  let pauses = 0;
+  while (s.standing() !== "ended") {
+    const before = s.recording().things.length;
+    const at = s.go(() => true);
+    if (s.standing() === "paused") {
+      pauses++;
+      assert.equal(at, before, "the step stops at the first entry told");
+      assert.equal(s.paused()?.entry, at);
+      assert.equal(s.recording().things.length, before + 1 + (s.paused()?.toldSince ?? 0), "the kernel says how many entries it told before it stopped");
+    }
+  }
+  assert.ok(pauses > 3, "the run was stopped on the way, more than once");
+  const r = s.recording();
+  assert.deepEqual(r.ended.printed, plain.ended.printed);
+  assert.deepEqual(r.things.map((t) => `${t.steps} ${t.depth} ${t.text}`), plain.things.map((t) => `${t.steps} ${t.depth} ${t.text}`));
+  assert.equal(s.paused(), undefined);
+  assert.equal(s.go(() => true), undefined, "a run that has ended goes no further");
+});
+
+test("a live session paused at a marked line shows the calls open and what each can read", () => {
+  const s = live(FILE, TEXT, { notation: "allegretto" });
+  const marks = new Set(["0:2"]);
+  const said = (i: number): string => s.recording().values[i].short;
+  // Line 2 is `f`. The first entry on it is the binding of `f`, read for the call `f(3)`.
+  let at = s.go(stopsOf(s.recording(), "mark", undefined, marks));
+  assert.equal(s.recording().things[at!].text, "f = f");
+  // The next is the branch inside `f(3)`. The kernel stops one entry later, in the call `f(n - 1)`.
+  at = s.go(stopsOf(s.recording(), "mark", at, marks));
+  assert.equal(s.recording().things[at!].text, "else: if n == 0 then 0 else f(n - 1)");
+  const p = s.paused()!;
+  assert.equal(p.entry, at);
+  assert.equal(p.toldSince, 1);
+  assert.equal(p.part, "f(n - 1)");
+  assert.deepEqual(p.calls.map((c) => [c.function, c.call, c.own, c.names.map(([name, v]) => `${name} = ${said(v)}`)]), [
+    ["f", "f(n - 1)", true, ["p0 = 2"]],
+    ["f", "f(3)", true, ["p0 = 3"]],
+    // The program itself is a function with no place: the reader made it of the whole text.
+    ["a function", "a function(output.write(int.text(f(3))))", false, ["p0 = output.write(int.text(f(3)))"]],
+  ]);
+  // Out of the call: the run stops at its result, and the rest runs to the end as a plain run does.
+  at = s.go(stopsOf(s.recording(), "out", at, marks));
+  assert.equal(s.recording().things[at!].text, "f(3) = 0");
+  s.go(() => false);
+  assert.equal(s.standing(), "ended");
+  assert.deepEqual(s.recording().ended.printed, ["0", "10"]);
+});
+
+test("what the server of a live session answers rebuilds the recording, a step at a time", () => {
+  const s = live(FILE, TEXT, { notation: "allegretto" });
+  const heard = { things: 0, values: 0, sources: 0 };
+  const start = s.recording();
+  let [things, values, sources] = [[...start.things], [...start.values], [...start.sources]];
+  heard.sources = sources.length;
+  let from: number | undefined;
+  const kinds = ["entry", "over", "line", "out", "entry"] as const;
+  for (let n = 0; s.standing() !== "ended"; n++) {
+    const gave = stepped(s, { kind: n > 12 ? "run" : kinds[n % kinds.length], ...(from === undefined ? {} : { from }), view: { own: true }, marks: [] }, heard);
+    assert.equal(gave.thingsFrom, things.length);
+    things = things.concat(gave.things);
+    for (const [at, thing] of gave.changed) things[at] = thing;
+    values = values.concat(gave.values);
+    sources = sources.concat(gave.sources);
+    if (gave.standing === "paused") assert.ok(gave.at !== undefined && gave.pause?.entry === gave.at);
+    from = gave.at ?? from;
+    // The answer survives being written as JSON, as it is sent.
+    assert.deepEqual(JSON.parse(JSON.stringify(gave)), gave);
+  }
+  const r = s.recording();
+  assert.equal(JSON.stringify(things), JSON.stringify(r.things), "a call that ended after it was sent is sent again");
+  assert.equal(JSON.stringify(values), JSON.stringify(r.values));
+  assert.equal(JSON.stringify(sources), JSON.stringify(r.sources));
+  assert.equal(JSON.stringify(things.map((t) => t.text)), JSON.stringify(pinned().things.map((t) => t.text)));
+});
+
+test("a step forward stops, in a live run, where it would land in a recording of the whole run", () => {
+  const r = pinned();
+  const all = shown(r, { own: false });
+  for (const kind of ["entry", "line", "over", "out"] as const)
+    for (const from of [0, 2, 3, 13, 20]) {
+      const landed = kind === "entry" ? step(all, from, 1) : kind === "line" ? stepLine(r, all, from, 1) : kind === "over" ? stepOver(r, all, from, 1) : stepOut(r, all, from, 1);
+      const hit = ahead(r, all, from, stopsOf(r, kind, from, new Set()));
+      // Where no entry stops the step, a recording's step goes to the end, and a live run runs on.
+      assert.equal(hit ?? all[all.length - 1], landed, `${kind} from ${from}`);
+    }
+  assert.equal(ahead(r, all, 3, stopsOf(r, "mark", 3, new Set(["0:7"]))), runTo(r, all, 3, new Set(["0:7"]), 1));
 });
 
 test("when the view changes the selection stays, or moves to the nearest thing shown before it", () => {
