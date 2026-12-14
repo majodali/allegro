@@ -5,8 +5,9 @@
 // chunk Q16 (the capabilities the launchers ship), part 3, for the check
 // capabilities; chunk Q13, part 6, for the test phase; chunk Q13, for the
 // environment removed as a source; chunk Q13, part 7, for the setting
-// `check`). It closes B-059 (the project root file) as far as this part
-// goes.
+// `check`; chunk Q11 (a text in the standard language, read by the
+// engine), for the setting `language`). It closes B-059 (the project root
+// file) as far as this part goes.
 //
 // What it realises, from docs/plans/book-pass-inventory.md:
 //   "Configuration is all the information that determines an execution",
@@ -74,7 +75,11 @@
 //            settings in its file still runs and tests. A
 //            setting no source sets has the shipped checks' default. No
 //            setting names a file of host code: a project's own checks
-//            wait for the form in Allegro.
+//            wait for the form in Allegro;
+//   language the language a text is read in, `allegretto` or `standard`
+//            (`LANGUAGES` of next/launch/language.ts), which the commands
+//            check (`languageFinding`), as they check `kernel`. The
+//            launcher's default is `allegretto` (`DEFAULT_LANGUAGE`).
 //
 // The sources, highest first (`SOURCES`): the command line, the project's
 // file, what is built into the launcher. No setting comes from the
@@ -109,7 +114,7 @@ import type { Configuration, ConfigurationSource, Inputs, Phase, Plain, SourceNa
 import { CHECK_NAMES, checkFinding, type CheckSettings } from "../launch/checks.js";
 
 /** The settings, in the order a result lists them. */
-export const SETTINGS = ["steps", "inputs", "later", "ceiling", "restore", "kernel", "phases", "check"] as const;
+export const SETTINGS = ["steps", "inputs", "later", "ceiling", "restore", "kernel", "phases", "check", "language"] as const;
 export type Setting = (typeof SETTINGS)[number];
 
 /** The sources, highest first. */
@@ -125,6 +130,7 @@ export const MAY_SET: Readonly<Record<Setting, readonly SourceName[]>> = {
   kernel: ["command line", "launcher"],
   phases: SOURCES,
   check: SOURCES,
+  language: SOURCES,
 };
 
 /** The shipped phases, by the name the setting `phases` uses. */
@@ -166,6 +172,8 @@ export interface Settings {
   readonly phases?: readonly string[];
   /** The settings of the shipped checks, by name, each value as written (`CHECK_SETTINGS` of next/launch/checks.ts). */
   readonly check?: Readonly<Record<string, string>>;
+  /** The language a text is read in, by name (`LANGUAGES` of next/launch/language.ts). */
+  readonly language?: string;
 }
 
 /** The three sources, as data, by name. A source that sets nothing may be left out. */
@@ -178,6 +186,8 @@ export type Resolved =
       readonly configuration: Configuration;
       /** The kernel variant's name, where a source sets it. The launcher's `Configuration` has no place for it. */
       readonly kernel?: string;
+      /** The language's name, where a source sets it. The launcher's `Configuration` has no place for it: a text is read before the launch. */
+      readonly language?: string;
       /** The settings of the shipped checks that a source sets, each from the highest source that sets it. The launcher is handed the checks, not these. */
       readonly check: CheckSettings;
       /** For each setting that has a value, the source that supplied it, in the order of `SETTINGS`; `inputs` gives one entry for each input, `inputs.<name>`. */
@@ -297,6 +307,7 @@ export function resolve(sources: Sources): Resolved {
   const restore = from("restore");
   const kernel = from("kernel");
   const phases = from("phases");
+  const language = from("language");
   const shape = shapeOf(phases?.value, inputSources.length === 0 ? undefined : inputs, later?.value, ceiling?.value ?? []);
   if (!shape.ok) return { ok: false, findings: shape.findings };
   // The check settings, each by its name from the highest source that sets it, read only under phases that
@@ -328,6 +339,7 @@ export function resolve(sources: Sources): Resolved {
     ok: true,
     configuration,
     ...(kernel === undefined ? {} : { kernel: kernel.value }),
+    ...(language === undefined ? {} : { language: language.value }),
     check: check as CheckSettings,
     sources: [
       ...entry("steps", steps),
@@ -338,6 +350,7 @@ export function resolve(sources: Sources): Resolved {
       ...entry("kernel", kernel),
       ...entry("phases", phases),
       ...checkSources,
+      ...entry("language", language),
     ],
   };
 }
@@ -411,6 +424,7 @@ export function readProjectFile(file: string, text: string): SourceRead {
         break;
       case "restore":
       case "kernel":
+      case "language":
         if (typeof v === "string") settings[key] = v;
         else findings.push(`${file}: ${key} is not a name`);
         break;

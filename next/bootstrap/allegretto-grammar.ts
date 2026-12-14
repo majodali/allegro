@@ -64,7 +64,8 @@
 // each comma-separated, in either order (chunk Q5, part 5). `use NAME`,
 // with the same lists, is parsed so that the reader can refuse it with a
 // reason: its notation needs the parser engine written in Allegretto.
-// `use`, `with` and `without` are no keywords. And two changes
+// `use` is a reserved word, as forms.md §2 says; `with` and `without` are
+// no keywords. And two changes
 // forms.md §5 does not list. `sync` before an indented block, a form of
 // forms.md §2 "Bindings and blocks", is read wherever an indented block
 // may stand; `sync` is no keyword, and stays a name elsewhere. `then` is
@@ -354,6 +355,9 @@ export function allegrettoGrammar(): Grammar {
   // primitive to it. The base grammar reserves it; nothing reads it as a name where the word is due.
   const keywords = g.reserved.get("keywords");
   if (keywords === undefined || !keywords.delete("then")) throw new Error("the present base grammar does not reserve then");
+  // `use` is a reserved word, as `import` is, and no name (forms.md §2, by the maintainer's ruling of
+  // 2026-12-04: Allegretto reserves the seven words its own forms need). The base grammar has no such word.
+  keywords.add("use");
 
   // Every reference resolves, and nothing removed is still referred to.
   const referred = new Set<string>([g.start]);

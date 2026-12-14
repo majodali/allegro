@@ -221,7 +221,7 @@ export const FORMS: Readonly<Record<FormId, FormInfo>> = {
   "&& || !": { standsFor: "the kernel's conditional" },
   "claim": { standsFor: "the kernel's claim" },
   "kernel name": {
-    standsFor: "a kernel primitive Allegretto binds a name to: then, also, first, attempt, describe, build, refuse, assume, undecided, get, count, put, key, kind, symbol, spelling, specialize, sample, made",
+    standsFor: "a kernel primitive Allegretto binds a name to: then, also, first, attempt, describe, build, refuse, assume, undecided, get, count, put, key, kind, symbol, spelling, specialize, sample, made, register, carried, apply",
   },
   "integer operator": { standsFor: "a shipped primitive on signed 64-bit integers: int.add and its kin" },
   "== !=": { standsFor: "same(a, b), and if(same(a, b), false, true)" },
@@ -269,16 +269,20 @@ const NAMESPACES: readonly string[] = ["int", "float", "text", "bits"];
  * and claims", and `get` and `count` of §4 item 3), and `specialize` and
  * `sample`, which the maintainer ruled the emitter writes by their names;
  * forms.md does not state those two yet. `made` is the kernel's since the
- * module loader (the kernel stream's PR #329), added the same way.
+ * module loader (the kernel stream's PR #329), added the same way, and so
+ * are `apply`, which forms.md lists, and `register` and `carried`, the
+ * two of metadata fields (`next/ext/examples/units.alg` writes both). A
+ * text that binds one of these names has its own: the text's block is
+ * inside the one that binds them.
  */
 export const KERNEL_NAMES: readonly string[] = [
   "then", "also", "first", "attempt", "describe", "build", "refuse", "assume", "undecided", "get", "count", "claim", "put", "key", "kind", "symbol", "spelling",
-  "specialize", "sample", "made",
+  "specialize", "sample", "made", "register", "carried", "apply",
 ];
 /** Every kernel primitive a record of this emitter may name. */
 export const KERNEL_WRITTEN: readonly string[] = [
-  "also", "assume", "attempt", "block", "build", "claim", "count", "describe", "first", "get", "if", "join", "key", "kind", "length", "made", "put", "refuse", "same",
-  "sample", "slice", "specialize", "spelling", "symbol", "then", "undecided",
+  "also", "apply", "assume", "attempt", "block", "build", "carried", "claim", "count", "describe", "first", "get", "if", "join", "key", "kind", "length", "made",
+  "put", "refuse", "register", "same", "sample", "slice", "specialize", "spelling", "symbol", "then", "undecided",
 ];
 /** The operators of forms.md §2 that stand for a shipped primitive, with its name. */
 const INT_OPERATORS: Readonly<Record<string, string>> = {

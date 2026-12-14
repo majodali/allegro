@@ -142,7 +142,7 @@ const HELPERS = [
   "export made_around_long(t) =>\n  big = slow(pat_slow, t, 0)\n  x => x + big + byte(t, 0) + run(prog, x)",
   "export made_use(f, t, x) => f(t)(x)",
   // A maker and what uses its function, under one entry (2026-12-10): `specialize` is given the function this makes.
-  "export under_entry(f, use) => (t, x) => use(f, t, x)",
+  "export under_entry(f, user) => (t, x) => user(f, t, x)",
   "export made_use_structure(f, t, x) => f(0).a(x) + f(0).b(x, 1)",
   "export made_text = \" a\"",
   "export made_blanks = \"    a\"",

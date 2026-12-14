@@ -145,7 +145,7 @@ the kernel's evaluation chapter.
 **This plan's own chunks** are documents; the header's commands decide
 them.
 
-**The present tree's gate stays green.** `npm run test:shards` remains
+**(Ruled otherwise on 2026-12-14: the present tree's gate left CI, `docs/plans/clean-up.md` §9. The tree stays as the oracle and as the bootstrap's parser until it is deleted.)** **The present tree's gate stays green.** `npm run test:shards` remains
 in CI unchanged. It is the oracle's health, not a constraint on the new
 tree: no case of it binds the new tree except through its class in the
 acceptance corpus.
@@ -387,7 +387,8 @@ the other's conversation.
    session brings each line to the maintainer and records the ruling in
    the inventory. Only the review session checks a line off.
 6. **The decision map is the status of the program.** A row's state is
-   one of: none, carried, adapted, written, proved. A stream moves its
+   one of: none, carried, adapted, written, proved, or not needed for
+   a decision with nothing to build in the new tree. A stream moves its
    own rows in the PR that earns the move. The orchestrating session's
    board reads the map.
 7. **Status documents** follow the rule of `docs/backlog.md`,

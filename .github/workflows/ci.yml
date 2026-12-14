@@ -1,23 +1,25 @@
-# CI (B-005): typecheck + full test suite on every push and PR.
-# The test suite is the landing gate — it includes the boundary-test
-# harness (lint ratchet, invariant walks, registry completeness), the
-# doc-reference lint, and the .alg file corpus.
+# CI: the gate of every push to main and every pull request.
 #
-# The jobs (B-196, at the kernel stream's request in its PR #484): the
-# gate ran as one job of 23 minutes, 20 of them the new tree's tests. It
-# now runs side by side, and the job `test` at the end is the one check a
-# merge requires: it passes only where every job before it passed.
+# The jobs. The job `test` at the end is the one check a merge requires:
+# it passes only where every job before it ended as it should.
 #
-#   present        the present tree: lane check, IR lint, typecheck, suite
+#   changes        whether the push holds code, or documents alone
+#   documents      the document lints (links, reading order, references,
+#                  IR files); the only job a change to documents waits for
 #   records        the records the new tree's tests start from, made once
 #                  (npm run build:next), kept between runs by a hash of
 #                  what makes them, and handed to the jobs below
-#   next (1 to 4)  the new tree's tests, in four shares
+#   next (1 to 6)  the new tree's tests, in six shares
 #                  (npm run test:next:shard): together the files of
 #                  npm run test:next, each in exactly one share
 #   next-checks    the new tree's typecheck, its tests on the reference
 #                  kernel, the decision map and the corpus
 #   test           the gate
+#
+# The present tree's gate (its typecheck, suite and lints) left CI on
+# 2026-12-14 by the maintainer's ruling: the present tree stays only as
+# the oracle the corpus runs beside and as the bootstrap's parser
+# (docs/plans/clean-up.md).
 name: CI
 
 on:
@@ -36,17 +38,44 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  present:
-    name: present tree
+  changes:
+    # What the push changed, so that a change to documents alone does not
+    # wait for tests it cannot break. A push to main counts as code.
+    name: what changed
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.kind.outputs.code }}
     steps:
       - uses: actions/checkout@v4
         with:
           # Two commits: on a pull_request event HEAD is the PR's merge
-          # commit, and its first parent is the base tip, so the lane check
-          # below diffs `HEAD^1...HEAD` — exactly the PR's files.
+          # commit and its first parent is the base tip, so `HEAD^1 HEAD`
+          # is exactly the PR's files.
           fetch-depth: 2
+      - id: kind
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          code=true
+          if [ "$EVENT" = "pull_request" ]; then
+            # Documents: files under docs/, and Markdown files at the root and
+            # in .github/. Anything else is code. So is the one document the new
+            # tree's checks read (next/tools/decision-map.ts), and Markdown
+            # under next/, which a test may read.
+            if ! git diff --name-only HEAD^1 HEAD | grep -vxF 'docs/plans/book-pass-inventory.md' | grep -qvE '^docs/|^[^/]+\.md$|^\.github/[^/]+\.md$'; then
+              if ! git diff --name-only HEAD^1 HEAD | grep -qxF 'docs/plans/book-pass-inventory.md'; then code=false; fi
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "code: $code"
+
+  documents:
+    name: documents
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -56,22 +85,18 @@ jobs:
         # `mtool ir check` is not published as a package; its node_modules
         # are committed, so a shallow clone is the whole install.
         run: git clone --quiet --depth 1 https://github.com/majodali/methodology-tools "$RUNNER_TEMP/methodology-tools"
-      - name: IR lint (B-173) — every IR passes the methodology's checks
+      - name: The document lints — links, the reading order, references, the IR files
         env:
           MTOOL_HOME: ${{ runner.temp }}/methodology-tools
-        run: npm run lint:ir
-      - name: Typecheck (sanctioned invocation)
-        run: bash scripts/typecheck.sh
-      - name: Test suite (full landing gate, sharded)
-        # Same 1197 tests, run as N processes with the gate applied to the
-        # aggregate (scripts/test-shards.mjs). `npm test` remains the
-        # sequential entry point for local work.
-        env:
-          MTOOL_HOME: ${{ runner.temp }}/methodology-tools
-        run: npm run test:shards
+        run: |
+          npm run lint:docs:check
+          npx tsx scripts/doc-ref-lint.ts
+          npm run lint:ir
 
   records:
     name: new tree, records
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -103,15 +128,16 @@ jobs:
           retention-days: 1
 
   next:
-    name: new tree, tests ${{ matrix.share }} of 4
-    needs: records
+    name: new tree, tests ${{ matrix.share }} of 6
+    needs: [changes, records]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       # Every share runs to its end: one failing share does not hide another's.
       fail-fast: false
       matrix:
-        share: [1, 2, 3, 4]
+        share: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -124,13 +150,14 @@ jobs:
           name: next-built
           path: dist/next-built
       - name: "New tree (B-196): one share of npm run test:next"
-        # The four shares together are the files of `npm run test:next`,
+        # The six shares together are the files of `npm run test:next`,
         # each in exactly one (next/tools/test-shard.ts).
-        run: npm run test:next:shard -- ${{ matrix.share }}/4
+        run: npm run test:next:shard -- ${{ matrix.share }}/6
 
   next-checks:
     name: new tree, checks
-    needs: records
+    needs: [changes, records]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -153,19 +180,27 @@ jobs:
 
   test:
     # The one check a merge requires, by this name. It runs whatever the
-    # jobs before it did, and passes only where each of them passed: a job
-    # that failed, was cancelled or was skipped fails it.
+    # jobs before it did. The document lints must have passed. The new
+    # tree's jobs must have passed where the change holds code, and are
+    # skipped where it holds documents alone; a job that failed or was
+    # cancelled fails it either way.
     name: test
     if: always()
-    needs: [present, records, next, next-checks]
+    needs: [changes, documents, records, next, next-checks]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every job of the gate passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CODE: ${{ needs.changes.outputs.code }}
+          CHANGES: ${{ needs.changes.result }}
+          DOCUMENTS: ${{ needs.documents.result }}
+          TESTS: ${{ needs.records.result }} ${{ needs.next.result }} ${{ needs.next-checks.result }}
         run: |
-          echo "present, records, next, next-checks: $RESULTS"
-          for r in $RESULTS; do
-            if [ "$r" != "success" ]; then echo "a job of the gate did not pass: $r"; exit 1; fi
+          echo "changes: $CHANGES (code: $CODE); documents: $DOCUMENTS; records, next, next-checks: $TESTS"
+          if [ "$CHANGES" != "success" ] || [ "$DOCUMENTS" != "success" ]; then echo "a job of the gate did not pass"; exit 1; fi
+          want=success
+          if [ "$CODE" = "false" ]; then want=skipped; fi
+          for r in $TESTS; do
+            if [ "$r" != "$want" ]; then echo "a job of the gate did not end as $want: $r"; exit 1; fi
           done

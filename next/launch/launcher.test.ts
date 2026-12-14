@@ -1197,7 +1197,7 @@ test("npm run allegretto refuses a project file with a finding: a setting it may
     assert.equal(notJson.status, 1);
     fs.writeFileSync(project, JSON.stringify({ budget: 3 }));
     const unknown = command("allegretto.ts", [file]);
-    assert.equal(unknown.stderr, `${project}: "budget" is not a setting; the settings are steps, inputs, later, ceiling, restore, kernel, phases, check\n`);
+    assert.equal(unknown.stderr, `${project}: "budget" is not a setting; the settings are steps, inputs, later, ceiling, restore, kernel, phases, check, language\n`);
     assert.equal(unknown.status, 1);
     fs.rmSync(project);
     const none = command("allegretto.ts", [file]);

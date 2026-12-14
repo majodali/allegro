@@ -60,7 +60,7 @@ import { testLines, testMessages } from "../launch/test-output.js";
 import { shippedByName } from "../prims/index.js";
 import { FORMS, type FormId } from "../bootstrap/emit.js";
 import { drive } from "../bootstrap/driver.js";
-import { emitted, isImportedText, milestoneOf, programFiles, readCheckLines, readClaimLines, readPhases, readPins, readReports, readServes, readStatus, readSummary, readTestLines, readUntouchedLines, readUnder, runProgram, PROGRAMS_DIR, STEPS } from "./allegretto.js";
+import { emitted, isImportedText, milestoneOf, programFiles, readCheckLines, readClaimLines, readLanguage, readPhases, readPins, readReports, readServes, readStatus, readSummary, readTestLines, readUntouchedLines, readUnder, runProgram, PROGRAMS_DIR, STEPS } from "./allegretto.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const FILES = programFiles(ROOT);
@@ -945,4 +945,44 @@ test("program m3/checks-waiting-error.alg ends at its findings and runs nothing;
   const passed = await runProgram(text(file).replace("// check: waiting = error\n", "").replace(/\/\/ (end|reports|summary):.*\n/g, "") + "// expect: ran\n// end: completed\n", file);
   assert.deepEqual(passed.problems, []);
   assert.deepEqual(passed.messages, [], "a claim that waits is passed by default");
+});
+
+// ── The language line (chunk Q11 (a text in the standard language, read by the engine)) ──
+
+test("the language line is read as the convention states: standard or allegretto, at most one line; none is Allegretto", () => {
+  assert.deepEqual(readLanguage("capability output\n"), { language: undefined, problems: [] });
+  assert.deepEqual(readLanguage("// language: standard\nprint(1)\n"), { language: "standard", problems: [] });
+  assert.deepEqual(readLanguage("//language:   allegretto  \n"), { language: "allegretto", problems: [] });
+  assert.deepEqual(readLanguage("// language: klingon\n").problems, ['the line "// language: klingon" names no language: the languages are allegretto and standard']);
+  assert.ok(readLanguage("// language: standard\n// language: standard\n").problems.includes("the program has two `// language:` lines"));
+});
+
+test("a program with a language line that names no language, or two, fails and is not launched", async () => {
+  const unknown = await runProgram("// language: klingon\ncapability output\noutput.write(\"x\")\n// expect: x\n// end: completed\n");
+  assert.deepEqual([unknown.lines, unknown.end, unknown.result], [[], null, undefined]);
+  assert.ok(unknown.problems.some((p) => /names no language/.test(p)), JSON.stringify(unknown.problems));
+  const two = await runProgram("// language: standard\n// language: allegretto\nprint(1)\n// expect: 1\n// end: completed\n");
+  assert.ok(two.problems.includes("the program has two `// language:` lines"), JSON.stringify(two.problems));
+});
+
+test("the programs of the standard language are there, in milestone 4's directory, each with its language line, and each names cases", () => {
+  const standard = FILES.filter((f) => readLanguage(text(f)).language === "standard");
+  for (const name of ["logical", "types", "objects"]) assert.ok(standard.includes(`${PROGRAMS_DIR}/m4/${name}.alg`), name);
+  for (const file of standard) {
+    assert.equal(milestoneOf(file), 4, file);
+    assert.ok(readPins(text(file)).realises.length > 0, file);
+  }
+});
+
+test("a program of the standard language is read by the engine, the texts it imports beside it too, and a text the engine refuses passes with the finding it states", async () => {
+  const texts: Record<string, string> = { "q11/helper.alg": "export twice(x) => x + x\n" };
+  const readText = (f: string): string | undefined => texts[f];
+  const ran = await runProgram("// language: standard\nimport helper\nprint(helper.twice(4))\n// expect: 8\n// end: completed\n", "q11/main.alg", readText);
+  assert.deepEqual([ran.problems, ran.lines, ran.end], [[], ["8"], "completed"]);
+  // The same text read as Allegretto is refused: print is bound nowhere there.
+  const asAllegretto = await runProgram("import helper\nprint(helper.twice(4))\n// expect: 8\n// end: completed\n", "q11/main.alg", readText);
+  assert.ok(asAllegretto.findings.length > 0);
+  const refused = await runProgram("// language: standard\nprint(zork)\n// end: refused: the name zork is bound nowhere in the text\n", "q11/free.alg", readText);
+  assert.ok(refused.findings.some((f) => f.startsWith("q11/free.alg:2:7: ")), JSON.stringify(refused.findings));
+  assert.deepEqual(refused.problems, []);
 });
