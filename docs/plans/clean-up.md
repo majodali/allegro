@@ -319,6 +319,15 @@ So all thirteen asks stand as recommended, and:
 
 ## 10. The order of work
 
+**Ruled further on 2026-12-14**, in session: the five pull requests
+the suspended streams left open are taken over and merged; the
+present tree's gate is retired from CI before cut one, so that cut
+one is deletion only; and the gate is to be made faster, "the
+biggest thing slowing us down presently". The gate's first change
+is in CI's workflow: no present-tree job, a change to documents
+alone waits for the document lints only, and the new tree's tests
+run in six shares where they ran in four.
+
 Each line is one pull request, merged on green where it opens no
 ask.
 
