@@ -157,6 +157,16 @@ export const CASES: readonly SpecializationCase[] = [
     ],
     specialized: "shown",
     calls: ["5, 2", "5, 4", "5, 0"],
+    // `out.concat([Sq(a)])` hands the method a list of one argument, and that argument is a list holding an
+    // unknown: no entry of the list of arguments is known. Its shape is: one argument. Found on 2026-12-14: the
+    // list was handed over as not known, the method's parameters were not bound, and a call of the made function took
+    // 1,570 steps where it now takes 1,284. A structure written out is known by its shape where no entry is known.
+    trace: [
+      {
+        says: "the call of concat hands over its list of arguments known in part, though no entry of it is known",
+        holds: (lines) => lines.some((l) => l.at === "2:71" && l.did.what === "met" && l.did.arguments[1]?.known === "part" && l.did.arguments[1].unknowns === 1),
+      },
+    ],
   },
   {
     // A loop that hands itself an array written out, holding what it was given: `[n]`. The array is typed

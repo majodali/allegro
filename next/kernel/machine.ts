@@ -3150,7 +3150,7 @@ export const createMachine: CreateKernel = () => {
         holes.push(hole);
         return [key, hole as V] as const;
       });
-      if ((knownEntries === 0 && fieldedEntries === 0) || unknown.length === 0) return undefined;
+      if ((knownEntries === 0 && fieldedEntries === 0 && !(writtenOut.has(x) && x.entries.length > 0)) || unknown.length === 0) return undefined;
       const template = new Struct(entries);
       templates.set(template, holes);
       // Met inside a call of the same function, the structure is known in part only as it was there: the
