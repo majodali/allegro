@@ -2636,7 +2636,7 @@ export const createMachine: CreateKernel = () => {
         const x = leftOf(q.of);
         const carried = x === undefined || x instanceof Expr || q.field === undefined ? undefined : carriedBy(x);
         const held = carried === undefined ? undefined : [...carried].find(([f]) => f.fqn === q.field?.fqn);
-        return held === undefined ? undefined : { value: held[1], rests: [] };
+        return held === undefined ? undefined : { value: seen(held[1]), rests: [] };
       },
       fields: (_p, of) => {
         const x = leftOf(of);
