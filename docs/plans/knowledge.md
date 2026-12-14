@@ -514,3 +514,151 @@ Steps 2 and 6 are the ones that should move a figure. Steps 3 to
   and what is known of its parts, true wherever the node is used.
 - **Held for a branch**: known only under a condition not
   decided, and dropped on leaving it.
+
+## 11. Ruled and revised, 2026-12-14
+
+### 11.1 Ruled
+
+The maintainer, on the asks of §9:
+
+- Asks 1, 2 and 6: yes.
+- Ask 4: the bounds stand for now. They may be adjusted, or
+  replaced by a bound for each case.
+- Ask 5: the kernel's alone for now, changed if a use is found.
+- Ask 7: the parser engine is traced last.
+- Ask 8: the four terms are ratified.
+- Ask 3 is open: §11.3 answers the question asked of it.
+
+### 11.2 Revised: knowledge is a memo of questions asked
+
+The maintainer's comments on §7 correct the draft in one way that
+runs through it. §3 and §4 read as if `knowledge` were filled in
+as expressions are made. It is not. **Nothing is found until a
+consuming expression asks.** The expression left is the record;
+`knowledge` on a node is the memo of the questions that were
+asked of that node and what each answered.
+
+- **The questions are a fixed, small set.** What is its type?
+  What are its keys? What is its entry under `k`? What do all its
+  entries have in common? Is this condition true of it? Is it the
+  same as this? The items of §3.2 are the forms an answer takes.
+- **A question is answered by the head of the node**, from one
+  table: for each head, how the answer follows from the answers
+  of the parts. The table is the whole of the rules. No primitive
+  sets anything.
+- **A field's value is read where the field is written.** The
+  type of a value a writer was applied to is read at the writer's
+  node. It is not copied into `knowledge` of anything.
+- **A test follows.** With the memo off, every question is
+  answered again from the expression. A function made with the
+  memo off is the function made with it on. That holds the memo
+  to the expression, and is run over the cases.
+
+This replaces way 2 of §4 as worded, risk 3 of §7 and risk 6 of
+§7. `items` is not set by the primitives that make a structure.
+It is the answer to "what do all its entries have in common",
+asked of a node. The table says, for each primitive that makes a
+structure from others, where the entries of its result come from:
+
+| Head | The entries of the result |
+|---|---|
+| a structure written out | the entries written |
+| the join of two | the entries of the first and of the second |
+| a slice | some of the entries of what is sliced |
+| an entry put | the entries of the first, and what is put |
+| a conditional not decided | the entries of one branch or of the other |
+| a call of an instance | asked of what the instance left, in its terms |
+| a parameter of an instance | asked of the call the instance was made for |
+
+One such row for a head serves every question about all entries,
+not only their type.
+
+### 11.3 Where a branch's facts are held
+
+Asked on ask 3: is the branch a subnode of the same expression,
+with the facts in that node?
+
+**The fact is already a node of the expression.** A conditional
+not decided is left as one node with three parts: the condition
+and the two branches. The condition is the fact. It is true
+throughout the second part and false throughout the third.
+Nothing is copied.
+
+**What cannot hold it is a node inside the branch.** Inside `if n
+== 0 then f(n) else g(n)`, the `n` of the first branch and the
+`n` of the second are one node. Two expressions of the same
+content are joined, so a part of a branch may also be a part of
+something outside it. A conclusion drawn from the condition is
+true of the branch, and not of the nodes in it.
+
+**So the memo goes on the branch's place in the conditional.**
+The conditional's node has a memo for its second part and one for
+its third. "Under this condition, what is the type of `n`?" is
+answered from the condition and kept there. While a branch is
+evaluated, the kernel holds the list of the conditionals it is
+inside and which part of each: that list is what "in force"
+means, and it holds references to nodes and no facts of its own.
+
+Ask 3, restated: **is that right — the condition's node is the
+fact, the memo is on the branch's place in the conditional, and
+the kernel holds only the list of branches it is inside?**
+
+### 11.4 Which instance a call meets: by what the body asked
+
+Way 4 of §4 said a call hands over the whole pair and meets the
+instance made for the same pair. That is wrong, and the kernel
+does better today. Revised:
+
+- An instance is first made knowing nothing. Its body is
+  evaluated, and **what it asks of each parameter is recorded.**
+- A call is matched on the answers to those questions alone. What
+  the call knows beyond them cannot change the body, and is not
+  looked at.
+- Where the call knows an answer the body asked for, an instance
+  is made beside the first, knowing it.
+
+This answers the maintainer's point on risk 2. A call that knows
+more than an instance needs meets that instance: the surplus is
+never asked. Two calls that know different things meet one
+instance where the body asked about neither difference.
+
+More instances are not only memory. Three examples:
+
+1. **A loop closes only by meeting itself.** The call a function
+   makes to itself becomes a loop when it meets the instance
+   whose body is open. Where it never does, there is no loop:
+   each turn makes the next. `build(n, out) => if n == 0 then out
+   else build(n - 1, [n])` made 1,235 instances and spent 100,000
+   steps without making a function
+   (`docs/records/book-pass/conforming-type.md` §25.5).
+2. **A fact that moves each turn.** `walk(i) => … walk(i + 1)`
+   under `if i < k`. If the instance is made knowing "`i < k`"
+   said of the caller's expression, the next call knows "`i + 1 <
+   k`", then "`i + 2 < k`". No two are the same. The question the
+   body asks is "is my parameter less than `k`", and the answer
+   is yes each turn: asked that way, one instance serves.
+3. **Each instance is written out.** Case `built` made 117
+   instances and wrote 9,366 parts before today's changes. The
+   steps allowed for a specialization are spent on making them.
+
+What stays open is the maintainer's harder case: two instances
+that overlap, neither knowing all the other does, where part of
+the work could be shared. Nothing here shares it. Each is made
+whole. Whether that costs enough to matter is not measured.
+
+### 11.5 Asks
+
+1. **Is §11.2 the model: nothing found until asked, a fixed set
+   of questions, one table by head, `knowledge` as the memo, and
+   the test with the memo off?** Recommended: yes.
+2. **Is §11.3 right for a branch's facts?** Recommended: yes.
+3. **Is §11.4 right: a call is matched on what the body asked,
+   and overlapping instances are left as they are until
+   measured?** Recommended: yes.
+
+### 11.6 Terms introduced
+
+- **Question**: one of the fixed set of things asked of a node
+  (§11.2). An item is the form of its answer.
+- **Table**: for each head of a node, how the answer to each
+  question follows from the answers of the node's parts.
