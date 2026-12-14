@@ -41,6 +41,7 @@ test("the helper gives the variant switched to, and refuses a name that is no va
   assert.equal(usedVariant(), "reference");
 });
 
+await import("./engine-reader.test.js");
 await import("./files.test.js");
 await import("./http.test.js");
 await import("./allegro.test.js");

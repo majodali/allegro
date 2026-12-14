@@ -2996,6 +2996,35 @@ The maintainer confirmed the word on 2026-12-08, after the kernel
 stream's audit of Part II found eight such decisions. A row at that
 state names no unit. No row is moved here.
 
+### 2026-12 — The emitter writes `register`, `carried` and `apply` (B-196)
+
+B-196 (the rebuild's acceptance side). The kernel has the primitives
+`register` and `carried` since the kernel stream's metadata fields, and
+`apply` before them. The bootstrap's emitter binds the three names as
+it binds the other kernel names, in the block around a text's own, so a
+text that binds one of them has its own. `next/ext/examples/units.alg`
+is now a text both readers make the same module of.
+
+### 2026-12 — A text in the standard language, read by the engine (B-196, chunk Q11 (a text in the standard language, read by the engine))
+
+B-196 (the rebuild's acceptance side). `npm run allegro` takes the
+setting `language`: `--language standard`, or `"language"` in the
+project's file. With `standard` the kernel stream's engine and loader
+read the text, and the records they make are launched as the driver's
+are (`next/launch/engine-reader.ts`). The default stays `allegretto`, so
+no existing invocation changes. The corpus gains the line
+`// language: standard`, and three programs of milestone 4 under `m4/`:
+the present tree's `tests/logical.alg`, `tests/types.alg` and
+`tests/objects.alg` as written, which realise 41 pins.
+
+### 2026-12 — The bootstrap's reader reserves `use` (B-196)
+
+B-196 (the rebuild's acceptance side). The forms reserve `use`, as they
+do `import`. The bootstrap's reader now refuses a text that binds it,
+as a binding, a function's name, a parameter or `x <- e`. It waited on
+two test texts of the kernel stream that bound the word, which their PR
+#474 renamed. The line `use NAME` is refused with its reason as before.
+
 ### 2026-12 — The new tree's tests in four CI jobs, and the records made once (B-196)
 
 B-196 (the rebuild's acceptance side). The kernel stream asked for both
