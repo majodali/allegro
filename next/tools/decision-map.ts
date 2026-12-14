@@ -64,7 +64,14 @@ export const PRESENTS = ["settled", "partly built", "open"] as const;
 export type Present = (typeof PRESENTS)[number];
 export const OWNERS = ["R", "Q", "none"] as const;
 export type Owner = (typeof OWNERS)[number];
-export const STATES = ["none", "carried", "adapted", "written", "proved"] as const;
+export const STATES = ["none", "carried", "adapted", "written", "proved", "not needed"] as const;
+/**
+ * The state of a decision with nothing to build in the new tree: it says
+ * how the present tree's host code is organised (the maintainer's
+ * confirmation of 2026-12-08, on the audit of docs/records/book-pass/part-2-audit.md).
+ * A row at this state names no unit.
+ */
+export const NOT_NEEDED: State = "not needed";
 export type State = (typeof STATES)[number];
 
 /** The chapters whose decisions phase 1 of the book pass left held, not ruled. */
@@ -203,7 +210,7 @@ export const NOTE =
   "The decision map (B-196, docs/plans/rebuild.md §1 'Decision map' and §8 rule 6): one row per decision of docs/plans/book-pass-inventory.md, in its order, one row per line. " +
   "title, part, chapter, type, present (status against the present code) and held are copied from the inventory, and owner follows the owner rule (Part I none; Parts II to IV and the chapter 'The kernel's interface' R, the kernel stream; Part V and the rest of Part VI Q, the acceptance stream); " +
   "next/tools/decision-map.ts --sync rewrites them, so nobody edits them by hand. " +
-  "state (none, carried, adapted, written, proved), unit (a path under next/ that realises the decision, required once state is not none) are edited by the owning stream only, on its own rows, in the PR that earns the move; a row owned by none stays at state none. " +
+  "state (none, carried, adapted, written, proved, or not needed for a decision with nothing to build in the new tree), unit (a path under next/ that realises the decision, required at carried, adapted, written and proved, and null at not needed) are edited by the owning stream only, on its own rows, in the PR that earns the move; a row owned by none stays at state none. " +
   "Checked by npm run lint:decisions (next/tools/decision-map.ts --check) in CI.";
 
 /** A fresh row for a derived decision. */
@@ -252,7 +259,7 @@ export function checkMap(derived: Derived[], map: unknown, fileExists: (rel: str
   derived.forEach((d, i) => index.set(d.title, i));
   const byTitle = new Map<string, number[]>();
   const owners: Record<string, number> = { R: 0, Q: 0, none: 0 };
-  const states: Record<string, number> = { none: 0, carried: 0, adapted: 0, written: 0, proved: 0 };
+  const states: Record<string, number> = Object.fromEntries(STATES.map((s) => [s, 0]));
   let lastIndex = -1;
   let lastTitle = "";
 
@@ -291,7 +298,9 @@ export function checkMap(derived: Derived[], map: unknown, fileExists: (rel: str
       else if (!fileExists(unit)) findings.push(`${label}: unit ${unit} does not exist`);
     }
     if (typeof state === "string" && state !== "none" && (STATES as readonly string[]).includes(state)) {
-      if (unit === null || unit === undefined) findings.push(`${label}: state ${state} with no unit`);
+      if (state === NOT_NEEDED) {
+        if (unit !== null && unit !== undefined) findings.push(`${label}: state ${state} with a unit; a decision with nothing to build names none`);
+      } else if (unit === null || unit === undefined) findings.push(`${label}: state ${state} with no unit`);
       if (r.owner === "none") findings.push(`${label}: state ${state} on a row owned by none`);
     }
     if ("cases" in r) findings.push(`${label}: cases is stored; the cases of a decision are derived from ${CASES_PATH} (--cases)`);
@@ -310,7 +319,7 @@ export function checkMap(derived: Derived[], map: unknown, fileExists: (rel: str
   const verdict = findings.length === 0 ? "consistent" : `${findings.length} finding(s)`;
   const summary =
     `decision-map: ${rows.length} rows · R ${owners.R} · Q ${owners.Q} · none ${owners.none} · ` +
-    `state none ${states.none}, carried ${states.carried}, adapted ${states.adapted}, written ${states.written}, proved ${states.proved} — ${verdict}`;
+    `state ${STATES.map((s) => `${s} ${states[s]}`).join(", ")} — ${verdict}`;
   return { findings, summary };
 }
 
