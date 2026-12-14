@@ -136,6 +136,7 @@ import { shipped } from "../prims/index.js";
 import { resolve, type Settings } from "../tools/configuration.js";
 import type { CheckSettings } from "./checks.js";
 import { DEFAULT_KERNEL, variantFinding } from "./kernel-variant.js";
+import { DEFAULT_LANGUAGE, languageFinding } from "./language.js";
 import { describe, launch, type Configuration, type ConfigurationSource, type LaunchEnd, type LaunchOutcome, type Target } from "./launcher.js";
 import { output } from "./output.js";
 import { realClock, virtualClock } from "./clock.js";
@@ -231,6 +232,13 @@ export interface TerminalConfiguration {
   readonly kernel: string;
   /** The settings of the shipped checks the sources set (`shippedChecks` of next/launch/checks.ts). */
   readonly check: CheckSettings;
+  /**
+   * The language the text is read in, for an entry that reads a text: the
+   * command line's, else the project's file's, else the launcher's default
+   * (`DEFAULT_LANGUAGE` of next/launch/language.ts). None for `npm run
+   * launch`, which reads a saved program.
+   */
+  readonly language?: string;
 }
 
 /**
@@ -239,14 +247,25 @@ export interface TerminalConfiguration {
  * ceiling and the default kernel variant. A kernel variant's name that is
  * no variant is a finding. On a finding hands them to `refuse`, which by
  * default writes each to stderr and exits 1, before anything is evaluated.
+ * An entry that reads a text passes `readsText`: the launcher then also
+ * gives the default language, and a language's name that is no language
+ * is a finding, before anything is read (chunk Q11 (a text in the standard
+ * language, read by the engine)).
  */
-export function resolveOnTerminal(commandLine: Settings, file?: Settings, refuse: (findings: readonly string[]) => never = failFindings): TerminalConfiguration {
-  const r = resolve({ "command line": commandLine, ...(file === undefined ? {} : { file }), launcher: { ceiling: TERMINAL_CEILING, kernel: DEFAULT_KERNEL } });
+export function resolveOnTerminal(commandLine: Settings, file?: Settings, refuse: (findings: readonly string[]) => never = failFindings, readsText = false): TerminalConfiguration {
+  const r = resolve({
+    "command line": commandLine,
+    ...(file === undefined ? {} : { file }),
+    launcher: { ceiling: TERMINAL_CEILING, kernel: DEFAULT_KERNEL, ...(readsText ? { language: DEFAULT_LANGUAGE } : {}) },
+  });
   if (!r.ok) refuse(r.findings);
   const kernel = r.kernel ?? DEFAULT_KERNEL;
   const finding = variantFinding(kernel);
   if (finding !== undefined) refuse([finding]);
-  return { configuration: r.configuration, sources: r.sources, kernel, check: r.check };
+  const language = readsText ? (r.language ?? DEFAULT_LANGUAGE) : undefined;
+  const unknown = language === undefined ? undefined : languageFinding(language);
+  if (unknown !== undefined) refuse([unknown]);
+  return { configuration: r.configuration, sources: r.sources, kernel, check: r.check, ...(language === undefined ? {} : { language }) };
 }
 
 /**

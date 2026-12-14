@@ -12,9 +12,10 @@
 // part 5, for `// phases: check, run` and the `// check claim at:` line;
 // chunk Q13, part 6, for `// phases: test`, `// phases: check, test` and
 // the `// test:` line; chunk Q13, part 7, for the shipped checks and the
-// `// check:`, `// broader claim at:` and `// untouched:` lines): how a
-// program under next/corpus/allegretto/ states what it must do, and how it
-// is run and compared. The convention is next/corpus/allegretto/README.md.
+// `// check:`, `// broader claim at:` and `// untouched:` lines; chunk Q11
+// (a text in the standard language, read by the engine), for the
+// `// language:` line): how a program under next/corpus/allegretto/ states
+// what it must do, and how it is run and compared. The convention is next/corpus/allegretto/README.md.
 // One implementation, used by the programs' test
 // (next/corpus/allegretto.test.ts) and by the harness's mode `--next`
 // (next/corpus/harness.ts).
@@ -142,9 +143,17 @@
 //                             `report.status`, 0 where it hands none: a
 //                             whole number from 0 to 255. At most one line.
 //                             A program that states none is not compared
-//                             on it.
+//                             on it;
+//   // language: standard    the program is a text of the standard language,
+//                             read by the kernel stream's engine and loader
+//                             in the usual configuration (`readByEngine` of
+//                             next/launch/engine-reader.ts). At most one
+//                             line; `allegretto` and `standard` are its
+//                             values (`LANGUAGES` of next/launch/language.ts).
+//                             A program that states none is Allegretto.
 // A program is emitted with the texts it imports by the bootstrap's driver
-// (next/bootstrap/driver.ts), and its records run by the launcher of
+// (next/bootstrap/driver.ts), or read with them by the engine where its
+// language is the standard language, and its records run by the launcher of
 // next/launch/launcher.ts on a kernel of the variant the caller gives,
 // by default the variant in use (`createKernel` of
 // next/launch/kernel-variant.ts), the imported ones loaded first, with the output capability, the timer capability, the
@@ -200,6 +209,7 @@ import { http, type HttpRequest } from "../launch/http.js";
 import { scriptedTransport, type Served } from "../launch/scripted-transport.js";
 import { collector, HIGHEST_STATUS, LEVELS, messageLine, report, type ReportMessage } from "../launch/report.js";
 import { shipped, shippedByName } from "../prims/index.js";
+import { LANGUAGES, type Language } from "../launch/language.js";
 
 /** Where the programs are, relative to the repository root. */
 export const PROGRAMS_DIR = "next/corpus/allegretto";
@@ -410,6 +420,44 @@ export function readPhases(text: string): { phases: string[] | undefined; proble
     else phases ??= names;
   }
   return { phases, problems };
+}
+
+/**
+ * A program's `// language:` line: the language it is read in, or
+ * undefined where it states none, which is Allegretto; and the problems of
+ * the lines that cannot be read. A name that is no language and two lines
+ * are problems.
+ */
+export function readLanguage(text: string): { language: Language | undefined; problems: string[] } {
+  let language: Language | undefined;
+  const problems: string[] = [];
+  let lines = 0;
+  for (const line of text.split("\n")) {
+    const m = /^\s*\/\/\s*language:\s?(.*)$/.exec(line);
+    if (m === null) continue;
+    if (++lines === 2) problems.push("the program has two `// language:` lines");
+    const name = m[1].trim();
+    if (!(LANGUAGES as readonly string[]).includes(name)) problems.push(`the line ${JSON.stringify(line.trim())} names no language: the languages are ${LANGUAGES.join(" and ")}`);
+    else language ??= name as Language;
+  }
+  return { language, problems };
+}
+
+/**
+ * The records of a text of the standard language and of the modules it
+ * imports, read by the engine (`readByEngine` of
+ * next/launch/engine-reader.ts), in the order they are loaded, as JSON
+ * round-trips them; or the loader's findings, each as a person reads it and
+ * as its message alone. The text of `file` is `text`; every other text is
+ * read through `readText`. The engine's reader is imported here alone, so a
+ * run of Allegretto programs does not load it.
+ */
+export async function readStandard(text: string, file: string, readText: ReadText): Promise<{ program: SavedProgram; imports: SavedProgram[] } | { findings: string[]; messages: string[] }> {
+  const { describeEngineFinding, readByEngine } = await import("../launch/engine-reader.js");
+  const r = readByEngine(file, (f) => (f === file ? text : readText(f)));
+  if (!r.ok) return { findings: r.findings.map(describeEngineFinding), messages: r.findings.map((f) => f.message) };
+  const records = r.records.map((x) => JSON.parse(encode(x.program)) as SavedProgram);
+  return { program: records[records.length - 1], imports: records.slice(0, -1) };
 }
 
 /**
@@ -650,7 +698,10 @@ export interface ProgramRun {
  * refuses is launched not at all: it passes where its `// end: refused:`
  * line states the message of one of the findings, or the part of one
  * before a colon, and it states no line. `createKernel` makes the kernel
- * of the drive, of the run and of reading the yield.
+ * of the drive, of the run and of reading the yield. A program whose
+ * `// language:` line names the standard language is read by the engine
+ * instead of the driver, on the engine reader's own kernel
+ * (next/launch/engine-reader.ts); everything after the reading is the same.
  */
 export async function runProgram(text: string, file = "<text>", readText: ReadText = readUnder(ROOT), createKernel: CreateKernel = variantInUse): Promise<ProgramRun> {
   const pins = readPins(text);
@@ -662,7 +713,12 @@ export async function runProgram(text: string, file = "<text>", readText: ReadTe
   const broaderLines = readClaimLines(text, "broader claim at");
   const untouchedLines = readUntouchedLines(text);
   const checkLines = readCheckLines(text);
-  const e = emitted(text, file, readText, createKernel);
+  const languageLine = readLanguage(text);
+  if (languageLine.problems.length > 0) {
+    problems.push(...languageLine.problems);
+    return { pins, findings: [], lines: [], end: null, yields: undefined, requests: [], result: undefined, messages: [], status: 0, problems };
+  }
+  const e = languageLine.language === "standard" ? await readStandard(text, file, readText) : emitted(text, file, readText, createKernel);
   if ("findings" in e) {
     const stated = pins.end !== undefined && pins.end.startsWith("refused: ") ? pins.end.slice("refused: ".length) : undefined;
     // The message itself, or its part before a colon: a failed parse is stated as `not Allegretto`, without the engine's own words.

@@ -61,6 +61,14 @@ cache — amend it upstream, never here.
 
 ## Build, run, test
 
+The gate in CI is the new tree's: `npm run test:next` in six shares,
+`npm run typecheck:next`, the reference run, the decision map, the
+corpus, and the document lints. A pull request that changes only
+documents waits for the document lints alone. The present tree's
+commands below still run by hand; since 2026-12-14 CI runs none of
+them (`docs/plans/clean-up.md` §9), so "IN THE GATE" below means the
+present tree's own suite, not CI.
+
 ```bash
 npm test                            # full suite, sequential (src/test/; 1197 at 2026-08, ~5.5min)
 npm run test:shards                 # same gate, sharded across processes (~2min) — CI uses this
@@ -159,7 +167,8 @@ npm run launch -- program.json      # run a saved program (--import, --steps,
 npm run allegro -- f.alg            # emit and run a text and what it imports, under the
                                     #   project's phases; `allegro run|check|test f.alg`
                                     #   names the phase (--input, --later and the flags of
-                                    #   launch; --claims, --untouched, --summary, --result <file>)
+                                    #   launch; --claims, --untouched, --summary, --result <file>;
+                                    #   --language standard has the engine read the text)
 npm run allegretto -- f.alg         # another name for npm run allegro
 npm run bench:next                  # the speed tests on the new kernel and against
                                     #   the present tree; gates nothing (minutes; --kernel <name>)

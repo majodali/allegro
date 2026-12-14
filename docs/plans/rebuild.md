@@ -145,7 +145,7 @@ the kernel's evaluation chapter.
 **This plan's own chunks** are documents; the header's commands decide
 them.
 
-**The present tree's gate stays green.** `npm run test:shards` remains
+**(Ruled otherwise on 2026-12-14: the present tree's gate left CI, `docs/plans/clean-up.md` §9. The tree stays as the oracle and as the bootstrap's parser until it is deleted.)** **The present tree's gate stays green.** `npm run test:shards` remains
 in CI unchanged. It is the oracle's health, not a constraint on the new
 tree: no case of it binds the new tree except through its class in the
 acceptance corpus.
