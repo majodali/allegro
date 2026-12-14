@@ -174,6 +174,14 @@ export const CASES: readonly SpecializationCase[] = [
         says: "the lookup of concat in the empty list is answered with a known value",
         holds: (lines) => lines.some((l) => l.at === "2:71" && l.did.what === "sent" && l.did.answered),
       },
+      // The lookup of a name in a type's members walks them by a counter, calling itself. The loop of the
+      // program is under a condition not decided, and found on 2026-12-14: under it the walk's call of itself
+      // was left a call, with the members and the name both known, 19 times. A call of a function to itself met
+      // under no condition more than its opening was under is opened, as a run would open it.
+      {
+        says: "no lookup of a known name in known members is left a call",
+        holds: (lines) => !lines.some((l) => l.at.endsWith("members.alg:49:99") && l.did.what === "met" && l.did.arguments[0]?.known === "all" && l.did.arguments[1]?.known === "all"),
+      },
     ],
   },
   {
