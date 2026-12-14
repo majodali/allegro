@@ -986,3 +986,1147 @@ pull request:
 Next: the three things at one time. What an instance gives back;
 when a call is unfolded where it is written; and whether a
 function is specialized where it is made.
+
+## 18. Built, 2026-12-10: a structure written out is known in part inside a call of the same function
+
+Found while preparing step 3 of §8, lists. Built ahead of it, with
+one ask.
+
+### 18.1 What was seen
+
+```
+Sq = Type.define({side: Int})
+Rect = Type.define({side: Int, other: Int})
+either(n: Int, a: Int) => if n == 0 then Sq(a) else Rect(a, a)
+picked(n, a) => either(value.typed(n, Int), value.typed(a, Int)).side + 1
+```
+
+Specializing `picked`, the read of `.side` asks the type of each
+branch. For `Rect(a, a)` it was answered. For `Sq(a)` the trace
+said "nothing says". No list is needed here: each branch makes a
+value of one type, in view.
+
+### 18.2 The cause
+
+Every call of the standard language goes through one function,
+`applied`, handed the function and the list of arguments written
+out. So `Sq(a)` is met inside the call of `either`, and both are
+calls of `applied`.
+
+`docs/records/book-pass/one-evaluation-proposal.md` §21.1 holds a
+limit: met inside a call of the same function, a structure is
+known in part only if it has the entries it had in that call. It
+is there for a structure that grows from call to call.
+
+The list `[a]` has one entry and the list handed to `either` has
+two. So `[a]` was known in no part, and the type written on `a`
+did not reach the instance. `[a, a]` has two entries, as the list
+around it does, and was known in part. A call kept its types only
+where it was handed as many arguments as the call around it.
+
+Seen directly, by a print in the kernel taken out again: at the
+call for `Sq(a)` the list had one entry, not known, carrying one
+field; a call of the same function was open; and the limit sent
+it back as not known.
+
+### 18.3 What is built
+
+In `next/kernel/machine.ts`. A structure made by evaluating one
+written out in a body is not held to the limit. Its keys are the
+ones written, so it has as many shapes as the program has places
+that write one. A structure a primitive made is held to the limit
+as before: that is the one that grows.
+
+Tried first and dropped: the limit taken out whole. Neither the
+program above nor the parser engine ended, in 10 and 15 minutes.
+
+### 18.4 Measured
+
+Steps of one call, by the measure of
+`next/ext/standard/specialized.test.ts` (a function called 100 and
+200 times; the difference over 100).
+
+| Program | As written | Made, before | Made, after |
+|---|---|---|---|
+| `either`, the `Sq` branch | 835 | 386 | 169 |
+| `either`, the `Rect` branch | 955 | 213 | 213 |
+| `summed` (`n + sum(n - 1)`, three turns) | 1,434 | 1,096 | 288 |
+| `swapped` (three turns) | 181 | 32 | 32 |
+
+Steps of `specialize`, and the instances made:
+
+| Program | Before | After |
+|---|---|---|
+| `either` | 6,045 steps, 47 instances | 6,271 steps, 43 instances |
+| `summed` | 5,430 steps, 44 instances | 10,910 steps, 78 instances |
+| `swapped` | 6,340 steps, 49 instances | 7,191 steps, 60 instances |
+| the arithmetic experiment | 52,119 steps | 50,081 steps |
+| the parser engine | 176,649 steps | 174,699 steps |
+
+The arithmetic experiment and the parser engine run in the steps
+they did: 23,511, and 392,592 over the twelve texts, with the same
+twelve trees. No other figure a test of `next/ext/` tells moved.
+
+**The cost.** `summed` takes twice the steps to specialize, and
+makes 78 instances for 44. Its run takes about a quarter of the
+steps it took. `swapped` pays 851 steps more to specialize and
+runs as before.
+
+### 18.5 The test
+
+A case in the one form, `either`, in
+`next/ext/standard/specialization-cases.ts`. It holds that the
+program answers as written, that each list of arguments written
+in the program is known in part, and that no read of a field of
+what the program makes goes unanswered. Both conditions on the
+trace fail with the rule taken out.
+
+No condition of a test before this one is changed.
+
+### 18.6 Asks
+
+1. **Is the rule accepted: a structure written out is known in
+   part whatever call it is met in?** Recommended: yes. It
+   narrows a limit that was built with no ask, to the case the
+   limit was written for. The cost is in §18.4.
+
+**Ruled, 2026-12-10.** The maintainer: "Confirmed". The rule
+stands as built.
+
+### 18.7 Terms introduced
+
+No terms introduced.
+
+### 18.8 What this means for lists
+
+The program of §18.1 was to be the one that shows the need for a
+list. It does not need one: each branch is read apart. A list is
+needed where a choice of two types leaves the place it was made:
+as the answer of an instance, or handed on to one. The proposal
+for step 3 starts from such a program.
+
+## 19. Proposed, 2026-12-10: lists, in two parts
+
+Step 3 of §8. A proposal: nothing here is built. Four asks.
+
+### 19.1 The program
+
+```
+Sq = Type.define({side: Int})
+Rect = Type.define({side: Int, other: Int})
+pick(n: Int, a: Int) => if n == 0 then Sq(a) else if n == 1 then Rect(a, a) else pick(n - 2, a)
+shown(n, a) => pick(value.typed(n, Int), value.typed(a, Int)).side + 1
+```
+
+`pick` calls itself, so its call goes to an instance. What the
+instance gives back is a `Sq` on one path and a `Rect` on another.
+
+Seen in the trace, 2026-12-10, after §18: the read of the type at
+`Sq(a)` and at `Rect(a, a)` is answered. The read of the type of
+what `pick(n - 2, a)` gives is not: "nothing says". So `.side` on
+the answer of `pick` is searched for at each run.
+
+### 19.2 Why nothing says
+
+What two branches give is joined (`joined`,
+`next/kernel/machine.ts`): the fields both give, with the same
+value. Here both give the field `type`, with two values. The join
+keeps nothing. The same holds for the fact a parameter has from
+its argument: it is one value or none.
+
+### 19.3 Part one: the list is carried
+
+Where the specializer keeps one value of a field, it keeps a
+short list.
+
+- **The join of two branches** is the two lists as one, each value
+  once. Today's rule is the case where both lists are the same
+  list of one.
+- **What an instance gives back** is a list for each field.
+- **What a parameter has from its argument** is the list the
+  argument had.
+- **Over the bound** the field is not known, as today. The bound
+  starts at 4 (§5, ruled).
+- **A read of the field** is answered only by a list of one, as
+  today. A list of two or more answers nothing yet.
+- **The trace tells the list.** A fact told holds its values. A
+  read that meets a list of two or more says so, with its length.
+
+Part one changes no function made. It is built so that part two
+can be measured before it is designed: the trace then says how
+many reads meet a list, and of what length, in the programs there
+are and in the parser engine.
+
+**Two values of a field are one** where they are the same
+information, as today. §3 says the registration of a field is to
+say this, and for `type` by the name. That is not built (§13.1): a
+type made anew makes no fact yet, so no case needs it. Part one
+keeps to this.
+
+### 19.4 Part two: the split
+
+Where a read meets a list of two or more, the specializer writes
+a choice the source did not: a test of the field against each
+value but the last, and what follows specialized once for each
+(§3.2, ruled).
+
+How far "what follows" reaches is not settled here. §3.2 says the
+rest of the function's body. The specializer evaluates a body
+part by part and has no hold on the rest of one from the middle.
+Two courses are in view:
+
+- the choice is written around the smallest part that holds the
+  read, and the parts after it meet the list again;
+- the choice is written where the value with the list is bound,
+  around everything that reads it.
+
+Part one's counts say which is worth building. Part two is then
+proposed on its own, with what was measured.
+
+**The test's two sides** need nothing of their own once the split
+is there: inside a case the list is of one, and a test of the
+type is decided while specializing. They are built only for a
+list over the bound, and only if part one finds such lists.
+
+### 19.5 What to measure in part one
+
+For each of the cases in the one form, the experiments, and the
+parser engine:
+
+- the reads of a field that meet a list of two or more, by length;
+- the reads that meet a list over the bound;
+- the steps of `specialize` and the instances made, before and
+  after. A list makes an instance's knowledge finer, so more
+  instances may be made.
+
+### 19.6 Asks
+
+1. **Is step 3 built in the two parts of §19.3 and §19.4?**
+   Recommended: yes.
+2. **Does a fact told to an observer hold a list of values in
+   place of one?** `FactTold.value` becomes `values`, in
+   `next/kernel/interface.ts`. It is an interface file, so the
+   merge is the maintainer's, and the tool stream reads it.
+   Recommended: yes, with the interface's version kept at 3 as
+   for the last additions. The other course keeps `value` for a
+   list of one and adds `values` beside it.
+3. **Is part two proposed on its own once part one has
+   measured?** Recommended: yes.
+4. **Does a list make instances apart?** Two calls of one
+   function, one knowing the type is `Sq` and one knowing it is
+   `Sq` or `Rect`, go to two instances. Recommended: yes, as two
+   single values do today; part one measures what it costs.
+
+### 19.7 Terms introduced
+
+No terms introduced. "Field fact" and "case split" are of §10.
+
+### 19.8 Ruled, 2026-12-10
+
+The maintainer ruled the four asks, in conversation.
+
+| Ask | Ruling |
+|---|---|
+| 1. Two parts | Yes: "let's return the 'list', in this case a union of types, and then step two implement the split." |
+| 2. A fact told holds its values | Yes, as recommended. |
+| 3. Part two proposed on its own | Yes, as recommended. |
+| 4. A list makes instances apart | Yes, as recommended. |
+
+The maintainer's remarks:
+
+- **The word.** What §19 calls a list the maintainer calls a set,
+  an unordered collection, or a union, a thing defined as A or B.
+  It is no list of the language. From here the records say **set**
+  for the values a field may hold; the build's pull request asks
+  for the term.
+- **The field.** The field of §19 is `type`, which a value carries
+  beside what it holds. It is not `side`. The program reads `side`
+  from what `pick` gives, and that read asks the type first.
+- **The read after it.** "The `side` field is keyed by different
+  symbols in the two types, so we need the set of results to be
+  transformed across multiple operations." A set of types gives,
+  at the search for a member, a set of members; at the read, a
+  set of what is read. Part one carries a set of a field's values
+  and no more; this is what part two has to settle.
+- **Where the split is not needed.** Were `Sq` and `Rect` of one
+  base type `Poly` with a field `side`, one search would serve
+  both, and a split would be right and not needed. This is the
+  record of overrides of §4. "At this point the split is the best
+  path forward."
+- **Code grown twice.** "If we find redundant code growth a
+  problem, we'll introduce common subexpression elimination."
+- **Terms.** "We likely need a set of terminology for describing
+  PE results with unions and other logical operations on metadata
+  fields." Not drafted here.
+- **The plan behind it.** The maintainer's first plan was to give
+  an expression's result a value "unknown", and to keep all that
+  is known of it beside it as logical expressions; evaluation
+  would then work on unknown values and make new ones, known or
+  not, with new knowledge from the old. "We should try this when
+  we've built a formal logic engine."
+
+## 20. Built, 2026-12-10: the set of a field's values, in a join and in what an instance gives back
+
+Part one of §19, in part. Ruled in §19.8. Three asks, ruled in
+§20.7.
+
+### 20.1 What is built
+
+In `next/kernel/machine.ts`.
+
+- **A set.** Where the specializer kept one value of a field in
+  what an answer carries, it keeps a set of at most 4 (`SET_BOUND`).
+  Two values are one where they are the same information.
+- **The join of two branches** keeps each field both give, with
+  the values either gives. A field one branch does not give is
+  not known. Over the bound it is not known.
+- **What an instance gives back** is a set for each field.
+- **A read** is answered only by a set of one. A read that meets a
+  set of two or more is told so, with how many (`among`).
+
+In `next/kernel/interface.ts`, as ruled 2026-12-10 ("I agree with
+the transition phase, both `value` and `values` fields, with
+`value` always containing one of the items in `values`"):
+
+- `FactTold` gains `values`. `value` stays and is one of them.
+- The thing told of a read, `"field"`, gains `among`, where the
+  field is one of two or more values.
+- The interface's version stays 3.
+
+`next/ext/trace.ts` prints a set as "one of a, b", and a read that
+meets one as "it is one of 2 values, and which is not known".
+
+### 20.2 Not built
+
+**What a parameter has from its argument is still one value or
+none.** A fact in force is one value under one key, and that is
+read in many places. No program there is hands a value with a set
+on to an instance and reads it there. It is asked below.
+
+### 20.3 The program that shows a set
+
+```
+grow(n: Int, a: Int) => if n == 0 then Sq(a + 0) else if n == 1 then Rect(a + 0, a + 1) else grow(n - 2, a + 1)
+shown(n, a) => grow(value.typed(n, Int), value.typed(a, Int)).side + 1
+```
+
+The trace: the instance's answer "carries type one of" the two
+types, and the read of the type of what `grow` gives "is one of 2
+values, and which is not known".
+
+### 20.4 The program of §19.1 shows none
+
+`pick` of §19.1 hands `a` on as it was handed it. Seen by prints
+in the kernel, taken out again:
+
+- At the first call, what is known of `a` is said of "the value a
+  type was written on". At the call inside, `a` is the instance's
+  own parameter. The two are said differently, so the call inside
+  does not meet the instance whose body is open. It goes to
+  another, whose body is a plain call of `pick`. Nothing is known
+  of what that gives.
+- Inside an instance, a call that is handed the instance's own
+  parameter does not carry the field fact the instance has of it.
+  So `Sq(a)` there gives nothing known.
+
+**Tried and taken out:** a rule that hands such a field fact on
+with the parameter. `pick` then came nearer, and `counted` took
+199 steps a call for 31, with its case failing: its call of
+itself no longer met the open instance. `walked` took 208 for 57.
+
+So the two things are one question: how what is known of a value
+is said, so that a parameter handed on unchanged is the same
+knowledge at the next call. It is asked below.
+
+**Corrected, §21.1:** the first point above is wrong. The call
+inside does meet the open instance; the second point is the
+whole cause.
+
+### 20.5 Measured
+
+No figure a test of `next/ext/` tells moved. The case added,
+`grown`: 23,009 steps of `specialize`, 227 instances.
+
+Reads that meet a set, counted in the trace of each case in the
+one form: `counted`, `walked`, `summed` and `swapped`, none;
+`either`, three; `grown`, six. In `either` the three are reads of
+the type of the conditional itself, which is one of two; each is
+then answered branch by branch, as §18 says. Only in `grown` does
+a set come from what an instance gives back. The parser engine
+registers no field, so it has no such read.
+
+So the split of part two has one program to be measured on, and
+§20.4 is what stands before more.
+
+### 20.6 Tests
+
+`next/ext/standard/specialization-cases.ts`, the case `grown`: the
+program answers as written at three calls; an instance's answer
+carries a field with a set of two values; a read written in the
+program is told the field is one of two; each fact told holds its
+`value` among its `values`. It fails with the bound set to 1.
+
+Whole suite: 1,213 pass and 1 to-do; 425 pass and 8 to-dos; 36
+pass. No condition of a test before this one is changed.
+
+### 20.7 Asks
+
+1. **Is the term "set" ratified** for the values a field of a
+   value not known may hold, with "union of types" where the
+   field is `type`? §19.8 records the maintainer's words.
+2. **What is next: the question of §20.4, before the split?**
+   Recommended: yes. Without it a function that hands a value on
+   unchanged shows no set, and that is the common shape. It would
+   be looked into and proposed on its own.
+3. **Is a parameter's set from its argument (§20.2) left until a
+   program needs it?** Recommended: yes.
+
+**Ruled, 2026-12-10.** The maintainer: "1. Terms ratified 2. Yes
+before split 3. Yes until needed". So "set" and "union of types"
+are ratified; the question of §20.4 is next, before the split; a
+parameter's set from its argument waits for a program that needs
+it.
+
+### 20.8 Terms introduced
+
+- **Set** — the values a field of a value not known may hold: it
+  holds one of them, and which is not known where there are two
+  or more. Ratified 2026-12-10.
+
+## 21. Built, 2026-12-10: a fact about an entry makes a structure known in part
+
+The question of §20.4, looked into as ruled in §20.7. One cause
+was found, and one narrow change answers it. It is built and
+measured; the ask is whether it stands.
+
+### 21.1 What was found
+
+§20.4 gave two points. Seen again in the trace of `pick` of
+§19.1, on the tree of §20:
+
+- **The first point was wrong.** The call inside does meet the
+  instance whose body is open: instance 64 is made for the first
+  call of `pick`, and the call at `pick(n - 2, a)` inside it goes
+  to instance 64, "made before". What is known of `a` is said the
+  same at both calls.
+- **The second point is the whole cause.** Inside the instance,
+  `Sq(a)` hands over the list of its arguments, with `a` its one
+  entry. A structure is known in part where an entry of it is
+  known, or where a rule lists a field of an entry. `a` is the
+  instance's own parameter: it is not known, and no rule lists
+  its fields. So the list counted as not known at all, the call
+  went to an instance knowing nothing, and nothing was found of
+  what `Sq(a)` gives. The join of the two branches then held
+  nothing.
+
+The fact the instance has of `a` was in force the whole time. A
+call already reads the facts in force for what applies to it
+(`knowing`), once the structure is known in part: `n == 1` inside
+the same instance was made knowing the type of `n` that way,
+because its list has a known entry beside `n`.
+
+### 21.2 What is built
+
+In `inPart` (`next/kernel/machine.ts`): an entry that a field
+fact in force is about counts as an entry something is known of,
+as an entry does that a rule lists a field of. Nothing else
+changes. The fact is not carried a second time: the call reads
+it of the facts in force, as before.
+
+This is narrower than the rule tried in §20.4. That rule listed
+the fact's field for every use, so it also changed what a call
+carries, and `counted` lost its meeting of the open instance.
+
+### 21.3 Measured
+
+- `pick`: instance 64 is found to give "type one of" `Sq`,
+  `Rect`. The reads at `pick(n - 2, a)` and at `.side` are told
+  "it is one of 2 values, and which is not known". Steps of the
+  specialization: 14,949 before and after. Instances: 111 before
+  and after. Parts written: 3,254 before, 2,981 after.
+- Every step figure the suite prints is as it was. One written
+  figure moves: `summed` writes 3,968 parts for 4,216.
+- No function made answers a read it did not answer before: a
+  set of two answers nothing (§20.1).
+
+### 21.4 Tests
+
+Case `picked` in `next/ext/standard/specialization-cases.ts`:
+the program of §19.1, three calls, two conditions on the trace
+(an instance's answer carries a field with a set of two values;
+a read written in the program is told the field is one of two).
+Both fail with the change off.
+
+### 21.5 Not built
+
+- A parameter handed over bare, outside a structure, with a fact
+  about it: the standard language hands every argument in a
+  list, so no program of it meets this.
+- Part two, the split (§19): proposed next, on its own.
+
+### 21.6 Asks
+
+1. **Does the change stand?** An entry a field fact in force is
+   about makes its structure known in part. Recommended: yes.
+2. **Is part two, the split, next?** Recommended: yes, proposed
+   on its own.
+
+**Ruled, 2026-12-11.** The maintainer: "All asks confirmed as
+recommended - including tackling the split next." So the change
+stands, and part two, the split, is next, proposed on its own.
+
+### 21.7 Terms introduced
+
+No terms introduced.
+
+## 22. Proposed, 2026-12-11: part two, the split
+
+Part two of §19, ruled next in §21.6. Nothing is built. This
+section says what was measured, what the kernel has already, and
+the split proposed in two steps.
+
+### 22.1 Measured
+
+Counted from the trace, on the tree of §21.
+
+| Program | Reads of a field | Not answered | Meeting a set |
+|---|---|---|---|
+| `counted` | 177 | 113 | 0 |
+| `walked` | 117 | 106 | 0 |
+| `summed` | 110 | 89 | 0 |
+| `swapped` | 58 | 51 | 0 |
+| `either` | 47 | 38 | 3 |
+| `grown` | 366 | 289 | 18 |
+| `picked` | 210 | 169 | 18 |
+| the parser engine | 0 | 0 | 0 |
+
+- Every set met holds two values. None is over the bound.
+- The parser engine reads no field: it is written in Allegretto,
+  which has no `type`. Of its 879 instances none gives a set. The
+  split touches programs of the standard language only.
+- In each of the three cases the reads come of one place in the
+  program: the read of `.side` from what the function gives. In
+  `grown` and `picked` one such read is told as three lines, the
+  third branch, the inner conditional and the whole.
+
+### 22.2 Where the set is read
+
+`x.side` is `member(x, name)` of
+`next/ext/standard/lib/standard.alg`. `member` reads the type of
+`x` in three of its parts: `is_plain`, `has_type` and `type_of`.
+Each read is the kernel's `carried(value, name, otherwise)`. The
+search that costs follows them: `member_of`, then the members of
+the type by name.
+
+So the first course of §19.4, a choice around the smallest part
+that holds the read, would write three choices in `member`, each
+around a read that costs little, and the search after them would
+still not know the type. The second course is the one that pays:
+the choice is written where the value is handed to what reads it.
+
+### 22.3 What the kernel has already
+
+- **A call goes to an instance made for what is known of what it
+  is handed**, a field of an argument with the rest. An instance
+  of `member` that knows the type of `p` decides all three reads
+  and runs the search while specializing.
+- **What a function reads is noted** (`asks`): the kernel knows
+  that `member` asks the type of its first argument.
+- **A use of a choice is carried into its branches**
+  (`carriedIn`): a primitive handed a conditional not decided is
+  worked out for each branch, and what is left is the choice
+  between the two answers on the one condition, evaluated once.
+  Today this is for a primitive whose branches are known values.
+
+### 22.4 Step one: a call is carried into the branches of what it is handed
+
+Where a call hands over a conditional not decided, and
+
+- the function called asks a field of that argument,
+- the set of the field over the branches holds two values or
+  more, and no more than the bound,
+
+the call is written once for each branch, under the conditional's
+own condition:
+
+```
+member(if c then A else B, name)
+    is left as
+if c then member(A, name) else member(B, name)
+```
+
+Each call then goes to an instance as any call does, knowing what
+its branch carries. A branch that is itself such a conditional is
+carried into in turn. A branch whose own set holds two values or
+more, which no condition of the program tells apart, stays a call
+of the instance that knows nothing: step two is for that.
+
+- **No test is written that the program did not write.** The
+  condition is the program's, and it is evaluated once.
+- **Nothing is split that does not gain.** A function that does
+  not ask the field is called as before. So is one handed a
+  conditional whose branches carry the field alike.
+- **The code is written twice.** Ruled in §19.8: common
+  subexpression elimination comes if the growth is a problem.
+- **This is the maintainer's remark of §19.8 as built:** the set
+  of types is not turned into a set of members and then a set of
+  what is read. Each operation is done once for each case, inside
+  the case.
+
+Expected, to be measured: `either` reads `.side` with no search
+at run time on either branch. `grown` and `picked` do on two
+branches of three; the third is the call of the function itself.
+
+### 22.5 Step two: the test of a field
+
+The third branch of `picked` is what an instance gives back, with
+a set of two types. No condition of the program tells them apart
+there, so a test has to be written: the field read at run time,
+compared with each value but the last (§3.2).
+
+That needs one thing not yet built: how two values of a field
+are found to be one at run time. §3 leaves it to the registration
+of the field, and for `type` says the name (§13.1). A type is a
+structure with its members, so comparing the whole is not the
+kernel's `same`.
+
+Step two is proposed on its own, after step one is measured. The
+measure then says how many reads are left for it.
+
+### 22.6 What stays as it is
+
+- A read is answered only by a set of one (§20.1).
+- The bound on a set is 4 (§5).
+- Over the bound nothing is split and the search stays (§3.2).
+
+### 22.7 Asks
+
+1. **Is the split written where the value is handed over, not at
+   each read?** §22.2. Recommended: yes.
+2. **Is step one built: a call carried into the branches of a
+   conditional it is handed, on the conditional's own condition?**
+   §22.4. Recommended: yes.
+3. **Is step two, the test of a field at run time, proposed on
+   its own after step one is measured?** §22.5. Recommended: yes.
+4. **Does this change §3.2?** §3.2 says the split is made where
+   the field is first read and covers the rest of that function's
+   body. Step one makes it one call earlier and covers the whole
+   of the function called. Recommended: §3.2 is kept as ruled and
+   §22 recorded as what replaces that point.
+
+### 22.8 Terms introduced
+
+No terms introduced. "Carried into the branches" is the kernel's
+own wording for `carriedIn`; "case split" is of §10.
+
+### 22.9 Ruled in conversation, 2026-12-11: the loop is split from the paths that end it
+
+The maintainer reviewed the cases before answering §22.7, and the
+proposal changed. This subsection records what was counted, what
+was ruled, and what of §22.4 to §22.7 stands.
+
+**Counted.** Of the instances made in the seven cases and the
+parser engine, two give a set: `grow` in `grown` and `pick` in
+`picked`, each the field `type` with two values. They are one
+case: a function that calls itself as the last thing it does,
+whose paths that do not call it give different types. Both
+programs were written to show a set. No other field than `type`
+exists, so no other set of facts has been met.
+
+**The maintainer's view.** "There will not be a simple general
+rule determining where to put the split - it's an optimization
+question." A function that does not call itself is unfolded in
+place, so the split is there in its unfolded body. A function
+that calls itself is unfolded one level already, and that leaves
+the union on the call inside. Two transformations were weighed,
+"semantically the same":
+
+1. The function takes a function as one more argument and applies
+   it to what each path that does not call it gives. The rest of
+   the caller is passed as that function.
+2. The function is split in two. The first keeps the calls of
+   itself, and where a path does not call it, gives back the
+   function's arguments. The second calls the first and applies
+   what it gives to the expressions of those paths. The second
+   replaces the function; it does not call itself, so it is
+   unfolded in place.
+
+**Ruled:**
+
+- "Let's go with option 2, and apply the transformation to every
+  tail recursive function."
+- The first function gives back a tag with the arguments, which
+  says which path ended it: "returning a tag is the right
+  solution." The second function reads the tag. No condition of
+  the program is evaluated twice.
+- "The recursion handling solution should check for tail
+  recursion - if the function is not tail recursive then it
+  should log the function and fail, so we can address the new
+  case then."
+- No new cases are written until one arises.
+
+**Written out for `pick`:**
+
+```
+pick(n, a) => if n == 0 then Sq(a) else if n == 1 then Rect(a, a) else pick(n - 2, a)
+
+    is made into
+
+pick_loop(n, a) => if n == 0 then [0, n, a] else if n == 1 then [1, n, a] else pick_loop(n - 2, a)
+pick(n, a) => (r => if r.0 == 0 then Sq(r.2) else Rect(r.2, r.2))(pick_loop(n, a))
+```
+
+`grow` is the same with `a + 1` handed on. The loop gives one
+shape whatever path ends it, so nothing it gives is a set.
+
+**What of §22.4 to §22.7 stands:**
+
+- §22.4, a call carried into the branches of a conditional it is
+  handed, is still needed: it is what reads `.side` in each branch
+  of the second function, and in `either` today. The maintainer's
+  words for it: "Specialization would then pull the calling
+  expression into the branches of the non-recursive paths and the
+  split resolved."
+- §22.5, the test of a field at run time, is not needed for the
+  one case met. It is not proposed.
+- Asks 1 to 3 of §22.7 are answered by the above. Ask 4: §3.2's
+  point on where the split is made is replaced by this
+  subsection.
+
+**What "fail" covers, ruled the same day.** The review session
+asked whether a function that calls itself other than last is
+left as it is today, and fails only where its instance gives a
+set. The maintainer: "No - I mean throw an exception so we
+immediately investigate the case. It's important we handle every
+recursive form necessary, but no unnecessary ones." So a function
+that calls itself other than last, met while specializing, throws.
+`sum` of case `summed` is such a function (`n + sum(n - 1)`), and
+others are expected in the standard library and the parser
+engine. Each is a case to look into as it is met. They are
+counted first, before the build, so the forms there are can be
+seen together.
+
+**For the build, not settled here:** what the first function
+gives back beside the tag is what the ending paths read, which is
+the arguments in the two cases and may be more in another; and
+every call of the standard language goes through `applied`, so
+"calls itself last" is read off the body an instance left.
+
+## 23. Ruled, 2026-12-11: the forms of recursion there are
+
+Before the build of §22.9, the functions that call themselves and
+are specialized today were counted, so that the exception ruled
+there fires only on a form not yet seen. Nothing is built in this
+section.
+
+### 23.1 Counted
+
+Counted by a probe in a copy of the kernel, taken out again. A
+call counts as last where it is the whole of a branch of the
+conditionals the body left is made of.
+
+| Where | Functions | Calling themselves last only | With a call not last |
+|---|---|---|---|
+| The seven cases, the programs' own | 6 | 4 | 2 |
+| The standard library, in those cases | 14 | 12 | 2 |
+| The parser engine and Allegretto's grammar | 40 | 38 | 2 |
+| All | 60 | 54 | 6 |
+
+Not counted: the small programs of
+`next/ext/standard/specialized.test.ts` and
+`next/ext/standard/entries.test.ts`.
+
+### 23.2 The six, as three forms
+
+**Form A: the answer is built from the answer of the call.**
+`sum` of case `summed` (`n + sum(n - 1)`), and `outline_from` of
+`next/ext/lib/engine.alg`, which joins a text to what its call
+gives. Work is left after the call, so no loop can be split off
+as §22.9 has it. Neither gives a set.
+
+**Form B: a declared answer type leaves a check around the
+call.** (Where the check stands is put right in §24.1.) `walk` of case `walked` is written with the call last and
+with `: Int`. As left, its body is a claim that the answer's type
+is `Int`, then the answer, and the claim reads the type of what
+the call gives. `count` of case `counted` has the same `: Int`
+and shows the call last: the type of its own answer was found, so
+the check was decided while specializing. `sum` has this form
+too, beside form A.
+
+**Form C: the function reaches itself through others, down a
+nested structure.** `has_each` and `holds_each` of
+`next/ext/standard/lib/conformance.alg`: the call written last is
+last, and a second call comes of `has_one` and `holds_all`, which
+are unfolded in place and lead back through `agreeing` to the
+same function for a member's own type. `body_of` of `engine.alg`
+reaches itself through `read`, down the rules. There is no one
+loop to split. None gives a set.
+
+The ways down to the calls not last were printed for `counted`,
+`walked` and `summed`. `outline_from` and `body_of` are placed by
+their text and the count.
+
+### 23.3 Ruled
+
+The maintainer, on being asked whether to look at the forms
+before the exception is built: "let's look at them first". Then,
+on the two asks: "Both asks confirmed as recommended."
+
+1. **Form B is moved out of the loop.** The loop gives back its
+   tag and arguments unchecked, and the function that replaces
+   the original checks the answer once. Every level checked the
+   same value against the same type, so one check says the same.
+   The function then calls itself last and is split as §22.9 has
+   it.
+2. **Forms A and C are named as known forms and left as they are
+   today.** The exception of §22.9 is kept for a form not named
+   here.
+
+### 23.4 Terms introduced
+
+No terms introduced.
+
+## 24. Built, 2026-12-11: a loop is split from the paths that end it
+
+The split of §22.9 and §23.3 is built, in two parts. One ask is
+open (§24.7): the split is applied to fewer loops than was ruled,
+because applied to every loop it cost steps.
+
+### 24.1 The shapes, as the instances show them
+
+Each instance's body was printed as it was left. Three things
+were found that §22 and §23 did not say.
+
+- **The loop is an instance of the one function every call goes
+  through.** For `pick` of case `picked` it is that function made
+  for `pick`, knowing that both arguments are `Int`. Its body is
+  the two conditionals, and each path is one call: of the instance
+  that makes a `Sq`, of the one that makes a `Rect`, or of itself.
+- **A declared type of the answer leaves its claim on each path,
+  and not around the whole.** §23.2 said of form B that the body
+  is "a claim that the answer's type is `Int`, then the answer".
+  It is not. The claim was carried into the paths. A path that
+  ends the loop holds the claim of what it gives. The path that
+  goes round holds the claim around the call of the instance
+  itself, and that claim reads what the call gives and nothing
+  else.
+- **Where the type of the answer is found, no claim is left.**
+  `walk` of case `walked` with `: Int` shows the call last.
+
+### 24.2 What is built
+
+**A call is carried into the branches of a conditional it was
+handed** (§22.4). A function that does not call itself is unfolded
+in place. Where a read of a field in its body met a set of values,
+and the argument read is a conditional not decided, the call is
+evaluated again for each branch, and what is left is the
+conditional of the two. Only the call that put the argument off is
+carried, so one use is carried once.
+
+**A loop is split from the paths that end it** (§22.9). Where an
+instance's body calls the instance only as the last thing a path
+does, and what the body gives carries a set of values in some
+field:
+
+- The body is made the loop. Each path that ends it gives a
+  structure: the number of the path, then the unknowns of the
+  instance that the ending paths read.
+- A call of the instance from outside its body is the choice
+  between the ending paths, by the number. Each path is written
+  there as the body left it, with each unknown read from the
+  structure. The loop is called once and its structure held.
+- The first part then carries a use of that choice into each
+  path.
+
+For `pick` the loop gives `[0, a]` or `[1, a]`, and
+`pick(n, a).side` is left as the choice, on the number, between
+the `side` of a `Sq` and the `side` of a `Rect`, each read with
+the type known.
+
+**The claim around the call is left out of the loop** (§23.3,
+form B). It reads what the call gives and none of the instance's
+unknowns, so every turn would make it of the one answer; and the
+path that ends the loop makes the same claim of what it gives.
+
+**Forms left as they are** (§23.3, forms A and C). A call of the
+instance that is an argument, an entry, or part of a condition
+leaves the body as it was. So does an instance that another body
+called while its own was open: it reaches itself through others.
+
+**Faults, said at once.** Two forms not met throw: a call of the
+instance from inside a function written in its body, and a claim
+around the call that reads an unknown of the instance. A third
+fault guards the build: a loop that was split is called only by
+its own turns and by the reading of a call from outside, and any
+other call of it, found when the parts left are counted, throws.
+
+### 24.3 Measured
+
+Steps a call, by the harness of
+`next/ext/standard/entries.test.ts` (the call made 100 and 200
+times, the difference taken). "Written" is the program as
+written.
+
+| Call | Written | Before | Carried only | With the split |
+|---|---|---|---|---|
+| `either(1, 5)` | 972 | 282 | 247 | 247 |
+| `picked(4, 5)` | 1,780 | 317 | 317 | 287 |
+| `picked(3, 5)` | 1,550 | 306 | 306 | 276 |
+| `picked(0, 5)` | 916 | 283 | 248 | 248 |
+| `grown(4, 5)` | 1,972 | 329 | 329 | 299 |
+| `grown(3, 5)` | 1,678 | 314 | 314 | 284 |
+| `grown(0, 5)` | 980 | 287 | 252 | 252 |
+
+**Applied to every loop, the split cost steps.** It was built
+first as ruled, for every function that calls itself last. Case
+`picked` then split 54 of its 111 instances, most of them loops of
+the standard library whose answer is one thing. Each call of such
+a loop from outside builds a structure and reads it back, for
+nothing:
+
+| Call | Before | Every loop split | Only loops that give a set |
+|---|---|---|---|
+| `counted(1, 3)` | 226 | 247 | 226 |
+| `counted(5, 0)` | 181 | 201 | 181 |
+| `walked(7, 2)` | 244 | 244 | 244 |
+| `summed(4)` | 324 | 324 | 324 |
+
+So the split is applied only where the ending paths give a set.
+In `picked` that is one instance of the 111.
+
+`specialize` takes more steps where a use is carried, since the
+function's body is evaluated once more for each branch: `either`
+6,271 to 6,555, `picked` 14,825 to 16,867, `grown` 23,009 to
+25,051. Case `checked` takes 21,842 with the split and 24,102
+without, and 363 steps a call of `checked(4, 5)`, of 1,978 as
+written. No other step figure of the suite moved.
+
+### 24.4 Where this departs from what was ruled
+
+1. **Not every tail-recursive function is split.** Ruled: "apply
+   the transformation to every tail recursive function." Built:
+   only where the ending paths give a set, for the cost measured
+   in §24.3. Every body that calls its own instance is still read
+   for its form, so the two faults fire for any of them. This is
+   ask 1.
+2. **The second function is not a function.** Ruled: the second
+   function "replaces the original function, but is itself
+   non-recursive, so is unfolded in place". Built: at each call
+   from outside, the ending paths are written in as the body left
+   them, with the unknowns replaced. Nothing is evaluated again
+   there. The effect is the same: the call is a choice between
+   the paths, in the caller's body.
+3. **A path that cannot be written in another body leaves the
+   loop unsplit.** (Changed by the ruling of §24.9: it is now a
+   fault.) That is a path holding a value not yet
+   evaluated that was made in the body, a decision with what it
+   rests on, a name of a block of the body, a refutation the body
+   came to, a function written in the body, or more than 150
+   levels. No case has such a path. It is not a fault: the loop
+   is then as it was before.
+
+### 24.5 Not built
+
+- A loop called with arguments whose type is not known where
+  they are handed over. Tried: `picked` with
+  `shown(n, a) => pick(n, a).side + 1`. The read of the type is
+  told nothing there, as it was before: the call goes to the
+  instance that knows nothing of its arguments, and that one does
+  not call itself. The cases hand their arguments over typed.
+- §22.5, the test of a field at run time: dropped by §22.9.
+- Transforms for forms A and C: ruled out on 2026-12-11, "these
+  are very unlikely to benefit us".
+
+### 24.6 Tests
+
+- One condition added to the cases `either`, `grown` and `picked`
+  of `next/ext/standard/specialization-cases.ts`: after the last
+  read told that a field is one of two values, the next read is
+  answered. With the first part off, all three fail. With the
+  split off, `grown` and `picked` fail.
+- A case added, `checked`: `picked` with `: Any` declared for the
+  answer, so that the claim around the call is there to be left
+  out. With the split off it fails. It is the test of form B, and
+  no new form of recursion.
+- No condition of a test was changed or taken out.
+
+Whole suite: 1,213 pass and one to-do; 431 pass and eight to-dos;
+36 pass. The to-dos are those there were.
+
+### 24.7 Asks
+
+1. **Is the split to stay with loops whose ending paths give a
+   set?** Recommended: yes. Applied to every loop it adds 20
+   steps to a call of `counted` and helps no call measured.
+2. **Is case `checked` taken as a test of what was built, and not
+   as a new case?** Recommended: yes. On 2026-12-11 it was ruled
+   that no new cases are written until one arises. Without it the
+   handling of form B has no test.
+
+### 24.8 Terms introduced
+
+No terms introduced.
+
+### 24.9 Ruled, 2026-12-11
+
+The maintainer: "Both asks confirmed as recommended." So the
+split stays with loops whose ending paths give a set, and case
+`checked` stands.
+
+And on cases, tests and exceptions: "we need to be strict about
+what forms are handled and throw exceptions for any cases that
+don't match. We do need test cases to match each handled case."
+
+**Changed for it.** Point 3 of §24.4 left a loop unsplit, without
+a word, where a path could not be written in another body. That
+is a case that does not match. Where such a loop gives a set, it
+now throws. A loop that gives no set is not split whatever its
+paths hold, so it does not throw.
+
+**Each handled form and its case:**
+
+| Form | Handled how | Case |
+|---|---|---|
+| Calls itself last, paths give a set | split | `picked`, `grown` |
+| The same, with a claim around the call (form B) | claim left out, split | `checked` |
+| Calls itself last, answer is one thing | left as it is | `counted`, `walked` |
+| Answer built from the call's (form A) | left as it is | `summed` |
+| Reached through others (form C) | left as it is | every case, in the standard library |
+| A conditional handed to a function that is opened | call carried into the branches | `either` |
+
+**The three faults have no test.** No program was found that
+reaches one: a call of itself inside a function written in the
+body, a claim around the call that reads an unknown, a path that
+cannot be written in another body. Each is a case to add when a
+program first throws it.
+
+## 25. Mended, 2026-12-11: a field a value carries is written out where it holds an unknown
+
+Found while measuring arrays for element facts (step 4 of §8).
+
+### 25.1 The fault
+
+`f(n) => [n]`, specialized, gave a function whose answer was
+never known. `print(g(1).length)` printed nothing, and nothing
+was reported. The program as written prints 1.
+
+- An array written out is typed by its items. With the item not
+  known, the type is not known: it is an expression that holds
+  the unknown.
+- The specializer wrote the type on the structure as a field,
+  left as it was.
+- A body is written out part by part. What a value carries was
+  not written: the function made carried the field as the
+  specialization left it, with the unknown of the specialization
+  in it.
+- A call puts its arguments into what a body writes, and not
+  into what a value carries. So the type stayed unknown at every
+  call.
+
+It is on every tree looked at, back to 2026-12-09. No test
+specialized a function whose answer carries a field worked out
+from an argument.
+
+### 25.2 The mend
+
+Where a body is written out (`asBody` of `next/kernel/core.ts`),
+a value that carries a field whose value holds an unknown is
+written as the field's writer applied: the value without that
+field, and the field's value as it is left. A run writes the
+field then. A field with no unknown in it stays carried, as
+before: the type of `Sq(a)` is such a one.
+
+- The value is bits, a structure or a function.
+- **An unknown** is a parameter that is not of a function inside
+  the field's value. A parameter that a value put off in a run
+  reads in its own scope is none: it is what the call was given.
+- Nothing else of a field is asked or walked.
+
+**Two forms were tried first and dropped.** Writing every field
+that "holds something to write" walked the names inside types,
+and one program (`counted`, specialized early and then from its
+entry) came to a kernel fault. Counting a put-off value's own
+parameter as an unknown wrote fields that were sound, and cost 1
+to 4 steps a call in three programs. With the form above no
+figure of steps a call moved. One program's specialization takes
+one step more (`arrays`, specialized early: 24,965 to 24,966).
+
+### 25.3 Tests
+
+- `next/kernel/fields.test.ts`, one test: a function whose
+  answer carries a field worked out from its argument, for a
+  structure, bits and a function. Specialized, it answers as
+  written. With the mend off it fails on the machine. It
+  passes on the reference kernel.
+- A case, `built`, in
+  `next/ext/standard/specialization-cases.ts`: an array built in
+  a loop of as many turns as the call says, then read by place.
+  It prints 10, 20 and 0, written and specialized. Before the
+  mend the function made printed nothing. On 2026-12-11 it was
+  ruled that no new case is written until one arises; this one
+  arose.
+
+### 25.4 Measured, for element facts
+
+Steps a call, by the harness of §24.3.
+
+| Program | Written | Specialized |
+|---|---|---|
+| a loop over `[Sq(a), Sq(a + 1)]` reading `.side` | 2,687 | 251 |
+| the same over `[Sq(a), Rect(a, a + 1)]` | 2,323 | 207 |
+| `[Sq(a), Sq(a + 1)].reduce(...)` | 1,700 | 251 |
+| `[Sq(a), Sq(a + 1)][b].side`, `b` not known | 1,145 | 320 |
+| `[Sq(a), Rect(a, a + 1)][b].side`, `b` not known | 1,082 | 273 |
+| `[a, b].map(x => Sq(x)).reduce(...)` | 1,892 | 181 |
+
+**An array written out in view needs no element fact.** Its items
+are in view, and the loop over it is opened turn by turn.
+
+**Not yet measured:** case `built`, where the array is made in a
+loop and its length is not known. Before the mend its function
+did not answer, so it had no figure. It is the first program
+where an element fact could tell something: every item is a
+`Sq`, and the read of `.side` in the second loop is told nothing
+(72 reads of a type are told nothing while it is specialized).
+
+### 25.5 A specialization that does not settle, found and not mended
+
+`build(n, out) => if n == 0 then out else build(n - 1, [n])`,
+specialized with 100,000 steps, spends them all and makes no
+function. `specialize` then answers with its failure "limit", as
+it does for any budget spent. (A program that applies that answer
+is refuted, "what is applied is no function": that is the
+program's to handle, and no fault.)
+
+- It makes 1,235 instances before the steps are spent: 614 of
+  `applied` at the two calls of the program's line, and 617 of
+  `items_range`, in turns, each inside the one before. Each is
+  made "knowing nothing", and none is met again as one made
+  before.
+- The same function with `out + 1`, or with `out.concat(out)`,
+  in place of `[n]` settles and answers as written.
+- It is the same on main before this mend. Not yet traced
+  further.
+
+So an array written out with an unknown in it, handed to the
+function's own call, is specialized without end. The budget
+holds it, and nothing wrong is answered.
+
+### 25.6 Asks
+
+1. **Is the specialization that does not settle (§25.5) traced
+   and mended next, before element facts?** Recommended: yes. A
+   loop that builds an array from what it is given is the plain
+   way to make one, and element facts are about such arrays.
+2. **Is case `built` taken, as one that arose?** Recommended:
+   yes.
+
+### 25.7 Terms introduced
+
+No terms introduced.
+
+### 25.8 Ruled, 2026-12-12
+
+Both asks of §25.6 are confirmed as recommended. The
+specialization that does not settle (§25.5) is traced and mended
+next, before element facts. Case `built` stands.
