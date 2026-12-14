@@ -18,7 +18,7 @@
   "next/ext/loader.test.ts": 7.4,
   "next/ext/modules.test.ts": 36.7,
   "next/ext/readers.test.ts": 13.1,
-  "next/ext/reading-score.test.ts": 234.5,
+  "next/ext/reading-score.test.ts": 47,
   "next/ext/rules.test.ts": 0.1,
   "next/ext/specialize.test.ts": 32,
   "next/ext/specialized.test.ts": 14.3,
