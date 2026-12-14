@@ -166,6 +166,14 @@ export const CASES: readonly SpecializationCase[] = [
         says: "the call of concat hands over its list of arguments known in part, though no entry of it is known",
         holds: (lines) => lines.some((l) => l.at === "2:71" && l.did.what === "met" && l.did.arguments[1]?.known === "part" && l.did.arguments[1].unknowns === 1),
       },
+      // `[].concat` is a method bound to the empty list: a structure of the function and the list, both there
+      // before the specialization. Found on 2026-12-14: the instance of `member` left the function as an entry
+      // not yet evaluated, so its answer was not taken for known and the method was handed on as not known. An
+      // instance handed nothing unknown evaluates the entries of its answer ahead.
+      {
+        says: "the lookup of concat in the empty list is answered with a known value",
+        holds: (lines) => lines.some((l) => l.at === "2:71" && l.did.what === "sent" && l.did.answered),
+      },
     ],
   },
   {
