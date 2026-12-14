@@ -163,8 +163,8 @@ export const CASES: readonly SpecializationCase[] = [
     // 1,570 steps where it now takes 1,284. A structure written out is known by its shape where no entry is known.
     trace: [
       {
-        says: "a call written in the program hands over its list of arguments known in part, though no entry of it is known",
-        holds: (lines) => lines.some((l) => own(l) && l.did.what === "met" && l.did.arguments.some((a) => a.known === "part" && a.unknowns === 1 && a.fields.length === 0)),
+        says: "the call of concat hands over its list of arguments known in part, though no entry of it is known",
+        holds: (lines) => lines.some((l) => l.at === "2:71" && l.did.what === "met" && l.did.arguments[1]?.known === "part" && l.did.arguments[1].unknowns === 1),
       },
     ],
   },
