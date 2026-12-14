@@ -14,7 +14,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
-import { keptAt, listed, readings } from "./reading-score.js";
+import { keptAt, listed } from "./reading-score.js";
+import { heldAsKept, shareOf, SHARES } from "./reading-score-shares.js";
 
 /** The files a worker of trial C may change: no text of the list is one. */
 const BOUNDARY = ["engine", "grammar", "reader", "levels", "flat", "offside", "class", "map", "set", "names"].map((n) => `next/ext/lib/${n}.alg`);
@@ -37,14 +38,16 @@ test("the list of texts: each is there, none is a file trial C may change, and e
   for (const f of fs.readdirSync("next/ext/reading/kept")) assert.ok(named.has(`next/ext/reading/kept/${f}`), `${f} is kept for no text of the list`);
 });
 
-test("every text of the list is read as it was: the tree, or the refusal, is the one kept", () => {
-  const differing: string[] = [];
-  for (const r of readings()) {
-    const kept = fs.readFileSync(keptAt(r), "utf8");
-    if (kept === r.given) continue;
-    const [a, b] = [kept.split("\n"), r.given.split("\n")];
-    const i = a.findIndex((line, n) => line !== b[n]);
-    differing.push(`${r.file} read as ${r.as}, line ${i + 1}:\n  kept  ${(a[i] ?? "").slice(0, 300)}\n  given ${(b[i] ?? "").slice(0, 300)}`);
-  }
-  assert.deepEqual(differing, []);
+// The texts are read in four shares, each in a test file of its own, so that the four run side by side.
+// Read in one test they took a fifth of the whole suite. Each text is in exactly one share
+// (`shareOf`), so the four together hold what the one test held: every text of the list is read as it was.
+heldAsKept(0);
+
+test("the shares of the list are the whole list, each text in exactly one", () => {
+  const all = Array.from({ length: SHARES }, (_, k) => shareOf(k)).flat();
+  assert.equal(all.length, listed().length);
+  assert.equal(new Set(all.map((t) => keptAt(t))).size, listed().length);
+  // Each share has a test file of its own: this one, and one for each share after the first.
+  for (let k = 2; k <= SHARES; k++) assert.ok(fs.existsSync(`next/ext/reading-score-${k}.test.ts`), `share ${k}`);
+  assert.ok(!fs.existsSync(`next/ext/reading-score-${SHARES + 1}.test.ts`));
 });
