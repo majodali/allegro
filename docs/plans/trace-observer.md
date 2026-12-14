@@ -21,7 +21,8 @@ reserves: [B-223]
 > #493, chunk T2 at #497 and chunk T3 at #510. Chunk T6 (the program's
 > view), added on 2026-12-10, merged at #511. Chunk T7 (the
 > specialization view) is in §5.2, ruled on 2026-12-10; its first increment, T7a, merged at
-> #516. §7 holds the record.
+> #516, and its second, T7b, at #526. Chunk T4 (a live session) is at
+> its pull request. §7 holds the record.
 >
 > **Reader**: the maintainer, and the session that runs this stream.
 > The reader knows the kernel's interface file
@@ -230,6 +231,7 @@ rule 2).
 | 8 | At the end of an instance's body ("done", and "again"): the body as it was left | T7, second half | built by lane R in #523: `left` |
 | 9 | At the end of a specialization ("ended"): the function that was made, where one was | T7, second half | built by lane R in #523: `made` |
 | 10 | When facts go out of force: told where a branch under a condition not decided ends | T7, the facts in force | built by lane R in #518: "lapsed" closes each "learnt" |
+| 11 | At a pause: a parameter's name as the text wrote it | T4, the calls open | `Kernel.open()` names a parameter `p0`, `p1` |
 
 One request of lane Q, not needed before T1: the launcher's commands
 (`npm run allegro`) take an observer, so a recording can be made of a
@@ -319,7 +321,61 @@ pull request merges.
 
 ## 7. Record
 
-**T7b, bodies as left — 2026-12-11, at its pull request; built on the
+**T4, a live session — 2026-12-13, at its pull request; built on the
+kernel stream's pull request #524.**
+
+Ruled by the maintainer in session on 2026-12-12: the three choices
+of T7b are confirmed, and the live session is next.
+
+What landed, under `next/trace/`:
+
+- `live.ts`, the session. It loads and runs a text as
+  `next/ext/run.ts` does, with the recorder as the kernel's observer.
+  The observer answers "pause" at the entry a step stops at, and
+  `advance` goes on. The recording grows as the run does.
+- `serve.ts` and `live-protocol.ts`, the local server of ruling R3: a
+  port of this machine only, the page at `/`, and `/step`, which
+  answers with what the recording gained.
+- The page's live mode (`page/main.ts`): a step forward that leaves
+  what is recorded asks the server; Run and Pause; "Where the run is
+  paused", from `Kernel.open()`.
+- `stopsOf` and `ahead` of `page/model.ts`: one test of where a step
+  stops, used by the page on a recording and by the server on a run.
+- The command's `--live` and `--port`.
+
+What the oracle reported: this stream's tests 32 of 32, four new. A
+live run of the pinned program, stopped at every entry it can be,
+tells the 31 entries of a plain run with the same steps and depth on
+each, and prints the same. Paused at the second entry on a marked
+line, inside `f(3)`, the calls open are `f(n - 1)` handed 2, `f(3)`
+handed 3, and the program. In a headless browser a typed program was
+stepped, run to a mark inside a function, and run to its end, with no
+console errors.
+
+What differed from the plan, or was found:
+
+- **A marked line stops a live run at any entry on it, shown or
+  not.** On a recording, Mark still goes to an entry that is shown.
+  Under the program's view a line inside a function often has no
+  entry shown, and a mark there must still stop.
+- **The kernel counts an entry's steps from the call going on**, the
+  first evaluation or the last `advance`. The session adds what was
+  spent before, so that a live recording counts as a plain one does.
+- **A parameter is named `p0`, `p1` in what `open()` gives.** The
+  kernel has no other name for one. Need 11 of §5.1 asks for the
+  name as written.
+- **A value at a pause is given as it stands**: one not yet evaluated
+  reads as the expression written, `standard.literal(int, 4)`. To
+  see its value is to evaluate it at the pause, which is T5.
+- **A call's line reads as written until the call ends**, where a
+  recording words it by its handed values: `f(standard.literal(int,
+  3))` becomes `f(3)` at its result.
+- **One session at a time holds the kernel.** A second begun while
+  the first is paused leaves the first unable to go on.
+- **No test drives the page.** The tests run the session and the
+  server's answers in Node.
+
+**T7b, bodies as left — 2026-12-11, merged at pull request #526; built on the
 kernel stream's pull request #523.**
 
 The kernel stream built needs 8 and 9 of §5.1 in #523, and needs 5
