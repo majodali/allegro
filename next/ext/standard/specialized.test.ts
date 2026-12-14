@@ -261,3 +261,26 @@ test("a function made answers as written where a branch gives a structure made o
   );
   assert.deepEqual(r.lines, ["6", "5", "6", "5"], said(r));
 });
+
+test("a list built in a loop and read in another: what is known of the list reaches the second loop", (t) => {
+  // The program of case `built` (specialization-cases.ts). The list handed to the second loop is a conditional:
+  // `[]` where the count is zero, or what the first loop gives. A read of its type is carried into each of the
+  // two. Found on 2026-12-14: `[]` carries a type nothing had read yet, so the read of that side was answered
+  // with an expression not evaluated, and what follows from the type was not decided. Three rules by the head of
+  // what is asked (docs/plans/knowledge.md, section 11.2): a known value carries what it carries, and what it
+  // carries is evaluated when asked; a conditional lists the fields both its branches list.
+  const program = [
+    "Sqb = Type.define({side: Int})",
+    "buildb(n: Int, a: Int, out) => if n == 0 then out else buildb(n - 1, a, out.concat([Sqb(a)]))",
+    "totalb(xs, i: Int, acc: Int): Int => if i == xs.length then acc else totalb(xs, i + 1, acc + xs[i].side)",
+    "shownb(a, b) => totalb(buildb(value.typed(b, Int), value.typed(a, Int), []), 0, 0)",
+    "",
+  ].join("\n");
+  const none = aCallOfNothing();
+  const written = aCall(`${program}hb(a, b) => shownb(a - a + 5, 2)\n`, "hb");
+  const made = aCall(`${program}fastb = spec(shownb)\nhb(a, b) => fastb(a - a + 5, 2)\n`, "hb");
+  t.diagnostic(`steps for one call: a list of two built and summed ${written.steps - none.steps} as written, ${made.steps - none.steps} specialized`);
+  assert.equal(made.printed, written.printed);
+  // Measured 2026-12-14: 3,519 as written and 1,096 specialized; 1,210 before the three rules, and 1,610 that morning.
+  assert.ok(made.steps - none.steps < 1150, `${made.steps - none.steps} steps a call specialized, ${written.steps - none.steps} as written`);
+});
