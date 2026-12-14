@@ -163,8 +163,10 @@ test("a difference between the emitters is found: one byte of a text changed giv
 // `register` and `carried` before the bootstrap's emitter writes them. Such a text is counted apart.
 test("the engine is ahead of the bootstrap only where the bootstrap refused nothing but the two names for fields, and the engine made the module", () => {
   const [c] = comparedModules([{ file: "next/ext/examples/units.alg", text: fs.readFileSync("next/ext/examples/units.alg", "utf8") }]).each;
-  assert.equal(c.same, false, shownEmitted(c.bootstrap));
-  assert.ok(engineAhead(c), `${shownEmitted(c.bootstrap)} | ${shownEmitted(c.engine)}`);
+  // Since 2026-12-14 the bootstrap's emitter writes the two names: the two readers give this text the same
+  // identity, and it is no longer ahead (changed by the maintainer's word of 2026-12-14; it held the opposite).
+  assert.equal(c.same, true, `${shownEmitted(c.bootstrap)} | ${shownEmitted(c.engine)}`);
+  assert.ok("identity" in c.engine && !engineAhead(c));
   const made = { identity: "sha256:0" } as ComparedModule["engine"];
   const refused = (...why: string[]) => ({ refused: why }) as ComparedModule["bootstrap"];
   const one = (bootstrap: ComparedModule["bootstrap"], engine: ComparedModule["engine"], same = false): ComparedModule => ({ file: "x.alg", bootstrap, engine, same, worded: false, placed: 0 });
