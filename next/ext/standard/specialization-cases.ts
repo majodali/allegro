@@ -182,6 +182,17 @@ export const CASES: readonly SpecializationCase[] = [
         says: "no lookup of a known name in known members is left a call",
         holds: (lines) => !lines.some((l) => l.at.endsWith("members.alg:49:99") && l.did.what === "met" && l.did.arguments[0]?.known === "all" && l.did.arguments[1]?.known === "all"),
       },
+      // Inside the loop `out` is not known and its type is. The lookup of `concat` then leaves a method bound to
+      // `out`: a structure of the function, which is known, and of what the lookup was handed. Found on
+      // 2026-12-14: a call of that lookup was handed on as not known, `concat` was not opened in the loop, and
+      // nothing said the loop gives an `Array`. A call of an instance whose answer is a structure of what is
+      // known and of what it was handed is that structure, written with what the call hands over
+      // (docs/plans/knowledge.md, sections 6.10 and 6.11). The test of a plain structure asks the type before
+      // the kind, so that the known type decides it.
+      {
+        says: "the loop that builds the list is found to give a value that carries a type",
+        holds: (lines) => lines.some((l) => l.at === "2:55" && l.did.what === "done" && l.did.gives.some((g) => g.field === "type")),
+      },
     ],
   },
   {
