@@ -3364,12 +3364,14 @@ export const createMachine: CreateKernel = () => {
     const partsGiven = new Map<number, V[]>();
     const inPart = (x: V, i: number): V | undefined => {
       if (!(x instanceof Struct) || settled.has(x)) return undefined;
-      const unknown: V[] = [];
-      const holes: Param[] = [];
+      let unknown: V[] = [];
+      let holes: Param[] = [];
       let knownEntries = 0;
       // An entry that is not known and carries a field that is: something is known of it too.
       let fieldedEntries = 0;
-      const entries = x.entries.map(([key, e], j) => {
+      // True where the data the structure holds is handed over as not known (below).
+      let forgetting = false;
+      const read = (): (readonly [V | null, V])[] => x.entries.map(([key, e], j) => {
         if (e instanceof Lazy && !e.done && !e.busy && !finals?.has(e)) {
           collectors.push(new Map());
           try {
@@ -3387,7 +3389,8 @@ export const createMachine: CreateKernel = () => {
           !(y instanceof Refuted || y instanceof Lazy || y instanceof Expr || y instanceof NameRef || y instanceof Param || y instanceof Sym || y instanceof CellV) &&
           known(y) &&
           !(typeof y === "object" && y !== null && p.anew.has(y)) &&
-          !holdsAnUnknown(y, thereAt(i, j));
+          !holdsAnUnknown(y, thereAt(i, j)) &&
+          !(forgetting && y instanceof Bits);
         if (isKnown) {
           knownEntries++;
           return [key, y] as const;
@@ -3401,6 +3404,18 @@ export const createMachine: CreateKernel = () => {
         holes.push(hole);
         return [key, hole as V] as const;
       });
+      let entries = read();
+      // A structure written out with every entry known is not handed over as known: what a call works out of known
+      // data is data made anew, and a loop that counts would be opened once for every number it reaches. Nor is
+      // it handed over as not known, which it was until 2026-12-14: the method `i + 1` finds was then applied to a
+      // list of which nothing was known, the type of its answer was not found, and a loop that counts from a
+      // number written was made knowing no type of its counter (194 steps a turn, where it now takes N). It is known by
+      // its shape: the data it holds is handed over as not known, each with the fields it carries, as it will be
+      // at the loop's next turn.
+      if (unknown.length === 0 && writtenOut.has(x) && x.entries.some(([, e]) => seen(e) instanceof Bits)) {
+        [unknown, holes, knownEntries, fieldedEntries, forgetting] = [[], [], 0, 0, true];
+        entries = read();
+      }
       if ((knownEntries === 0 && fieldedEntries === 0 && !(writtenOut.has(x) && x.entries.length > 0)) || unknown.length === 0) return undefined;
       const template = new Struct(entries);
       templates.set(template, holes);
