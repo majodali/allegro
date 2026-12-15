@@ -3546,6 +3546,24 @@ export const createMachine: CreateKernel = () => {
           return written;
         }
       }
+      // An answer that is a choice between structures written: a call of it is that choice, written with what this
+      // call hands over, so that whoever reads the answer reads it in each side (`carriedIn`). Only a body that is
+      // small and calls no instance is written so: it is written once more for each call.
+      if (answer instanceof Expr && to.whole && to.split === undefined && leftOf(answer.fn) === IF && answer.args.length === 3 && rest.length >= to.params.length) {
+        const choice = (x: V | undefined, depth: number): boolean =>
+          x instanceof Struct ? true : x instanceof Expr && depth < 4 && leftOf(x.fn) === IF && x.args.length === 3 && choice(leftOf(x.args[1]), depth + 1) && choice(leftOf(x.args[2]), depth + 1);
+        let [size, plain] = [0, choice(answer, 0)];
+        const met = new Set<V>();
+        const stack: V[] = [answer];
+        while (plain && stack.length > 0) {
+          const x = leftOf(stack.pop() as V);
+          if (x === undefined) plain = false;
+          else if (x instanceof Param) plain = !p.made.some((c) => c.ref === x);
+          else if (x instanceof Expr && !met.has(x)) (met.add(x), stack.push(x.fn, ...x.args), (plain = ++size <= OPENED_ANSWER));
+          else if (x instanceof Struct && !met.has(x)) (met.add(x), stack.push(...x.entries.map(([, e]) => e)), (plain = ++size <= OPENED_ANSWER));
+        }
+        if (plain) return substitute(to.left as V, new Map(to.params.map((q, i) => [q, rest[i]] as const)), new Map());
+      }
       // Called from another body while its own is open, the instance reaches itself through others: it is not split.
       if (!to.whole && p.current !== to) to.calledElsewhere = true;
       const call = new Expr(to.ref, rest);
@@ -4056,6 +4074,8 @@ export const createMachine: CreateKernel = () => {
     }
   };
   /** The most parts an instance called from more than one place may have and still be written in at each. */
+  /** The most parts of an answer that is a choice between structures, for a call of it to be written as the choice (`sent`). */
+  const OPENED_ANSWER = 64;
   const SMALL_INSTANCE = 8;
   type Written = { readonly params: Param[]; readonly body: V; readonly owner: Fn["owner"] };
   /**
