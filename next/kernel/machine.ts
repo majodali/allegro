@@ -2296,7 +2296,7 @@ export const createMachine: CreateKernel = () => {
     const x = leftOf(v);
     if (x === undefined) return undefined;
     // A value that carries a field is not the value that carries none: now that reading a field can be learned about, the two are told apart.
-    if (x instanceof Bits) return x.bitLength <= 64 && x.whole && x.fields === undefined ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
+    if (x instanceof Bits) return x.bitLength <= 512 && x.whole && x.fields === undefined ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
     // The empty structure is written wherever nothing is given, and is one content each time.
     if (x instanceof Struct && x.entries.length === 0 && x.fields === undefined) return numberOfShape("empty");
     if (x instanceof Sym) return numberOfShape(`s${x.fqn}`);
@@ -3000,7 +3000,9 @@ export const createMachine: CreateKernel = () => {
     const k = keyOf(p, v);
     // At a call, an expression that is what several arguments are can be said by the place of any of them: lowest first.
     const at = k === undefined || own !== undefined ? [] : places.flatMap((q, i) => (q === k ? [`p${i}`] : []));
-    if (at.length > 0) return at;
+    // A value written in the caller's body that is also what an argument is: the body called holds the same
+    // value written, and says it by its content. So it is said both ways, by content first.
+    if (at.length > 0) return x instanceof Bits || x instanceof Sym ? [`k${k}`, ...at] : at;
     if (x === undefined) return [];
     if (x instanceof Param) {
       // What a Param stands for was evaluated before the instance it belongs to was made (`standsFor` is set
