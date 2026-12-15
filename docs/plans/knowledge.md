@@ -466,6 +466,16 @@ arguments: the program, the function made, the one by hand.
    instance called, it is decided: the same case without `as_seq`
    around `sequence` is made in 90 steps against 71 by hand.
    Case `gate_then_test`: 337, 160, 71.
+   Built 2026-12-15: what an instance called asked is asked by
+   the body that calls it. Three things kept the fact from the
+   engine beside that. A fact a side of a conditional learnt and
+   used counted as something the value around the conditional
+   rests on, so that value was evaluated again knowing nothing.
+   Bits longer than 64 were one content only where they were one
+   object, and the gate's set and the terminal's are two. A value
+   written in the caller that was also an argument was said by
+   the argument's place alone. Now: `gate_then_test` 337, 96, 71,
+   and `float` 3,440, 1,235, 398.
 3. **A condition of two parts is not learnt where a use is carried
    into its branches.** A terminal is handed `n = if has(set, b)
    then 1 else -1` and tests `n < 0`. The test is carried into the
