@@ -197,7 +197,7 @@ export const CASES: readonly SpecializationCase[] = [
       // (docs/plans/knowledge.md, sections 6.12 and 6.13), and `xs[i].side` looks `side` up in `Sq` while specializing.
       {
         says: "the loop that reads the list is made knowing the type every entry of the list carries",
-        holds: (lines) => lines.some((l) => own(l) && l.did.what === "instance" && l.did.knows.some((k) => k.field === "each type")),
+        holds: (lines) => lines.some((l) => own(l) && l.did.what === "instance" && l.did.knows.some((k) => k.field === "items type")),
       },
       {
         says: "the loop that builds the list is found to give a value that carries a type",
@@ -270,7 +270,7 @@ export const CASES: readonly SpecializationCase[] = [
     specialized: "shown",
     calls: ["5, 2", "5, 3", "5, 0"],
     trace: [
-      { says: "no instance is made knowing what every entry carries", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "instance" && l.did.knows.some((k) => k.field === "each type")) },
+      { says: "no instance is made knowing what every entry carries", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "instance" && l.did.knows.some((k) => k.field === "items type")) },
     ],
   },
 ];

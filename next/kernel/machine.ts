@@ -2600,7 +2600,7 @@ export const createMachine: CreateKernel = () => {
   const eachFields = new Map<string, { readonly each: Sym; readonly of: Sym }>();
   const eachOf = (field: Sym): Sym => {
     for (const e of eachFields.values()) if (e.of.fqn === field.fqn) return e.each;
-    const each = new Sym(`each ${field.fqn}`);
+    const each = new Sym(`items ${field.fqn}`);
     eachFields.set(each.fqn, { each, of: field });
     return each;
   };
