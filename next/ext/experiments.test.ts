@@ -140,6 +140,14 @@ test("gate_then_test: a test the gate made is not made again by the form it read
   assert.ok(m.ends && m.alike && m.made <= 110, shown(m));
 });
 
+// A choice met again in the side its condition chose is that side. Measured 23 steps on 2026-12-15, and 25
+// before; the one written by hand takes 24. It is deeper than that one by the two parts of the condition.
+test("chosen_twice: a choice met in its own side is that side", (t) => {
+  const m = measure("chosen_twice");
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.alike && m.made <= m.hand, shown(m));
+});
+
 test("the table of the experiments", (t) => {
   for (const name of Object.keys(CASES)) {
     const m = measure(name);
