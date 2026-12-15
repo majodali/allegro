@@ -3651,7 +3651,16 @@ export const createMachine: CreateKernel = () => {
               else if (instanceNamed(p, f) !== undefined) stack.push(...x.args);
             }
           }
+          // An entry that comes to a structure written is read by whoever reads the answer: its entries too, to a few levels.
+          const level = new Map<V, number>();
+          const within = (e: V): void => {
+            const y = seen(e);
+            const depth = level.get(e) ?? 0;
+            if (!(y instanceof Struct) || depth >= 3 || y.entries.length > 16) return;
+            for (const [, x] of y.entries) if (!level.has(x)) (level.set(x, depth + 1), ahead.push(x));
+          };
           for (const e of ahead) {
+            if (e instanceof Lazy && (e.done || finals?.has(e))) within(e);
             if (!(e instanceof Lazy) || e.done || e.busy || finals?.has(e)) continue;
             const wasUnsure = unsure;
             unsure = 1;
@@ -3664,6 +3673,7 @@ export const createMachine: CreateKernel = () => {
               unsure = wasUnsure;
               forcing = false;
             }
+            within(e);
           }
           unsure = was;
           p.current = wasCurrent;
