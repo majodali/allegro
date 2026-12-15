@@ -490,6 +490,10 @@ arguments: the program, the function made, the one by hand.
    still holds `if has(set, b) then 1 else -1`, and `has` is `b >=
    0 && …`, a choice itself. 6.15, small.
    Case `chosen_twice`: 34, 25, 24.
+   Built 2026-12-15: an argument of a primitive that is a choice
+   on a condition decided where it is met is the side chosen
+   (`carriedIn`). Now `chosen_twice` 34, 23, 24. `float` does
+   not move.
 
 Not found in the engine: a type question, an `items` question, or
 a list built in a loop that is read by place. Cases 6.3 to 6.14
