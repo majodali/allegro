@@ -3545,6 +3545,7 @@ export const createMachine: CreateKernel = () => {
         };
         const opened = (e: V, depth: number): V | undefined => {
           const y = seen(e);
+          if (++size > OPENED_ANSWER) return undefined;
           if (y instanceof Param) return handed.get(y);
           if (y instanceof Sym) return y;
           if (y instanceof Bits) return y.fields === undefined || settledBefore(p, y) ? y : undefined;
