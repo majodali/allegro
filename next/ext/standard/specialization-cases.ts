@@ -189,6 +189,16 @@ export const CASES: readonly SpecializationCase[] = [
       // known and of what it was handed is that structure, written with what the call hands over
       // (docs/plans/knowledge.md, sections 6.10 and 6.11). The test of a plain structure asks the type before
       // the kind, so that the known type decides it.
+      // The list is built by a loop that calls itself with `out.concat([Sq(a)])`: an entry put on what the list
+      // was, in a loop of the library that copies one list onto another. Asked what every entry of the loop's
+      // answer carries, the body each instance left is read, in its terms: an entry put, a field written, a
+      // conditional, a call of the instance to itself, and an unknown of it, which is asked of the call. So the
+      // loop that reads the list is made knowing that every entry carries the type `Sq`
+      // (docs/plans/knowledge.md, sections 6.12 and 6.13), and `xs[i].side` looks `side` up in `Sq` while specializing.
+      {
+        says: "the loop that reads the list is made knowing the type every entry of the list carries",
+        holds: (lines) => lines.some((l) => own(l) && l.did.what === "instance" && l.did.knows.some((k) => k.field === "each type")),
+      },
       {
         says: "the loop that builds the list is found to give a value that carries a type",
         holds: (lines) => lines.some((l) => l.at === "2:55" && l.did.what === "done" && l.did.gives.some((g) => g.field === "type")),
@@ -209,6 +219,58 @@ export const CASES: readonly SpecializationCase[] = [
     trace: [
       { says: "the specialization ends with a function made", holds: (lines) => lines.some((l) => l.did.what === "ended" && l.did.outcome === "made") },
       { says: "fewer than 20 instances are made", holds: (lines) => lines.filter((l) => l.did.what === "instance").length < 20 },
+    ],
+  },
+  // What every entry of a structure carries (docs/plans/knowledge.md, sections 6.12, 6.13 and 11.2). An entry
+  // read by a place that is not known carries in a field what every entry carries there. The question is asked
+  // of the expression left when the read is met, and answered by its head. The four cases that follow hold one
+  // head each, and what is not answered.
+  {
+    // A list written out, read by a place not known: every entry written carries the type `Sq`, so the entry read
+    // does, and `.side` is looked up in `Sq` while specializing.
+    name: "any entry of a list written",
+    program: ["Sq = Type.define({side: Int})", "shown(a, b) => [Sq(value.typed(a, Int)), Sq(value.typed(a, Int))][value.typed(b, Int)].side"],
+    specialized: "shown",
+    calls: ["5, 1", "7, 0"],
+    trace: [
+      { says: "the type of the entry read is answered by what every entry carries", holds: (lines) => lines.some((l) => l.did.what === "field" && l.did.field === "type" && l.did.answered && l.did.rule === "an entry by its place") },
+    ],
+  },
+  {
+    // One list or another by a condition not decided, each written out: every entry of either carries `Sq`.
+    name: "any entry of one list or another",
+    program: ["Sq = Type.define({side: Int})", "pick(a: Int, b: Int) => if b == 0 then [Sq(a)] else [Sq(a), Sq(a)]", "shown(a, b) => pick(value.typed(a, Int), value.typed(b, Int))[0].side"],
+    specialized: "shown",
+    calls: ["5, 1", "7, 0"],
+    trace: [
+      { says: "the type of the entry read is answered by what every entry carries", holds: (lines) => lines.some((l) => l.did.what === "field" && l.did.field === "type" && l.did.answered && l.did.rule === "an entry by its place") },
+    ],
+  },
+  {
+    // The same, and one list holds an entry of another type: the entries do not carry one type, and nothing is said.
+    name: "entries of two types",
+    program: ["Sq = Type.define({side: Int})", "Rc = Type.define({side: Int, other: Int})", "pick(a: Int, b: Int) => if b == 0 then [Sq(a)] else [Sq(a), Rc(a, 2)]", "shown(a, b) => pick(value.typed(a, Int), value.typed(b, Int))[b].side"],
+    specialized: "shown",
+    calls: ["5, 1", "7, 0"],
+    trace: [
+      { says: "no read is answered by what every entry carries", holds: (lines) => !lines.some((l) => l.did.what === "field" && l.did.answered && l.did.rule === "an entry by its place") },
+    ],
+  },
+  {
+    // A list built in a loop that puts an entry of one type on one path and of another type on another: what
+    // the loop hands itself does not keep what was found of the list, and nothing is said of its entries.
+    name: "a loop that puts two types",
+    program: [
+      "Sq = Type.define({side: Int})",
+      "Rc = Type.define({side: Int, other: Int})",
+      "mix(n: Int, a: Int, out) => if n == 0 then out else if n == 1 then mix(n - 1, a, out.concat([Sq(a)])) else mix(n - 1, a, out.concat([Rc(a, 2)]))",
+      "total(xs, i: Int, acc: Int): Int => if i == xs.length then acc else total(xs, i + 1, acc + xs[i].side)",
+      "shown(a, b) => total(mix(value.typed(b, Int), value.typed(a, Int), []), 0, 0)",
+    ],
+    specialized: "shown",
+    calls: ["5, 2", "5, 3", "5, 0"],
+    trace: [
+      { says: "no instance is made knowing what every entry carries", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "instance" && l.did.knows.some((k) => k.field === "each type")) },
     ],
   },
 ];

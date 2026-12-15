@@ -285,7 +285,8 @@ test("a list built in a loop and read in another: what is known of the list reac
   // Then 818: the type of `[]` and the type `concat` gives were two values, and are one (`Array` of the library),
   // so the list carries one type whichever branch it came by, and the second loop's call of itself is told it.
   // Then 445: the loop that reads the list counts from a number written, and is now made knowing its counter is an Int.
-  assert.ok(made.steps - none.steps < 520, `${made.steps - none.steps} steps a call specialized, ${written.steps - none.steps} as written`);
+  // Then 400: the loop that reads the list is made knowing that every entry of the list carries the type `Sqb`.
+  assert.ok(made.steps - none.steps < 450, `${made.steps - none.steps} steps a call specialized, ${written.steps - none.steps} as written`);
 });
 
 test("a loop that counts from a number written is made knowing its counter's type", (t) => {
