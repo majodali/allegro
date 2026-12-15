@@ -3569,7 +3569,7 @@ export const createMachine: CreateKernel = () => {
           if (y instanceof Bits) return y.fields === undefined || settledBefore(p, y) ? y : undefined;
           if (y instanceof Struct) {
             if (settledBefore(p, y) && knownInFull(y)) return y;
-            if (depth >= 5 || !writtenOut.has(y) || ![...(y.fields ?? [])].every(([, f]) => settledBefore(p, seen(f)))) return undefined;
+            if (depth >= 5 || (depth > 0 && !writtenOut.has(y)) || ![...(y.fields ?? [])].every(([, f]) => settledBefore(p, seen(f)))) return undefined;
             const entries: (readonly [V | null, V])[] = [];
             for (const [k, x] of y.entries) {
               const o = opened(x, depth + 1);
