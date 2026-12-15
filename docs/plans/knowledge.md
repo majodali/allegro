@@ -449,9 +449,10 @@ arguments: the program, the function made, the one by hand.
    The reader is not carried into the two branches, where every
    one of those reads is known. This is 6.7 with structures in
    place of types. Case `into_branches` is on par because both of
-   its results are known whole. From this follows the rest of the
-   reader's cost: `link`, `fronted` and `as_seq_each` are loops
-   over a list that holds one result or none, and stay loops.
+   its results are known whole. The rest of the reader's cost
+   should follow from it, and that is not shown yet: `link`,
+   `fronted` and `as_seq_each` are loops over a list that holds
+   one result or none, and stay loops.
    Case `one_or_none`: 47, 42, 20.
 2. **A fact does not reach an instance inside an instance.** The
    gate of an optional form tests the first byte against the
