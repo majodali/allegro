@@ -3525,49 +3525,55 @@ export const createMachine: CreateKernel = () => {
       const answered = answer !== undefined && (answer instanceof Bits || answer instanceof Struct || answer instanceof Fn) && settledBefore(p, answer) && knownInFull(answer);
       if (observed()) did(site, { what: "sent", function: out(fn), instance: numberOfInstance(to), how, applies: applies.map(factTold), answered });
       if (answered) return answer as V;
-      // An answer that is a structure made of what is known and of what the instance was handed, each as it was
-      // handed: a call of it is that structure, written with what this call hands over. Whoever is handed it
-      // then knows its shape and the entries that are known.
-      if (answer instanceof Struct && to.whole && to.split === undefined) {
-        // An entry that is itself such a structure is written the same way, to a few levels.
-        const again = (from: Struct, depth: number): Struct | undefined => {
-          const entries: (readonly [V | null, V])[] = [];
-          for (const [k, e] of from.entries) {
-            const y = seen(e);
-            const at = y instanceof Param ? to.params.indexOf(y) : -1;
-            const inner = at < 0 && depth < 4 && y instanceof Struct && writtenOut.has(y) && !(settledBefore(p, y) && knownInFull(y)) ? again(y, depth + 1) : undefined;
-            if (at >= 0 && at < rest.length) entries.push([k, rest[at]]);
-            else if (inner !== undefined) entries.push([k, inner]);
-            else if (settledBefore(p, y) && knownInFull(y)) entries.push([k, y]);
-            else return undefined;
+      // An answer that is a structure written, or a choice between such: a call of it is that answer, written with
+      // what this call hands over. Whoever is handed it then knows its shape, reads its parts where they are, and
+      // reads a choice in each side (`carriedIn`). A part is what the instance was handed, a value, a structure of
+      // such parts, or a small expression of them that calls no instance: the answer is written once more for each call.
+      if ((answer instanceof Struct || (answer instanceof Expr && leftOf(answer.fn) === IF && answer.args.length === 3)) && to.whole && to.split === undefined && rest.length >= to.params.length) {
+        const handed = new Map(to.params.map((q, i) => [q, rest[i]] as const));
+        let size = 0;
+        // True where an expression is of the instance's unknowns and of values, and of nothing else.
+        const plain = (v: V): boolean => {
+          const [stack, met]: [V[], Set<V>] = [[v], new Set()];
+          while (stack.length > 0) {
+            const x = seen(stack.pop() as V);
+            if (x instanceof Param) { if (!handed.has(x)) return false; }
+            else if (x instanceof Expr) { if (!met.has(x)) { met.add(x); stack.push(x.fn, ...x.args); if (++size > OPENED_ANSWER || !performsNothing(leftOf(x.fn))) return false; } }
+            else if (x instanceof Lazy || x instanceof Refuted || x instanceof Struct) return false;
           }
-          if (![...(from.fields ?? [])].every(([, f]) => settledBefore(p, seen(f)))) return undefined;
-          const written = carrying(new Struct(entries), from.fields) as Struct;
-          built.add(written);
-          p.anew.add(written);
-          writtenOut.add(written);
-          return written;
+          return true;
         };
-        const written = again(answer, 0);
+        const opened = (e: V, depth: number): V | undefined => {
+          const y = seen(e);
+          if (y instanceof Param) return handed.get(y);
+          if (y instanceof Sym) return y;
+          if (y instanceof Bits) return y.fields === undefined || settledBefore(p, y) ? y : undefined;
+          if (y instanceof Struct) {
+            if (settledBefore(p, y) && knownInFull(y)) return y;
+            if (depth >= 5 || !writtenOut.has(y) || ![...(y.fields ?? [])].every(([, f]) => settledBefore(p, seen(f)))) return undefined;
+            const entries: (readonly [V | null, V])[] = [];
+            for (const [k, x] of y.entries) {
+              const o = opened(x, depth + 1);
+              if (o === undefined) return undefined;
+              entries.push([k, o]);
+            }
+            const written = carrying(new Struct(entries), y.fields) as Struct;
+            built.add(written);
+            p.anew.add(written);
+            writtenOut.add(written);
+            return written;
+          }
+          if (y instanceof Fn) return settledBefore(p, y) ? y : undefined;
+          if (!(y instanceof Expr)) return undefined;
+          if (leftOf(y.fn) === IF && y.args.length === 3 && depth < 5) {
+            if (!plain(y.args[0])) return undefined;
+            const [yes, no] = [opened(y.args[1], depth + 1), opened(y.args[2], depth + 1)];
+            return yes === undefined || no === undefined ? undefined : new Expr(IF as V, [substitute(y.args[0], handed, new Map()), yes, no]);
+          }
+          return plain(y) ? substitute(y, handed, new Map()) : undefined;
+        };
+        const written = opened(answer, 0);
         if (written !== undefined) return written;
-      }
-      // An answer that is a choice between structures written: a call of it is that choice, written with what this
-      // call hands over, so that whoever reads the answer reads it in each side (`carriedIn`). Only a body that is
-      // small and calls no instance is written so: it is written once more for each call.
-      if (answer instanceof Expr && to.whole && to.split === undefined && leftOf(answer.fn) === IF && answer.args.length === 3 && rest.length >= to.params.length) {
-        const choice = (x: V | undefined, depth: number): boolean =>
-          x instanceof Struct ? true : x instanceof Expr && depth < 4 && leftOf(x.fn) === IF && x.args.length === 3 && choice(leftOf(x.args[1]), depth + 1) && choice(leftOf(x.args[2]), depth + 1);
-        let [size, plain] = [0, choice(answer, 0)];
-        const met = new Set<V>();
-        const stack: V[] = [answer];
-        while (plain && stack.length > 0) {
-          const x = leftOf(stack.pop() as V);
-          if (x === undefined) plain = false;
-          else if (x instanceof Param) plain = !p.made.some((c) => c.ref === x);
-          else if (x instanceof Expr && !met.has(x)) (met.add(x), stack.push(x.fn, ...x.args), (plain = ++size <= OPENED_ANSWER));
-          else if (x instanceof Struct && !met.has(x)) (met.add(x), stack.push(...x.entries.map(([, e]) => e)), (plain = ++size <= OPENED_ANSWER));
-        }
-        if (plain) return substitute(to.left as V, new Map(to.params.map((q, i) => [q, rest[i]] as const)), new Map());
       }
       // Called from another body while its own is open, the instance reaches itself through others: it is not split.
       if (!to.whole && p.current !== to) to.calledElsewhere = true;
