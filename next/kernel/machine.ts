@@ -2673,7 +2673,18 @@ export const createMachine: CreateKernel = () => {
   const fieldAt = (p: NonNullable<typeof programs>, v: V, field: Sym, within: Within | undefined, rests: Fact[], depth: number): V | undefined =>
     within === undefined ? askedHere(p, v, field, rests) : entryCarries(p, v, field, within, rests, depth);
   /** What every entry of `v` carries in the field, by the head of `v`: nothing where the head is not one of the table's. */
+  /**
+   * The call an answer written at the call stands for (`sent`): what is asked of a call of an instance, and is not
+   * found of the answer as written, is asked of that call.
+   */
+  const standsFor = new WeakMap<object, Expr>();
+  const callStoodFor = (v: V): Expr | undefined => { const x = leftOf(v); return typeof x === "object" && x !== null ? standsFor.get(x) : undefined; };
   const entriesCarry = (p: NonNullable<typeof programs>, v: V, field: Sym, within: Within | undefined, rests: Fact[], depth: number): V | undefined => {
+    const found = entriesCarryAsWritten(p, v, field, within, rests, depth);
+    const call = found === undefined ? callStoodFor(v) : undefined;
+    return call === undefined ? found : entriesCarryAsWritten(p, call, field, within, rests, depth);
+  };
+  const entriesCarryAsWritten = (p: NonNullable<typeof programs>, v: V, field: Sym, within: Within | undefined, rests: Fact[], depth: number): V | undefined => {
     if (depth > EACH_DEPTH) return undefined;
     const x = leftOf(v);
     if (x === undefined) return undefined;
@@ -2749,6 +2760,11 @@ export const createMachine: CreateKernel = () => {
   };
   /** What `v` carries in the field, read in the body of an instance for a call of it: by its head, and of an unknown by what the call hands over. */
   const entryCarries = (p: NonNullable<typeof programs>, v: V, field: Sym, within: Within, rests: Fact[], depth: number): V | undefined => {
+    const found = entryCarriesAsWritten(p, v, field, within, rests, depth);
+    const call = found === undefined ? callStoodFor(v) : undefined;
+    return call === undefined ? found : entryCarriesAsWritten(p, call, field, within, rests, depth);
+  };
+  const entryCarriesAsWritten = (p: NonNullable<typeof programs>, v: V, field: Sym, within: Within, rests: Fact[], depth: number): V | undefined => {
     if (depth > EACH_DEPTH) return undefined;
     const x = leftOf(v);
     if (x === undefined) return undefined;
@@ -2790,7 +2806,7 @@ export const createMachine: CreateKernel = () => {
       name: "what an instance gives back",
       says: "the answer of a call of a specialized instance carries what the instance's body was found to give",
       answers: (p, q) => {
-        const w = leftOf(q.of);
+        const w = callStoodFor(q.of) ?? leftOf(q.of);
         const f = w instanceof Expr ? leftOf(w.fn) : undefined;
         const instance = q.field === undefined ? undefined : instanceNamed(p, f);
         if (instance !== undefined && instance.gives === undefined) instance.askedOpen = true;
@@ -3576,7 +3592,10 @@ export const createMachine: CreateKernel = () => {
           return plain(y) ? substitute(y, handed, new Map()) : undefined;
         };
         const written = opened(answer, 0);
-        if (written !== undefined) return written;
+        if (written !== undefined) {
+          if (typeof written === "object" && written !== null && written !== answer) standsFor.set(written, new Expr(to.ref, rest));
+          return written;
+        }
       }
       // Called from another body while its own is open, the instance reaches itself through others: it is not split.
       if (!to.whole && p.current !== to) to.calledElsewhere = true;
