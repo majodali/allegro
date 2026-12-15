@@ -3529,22 +3529,27 @@ export const createMachine: CreateKernel = () => {
       // handed: a call of it is that structure, written with what this call hands over. Whoever is handed it
       // then knows its shape and the entries that are known.
       if (answer instanceof Struct && to.whole && to.split === undefined) {
-        const entries: (readonly [V | null, V])[] = [];
-        for (const [k, e] of answer.entries) {
-          const y = seen(e);
-          const at = y instanceof Param ? to.params.indexOf(y) : -1;
-          if (at >= 0 && at < rest.length) entries.push([k, rest[at]]);
-          else if (settledBefore(p, y) && knownInFull(y)) entries.push([k, y]);
-          else break;
-        }
-        const carried = [...(answer.fields ?? [])];
-        if (entries.length === answer.entries.length && carried.every(([, f]) => settledBefore(p, seen(f)))) {
-          const written = carrying(new Struct(entries), answer.fields) as Struct;
+        // An entry that is itself such a structure is written the same way, to a few levels.
+        const again = (from: Struct, depth: number): Struct | undefined => {
+          const entries: (readonly [V | null, V])[] = [];
+          for (const [k, e] of from.entries) {
+            const y = seen(e);
+            const at = y instanceof Param ? to.params.indexOf(y) : -1;
+            const inner = at < 0 && depth < 4 && y instanceof Struct && writtenOut.has(y) && !(settledBefore(p, y) && knownInFull(y)) ? again(y, depth + 1) : undefined;
+            if (at >= 0 && at < rest.length) entries.push([k, rest[at]]);
+            else if (inner !== undefined) entries.push([k, inner]);
+            else if (settledBefore(p, y) && knownInFull(y)) entries.push([k, y]);
+            else return undefined;
+          }
+          if (![...(from.fields ?? [])].every(([, f]) => settledBefore(p, seen(f)))) return undefined;
+          const written = carrying(new Struct(entries), from.fields) as Struct;
           built.add(written);
           p.anew.add(written);
           writtenOut.add(written);
           return written;
-        }
+        };
+        const written = again(answer, 0);
+        if (written !== undefined) return written;
       }
       // An answer that is a choice between structures written: a call of it is that choice, written with what this
       // call hands over, so that whoever reads the answer reads it in each side (`carriedIn`). Only a body that is
