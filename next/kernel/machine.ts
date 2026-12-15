@@ -1549,7 +1549,7 @@ export const createMachine: CreateKernel = () => {
     const wasOpened = opened;
     // The count of conditions not decided goes with the calls open there: a call is left as a call by the two together.
     if (where !== undefined) opened = where.opened;
-    if (where !== undefined && !outermost) unsure = where.unsure;
+    if (where !== undefined && !outermost && where.unsure > unsure) unsure = where.unsure;
     try {
       const c = framed(passGen(() => evaluate(v.value, v.scope)), { pass: true });
       c.collector = mine;
