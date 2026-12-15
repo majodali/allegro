@@ -2844,6 +2844,10 @@ export const createMachine: CreateKernel = () => {
         const w = leftOf(q.of);
         const f = w instanceof Expr ? leftOf(w.fn) : undefined;
         if (q.field === undefined || !(w instanceof Expr) || !(f instanceof KernelPrim && f.name === "get") || w.args.length !== 2) return undefined;
+        // An entry of an entry is asked of what holds both, and no deeper: a read by place of a read by place of
+        // a read by place asks nothing, so that a chain of reads asks a bounded number of questions.
+        const outer = eachFields.get(q.field.fqn);
+        if (outer !== undefined && eachFields.has(outer.of.fqn)) return undefined;
         const a = asked(p, { of: w.args[0], field: eachOf(q.field) });
         return a === undefined || seen(a.value) === NO_ENTRY ? undefined : a;
       },
@@ -3409,7 +3413,7 @@ export const createMachine: CreateKernel = () => {
       // data is data made anew, and a loop that counts would be opened once for every number it reaches. Nor is
       // it handed over as not known, which it was until 2026-12-14: the method `i + 1` finds was then applied to a
       // list of which nothing was known, the type of its answer was not found, and a loop that counts from a
-      // number written was made knowing no type of its counter (194 steps a turn, where it now takes N). It is known by
+      // number written was made knowing no type of its counter (194 steps a turn, where it now takes 15). It is known by
       // its shape: the data it holds is handed over as not known, each with the fields it carries, as it will be
       // at the loop's next turn.
       if (unknown.length === 0 && writtenOut.has(x) && x.entries.some(([, e]) => seen(e) instanceof Bits)) {
