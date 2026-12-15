@@ -196,6 +196,7 @@ export const CASES: Record<string, Case> = {
       'export hand = at => if byte("a/b", at) == 47 then at + 11 else 0 - 1 - at',
     ],
     given: ["0", "1", "2"],
+    onPar: "since 2026-12-15 a read of a choice between two structures written is the choice between what each holds there. The function made is the test and the two answers, and no structure is made",
   },
   gate_then_test: {
     what: "a byte tested against a set, then tested again where the first test passed, as the engine's gate and terminal do",

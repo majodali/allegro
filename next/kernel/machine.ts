@@ -2463,7 +2463,14 @@ export const createMachine: CreateKernel = () => {
     if (at < 0) return r;
     const choice = leftOf(r.args[at]) as Expr;
     const [yes, no] = [leftOf(choice.args[1]), leftOf(choice.args[2])];
-    if (yes === undefined || no === undefined || yes instanceof Refuted || no instanceof Refuted || !known(yes) || !known(no)) return r;
+    if (yes === undefined || no === undefined || yes instanceof Refuted || no instanceof Refuted) return r;
+    // A read of a choice between two structures written, by a key that is known, is the choice between what each
+    // holds there, whatever is known of that: the parts are read where they are, and no structure is made to read them from.
+    // A side that is itself such a choice is read the same way, to a few levels.
+    const readable = (x: V | undefined, depth: number): boolean =>
+      x instanceof Struct ? known(x) || writtenOut.has(x) : x instanceof Expr && depth < 4 && leftOf(x.fn) === IF && x.args.length === 3 && readable(leftOf(x.args[1]), depth + 1) && readable(leftOf(x.args[2]), depth + 1);
+    const reads = fn instanceof KernelPrim && (fn.name === "get" || fn.name === "count") && at === 0 && readable(yes, 0) && readable(no, 0);
+    if (!reads && (!known(yes) || !known(no))) return r;
     // What comes of a branch is a value made anew, as what any primitive works out is: which branch it came of is not the program's to know.
     const p = programs;
     const anew = (x: V): V => {
@@ -2478,8 +2485,9 @@ export const createMachine: CreateKernel = () => {
     const how = consulted(choice.args[0]);
     const truth = how === choice.args[0] ? undefined : truthOf(how);
     if (truth !== undefined) return one(truth ? yes : no);
+    const whole = (x: V): boolean => plain(x) || (reads && !(x instanceof Refuted));
     return after(one(yes), (y) =>
-      !plain(y) ? r : after(one(no), (n) => (!plain(n) ? r : sameInformation(y, n) ? y : new Expr(IF as V, [choice.args[0], y, n]))),
+      !whole(y) ? r : after(one(no), (n) => (!whole(n) ? r : plain(y) && plain(n) && sameInformation(y, n) ? y : new Expr(IF as V, [choice.args[0], y, n]))),
     );
   };
   /**
