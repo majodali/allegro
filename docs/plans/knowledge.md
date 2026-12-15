@@ -418,15 +418,65 @@ it is not knowledge.
 
 ### 6.19 Not analysed here
 
-- The parser engine (`next/ext/lib/engine.alg`): the rules are
-  known and the text is not. Its functions reach themselves
-  through others down the rules (form C of `conforming-type.md`
-  §23). It is the largest representative program, and I have not
-  traced which of the cases above it meets.
+- The parser engine: traced on 2026-12-15, in 6.20.
 - A refinement type (`Int where x > 0`) as `holds`: the check is
   a condition over the value, so 6.15 should cover it. Not traced.
 - What a capability answers, and a cell filled later: nothing is
   known of either, and nothing here changes that.
+
+### 6.20 The parser engine, traced 2026-12-15
+
+The program is case `float` of `next/ext/experiments.cases.ts`: the
+engine (`next/ext/lib/engine.alg`) over the grammar of a
+floating-point literal. Over its seven arguments the program takes
+3,440 steps, the function made 1,291, and the scanner written by
+hand 398. `specialize` makes 23 instances in 1,650 steps.
+
+What works. The grammar is known and the text is not, and the
+engine's context holds both: it is handed on known in part at every
+call (6.2). Every test of a form's kind is decided, and no rule is
+looked up when the function made runs.
+
+What is lost is in three places. Each has a case cut from the
+engine that shows it alone. The figures are steps over the case's
+arguments: the program, the function made, the one by hand.
+
+1. **A result of one of two shapes, with parts not known, is not
+   opened by its reader.** A terminal gives `{rs: {h: …, t: []},
+   far: -1}` where it reads and `{rs: [], far: at}` where it does
+   not. The function made keeps the choice as a value and reads
+   `rs`, `far`, `count(rs)` and `rs.h.end` from it with `get`.
+   The reader is not carried into the two branches, where every
+   one of those reads is known. This is 6.7 with structures in
+   place of types. Case `into_branches` is on par because both of
+   its results are known whole. The rest of the reader's cost
+   should follow from it, and that is not shown yet: `link`,
+   `fronted` and `as_seq_each` are loops over a list that holds
+   one result or none, and stay loops.
+   Case `one_or_none`: 47, 42, 20.
+2. **A fact does not reach an instance inside an instance.** The
+   gate of an optional form tests the first byte against the
+   form's set, then reads the form, whose terminal makes the same
+   test. The body that makes the second test is two instances
+   down (`read`, then `sequence`). A question is recorded on the
+   innermost instance being made (`asked`, `next/kernel/machine.ts`).
+   The instance of `read` records nothing, so no instance of it is
+   made knowing the gate's fact, and the test is made twice. This
+   is 6.15 across 11.4. Where the test is in the body of the
+   instance called, it is decided: the same case without `as_seq`
+   around `sequence` is made in 90 steps against 71 by hand.
+   Case `gate_then_test`: 337, 160, 71.
+3. **A condition of two parts is not learnt where a use is carried
+   into its branches.** A terminal is handed `n = if has(set, b)
+   then 1 else -1` and tests `n < 0`. The test is carried into the
+   branches of `n` and decided. What is left in the first branch
+   still holds `if has(set, b) then 1 else -1`, and `has` is `b >=
+   0 && …`, a choice itself. 6.15, small.
+   Case `chosen_twice`: 34, 25, 24.
+
+Not found in the engine: a type question, an `items` question, or
+a list built in a loop that is read by place. Cases 6.3 to 6.14
+are not met by this grammar.
 
 ## 7. Limits and risks
 
