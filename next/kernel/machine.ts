@@ -3561,6 +3561,13 @@ export const createMachine: CreateKernel = () => {
           }
           return true;
         };
+        // A plain expression with what this call hands over in place of the instance's unknowns. It is written here and
+        // not by `substitute`, which leaves a value put off as it is: one already evaluated may hold an unknown.
+        const put = (e: V): V => {
+          const y = seen(e);
+          if (y instanceof Param) return handed.get(y) ?? y;
+          return y instanceof Expr ? new Expr(put(y.fn), y.args.map(put)) : y;
+        };
         const opened = (e: V, depth: number): V | undefined => {
           const y = seen(e);
           if (++size > OPENED_ANSWER) return undefined;
@@ -3587,9 +3594,9 @@ export const createMachine: CreateKernel = () => {
           if (leftOf(y.fn) === IF && y.args.length === 3 && depth < 5) {
             if (!plain(y.args[0])) return undefined;
             const [yes, no] = [opened(y.args[1], depth + 1), opened(y.args[2], depth + 1)];
-            return yes === undefined || no === undefined ? undefined : new Expr(IF as V, [substitute(y.args[0], handed, new Map()), yes, no]);
+            return yes === undefined || no === undefined ? undefined : new Expr(IF as V, [put(y.args[0]), yes, no]);
           }
-          return plain(y) ? substitute(y, handed, new Map()) : undefined;
+          return plain(y) ? put(y) : undefined;
         };
         const written = opened(answer, 0);
         if (written !== undefined) {
