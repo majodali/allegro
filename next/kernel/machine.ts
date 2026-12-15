@@ -2453,6 +2453,18 @@ export const createMachine: CreateKernel = () => {
    */
   const carriedIn = (r: Expr, fn: V, scope: ScopeV): Step => {
     if (!((fn instanceof KernelPrim && CARRIED.has(fn.name)) || (fn instanceof Prim && fn.declaration.purity === "pure")) || leftOf(r.fn) !== fn) return r;
+    // An argument that is a choice on a condition decided here is the side the condition chooses: where a use
+    // was carried into the sides of a choice, the choice met again in a side is that side.
+    if (programs !== undefined && programs.facts.length > 0) {
+      for (let i = 0; i < r.args.length; i++) {
+        const x = leftOf(r.args[i]);
+        if (!(x instanceof Expr) || leftOf(x.fn) !== IF || x.args.length !== 3) continue;
+        const how = consulted(x.args[0]);
+        const truth = how === x.args[0] ? undefined : truthOf(how);
+        if (truth === undefined) continue;
+        return applied(new Expr(fn, r.args.map((a, j) => (j === i ? x.args[truth ? 1 : 2] : a))), fn, scope);
+      }
+    }
     let at = -1;
     for (let i = 0; i < r.args.length; i++) {
       if (known(r.args[i])) continue;
