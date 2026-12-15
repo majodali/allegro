@@ -1675,16 +1675,25 @@ export const createMachine: CreateKernel = () => {
             const before = p?.facts;
             // How many facts the side being evaluated put in force: told again when they lapse.
             let inForce = 0;
+            // What is being evaluated around this conditional holds the whole of it. A fact a side learns and uses
+            // is no fact the whole rests on: it is taken out of what each of those used, when the side is done.
+            const around = p === undefined ? [] : [...p.using];
+            const inside = (): void => {
+              if (p === undefined || before === undefined) return;
+              for (const f of p.facts.slice(before.length)) for (const used of around) used.delete(f);
+            };
             if (p !== undefined && before !== undefined) p.facts = [...before, ...learns(p, condition, true)];
             if (p !== undefined && before !== undefined) inForce = p.facts.length - before.length;
             return after(evaluate(v.args[1], scope), (yes) => {
               if (p !== undefined && before !== undefined) {
+                inside();
                 lapses(condition, true, inForce);
                 p.facts = [...before, ...learns(p, condition, false)];
                 inForce = p.facts.length - before.length;
               }
               return after(evaluate(v.args[2], scope), (no) => {
                 if (p !== undefined && before !== undefined) {
+                  inside();
                   lapses(condition, false, inForce);
                   p.facts = before;
                 }
