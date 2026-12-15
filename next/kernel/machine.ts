@@ -335,6 +335,8 @@ export const createMachine: CreateKernel = () => {
     left?: V;
     /** For the instance that knows nothing: what its body looked up, in its own terms. Only of these can knowledge apply to the function. */
     readonly asks: Set<string>;
+    /** Each thing in `asks` as it was asked, in the instance's own terms: said again in a caller's terms where the caller's body is itself being noted (`chosen`). */
+    readonly questions: { readonly of: V; readonly field?: Sym }[];
     /** The keys of what its unknown arguments were at the call it was made at. */
     readonly places: readonly (number | undefined)[];
     /** True once its body is evaluated. */
@@ -2927,7 +2929,11 @@ export const createMachine: CreateKernel = () => {
     if (asker !== undefined && !(q.field !== undefined && (known(q.of) || q.of instanceof Refuted))) {
       const x = q.field === undefined ? leftOf(q.of) : q.of;
       const text = x === undefined || (q.field === undefined && !(x instanceof Expr)) || (q.field === undefined ? keyOf(p, x) : fieldKey(p, x, q.field)) === undefined ? undefined : saidIn(p, [], x, asker.params)[0];
-      if (text !== undefined) asker.asks.add(q.field === undefined ? text : `${q.field.fqn}@${text}`);
+      const ask = text === undefined ? undefined : q.field === undefined ? text : `${q.field.fqn}@${text}`;
+      if (ask !== undefined && x !== undefined && !asker.asks.has(ask)) {
+        asker.asks.add(ask);
+        asker.questions.push({ of: x, field: q.field });
+      }
     }
     if (answer === undefined || by === undefined) {
       if (q.field !== undefined && observed() && !known(q.of) && !(q.of instanceof Refuted)) {
@@ -3536,7 +3542,7 @@ export const createMachine: CreateKernel = () => {
         templates.set(again, own);
         return again;
       });
-      const instance: Specialized = { fn, args, knowing: knowingText, params: fn.params.flatMap((q, i) => (args[i] === undefined ? [new Param(q.name)] : args[i] instanceof Struct ? (templates.get(args[i] as Struct) ?? []) : [])), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), places, whole: false, general: of, knows };
+      const instance: Specialized = { fn, args, knowing: knowingText, params: fn.params.flatMap((q, i) => (args[i] === undefined ? [new Param(q.name)] : args[i] instanceof Struct ? (templates.get(args[i] as Struct) ?? []) : [])), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), questions: [], places, whole: false, general: of, knows };
       // What an unknown stands for is set once, here, where the unknown is made: so it was evaluated before the
       // unknown existed, and following `standsFor` leads down and never round (`keyOf`, `saidIn`).
       instance.params.forEach((q, i) => {
@@ -3657,6 +3663,20 @@ export const createMachine: CreateKernel = () => {
         const a = asked(p, { of: rest[at], field: e.each });
         const value = a === undefined ? undefined : seen(a.value);
         if (value !== undefined && value !== NO_ENTRY && settledBefore(p, value)) carried.push({ key, value, about: rest[at], field: e.each });
+      }
+      // What the body called asked is asked by the body that calls it, of what this call hands over: a fact a
+      // caller of that body holds reaches the instance inside only where the body between is made knowing it.
+      const outer = p.asking[p.asking.length - 1];
+      if (outer !== undefined && outer !== general && general.questions.length > 0) {
+        const handed = new Map(general.params.flatMap((q, i) => (i < rest.length ? [[q, rest[i]] as const] : [])));
+        for (const q of general.questions) {
+          const of = substitute(q.of, handed, new Map());
+          const text = saidIn(p, [], of, outer.params)[0];
+          const ask = text === undefined ? undefined : q.field === undefined ? text : `${q.field.fqn}@${text}`;
+          if (ask === undefined || outer.asks.has(ask)) continue;
+          outer.asks.add(ask);
+          outer.questions.push({ of, field: q.field });
+        }
       }
       const applies = knowing(p, places, general.asks, carried);
       if (applies.text === "") return sent(general, wasMade === general ? "made" : "made before", []);
