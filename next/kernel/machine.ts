@@ -524,9 +524,9 @@ export const createMachine: CreateKernel = () => {
    * function it was handed to, and a call written in the argument is not a call that function makes
    * (docs/records/book-pass/what-is-known.md, section 21).
    */
-  const openWhere = new WeakMap<Lazy, { readonly opened: Opened | undefined }>();
+  const openWhere = new WeakMap<Lazy, { readonly opened: Opened | undefined; readonly unsure: number }>();
   const putOff = <T extends V>(l: T): T => {
-    if (l instanceof Lazy && programs !== undefined && ahead) openWhere.set(l, { opened });
+    if (l instanceof Lazy && programs !== undefined && ahead) openWhere.set(l, { opened, unsure });
     return l;
   };
   /** The sequences whose first part is being evaluated now, outermost first. */
@@ -1547,7 +1547,9 @@ export const createMachine: CreateKernel = () => {
     p?.using.push(used);
     const where = p !== undefined ? openWhere.get(v) : undefined;
     const wasOpened = opened;
+    // The count of conditions not decided goes with the calls open there: a call is left as a call by the two together.
     if (where !== undefined) opened = where.opened;
+    if (where !== undefined && !outermost) unsure = where.unsure;
     try {
       const c = framed(passGen(() => evaluate(v.value, v.scope)), { pass: true });
       c.collector = mine;
@@ -1556,7 +1558,7 @@ export const createMachine: CreateKernel = () => {
       opened = wasOpened;
       v.busy = false;
       if (counted) p.within--;
-      if (outermost) unsure = unsureAround;
+      if (outermost || where !== undefined) unsure = unsureAround;
       if (outermost && Lazy.made > from) notedOfProgram(p, from, Lazy.made);
       if (p !== undefined) p.using.splice(p.using.lastIndexOf(used), 1);
     }
