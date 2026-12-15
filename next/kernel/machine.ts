@@ -335,6 +335,8 @@ export const createMachine: CreateKernel = () => {
     left?: V;
     /** For the instance that knows nothing: what its body looked up, in its own terms. Only of these can knowledge apply to the function. */
     readonly asks: Set<string>;
+    /** Each thing in `asks` as it was asked, in the instance's own terms: said again in a caller's terms where the caller's body is itself being noted (`chosen`). */
+    readonly questions: { readonly of: V; readonly field?: Sym }[];
     /** The keys of what its unknown arguments were at the call it was made at. */
     readonly places: readonly (number | undefined)[];
     /** True once its body is evaluated. */
@@ -1673,16 +1675,25 @@ export const createMachine: CreateKernel = () => {
             const before = p?.facts;
             // How many facts the side being evaluated put in force: told again when they lapse.
             let inForce = 0;
+            // What is being evaluated around this conditional holds the whole of it. A fact a side learns and uses
+            // is no fact the whole rests on: it is taken out of what each of those used, when the side is done.
+            const around = p === undefined ? [] : [...p.using];
+            const inside = (): void => {
+              if (p === undefined || before === undefined) return;
+              for (const f of p.facts.slice(before.length)) for (const used of around) used.delete(f);
+            };
             if (p !== undefined && before !== undefined) p.facts = [...before, ...learns(p, condition, true)];
             if (p !== undefined && before !== undefined) inForce = p.facts.length - before.length;
             return after(evaluate(v.args[1], scope), (yes) => {
               if (p !== undefined && before !== undefined) {
+                inside();
                 lapses(condition, true, inForce);
                 p.facts = [...before, ...learns(p, condition, false)];
                 inForce = p.facts.length - before.length;
               }
               return after(evaluate(v.args[2], scope), (no) => {
                 if (p !== undefined && before !== undefined) {
+                  inside();
                   lapses(condition, false, inForce);
                   p.facts = before;
                 }
@@ -2285,7 +2296,7 @@ export const createMachine: CreateKernel = () => {
     const x = leftOf(v);
     if (x === undefined) return undefined;
     // A value that carries a field is not the value that carries none: now that reading a field can be learned about, the two are told apart.
-    if (x instanceof Bits) return x.bitLength <= 64 && x.whole && x.fields === undefined ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
+    if (x instanceof Bits) return x.bitLength <= 512 && x.whole && x.fields === undefined ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
     // The empty structure is written wherever nothing is given, and is one content each time.
     if (x instanceof Struct && x.entries.length === 0 && x.fields === undefined) return numberOfShape("empty");
     if (x instanceof Sym) return numberOfShape(`s${x.fqn}`);
@@ -2927,7 +2938,11 @@ export const createMachine: CreateKernel = () => {
     if (asker !== undefined && !(q.field !== undefined && (known(q.of) || q.of instanceof Refuted))) {
       const x = q.field === undefined ? leftOf(q.of) : q.of;
       const text = x === undefined || (q.field === undefined && !(x instanceof Expr)) || (q.field === undefined ? keyOf(p, x) : fieldKey(p, x, q.field)) === undefined ? undefined : saidIn(p, [], x, asker.params)[0];
-      if (text !== undefined) asker.asks.add(q.field === undefined ? text : `${q.field.fqn}@${text}`);
+      const ask = text === undefined ? undefined : q.field === undefined ? text : `${q.field.fqn}@${text}`;
+      if (ask !== undefined && x !== undefined && !asker.asks.has(ask)) {
+        asker.asks.add(ask);
+        asker.questions.push({ of: x, field: q.field });
+      }
     }
     if (answer === undefined || by === undefined) {
       if (q.field !== undefined && observed() && !known(q.of) && !(q.of instanceof Refuted)) {
@@ -2985,7 +3000,9 @@ export const createMachine: CreateKernel = () => {
     const k = keyOf(p, v);
     // At a call, an expression that is what several arguments are can be said by the place of any of them: lowest first.
     const at = k === undefined || own !== undefined ? [] : places.flatMap((q, i) => (q === k ? [`p${i}`] : []));
-    if (at.length > 0) return at;
+    // A value written in the caller's body that is also what an argument is: the body called holds the same
+    // value written, and says it by its content. So it is said both ways, by content first.
+    if (at.length > 0) return x instanceof Bits || x instanceof Sym ? [`k${k}`, ...at] : at;
     if (x === undefined) return [];
     if (x instanceof Param) {
       // What a Param stands for was evaluated before the instance it belongs to was made (`standsFor` is set
@@ -3536,7 +3553,7 @@ export const createMachine: CreateKernel = () => {
         templates.set(again, own);
         return again;
       });
-      const instance: Specialized = { fn, args, knowing: knowingText, params: fn.params.flatMap((q, i) => (args[i] === undefined ? [new Param(q.name)] : args[i] instanceof Struct ? (templates.get(args[i] as Struct) ?? []) : [])), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), places, whole: false, general: of, knows };
+      const instance: Specialized = { fn, args, knowing: knowingText, params: fn.params.flatMap((q, i) => (args[i] === undefined ? [new Param(q.name)] : args[i] instanceof Struct ? (templates.get(args[i] as Struct) ?? []) : [])), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), questions: [], places, whole: false, general: of, knows };
       // What an unknown stands for is set once, here, where the unknown is made: so it was evaluated before the
       // unknown existed, and following `standsFor` leads down and never round (`keyOf`, `saidIn`).
       instance.params.forEach((q, i) => {
@@ -3657,6 +3674,20 @@ export const createMachine: CreateKernel = () => {
         const a = asked(p, { of: rest[at], field: e.each });
         const value = a === undefined ? undefined : seen(a.value);
         if (value !== undefined && value !== NO_ENTRY && settledBefore(p, value)) carried.push({ key, value, about: rest[at], field: e.each });
+      }
+      // What the body called asked is asked by the body that calls it, of what this call hands over: a fact a
+      // caller of that body holds reaches the instance inside only where the body between is made knowing it.
+      const outer = p.asking[p.asking.length - 1];
+      if (outer !== undefined && outer !== general && general.questions.length > 0) {
+        const handed = new Map(general.params.flatMap((q, i) => (i < rest.length ? [[q, rest[i]] as const] : [])));
+        for (const q of general.questions) {
+          const of = substitute(q.of, handed, new Map());
+          const text = saidIn(p, [], of, outer.params)[0];
+          const ask = text === undefined ? undefined : q.field === undefined ? text : `${q.field.fqn}@${text}`;
+          if (ask === undefined || outer.asks.has(ask)) continue;
+          outer.asks.add(ask);
+          outer.questions.push({ of, field: q.field });
+        }
       }
       const applies = knowing(p, places, general.asks, carried);
       if (applies.text === "") return sent(general, wasMade === general ? "made" : "made before", []);

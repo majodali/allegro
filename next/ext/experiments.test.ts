@@ -132,6 +132,14 @@ for (const name of Object.keys(CASES)) {
   });
 }
 
+// The gate's fact reaches the terminal, two instances down: what an instance called asked is asked by the body
+// that calls it. Measured 96 steps on 2026-12-15, and 160 before; the one written by hand takes 71.
+test("gate_then_test: a test the gate made is not made again by the form it reads", (t) => {
+  const m = measure("gate_then_test");
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.alike && m.made <= 110, shown(m));
+});
+
 test("the table of the experiments", (t) => {
   for (const name of Object.keys(CASES)) {
     const m = measure(name);
