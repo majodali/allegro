@@ -284,5 +284,26 @@ test("a list built in a loop and read in another: what is known of the list reac
   // Measured 2026-12-14: 3,519 as written and 1,096 specialized; 1,210 before the three rules, and 1,610 that morning.
   // Then 818: the type of `[]` and the type `concat` gives were two values, and are one (`Array` of the library),
   // so the list carries one type whichever branch it came by, and the second loop's call of itself is told it.
-  assert.ok(made.steps - none.steps < 900, `${made.steps - none.steps} steps a call specialized, ${written.steps - none.steps} as written`);
+  // Then 445: the loop that reads the list counts from a number written, and is now made knowing its counter is an Int.
+  assert.ok(made.steps - none.steps < 520, `${made.steps - none.steps} steps a call specialized, ${written.steps - none.steps} as written`);
+});
+
+test("a loop that counts from a number written is made knowing its counter's type", (t) => {
+  // `i + 1` at the first call is `applied(add, [0, 1])`: a list written out, every entry of it known. Found on
+  // 2026-12-14: such a list was handed over as not known, where a list with one entry not known is handed over
+  // known in part. The method was found and applied to a list of which nothing was known, so nothing said the
+  // answer is an Int, the loop was made knowing no type of `i`, and every turn looked up `==` and `+` anew:
+  // 194 steps a turn. The list is known by its shape, its data handed over as not known with the fields it carries.
+  const program = ["countc(n: Int, i: Int, acc: Int): Int => if i == n then acc else countc(n, i + 1, acc + 1)", "shownc(a, b) => countc(value.typed(b, Int), 0, value.typed(a, Int))", ""].join("\n");
+  const steps = (turns: number): { made: number; written: number; printed: unknown } => {
+    const written = aCall(`${program}hc(a, b) => shownc(a - a + 5, ${turns})\n`, "hc");
+    const made = aCall(`${program}fastc = spec(shownc)\nhc(a, b) => fastc(a - a + 5, ${turns})\n`, "hc");
+    assert.equal(made.printed, written.printed);
+    return { made: made.steps, written: written.steps, printed: made.printed };
+  };
+  const [two, six] = [steps(2), steps(6)];
+  const [made, written] = [(six.made - two.made) / 4, (six.written - two.written) / 4];
+  t.diagnostic(`steps for one turn of a counting loop: ${written} as written, ${made} specialized`);
+  // Measured 2026-12-14: 374 as written; 15 specialized, and 194 before.
+  assert.ok(made < 40, `${made} steps a turn specialized, ${written} as written`);
 });
