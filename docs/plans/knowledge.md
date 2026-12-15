@@ -454,6 +454,13 @@ arguments: the program, the function made, the one by hand.
    `fronted` and `as_seq_each` are loops over a list that holds
    one result or none, and stay loops.
    Case `one_or_none`: 47, 42, 20.
+   Built in part 2026-12-15: a read by a known key, or a count,
+   of a choice between two structures written is the choice
+   between what each holds there (`carriedIn`,
+   `next/kernel/machine.ts`). Now `one_or_none` 47, 19, 20 and
+   `float` 3,440, 1,011, 398. Not built: the same where the
+   choice is what a call of an instance gives. That is what
+   `gate_then_test` still shows, at 96 against 71.
 2. **A fact does not reach an instance inside an instance.** The
    gate of an optional form tests the first byte against the
    form's set, then reads the form, whose terminal makes the same
