@@ -1,9 +1,9 @@
 # A text read once — the lines many programs share
 
-> **Status: proposed** — 2026-12-16, at the maintainer's request, for a
-> ruling before anything is built. Revised the same day after the
-> measurement of §2.5: the recommendation changed from the way of §4
-> to the way of §3. Asks in §7.
+> **Status: ruled** — 2026-12-16. The maintainer ruled the three asks
+> of §7: the way of §3 is built, a terminal says how far it looked
+> with silence taken as the end of the text, and the build goes in the
+> order of §7.3, each step merged on green.
 
 The gate's time is spent reading text through the engine. This note
 proposes that the engine keeps what it read of a text and reads a
@@ -208,7 +208,7 @@ reads a text again after each change will not want.
    look of a terminal reckoned and the rule of a line named. The
    design of §3 has not run.
 
-## 7. Asks
+## 7. Asks — ruled 2026-12-16, each as asked
 
 1. Is the way of §3 the one to build, and §4 left?
 2. Does a terminal say how far it looked (§3.2), with silence taken
