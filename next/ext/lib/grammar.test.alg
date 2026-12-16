@@ -115,6 +115,46 @@ claim(grammar.spelled(grammar.lit("a")).op == `term)
 // Given a function it keeps its parts.
 claim(grammar.giving(lines_form, (v, at) => v).rule == `lines && kind(grammar.giving(lines_form, (v, at) => v).gives) == `function)
 
+// ---- How far a terminal looks ----
+
+// Each terminal made here says how far it looks: one past the farthest
+// byte it looks at, read or not. `same_cut` holds it to that: on the
+// bytes it says it looks at, with anything after them, it gives the same.
+cut_holds(g, text, at) => grammar.same_cut(g, text, at, "") && grammar.same_cut(g, text, at, "x") && grammar.same_cut(g, text, at, "\n") && grammar.same_cut(g, text, at, " 9")
+every_at(g, text, at) => at * 8 > bits.length(text) || (cut_holds(g, text, at) && every_at(g, text, at + 1))
+// A literal looks at the bytes it would read.
+claim(grammar.lit("let").looks(t, 0) == 3 && grammar.lit("let").looks(t, 1) == 4)
+claim(every_at(grammar.lit("let"), t, 0) && every_at(grammar.lit(""), t, 0) && every_at(grammar.lit("next"), t, 0))
+// A run and a repetition look at the byte that ends them.
+claim(grammar.run("letters", "az").looks(t, 0) == 4 && grammar.run("letters", "az").looks(t, 3) == 4)
+claim(grammar.many("digits", "09").looks(t, 9) == 12)
+claim(every_at(grammar.run("letters", "az"), t, 0) && every_at(grammar.many("digits", "09"), t, 0))
+// One byte of a class looks at that byte.
+claim(grammar.one("a digit", "09").looks(t, 9) == 10 && every_at(grammar.one("a digit", "09"), t, 0))
+// The bytes before a stop look to the end of the stop, or past the end
+// of the text where there is none.
+claim(grammar.until("a line", "\n").looks(t, 0) == 20 && grammar.until("a line", "\n").looks(t, 20) == 25)
+claim(every_at(grammar.until("a line", "\n"), t, 0) && every_at(grammar.until("a note", "//"), t, 0) && every_at(grammar.until("nothing", ""), t, 0))
+// The end of the text looks at the byte where it stands.
+claim(grammar.end.looks(t, 24) == 25 && grammar.end.looks(t, 3) == 4 && every_at(grammar.end, t, 0))
+// A terminal made with `term` or `stepper` says nothing until `looking`
+// gives it a say, and a terminal that says too little is caught.
+plain_a = grammar.term("an a", (text, at) => if grammar.byte(text, at) == 97 then 1 else -1, false, grammar.lit("a").ranges, false)
+claim(kind(plain_a.looks) != `function && kind(grammar.spaced(plain_a).looks) != `function)
+claim(cut_holds(grammar.looking(plain_a, (text, at) => at + 1), "ab", 0))
+claim(grammar.spaced(grammar.unless(grammar.giving(grammar.lit("a"), (v, at) => v), `words)).looks("ab", 0) == 1)
+claim(!cut_holds(grammar.looking(grammar.run("letters", "az"), (text, at) => at + 1), "ab1", 0))
+stepping = grammar.stepper("an a", `n, (text, at, part) => if grammar.byte(text, at) == 97 && grammar.byte(text, at + 1) != 97 then {read: 1, state: part} else [], false, grammar.lit("a").ranges, false)
+claim(kind(stepping.looks) != `function)
+claim(grammar.same_cut_step(grammar.looking(stepping, (text, at, part) => at + 2), "ab", 0, 0, "a"))
+claim(!grammar.same_cut_step(grammar.looking(stepping, (text, at, part) => at + 1), "ab", 0, 0, "a"))
+// A grammar begins with no space, which looks at nothing; `with_space`
+// leaves how far the new function looks unsaid.
+bare = grammar.grammar(`s, {s: grammar.lit("a")})
+claim(bare.space_looks(t, 3, []) == 0)
+claim(kind(grammar.with_space(bare, (text, at, part) => 0, []).space_looks) != `function)
+claim(grammar.with_rules(grammar.with_space_looks(bare, (text, at, part) => at + 1), bare.rules).space_looks(t, 3, []) == 4)
+
 output.write("grammar: ok")
 // expect: grammar: ok
 // end: completed

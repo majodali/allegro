@@ -410,17 +410,41 @@ claim(far_seen({s: grammar.guard(seq([]), true)}, "abc") == 0)
 claim(far_seen({s: alt([seq([]), seq([])])}, "abc") == 1)
 claim(far_seen({s: opt(lit("x"))}, "abc") == 1)
 claim(far_seen({s: star(lit("x"))}, "abc") == 1)
-// A terminal does not say how far it looked: read or not, it is taken to
-// have looked past the end of the text.
-claim(far_seen({s: lit("a")}, "abc") == 4)
-claim(far_seen({s: lit("x")}, "abc") == 4)
-claim(far_seen({s: seq([lit("a"), lit("b")])}, "abc") == 4)
-claim(far_seen({s: opt(lit("a"))}, "abc") == 4)
-claim(far_seen({s: grammar.guard(lit("a"), true)}, "abc") == 4)
+// A terminal that says how far it looks is taken at its word, read or
+// not; a sequence looked as far as the farthest of its items.
+claim(far_seen({s: lit("a")}, "abc") == 1)
+claim(far_seen({s: lit("xy")}, "abc") == 2)
+claim(far_seen({s: seq([lit("a"), lit("b")])}, "abc") == 2)
+claim(far_seen({s: opt(lit("a"))}, "abc") == 1)
+claim(far_seen({s: grammar.guard(lit("ab"), true)}, "abc") == 2)
+claim(far_seen({s: star(lit("a"))}, "aab") == 3)
+claim(far_seen({s: grammar.run("letters", "az")}, "ab1c") == 3)
 // A rule read through its name, and a rule that begins with itself,
-// looked as far as what they read.
+// looked as far as what they read: the second tries `b` after "ab".
 claim(far_seen({s: ref(`t), t: seq([])}, "abc") == 0)
-claim(far_seen({s: alt([seq([ref(`s), lit("b")]), lit("a")])}, "abc") == 4)
+claim(far_seen({s: alt([seq([ref(`s), lit("b")]), lit("a")])}, "abc") == 3)
+// A terminal that does not say is taken to have looked past the end of
+// the text, read or not, and so is one made with `stepper`.
+silent = grammar.term("an a", (text, at) => if grammar.byte(text, at) == 97 then 1 else -1, false, class.no_ranges, false)
+claim(far_seen({s: silent}, "abc") == 4)
+claim(far_seen({s: seq([lit("a"), silent])}, "abc") == 4)
+claim(far_seen({s: seq([lit("b"), silent])}, "abc") == 1)
+claim(far_seen({s: grammar.looking(silent, (text, at) => at + 1)}, "abc") == 1)
+counting = grammar.stepper("an a counted", `n, (text, at, part) => if grammar.byte(text, at) == 97 then {read: 1, state: part} else [], false, class.no_ranges, false)
+counted(rules) => engine.prepared(grammar.with_part(grammar.grammar(`s, rules), `n, 0))
+claim(engine.looked(counted({s: counting}), "abc") == 4)
+claim(engine.looked(counted({s: counting}), "xbc") == 4)
+claim(engine.looked(counted({s: grammar.looking(counting, (text, at, part) => at + 1)}), "abc") == 1)
+claim(engine.looked(counted({s: grammar.looking(counting, (text, at, part) => at + 1)}), "xbc") == 1)
+// A terminal that reads the space after it looked as far as the function
+// for space did. A grammar begins with no space, which looks at nothing;
+// a function for space that does not say looked past the end.
+dots = (text, at, part) => grammar.spans(text, at, "..")
+dotted(rules) => grammar.with_space(grammar.grammar(`s, rules), dots, [])
+claim(far_seen({s: grammar.spaced(lit("a"))}, "a..c") == 1)
+claim(engine.looked(engine.prepared(dotted({s: grammar.spaced(lit("a"))})), "a..c") == 5)
+claim(engine.looked(engine.prepared(grammar.with_space_looks(dotted({s: grammar.spaced(lit("a"))}), (text, at, part) => at + dots(text, at, part) + 1)), "a..c") == 4)
+claim(engine.looked(engine.prepared(grammar.with_space_looks(dotted({s: grammar.spaced(lit("x"))}), (text, at, part) => at + dots(text, at, part) + 1)), "a..c") == 1)
 
 output.write("engine: ok")
 // expect: engine: ok
