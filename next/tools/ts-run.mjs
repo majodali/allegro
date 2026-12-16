@@ -15,7 +15,8 @@ import { transformSync } from "esbuild";
 registerHooks({
   // A text of the tree imports `./x.js` and means `./x.ts`, as the compiler reads it.
   resolve(specifier, context, nextResolve) {
-    if ((specifier.startsWith(".") || specifier.startsWith("/")) && specifier.endsWith(".js") && context.parentURL?.startsWith("file:")) {
+    const local = specifier.startsWith(".") || specifier.startsWith("/") || specifier.startsWith("file:");
+    if (local && specifier.endsWith(".js") && context.parentURL?.startsWith("file:")) {
       const ts = new URL(specifier.slice(0, -3) + ".ts", context.parentURL);
       if (existsSync(fileURLToPath(ts))) return { url: ts.href, format: "module", shortCircuit: true };
     }
