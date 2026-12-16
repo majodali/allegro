@@ -21,7 +21,7 @@
 // a stale or missing one makes the shares uneven and nothing else. Measure
 // again with the reporter of next/tools/test-times-reporter.mjs.
 //
-// A share is run as `npm run test:next` runs the whole: `node --import tsx
+// A share is run as `npm run test:next` runs the whole: `node --import ./next/tools/ts-run.mjs
 // --test <files>`, from the repository's root, and this command exits with
 // its code. After the run it prints the seconds each of its files took, as
 // JSON, so a CI job's log holds the measure of that job's machine: the
@@ -126,7 +126,7 @@ if (process.argv[1] !== undefined && import.meta.url === new URL(`file://${fs.re
     const ran = spawnSync(
       process.execPath,
       [
-        "--import", "tsx", "--test",
+        "--import", "./next/tools/ts-run.mjs", "--test",
         "--test-reporter", process.stdout.isTTY ? "spec" : "tap", "--test-reporter-destination", "stdout",
         "--test-reporter", `./${REPORTER_PATH}`, "--test-reporter-destination", seconds,
         ...share,
