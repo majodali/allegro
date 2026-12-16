@@ -398,6 +398,30 @@ claim(each_read("+s\n(\n+t\ns\nt\n)\ns") == 1 && each_read("+s\n(\n+t\ns\nt\n)\n
 // Between brackets the part is as the lines before left it, and what is read there counts after them.
 claim(parts_read("+s\ns\n(\ns\n)\na") == 1 && parts_read("+s\ns\n(\ns\n)\ns") == 0)
 
+// ---- How far a reading looked ----
+
+// One past the farthest byte looked at. A form that reads nothing and
+// tries nothing looks at nothing.
+far_seen(rules, text) => engine.looked(engine.prepared(grammar.grammar(`s, rules)), text)
+claim(far_seen({s: seq([])}, "abc") == 0)
+claim(far_seen({s: grammar.guard(seq([]), true)}, "abc") == 0)
+// An alt, an option and a repetition look at the byte they begin at, to
+// choose what to try, where what they hold cannot read nothing.
+claim(far_seen({s: alt([seq([]), seq([])])}, "abc") == 1)
+claim(far_seen({s: opt(lit("x"))}, "abc") == 1)
+claim(far_seen({s: star(lit("x"))}, "abc") == 1)
+// A terminal does not say how far it looked: read or not, it is taken to
+// have looked past the end of the text.
+claim(far_seen({s: lit("a")}, "abc") == 4)
+claim(far_seen({s: lit("x")}, "abc") == 4)
+claim(far_seen({s: seq([lit("a"), lit("b")])}, "abc") == 4)
+claim(far_seen({s: opt(lit("a"))}, "abc") == 4)
+claim(far_seen({s: grammar.guard(lit("a"), true)}, "abc") == 4)
+// A rule read through its name, and a rule that begins with itself,
+// looked as far as what they read.
+claim(far_seen({s: ref(`t), t: seq([])}, "abc") == 0)
+claim(far_seen({s: alt([seq([ref(`s), lit("b")]), lit("a")])}, "abc") == 4)
+
 output.write("engine: ok")
 // expect: engine: ok
 // end: completed
