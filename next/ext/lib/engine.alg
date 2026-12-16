@@ -90,7 +90,7 @@ export parses_of(p, text, source) => parses_with(p, text, source, [], no_change)
 export parses_with(p, text, source, held, change) => read_all(context(p, text, source, held, change), p)
 // A reading that can be read after: `answer` is what `parses_with` gives,
 // and `kept` the reading itself, for `read_after`.
-export kept_reading(p, text, source, held, change) => kept_with(context(p, text, source, held, change), p)
+export kept_reading(p, text, source, held, change) => kept_with(knot(p, text, source, bits.length(text) / 8, held, change, [], true), p)
 kept_with(c, p) => {answer: read_all(c, p), kept: {c: c, p: p}}
 // What `parses_with` gives for a text, in the grammar of a reading kept,
 // read after it: where the two texts begin with the same bytes and are
@@ -100,7 +100,7 @@ kept_with(c, p) => {answer: read_all(c, p), kept: {c: c, p: p}}
 // reading the text alone gives (docs/plans/reading-once.md §3). It gives
 // no reading to read after: a reading is never read after one that was
 // itself read after another, so no reading holds a row of those before.
-export read_after(k, text, source, held, change) => read_all(knot(k.p, text, source, bits.length(text) / 8, held, change, k.c), k.p)
+export read_after(k, text, source, held, change) => read_all(knot(k.p, text, source, bits.length(text) / 8, held, change, k.c, true), k.p)
 least(a, b) => if a < b then a else b
 // How many bytes two texts share from their first, between low and high.
 same_until(a, b, low, high) => if low >= high then low else same_half(a, b, low, high, (low + high + 1) / 2)
@@ -108,8 +108,18 @@ same_half(a, b, low, high, mid) => if bits.slice(a, 0, mid * 8) == bits.slice(b,
 // What a rule remembered gives at a position: what the earlier reading
 // remembered there, where the position is in the bytes shared and the
 // earlier result looked at nothing past them, and else its own reading.
-kept_row(c, q, name, grows, at) => if at < c.same then kept_or(c, q, name, grows, at, get(get(c.old.rows, at), name)) else body_of(c, q, name, grows, at, q.state)
+kept_row(c, q, name, grows, at) =>
+  if at < c.same then kept_or(c, q, name, grows, at, get(get(c.old.rows, at), name))
+  else if c.keeps && count(c.old) == 0 then worked(body_of(c, q, name, grows, at, q.state))
+  else body_of(c, q, name, grows, at, q.state)
 kept_or(c, q, name, grows, at, o) => if o.seen <= c.same then o else body_of(c, q, name, grows, at, q.state)
+// What a reading that is read after remembers has `far` and `seen`
+// worked out. Put off, each would hold every result the rule read on
+// its way, for as long as the reading is held: half as much again, by
+// the measure of 2026-12-16. Working them out costs steps, a quarter
+// more for that one reading, since how far each terminal looked is
+// then asked of it.
+worked(p) => then(p.far + p.seen, p)
 no_change = (held, asked) => {failure: `no_change, reason: "a line asks for a change of the grammar, and whoever began the reading takes none"}
 export parse(p, text) => parse_of(p, text, "")
 export parse_of(p, text, source) => only(parses_of(p, text, source))
@@ -123,18 +133,20 @@ only(a) => if is_failure(a) then a else then(claim(count(a.readings.t) == 0), a.
 // with. The two are apart so that a reader made for one grammar, by the
 // kernel's `specialize`, has the grammar known in every function: a
 // structure that held both would be as unknown as the text.
-context(p, text, source, held, change) => knot(p, text, source, bits.length(text) / 8, held, change, [])
+context(p, text, source, held, change) => knot(p, text, source, bits.length(text) / 8, held, change, [], false)
 // The table reads the context it is part of.
 // `old` is the context of a reading made before in the same grammar, or
 // [], and `same` how many bytes the two texts share from their first,
 // 0 where they are called by different names: a place in a tree names
 // its source.
-knot(p, text, source, len, held, change, old) =>
-  c = {text: text, source: source, len: len, lines: line_starts(text, len, 0, [0]), rows: rows(c, p, p.kept, 0, []), seed_at: -1, seeds: [], held: held, change: change, old: old, same: if count(old) == 0 || old.source != source then 0 else same_until(old.text, text, 0, least(old.len, len))}
+// `keeps` is true for a reading that is read after, or is read after
+// another: only such a reading remembers the rule of a line.
+knot(p, text, source, len, held, change, old, keeps) =>
+  c = {text: text, source: source, len: len, lines: line_starts(text, len, 0, [0]), rows: rows(c, p, p.kept, 0, []), seed_at: -1, seeds: [], held: held, change: change, old: old, keeps: keeps, same: if count(old) == 0 || old.source != source then 0 else same_until(old.text, text, 0, least(old.len, len))}
   c
 // The context of the same text with another grammar: its own table, and no rule being read in turns.
 regrammared(old, p, held) =>
-  c = {text: old.text, source: old.source, len: old.len, lines: old.lines, rows: rows(c, p, p.kept, 0, []), seed_at: -1, seeds: [], held: held, change: old.change, old: [], same: 0}
+  c = {text: old.text, source: old.source, len: old.len, lines: old.lines, rows: rows(c, p, p.kept, 0, []), seed_at: -1, seeds: [], held: held, change: old.change, old: [], keeps: false, same: 0}
   c
 
 read_all(c, p) => answer(c, read(c, p, p.top, 0, p.state))
@@ -255,7 +267,7 @@ rule(c, q, g, at, st) => if g.settles then one_at_most(ruled(c, q, g, at, st)) e
 one_at_most(p) => then(claim(count(p.rs) == 0 || count(p.rs.t) == 0), p)
 ruled(c, q, g, at, st) => if g.grows then growing(c, q, g, at, st, seed_of(c, g.name, at)) else settled(c, q, g, at, st)
 settled(c, q, g, at, st) =>
-  if g.kept && at != c.seed_at then (if !g.begun then restated(st, get(get(c.rows, at), g.name)) else if count(st) == count(q.state) && same_parts(q.state, st, 0) then get(get(c.rows, at), g.name) else body_of(c, q, g.name, g.grows, at, st))
+  if g.kept && at != c.seed_at && (!g.line || c.keeps) then (if !g.begun then restated(st, get(get(c.rows, at), g.name)) else if count(st) == count(q.state) && same_parts(q.state, st, 0) then get(get(c.rows, at), g.name) else body_of(c, q, g.name, g.grows, at, st))
   else body_of(c, q, g.name, g.grows, at, st)
 growing(c, q, g, at, st, seed) =>
   if count(seed) == 0 then settled(c, q, g, at, st)
@@ -316,7 +328,7 @@ next_turn(c, q, name, body, at, st, n, k, seen, p, m) =>
   else if k > c.len - at + 1 then refuse("a rule reads itself and no byte between")
   else in_turns(c, q, name, body, at, st, p.rs, m, k + 1, most(seen, p.seen))
 // The context with one more rule being read in turns at this position.
-seeded(c, name, at, st, seed) => {text: c.text, source: c.source, len: c.len, lines: c.lines, rows: c.rows, seed_at: at, seeds: {name: name, state: st, rs: seed, t: if c.seed_at == at then c.seeds else []}, held: c.held, change: c.change, old: c.old, same: c.same}
+seeded(c, name, at, st, seed) => {text: c.text, source: c.source, len: c.len, lines: c.lines, rows: c.rows, seed_at: at, seeds: {name: name, state: st, rs: seed, t: if c.seed_at == at then c.seeds else []}, held: c.held, change: c.change, old: c.old, keeps: c.keeps, same: c.same}
 // What a rule being read in turns at this position has so far, as {h}, or [].
 seed_of(c, name, at) => if at == c.seed_at then seed_in(c.seeds, name) else []
 seed_in(l, name) => if count(l) == 0 then [] else if l.name == name then {h: l} else seed_in(l.t, name)

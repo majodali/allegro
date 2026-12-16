@@ -157,6 +157,8 @@ noted(met, once, kept) =>
 // texts share (docs/plans/reading-once.md §3.3). Where it touches the
 // state, what is remembered is its reading in the state the grammar
 // begins with, and holds for that state alone: `begun` on its `ref`.
+// `line` on a `ref` says its rule is remembered for this alone: a
+// reading that no reading is made after does not remember it.
 is_kept(x, name) => (set.has(x.kept, get(x.numbers, name)) && !get(x.touched, name)) || is_among(x.lines, name, 0)
 // The names of the rules that are the item of lines read in turns.
 line_rules(rules, i, out) => if i == count(rules) then out else line_rules(rules, i + 1, lines_in(get(rules, i), out))
@@ -178,7 +180,7 @@ readied(rules, x, i, out) =>
   else readied(rules, x, i + 1, put(out, key(rules, i), ready(get(rules, i), x)))
 ready(g, x) =>
   if g.op == `term then {op: `term, acts: kind(g.gives) == `function, gives: g.gives, name: g.name, match: g.match, step: g.step, part: g.part, stateful: g.stateful, spaced: g.spaced, words: by_length(g.unless, x.reserved), known: g.known, ranges: g.ranges, empty: g.empty, looks: g.looks}
-  else if g.op == `ref then {op: `ref, acts: kind(g.gives) == `function, gives: g.gives, name: g.name, kept: is_kept(x, g.name), begun: get(x.touched, g.name), grows: get(x.grows, g.name), settles: is_among(x.settled, g.name, 0)}
+  else if g.op == `ref then {op: `ref, acts: kind(g.gives) == `function, gives: g.gives, name: g.name, kept: is_kept(x, g.name), line: !(set.has(x.kept, get(x.numbers, g.name)) && !get(x.touched, g.name)), begun: get(x.touched, g.name), grows: get(x.grows, g.name), settles: is_among(x.settled, g.name, 0)}
   else if g.op == `seq then with_chain(`seq, g, ready_items(g.items, 0, x, []))
   else if g.op == `alt then with_chain(`alt, g, ready_choices(g.items, 0, x, []))
   else if g.op == `guard then {op: `guard, acts: kind(g.gives) == `function, gives: g.gives, item: ready(g.item, x), holds: g.holds}
