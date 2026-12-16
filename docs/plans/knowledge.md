@@ -461,6 +461,31 @@ arguments: the program, the function made, the one by hand.
    `float` 3,440, 1,011, 398. Not built: the same where the
    choice is what a call of an instance gives. That is what
    `gate_then_test` still shows, at 96 against 71.
+   Tried 2026-12-15 and not merged (branch
+   `claude/instance-answer-opened`): an instance's answer that is
+   a structure written, or a choice between such, written at the
+   call with what the call hands over (`sent`). Measured, steps
+   of what is made: `gate_then_test` 96 to 88, `arithmetic`
+   23,097 to 22,682, `float` 1,011 to 1,061. Three things were
+   found on the way.
+   - With answers written at the call, `arithmetic` ran without
+     end. A value put off keeps the calls open where it was
+     written and not the count of conditions not decided there.
+     Evaluated later under a lower count, a function's call to
+     itself is opened again and not left as a call. Keeping the
+     count with the value ends it, and costs `float` about 100
+     steps alone: calls that were opened are now left as calls.
+     The fault is in the tree as merged; no case there reaches it.
+   - `substitute` leaves a value put off as it is. One already
+     evaluated may hold an unknown of the instance, which then
+     reaches the caller's body and the function made gives no
+     value. A part is to be written looking through such values.
+   - A call replaced by its answer is no longer a call to ask:
+     what every entry of the answer carries, and what the
+     instance gives, are asked of a call of an instance.
+   A step count is to be read only beside the test that the three
+   answer alike: two figures were first reported from a function
+   that gave no value.
 2. **A fact does not reach an instance inside an instance.** The
    gate of an optional form tests the first byte against the
    form's set, then reads the form, whose terminal makes the same
