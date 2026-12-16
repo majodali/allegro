@@ -1,13 +1,15 @@
 # A text read once — the lines many programs share
 
 > **Status: proposed** — 2026-12-16, at the maintainer's request, for a
-> ruling before anything is built. Asks in §7.
+> ruling before anything is built. Revised the same day after the
+> measurement of §2.5: the recommendation changed from the way of §4
+> to the way of §3. Asks in §7.
 
 The gate's time is spent reading text through the engine. This note
-proposes that lines many programs share are read once for a process,
-and sets beside it the wider way that was considered and is not
-recommended. Read §1 for the outcome, §2 for the measurements, §3 and
-§4 for the two ways, §5 for what the first leaves out, §6 for the
+proposes that the engine keeps what it read of a text and reads a
+second text with the same beginning from where the two part, and sets
+beside it the narrower way first recommended. Read §1 for the outcome, §2 for the measurements, §3 and
+§4 for the two ways, §5 for what both leave out, §6 for the
 risks.
 
 ## 1. The outcome wanted
@@ -58,87 +60,163 @@ All on the default kernel, at the tree as merged that day.
    them once for a kernel and keeps the tree (`handedTree`,
    `next/ext/run.ts`): 196,260 steps the first time, 62,270 after.
    They are read as Allegretto, whatever the text is read as.
+5. **The engine can keep the lines of a shared beginning.** Tried on
+   the branch `claude/reach-measured`, which is an experiment and not
+   for merge. Each result of the engine carries, beside `far`, the
+   farthest byte it looked at (`seen`). The rule of a line is kept by
+   position. A second reading is handed the first, and takes a kept
+   line where the line looked at nothing past the bytes the two texts
+   share. Measured on a text of 30 lines of Allegretto
+   (`next/ext/lib/class.alg`, 909 bytes) and two lines after them,
+   then the same 30 lines and two other lines:
 
-## 3. The way recommended: lines handed in the text's own language
+   | | Steps of the reading |
+   |---|---|
+   | The second text read alone, main | 578,669 |
+   | The second text read alone, with `seen` carried | 598,268 |
+   | The second text read after the first | 128,468 |
+   | A third text read after the second | 108,002 |
+
+   The trees of the second text read alone and read after the first
+   are the same, compared entry by entry as written out. Carrying
+   `seen` costs 3 steps in a hundred, and 8 megabytes more held for a
+   reading that holds 69. Reading after the first saves 79 steps in a
+   hundred.
+
+   Three things the experiment found, each of which the design of §3
+   answers:
+
+   1. **The engine keeps almost nothing today.** A rule is kept only
+      where two alternatives can both begin with it and its reading
+      touches no state. Allegretto's grammar keeps no rule at all, so
+      there are no rows to share. The experiment keeps the rule
+      `line` by name, and uses a kept line only where the state it is
+      asked in is the state the grammar begins with.
+   2. **How far a terminal looked cannot be reckoned from what it
+      read.** The terminals of `next/ext/lib/offside.alg` look past
+      blank lines to the next line that has something on it, and say
+      nothing of it; one that fails has looked as far as one that
+      reads. The experiment takes every terminal to look as far as the
+      first byte of the next line that is not a space. That is wrong
+      for a line followed by a comment, and stands only as a measure
+      of the cost.
+   3. **A reading kept holds the one before it.** Each kept context
+      holds the context it was read after. A row of 110 programs would
+      hold all of them.
+
+## 3. The way recommended: the engine reads a text after another
+
+A reading may be handed a reading made before, of another text in the
+same grammar. Where the two texts begin with the same bytes, the
+engine takes from the earlier reading what it kept there, and reads
+from where they part. A kept result is taken only where nothing it
+looked at lies past the bytes shared, so the second reading gives what
+reading the text alone gives. No program and no test changes: the
+saving comes to every caller that reads texts with a common
+beginning, and to a text read again after a change to its end.
+
+What it needs, each from a finding of §2.5:
+
+1. **Each result says how far it looked.** `seen` beside `far`,
+   through every form of `next/ext/lib/engine.alg`, as the experiment
+   has it.
+2. **Each terminal says how far it looked, read or not.** The
+   terminals that `next/ext/lib/grammar.alg` makes (`lit`, `run`,
+   `many`, `one`, `until`, `end`) know it from what they are. A
+   terminal a grammar writes itself (`term`, `stepper`) says it in
+   what it gives; one that does not say is taken to have looked to the
+   end of the text, so nothing after it is kept. The default is sound
+   and costs only the saving. A test runs each terminal on a text cut
+   where it says it looked and holds that it gives the same.
+3. **A rule whose reading touches state is kept for the state the
+   grammar begins with.** That is the rule of a line at the top of a
+   text, which is where the shared lines are. Asked in another state
+   it is read as now.
+4. **The host holds one earlier reading for a language, and it holds
+   no other.** `next/ext/run.ts` keeps, beside each language kept, the
+   reading of the first text read in it, and hands it to each later
+   reading. A reading is never read after one that was itself read
+   after another, so nothing accumulates.
+5. **A place names its source.** A kept result holds the places of its
+   tree, with the name of the source it was read from. A kept result
+   is taken only where the two sources have one name, or the place is
+   made when the tree is taken and not when it is read. Which, is for
+   the build to settle with a test.
+
+What is expected: the saving of §4, without moving a line of a test,
+and for every file of §2.3 in the measure of what it shares. The 79
+in a hundred of §2.5 is for Allegretto; the standard language spends
+more of a line on reading (§2.2), so no less is expected there. That
+is a reckoning: the first test file run will show it.
+
+## 4. The narrower way: lines handed in the text's own language
 
 A loading may hand two blocks of lines where it hands one: the lines
 read as Allegretto, as now, and lines read as the language the text is
-read as. Each is read once for a kernel and its tree kept, by the text
-of the lines and, for the second, by the language. `handed_to` puts
-the second block's headers and items before the text's as it puts the
-first's.
+read as. Each is read once for a kernel and its tree kept.
+`handed_to` puts the second block's headers and items before the
+text's as it puts the first's. A test file then hands its shared
+definitions and writes in each program only what is its own.
 
-A test file then hands its shared definitions and writes in each
-program only what is its own. `specialized.test.ts` hands its 30 lines
-and each of its 110 programs reads two or three.
+It needs a function in `next/ext/lib/loader.alg` that reads lines in a
+language kept, one more parameter of `runFile` (`next/ext/run.ts`),
+and the shared lines of three test files moved from each program's
+text to the block handed.
 
-What it needs:
+It is sound by what it is: nothing is shared but what the caller
+names. It was recommended first because it changes nothing in the
+engine. It is not recommended now, for three reasons. It saves only
+where a caller is rewritten to name what it shares. A line handed is
+not a line of the program: a finding in it has no place in the text,
+and a name the text binds again means the text's. And it leaves the
+engine reading every text from its first byte, which a platform that
+reads a text again after each change will not want.
 
-1. `next/ext/lib/loader.alg`: a function that reads lines in a language
-   kept and gives their tree, as `own_read` does for Allegretto; and
-   `given.handed` as two trees.
-2. `next/ext/run.ts`: the second block kept as the first is, and one
-   more parameter of `runFile`.
-3. The test files of §2.3, first three rows: the shared lines moved
-   from each program's text to the block handed. Each test's
-   conditions stay as written.
-
-What is expected, from §2.2 and §2.3: the three files take about a
-quarter of what they take now, near 650 seconds less. That is a
-reckoning and not a measure: the first file moved will show it.
-
-## 4. The way not recommended: the engine keeps what it read of a shared beginning
-
-The engine remembers, for each rule kept at each position, what the
-rule gave there (`rows`, `next/ext/lib/engine.alg`). Two texts with
-the same first bytes could share those rows: a row made for one text
-holds for the other where nothing it read lies past the bytes they
-share.
-
-It would serve every repeated beginning with no change to a test. It
-is not recommended, for one reason. A row does not say how far it
-looked. The terminals are functions the grammar supplies (`match`,
-`step`, the function for space, the terminals of
-`next/ext/lib/offside.alg`); each is handed the whole text and says
-how many bytes it read, not how many it looked at. A line's end
-depends on the column of the line after it, and a terminal that fails
-says nothing at all. So every terminal of every grammar would have to
-report how far it looked, read or not, before one row could be shared
-soundly. That changes the engine's contract with a grammar, the
-experiments of `docs/plans/knowledge.md` §6.20, and every test that
-holds a count of steps.
-
-## 5. What the way recommended leaves out
+## 5. What both ways leave out
 
 1. **Programs that share nothing.** `types.test.ts` and `use.test.ts`
-   run programs with little in common. They gain nothing.
+   run programs with little in common. They gain little.
 2. **The cost of a line.** A line still costs what §2.1 says. That is
    the subject of `docs/plans/knowledge.md` §6.20, and of a faster
    kernel.
-3. **The meaning of the lines handed.** The tree is kept, and the
-   function that gives it meaning runs at each loading: the 11 parts
-   in a hundred of §2.2.
+3. **What follows the reading.** The tree is kept, and what a
+   loading does with it runs at each loading.
+4. **A text after a line `use`.** A line that changes the grammar
+   begins a reading of its own for the lines after it. Those lines
+   are read as now.
 
 ## 6. Risks
 
-1. **Lines handed are not lines written.** A finding in a line handed
-   has no place in the program's text. Today's handed lines are the
-   same.
-2. **A count of steps moves.** A test that holds the steps of a
-   loading, and hands lines it wrote before, holds a smaller number.
-   The tests of `specialized.test.ts` measure a difference between two
-   runs of one program, which does not move; each is to be seen to
-   hold.
-3. **A name bound twice.** A text that binds a name its handed lines
-   bind has its own (`handed_to`). A test that relied on a definition
-   written after another of the same name would mean something else.
-   None of the three files does; the move checks each.
+1. **A terminal that says too little.** A terminal that looked
+   farther than it says lets a kept result stand for a text it does
+   not fit, and the reading is wrong with no finding. §3.2 holds it
+   two ways: silence means the end of the text, and the test on the
+   cut text. A grammar written outside the platform is trusted for
+   what its terminals say, as it is trusted today for how many bytes
+   they read.
+2. **Memory.** A reading held costs what §2.5 says: 69 megabytes for
+   a text of 900 bytes of Allegretto, because every value put off is
+   held with it. One reading held for a language is the bound of
+   §3.4. Whether it is too much beside the two gigabytes a build of
+   the standard language holds is for the build to measure.
+3. **A count of steps moves.** A test that holds the steps of a
+   loading holds another number for a text read after another. A
+   count of steps is a loose measure of speed and not a condition of
+   what a program means; each such test is seen to hold or its number
+   is restated.
+4. **The experiment is a proxy.** §2.5 measures Allegretto, with the
+   look of a terminal reckoned and the rule of a line named. The
+   design of §3 has not run.
 
 ## 7. Asks
 
 1. Is the way of §3 the one to build, and §4 left?
-2. Is the block handed in the text's language a second block beside
-   the first, as §3 says, or do the two become one block that says
-   what each line is read as?
-3. Is `specialized.test.ts` moved first, its saving measured, and the
-   other two files moved only if it shows?
+2. Does a terminal say how far it looked (§3.2), with silence taken
+   as the end of the text? The other way is for the kernel to measure
+   what a function read of a text; it trusts no terminal, and it adds
+   to the kernel.
+3. Is the build in this order, each merged on green: `seen` carried
+   and nothing kept; terminals saying how far they looked, with the
+   test on the cut text; the rule of a line kept and a reading read
+   after another; the host holding the first reading for a language,
+   measured on `specialized.test.ts`?
