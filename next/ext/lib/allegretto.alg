@@ -97,15 +97,17 @@ comment_end(text, at) => closed_at(text, at + grammar.reach(text, at, "*/"))
 closed_at(text, p) => if byte(text, p) == -1 then p else p + 2
 
 // The terminals of layout, for a notation whose form reads lines of its own in a block.
-export layout = offside.made(blank)
+// `blank` looks at the byte it stops at, and at the one after where that byte is a stroke.
+blank_looks(text, at) => blank(text, at) + 2
+export layout = offside.made_looking(blank, blank_looks)
 o = layout
 
 // Any space: spaces, tabs, comments and line ends, whatever the block.
 // Exported with the terminals below it marked so: a notation over this grammar writes its forms with them.
-export wide = grammar.term("space", (text, at) => widely(text, at, blank(text, at)), false, class.no_ranges, true)
+export wide = grammar.looking(grammar.term("space", (text, at) => widely(text, at, blank(text, at)), false, class.no_ranges, true), (text, at) => at + widely(text, at, blank(text, at)) + 2)
 widely(text, at, p) => if byte(text, p) == 10 then widely(text, at, blank(text, p + 1)) else p - at
 // The space the grammar's own function reads, as a terminal: after a block ends, under the block around it.
-export gap = grammar.stepper("space", offside.part, (text, at, st) => {read: o.space(text, at, st), state: st}, false, class.no_ranges, true)
+export gap = grammar.looking(grammar.stepper("space", offside.part, (text, at, st) => {read: o.space(text, at, st), state: st}, false, class.no_ranges, true), o.space_looks)
 
 // ---- Words and signs ----
 
@@ -123,12 +125,13 @@ export sign(t) => spaced(grammar.lit(t))
 // The sign of one byte b: a brace cannot be written in a text.
 one_byte(b) => bits.slice(b, 56, 8)
 // A word written out, with no letter or digit after it.
-export word(t) => spaced(grammar.term(t, whole_word(grammar.lit(t).match), true, grammar.lit(t).ranges, false))
+// A whole word looks at its bytes and the one after.
+export word(t) => spaced(grammar.looking(grammar.term(t, whole_word(grammar.lit(t).match), true, grammar.lit(t).ranges, false), (text, at) => at + bits.length(t) / 8 + 1))
 whole_word(match) => (text, at) => not_longer(text, at, match(text, at))
 not_longer(text, at, n) => if n < 0 || class.has(word_bytes, byte(text, at + n)) then -1 else n
 
 // A name: letters, digits and underscores, the first no digit, and no reserved word.
-name_term = grammar.term("a name", (text, at) => if class.has(letters, byte(text, at)) then span(text, word_pairs, at, 1) else -1, true, class.pairs("azAZ__"), false)
+name_term = grammar.looking(grammar.term("a name", (text, at) => if class.has(letters, byte(text, at)) then span(text, word_pairs, at, 1) else -1, true, class.pairs("azAZ__"), false), (text, at) => if class.has(letters, byte(text, at)) then at + span(text, word_pairs, at, 1) + 1 else at + 1)
 export plain_name = giving(grammar.unless(name_term, `keywords), (v, at) => {name: v, at: at})
 // The name of a member, written after a dot: any word, a reserved one among them, as `Function.of`.
 member_name = spaced(giving(name_term, (v, at) => {name: v, at: at}))
@@ -136,7 +139,8 @@ export name = spaced(plain_name)
 name_used = giving(name, (v, at) => {k: `name, name: v.name, at: at})
 
 // A number: 0x and hex digits, digits with a point and digits, or digits.
-number = spaced(giving(grammar.term("a number", (text, at) => a_number(text, at), true, class.pairs("09"), false), (v, at) => numbered(v, at)))
+// A number looks at most two bytes past what it reads: the dot and what follows it, or the x and what follows it.
+number = spaced(giving(grammar.looking(grammar.term("a number", (text, at) => a_number(text, at), true, class.pairs("09"), false), (text, at) => at + read_or_none(a_number(text, at)) + 2), (v, at) => numbered(v, at)))
 a_number(text, at) =>
   if !class.has(digits, byte(text, at)) then -1
   else if byte(text, at) == 48 && (byte(text, at + 1) == 120 || byte(text, at + 1) == 88) && class.has(hex_digits, byte(text, at + 2)) then span(text, hex_pairs, at, 3)
@@ -157,12 +161,18 @@ hex_digit(b) => if b <= 57 then b - 48 else if b <= 70 then b - 55 else b - 87
 // A text between quotes, with no brace in it. 34 is the quote, 92 the
 // stroke that marks one of four: a quote, a stroke, n for the end of a
 // line, t for a tab.
-quoted = spaced(giving(grammar.term("a text", (text, at) => if byte(text, at) == 34 then closing(text, at, 1) else -1, true, class.pairs("\"\""), false), (v, at) => {k: `text, bytes: unmarked(v, 1, 1, ""), at: at}))
+quoted = spaced(giving(grammar.looking(grammar.term("a text", (text, at) => if byte(text, at) == 34 then closing(text, at, 1) else -1, true, class.pairs("\"\""), false), (text, at) => if byte(text, at) == 34 then at + closing_stop(text, at, 1) + 1 else at + 1), (v, at) => {k: `text, bytes: unmarked(v, 1, 1, ""), at: at}))
 closing(text, at, n) =>
   if byte(text, at + n) == 34 then n + 1
   else if byte(text, at + n) == 92 && byte(text, at + n + 1) != -1 then closing(text, at, n + 2)
   else if byte(text, at + n) == -1 || byte(text, at + n) == 123 then -1
   else closing(text, at, n + 1)
+// Where `closing` stops: at the quote, the brace or the end of the text, the last byte it looks at.
+closing_stop(text, at, n) =>
+  if byte(text, at + n) == 34 || byte(text, at + n) == -1 || byte(text, at + n) == 123 then n
+  else if byte(text, at + n) == 92 && byte(text, at + n + 1) != -1 then closing_stop(text, at, n + 2)
+  else closing_stop(text, at, n + 1)
+read_or_none(n) => if n < 0 then 0 else n
 // The bytes of a quoted text v: from `from`, the bytes up to i are plain and not yet put to `out`.
 unmarked(v, from, i, out) =>
   if (i + 1) * 8 >= bits.length(v) then out ++ bits.slice(v, from * 8, (i - from) * 8)
@@ -171,7 +181,7 @@ unmarked(v, from, i, out) =>
 marked_byte(b) => if b == 34 then "\"" else if b == 92 then "\\" else if b == 110 then "\n" else if b == 116 then "\t" else refuse("a text marks a byte that is none of the four")
 
 // A symbol as data: the mark and any word, a reserved one among them. 96 is the mark.
-marked = spaced(giving(grammar.term("a symbol", (text, at) => if byte(text, at) == 96 && class.has(letters, byte(text, at + 1)) then span(text, word_pairs, at, 2) else -1, true, class.with_range(class.no_ranges, 96, 96), false), (v, at) => {k: `symbol, name: bits.slice(v, 8, bits.length(v) - 8), at: at}))
+marked = spaced(giving(grammar.looking(grammar.term("a symbol", (text, at) => if byte(text, at) == 96 && class.has(letters, byte(text, at + 1)) then span(text, word_pairs, at, 2) else -1, true, class.with_range(class.no_ranges, 96, 96), false), (text, at) => if byte(text, at) == 96 && class.has(letters, byte(text, at + 1)) then at + span(text, word_pairs, at, 2) + 1 else at + 2), (v, at) => {k: `symbol, name: bits.slice(v, 8, bits.length(v) - 8), at: at}))
 
 // ---- Brackets ----
 
@@ -234,9 +244,9 @@ gathered(clauses, with, i, out) =>
 // A line `use` asks for a change of the grammar: the lines after it, to the end of its lines, are read in the grammar changed.
 asks_change(v) => if v.header && v.k == `use then [v] else []
 // The space on one line: what stands between a sign and a block, which begins at the end of that line.
-level_space = grammar.term("space", (text, at) => blank(text, at) - at, false, class.no_ranges, true)
+level_space = grammar.looking(grammar.term("space", (text, at) => blank(text, at) - at, false, class.no_ranges, true), blank_looks)
 // A word and a sign that a body follows read no space: the body says what space it takes.
-export bare_word(t) => grammar.term(t, whole_word(grammar.lit(t).match), true, grammar.lit(t).ranges, false)
+export bare_word(t) => grammar.looking(grammar.term(t, whole_word(grammar.lit(t).match), true, grammar.lit(t).ranges, false), (text, at) => at + bits.length(t) / 8 + 1)
 block = giving(seq([o.indent_from, ref(`lines), o.dedent]), (v, at) => v[1])
 with_clause = giving(seq([word("with"), giving(seq([name, sign(":"), ref(`expression)]), (v, at) => {name: v[0], value: v[2]}), star(giving(seq([wide, grammar.lit(","), wide, giving(seq([name, sign(":"), ref(`expression)]), (v, at) => {name: v[0], value: v[2]})]), (v, at) => v[3]))]), (v, at) => {with: true, v: with_first(v[1], v[2], 0, [v[1]])})
 without_clause = giving(seq([word("without"), name, star(giving(seq([wide, grammar.lit(","), wide, name]), (v, at) => v[3]))]), (v, at) => {with: false, v: with_first(v[1], v[2], 0, [v[1]])})
@@ -248,7 +258,7 @@ use_line = giving(seq([word("use"), name, star(giving(seq([sign("."), name]), (v
 use_changing = giving(seq([word("changing"), name, star(giving(seq([wide, grammar.lit(","), wide, name]), (v, at) => v[3])), grammar.guard(seq([wide, grammar.lit(",")]), false)]), (v, at) => with_first(v[1], v[2], 0, [v[1]]))
 export parameters = between("(", listed(name), ")")
 
-export language = grammar.with_part(grammar.with_space(grammar.with_reserved(grammar.grammar(`module, rules), `keywords, ["if", "else", "import", "export", "true", "false", "use"]), o.space, offside.part), offside.part, offside.begun)
+export language = grammar.with_part(grammar.with_space_looks(grammar.with_space(grammar.with_reserved(grammar.grammar(`module, rules), `keywords, ["if", "else", "import", "export", "true", "false", "use"]), o.space, offside.part), o.space_looks), offside.part, offside.begun)
 rules = {
   lines: grammar.turns(`lines, ref(`line), o.newline, asks_change),
   module: giving(seq([wide, opt(ref(`lines)), o.ending]), (v, at) => if count(v[1]) == 0 then {headers: [], items: [], at: at} else sorted(v[1][0], 0, [], [], at)),

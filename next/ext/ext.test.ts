@@ -252,3 +252,32 @@ test("the engine specialized over a grammar reads the same, in fewer steps; how 
     console.log(`specialized: ${name}: ${plain.steps} steps plain, ${special.steps} specialized, ${made.steps} to specialize`);
   }
 });
+
+// How far a terminal says it looks (docs/plans/reading-once.md section 3.2) is held here and not in a
+// test module: the walk tries every terminal of the language at every position of a text, with each
+// tail and each level of the layout, which is more steps than a test module is given.
+const LOOKS = [
+  "capability output",
+  "input source",
+  "import allegretto",
+  "import grammar",
+  "import offside",
+  'tails = ["", "x", "\\n", " 9", "9", "F", "/", "\\"", "\\n  z", "*/"]',
+  "levels = [offside.begun, 2 ++ offside.begun, 4 ++ (2 ++ offside.begun)]",
+  "found = grammar.unheld(allegretto.language, source, levels, tails)",
+  'output.write(if count(found) == 0 then "held" else found.name ++ " at " ++ int.text(found.at))',
+  "",
+].join("\n");
+const LOOKED = [
+  'import a.b\nf(x, y) =>  // a note\n\n  /* more\n  of it */ if x then 0x1F else 12.5\n  g(`sym, "te\\"xt", [1, 2.], 0x)\n\n// end\nexport h = {a: 1}\nk = "op{en\n  /* never closed',
+  "f() =>\n  1\n\n\n",
+  "a = 1 //",
+  'k = "never closed',
+];
+
+test("every terminal of Allegretto, and its space, gives on the bytes it says it looks at what it gives on the whole text", async () => {
+  for (const source of LOOKED) {
+    const run = await timed(LOOKS, "next/ext/lib/looks_held.alg", 400_000_000, source);
+    assert.deepEqual({ end: run.end, lines: run.lines }, { end: "completed", lines: ["held"] }, JSON.stringify(source));
+  }
+});

@@ -126,6 +126,43 @@ same_cut_at(t, text, at, tail, seen) => seen * 8 > bits.length(text) || t.match(
 export same_cut_step(t, text, at, part, tail) => same_step_at(t, text, at, part, tail, t.looks(text, at, part))
 same_step_at(t, text, at, part, tail, seen) => seen * 8 > bits.length(text) || same_step(t.step(bits.slice(text, 0, seen * 8) ++ tail, at, part), t.step(text, at, part))
 same_step(a, b) => count(a) == count(b) && (count(a) == 0 || (a.read == b.read && a.state == b.state))
+// The names of the terminals of a grammar that do not say how far they look.
+export silent(g) => silent_rules(g.rules, 0, [])
+silent_rules(rules, i, out) => if i == count(rules) then out else silent_rules(rules, i + 1, silent_in(get(rules, i), out))
+silent_in(f, out) =>
+  if f.op == `term then (if kind(f.looks) == `function then out else put(out, [], f.name))
+  else if f.op == `ref then out
+  else if f.op == `seq || f.op == `alt then silent_items(f.items, 0, out)
+  else if f.op == `turns then silent_in(f.between, silent_in(f.item, out))
+  else silent_in(f.item, out)
+silent_items(items, i, out) => if i == count(items) then out else silent_items(items, i + 1, silent_in(items[i], out))
+// Every terminal of a grammar that says how far it looks, and the
+// grammar's space where it says, tried by `same_cut` at every position
+// of a text, with each of `tails` after the bytes looked at, and for a
+// terminal that reads a part of the state with each of `parts`. Gives []
+// where all hold, or {name, at} for the first that does not.
+export unheld(g, text, parts, tails) => unheld_space(g, text, parts, tails, unheld_rules(g.rules, 0, text, parts, tails))
+unheld_space(g, text, parts, tails, found) =>
+  if count(found) > 0 || kind(g.space_looks) != `function then found
+  else unheld_at({stateful: true, name: "space", step: (t, at, part) => {read: g.space(t, at, part), state: 0}, looks: g.space_looks}, text, 0, if g.space_reads then parts else [[]], tails)
+unheld_rules(rules, i, text, parts, tails) => if i == count(rules) then [] else unheld_or(unheld_in(get(rules, i), text, parts, tails), rules, i, text, parts, tails)
+unheld_or(found, rules, i, text, parts, tails) => if count(found) > 0 then found else unheld_rules(rules, i + 1, text, parts, tails)
+unheld_in(f, text, parts, tails) =>
+  if f.op == `term then (if kind(f.looks) == `function then unheld_at(f, text, 0, if f.stateful then parts else [[]], tails) else [])
+  else if f.op == `ref then []
+  else if f.op == `seq || f.op == `alt then unheld_items(f.items, 0, text, parts, tails)
+  else if f.op == `turns then unheld_two(unheld_in(f.item, text, parts, tails), f.between, text, parts, tails)
+  else unheld_in(f.item, text, parts, tails)
+unheld_two(found, f, text, parts, tails) => if count(found) > 0 then found else unheld_in(f, text, parts, tails)
+unheld_items(items, i, text, parts, tails) => if i == count(items) then [] else unheld_next(unheld_in(items[i], text, parts, tails), items, i, text, parts, tails)
+unheld_next(found, items, i, text, parts, tails) => if count(found) > 0 then found else unheld_items(items, i + 1, text, parts, tails)
+unheld_at(f, text, at, parts, tails) =>
+  if at * 8 > bits.length(text) then []
+  else if held_each(f, text, at, parts, 0, tails) then unheld_at(f, text, at + 1, parts, tails)
+  else {name: f.name, at: at}
+held_each(f, text, at, parts, i, tails) => i == count(parts) || (held_tails(f, text, at, parts[i], tails, 0) && held_each(f, text, at, parts, i + 1, tails))
+held_tails(f, text, at, part, tails, i) => i == count(tails) || (held_one(f, text, at, part, tails[i]) && held_tails(f, text, at, part, tails, i + 1))
+held_one(f, text, at, part, tail) => if f.stateful then same_cut_step(f, text, at, part, tail) else same_cut(f, text, at, tail)
 export ref(name) => {op: `ref, gives: [], name: name}
 export seq(items) => {op: `seq, gives: [], items: items}
 export alt(items) => {op: `alt, gives: [], items: items}

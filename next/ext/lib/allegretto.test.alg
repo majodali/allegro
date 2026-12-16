@@ -5,6 +5,7 @@ capability output
 import allegretto
 import analysis
 import engine
+import grammar
 
 p = engine.prepared(allegretto.language)
 tree(text) => engine.parse(p, text)
@@ -84,6 +85,14 @@ claim(is_failure(engine.parses_with(p, "use a. \n", "", [], unchanged)) && is_fa
 claim(is_failure(engine.parses(p, "use = 1\n")) && is_failure(engine.parses(p, "x = use\n")) && !is_failure(engine.parses(p, "used = 1\n")))
 // The lines of a module and of a block are one rule, and the operators are a rule a notation can add a level to.
 claim(allegretto.language.rules.lines.op == `turns && kind(allegretto.language.rules.operators) == `structure)
+
+// ---- How far the terminals look ----
+
+// Every terminal of the language says how far it looks, and so does its
+// space. next/ext/ext.test.ts holds each to what it says, at every
+// position of texts with all the language reads.
+claim(count(grammar.silent(allegretto.language)) == 0)
+claim(kind(allegretto.language.space_looks) == `function)
 
 output.write("allegretto: ok")
 // expect: allegretto: ok
