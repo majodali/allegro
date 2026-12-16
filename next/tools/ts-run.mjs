@@ -12,6 +12,9 @@ import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
 
+// A fault is told by the line of the text as written.
+process.setSourceMapsEnabled(true);
+
 registerHooks({
   // A text of the tree imports `./x.js` and means `./x.ts`, as the compiler reads it.
   resolve(specifier, context, nextResolve) {

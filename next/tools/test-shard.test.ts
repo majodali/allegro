@@ -7,7 +7,7 @@ import { readTimes, shareArgument, shares, testFiles, weights } from "./test-sha
 
 test("the files shared out are the files npm run test:next runs: every file under next/ named *.test.ts", () => {
   const files = testFiles();
-  const pattern = /"test:next": "node --import tsx --test \\"(.*)\\""/.exec(fs.readFileSync("package.json", "utf8"));
+  const pattern = /"test:next": "node --import \.\/next\/tools\/ts-run\.mjs --test \\"(.*)\\""/.exec(fs.readFileSync("package.json", "utf8"));
   assert.ok(pattern !== null, "package.json's test:next runs node --test over one pattern");
   assert.equal(pattern[1], "next/**/*.test.ts");
   const named = fs.globSync(pattern[1]).map((f) => f.split("\\").join("/")).sort();
