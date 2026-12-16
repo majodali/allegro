@@ -302,8 +302,9 @@ const AFTER = [
   "// the top: whoever takes the change may be another. Kept with one who changes nothing, the text read after",
   "// with one who takes none is refused, as it is alone.",
   'in_block = "f() =>\\n  use d.e\\n  1\\n"',
-  'claim(attempt(engine.read_after(engine.kept_reading(p, in_block, "m", [], unchanged).kept, in_block, "m", [], none_taken), 100000000).reason == "none taken")',
-  'claim(count(engine.read_after(engine.kept_reading(p, in_block, "m", [], unchanged).kept, in_block, "m", [], unchanged).readings.h.items) == 1)',
+  "// A line follows the block, so that the line of the block looked at nothing past the bytes shared.",
+  'claim(attempt(engine.read_after(engine.kept_reading(p, in_block ++ "g = 1\\n", "m", [], unchanged).kept, in_block ++ "g = 2\\n", "m", [], none_taken), 100000000).reason == "none taken")',
+  'claim(count(engine.read_after(engine.kept_reading(p, in_block ++ "g = 1\\n", "m", [], unchanged).kept, in_block ++ "g = 2\\n", "m", [], unchanged).readings.h.items) == 2)',
   'output.write("read after: ok")',
   "",
 ].join("\n");
