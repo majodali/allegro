@@ -176,7 +176,9 @@ row(c, q, kept, at, k, out) =>
 // the end of the text is a look at the byte after the last. What the
 // form gives is the same for every text with the same first `seen`
 // bytes (docs/plans/reading-once.md §3). A terminal is a function of the
-// whole text and does not say how far it looked, so it is taken to have
+// whole text. It says how far it looks where its grammar made it with
+// `grammar.looking`, and so does the function for space
+// (`grammar.with_space_looks`); one that does not say is taken to have
 // looked to the end: `seen` is one past the length of the text.
 
 read(c, q, g, at, st) => if g.acts then acted(c, g.gives, at, plain(c, q, g, at, st)) else plain(c, q, g, at, st)
@@ -205,14 +207,17 @@ one_seen(end, stop, st, value, seen) => {rs: {h: {end: end, stop: stop, state: s
 // A terminal: what it read is no reserved word, and where it is spaced
 // the space after it is read too.
 terminal(c, q, g, at, st, n) =>
-  if n < 0 || barred(g.words, c.text, at, n) then none_seen(at, c.len + 1)
-  else one_seen(if g.spaced then at + n + q.space(c.text, at + n, if kind(q.space_part) == `symbol then get(st, q.space_part) else []) else at + n, at + n, st, bits.slice(c.text, at * 8, n * 8), c.len + 1)
+  if n < 0 || barred(g.words, c.text, at, n) then none_seen(at, term_seen(c, g, at))
+  else one_seen(if g.spaced then at + n + q.space(c.text, at + n, if kind(q.space_part) == `symbol then get(st, q.space_part) else []) else at + n, at + n, st, bits.slice(c.text, at * 8, n * 8), if g.spaced then most(term_seen(c, g, at), space_seen(c, q, at + n, st)) else term_seen(c, g, at))
+term_seen(c, g, at) => if kind(g.looks) == `function then g.looks(c.text, at) else c.len + 1
+space_seen(c, q, at, st) => if kind(q.space_looks) == `function then q.space_looks(c.text, at, if kind(q.space_part) == `symbol then get(st, q.space_part) else []) else c.len + 1
+step_seen(c, g, at, st) => if kind(g.looks) == `function then g.looks(c.text, at, get(st, g.part)) else c.len + 1
 barred(words, text, at, n) => count(words) > n && among(get(words, n), bits.slice(text, at * 8, n * 8), 0)
 among(l, w, i) => i < count(l) && (get(l, i) == w || among(l, w, i + 1))
 // A terminal that steps is handed the one part of the state it names, and what it gives for the part is put back.
 stepped(c, g, at, st, r) =>
-  if count(r) == 0 then none_seen(at, c.len + 1)
-  else one_seen(at + r.read, at + r.read, put(st, g.part, r.state), bits.slice(c.text, at * 8, r.read * 8), c.len + 1)
+  if count(r) == 0 then none_seen(at, step_seen(c, g, at, st))
+  else one_seen(at + r.read, at + r.read, put(st, g.part, r.state), bits.slice(c.text, at * 8, r.read * 8), step_seen(c, g, at, st))
 // Two states are the same where each part of one is the same bits in the other.
 same_parts(a, b, i) => i == count(a) || (get(a, i) == get(b, key(a, i)) && same_parts(a, b, i + 1))
 
