@@ -34,6 +34,34 @@ const reading = (file: string): string | undefined => {
 const withText = (file: string): string | undefined => (file === `${DIR}/standard.alg` ? fs.readFileSync(`${STANDARD}/standard.alg`, "utf8") : reading(file));
 const told = (r: Ran): string => JSON.stringify({ lines: r.lines, findings: r.findings, refuted: r.refuted });
 
+// A loading that reads the standard module's text builds the language, which takes more than a minute (measured
+// 2026-12-16: 17.4 million steps). Two such loadings serve the tests that ask only what one loading did; each is
+// made once, by the first test that asks. A test that needs a loading of its own still makes it.
+const once = <T>(make: () => T): (() => T) => {
+  let made: { readonly value: T } | undefined;
+  return () => (made ??= { value: make() }).value;
+};
+/**
+ * The program that imports a module, with the standard module's text and the module's beside it, in a directory
+ * of its own: no language kept by another test is asked after. No one is told of the modules made.
+ */
+const loadedOnce = once(() => {
+  const read: string[] = [];
+  const texts: Record<string, string> = {
+    "once/imports.main.alg": fs.readFileSync(`${DIR}/imports.main.alg`, "utf8"),
+    "once/helper.alg": fs.readFileSync(`${DIR}/helper.alg`, "utf8"),
+    "once/standard.alg": fs.readFileSync(`${STANDARD}/standard.alg`, "utf8"),
+  };
+  const r = runFile("once/imports.main.alg", (file) => (read.push(file), texts[file]), {}, undefined, LANGUAGE);
+  return { r, read };
+});
+/** A program with the standard module's text beside it, and whoever runs it told of each module made. */
+const loadedTold = once(() => {
+  const made: Made[] = [];
+  const r = runFile(`${DIR}/applies.main.alg`, withText, {}, (m) => made.push(m), LANGUAGE);
+  return { r, made };
+});
+
 test("there are programs, and each states what it writes or why it is refuted", () => {
   assert.ok(programs.length >= 8, `${programs.length} programs`);
   for (const f of programs) assert.match(fs.readFileSync(path.join(DIR, f), "utf8"), /^\/\/ (expect|refuted): /m, f);
@@ -59,12 +87,11 @@ test("what a text is read as is whoever begins the reading's to say: the same te
 });
 
 test("the notation's own module is read as Allegretto, and a text beside the program as the program is", () => {
-  const read: string[] = [];
-  const r = runFile(`${DIR}/imports.main.alg`, (file) => (read.push(file), withText(file)), {}, undefined, LANGUAGE);
+  const { r, read } = loadedOnce();
   assert.deepEqual(r.lines, ["abab", "8"], told(r));
   // `standard.alg` writes `a + b` for the sum of two numbers. Read as the language it defines, that would be a
   // call of its own `sum`, for ever. `helper.alg` writes `x + x`, and gives a text doubled: it is read as the language.
-  assert.ok(read.includes(`${DIR}/standard.alg`) && read.includes(`${DIR}/helper.alg`), read.join(", "));
+  assert.ok(read.includes("once/standard.alg") && read.includes("once/helper.alg"), read.join(", "));
 });
 
 test("a language that names no module, or a value that is no notation, is a finding and nothing runs", () => {
@@ -113,14 +140,12 @@ test("`error e` and `F of v` take one operand, as a sign before an operand does"
 // ---- What a loading reads, and how often (chunk N2e of docs/plans/book-pass.md) ----
 
 test("a loading reads the language's own text once, though the notation and the program's forms both need its module", () => {
-  const read: string[] = [];
-  // In a directory of its own, so that no language kept by another test is asked after: the two texts are
-  // the first program and the standard module's, as if beside each other there.
-  const texts: Record<string, string> = { "once/first.main.alg": fs.readFileSync(`${DIR}/first.main.alg`, "utf8"), "once/standard.alg": fs.readFileSync(`${STANDARD}/standard.alg`, "utf8") };
-  const r = runFile("once/first.main.alg", (file) => (read.push(file), texts[file]), {}, undefined, LANGUAGE);
+  // In a directory of its own, so that no language kept by another test is asked after: the texts are a
+  // program, the module it imports and the standard module's, as if beside each other there (`loadedOnce`).
+  const { r, read } = loadedOnce();
   assert.deepEqual(r.findings, [], told(r));
   assert.equal(read.filter((f) => f === "once/standard.alg").length, 1, read.join(", "));
-  assert.equal(read.filter((f) => f === "once/first.main.alg").length, 1, read.join(", "));
+  assert.equal(read.filter((f) => f === "once/imports.main.alg").length, 1, read.join(", "));
 });
 
 test("the text of Allegretto's own functions is not read again at each loading: a short text loads in few steps", () => {
@@ -165,9 +190,11 @@ test("a language that is refused is not kept: each loading finds the refusal", (
 });
 
 test("whoever asks to be told of each module made is told of the language's module at every loading", () => {
+  // The first loading is the one made for the tests that ask what one loading did (`loadedTold`); the second is made here.
   for (let i = 0; i < 2; i++) {
     const made: string[] = [];
-    const r = runFile(`${DIR}/applies.main.alg`, withText, {}, (m) => made.push(m.identity), LANGUAGE);
+    const r = i === 0 ? loadedTold().r : runFile(`${DIR}/applies.main.alg`, withText, {}, (m) => made.push(m.identity), LANGUAGE);
+    if (i === 0) made.push(...loadedTold().made.map((m) => m.identity));
     assert.deepEqual(r.findings, [], told(r));
     assert.equal(made.length, 2, made.join(", "));
   }
@@ -208,8 +235,7 @@ test("the standard module ships built: a program read as the standard language i
 test("the record shipped is the module the engine makes from the text: the two have one identity", () => {
   const shippedAs = standardBuilt().find((m) => m.name === "standard");
   assert.ok(shippedAs !== undefined);
-  const made: Made[] = [];
-  const r = runFile(`${DIR}/applies.main.alg`, withText, {}, (m) => made.push(m), LANGUAGE);
+  const { r, made } = loadedTold();
   assert.deepEqual(r.findings, [], told(r));
   // With its text beside the program the module is made from the text, first.
   assert.equal(made[0].identity, shippedAs.identity);
