@@ -48,7 +48,7 @@ made(g, x) => {start: g.start, top: ready(grammar.ref(g.start), x), rules: readi
 facts(g) => known(g, numbered(g.rules, 0, []), settled(g.rules, cleared(g.rules, 0, []), 0, (r, table) => can_be_empty(r, table)))
 known(g, numbers, empties) => knot(g, numbers, empties, settled(g.rules, cleared(g.rules, 0, []), 0, (r, table) => touches(r, table, g.space_reads)))
 knot(g, numbers, empties, touched) =>
-  x = {rules: g.rules, numbers: numbers, empties: empties, touched: touched, reserved: g.reserved, settled: g.settled, grows: growing(x, 0, []), kept: remembered(x)}
+  x = {rules: g.rules, numbers: numbers, empties: empties, touched: touched, reserved: g.reserved, settled: g.settled, grows: growing(x, 0, []), kept: remembered(x), lines: line_rules(g.rules, 0, [])}
   x
 numbered(rules, i, out) => if i == count(rules) then out else numbered(rules, i + 1, put(out, key(rules, i), i))
 
@@ -152,7 +152,20 @@ noted(met, once, kept) =>
   else noted(met.t, set.with_member(once, met.h), kept)
 
 // A rule is remembered where it is shared and does not touch the state.
-is_kept(x, name) => set.has(x.kept, get(x.numbers, name)) && !get(x.touched, name)
+// The rule of a line, the item of lines read in turns, is remembered
+// too, so that a reading made after another can take the lines the two
+// texts share (docs/plans/reading-once.md §3.3). Where it touches the
+// state, what is remembered is its reading in the state the grammar
+// begins with, and holds for that state alone: `begun` on its `ref`.
+is_kept(x, name) => (set.has(x.kept, get(x.numbers, name)) && !get(x.touched, name)) || is_among(x.lines, name, 0)
+// The names of the rules that are the item of lines read in turns.
+line_rules(rules, i, out) => if i == count(rules) then out else line_rules(rules, i + 1, lines_in(get(rules, i), out))
+lines_in(f, out) =>
+  if f.op == `term || f.op == `ref then out
+  else if f.op == `seq || f.op == `alt then lines_items(f.items, 0, out)
+  else if f.op == `turns then lines_in(f.between, lines_in(f.item, if f.item.op == `ref && !is_among(out, f.item.name, 0) then put(out, [], f.item.name) else out))
+  else lines_in(f.item, out)
+lines_items(items, i, out) => if i == count(items) then out else lines_items(items, i + 1, lines_in(items[i], out))
 kept_names(rules, x, i, out) =>
   if i == count(rules) then out
   else if is_kept(x, key(rules, i)) then kept_names(rules, x, i + 1, put(out, [], {name: key(rules, i), grows: get(x.grows, key(rules, i))}))
@@ -165,7 +178,7 @@ readied(rules, x, i, out) =>
   else readied(rules, x, i + 1, put(out, key(rules, i), ready(get(rules, i), x)))
 ready(g, x) =>
   if g.op == `term then {op: `term, acts: kind(g.gives) == `function, gives: g.gives, name: g.name, match: g.match, step: g.step, part: g.part, stateful: g.stateful, spaced: g.spaced, words: by_length(g.unless, x.reserved), known: g.known, ranges: g.ranges, empty: g.empty, looks: g.looks}
-  else if g.op == `ref then {op: `ref, acts: kind(g.gives) == `function, gives: g.gives, name: g.name, kept: is_kept(x, g.name), grows: get(x.grows, g.name), settles: is_among(x.settled, g.name, 0)}
+  else if g.op == `ref then {op: `ref, acts: kind(g.gives) == `function, gives: g.gives, name: g.name, kept: is_kept(x, g.name), begun: get(x.touched, g.name), grows: get(x.grows, g.name), settles: is_among(x.settled, g.name, 0)}
   else if g.op == `seq then with_chain(`seq, g, ready_items(g.items, 0, x, []))
   else if g.op == `alt then with_chain(`alt, g, ready_choices(g.items, 0, x, []))
   else if g.op == `guard then {op: `guard, acts: kind(g.gives) == `function, gives: g.gives, item: ready(g.item, x), holds: g.holds}

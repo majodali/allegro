@@ -446,6 +446,56 @@ claim(engine.looked(engine.prepared(dotted({s: grammar.spaced(lit("a"))})), "a..
 claim(engine.looked(engine.prepared(grammar.with_space_looks(dotted({s: grammar.spaced(lit("a"))}), (text, at, part) => at + dots(text, at, part) + 1)), "a..c") == 4)
 claim(engine.looked(engine.prepared(grammar.with_space_looks(dotted({s: grammar.spaced(lit("x"))}), (text, at, part) => at + dots(text, at, part) + 1)), "a..c") == 1)
 
+// ---- A reading read after another ----
+
+// Lines of lettered, a newline between, to the end of the text. `word` is
+// the terminal of a line.
+in_lines(word) => engine.prepared(grammar.grammar(`s, {
+  s: seq([ref(`lines), grammar.end]),
+  lines: grammar.turns(`lines, ref(`line), lit("\n"), v => []),
+  line: word}))
+lettered = in_lines(grammar.run("letters", "az"))
+no_taker = (held, asked) => {failure: `no_change, reason: "none"}
+written(a) => if is_failure(a) then "no reading at " ++ int.text(a.at) else engine.shown(a.readings.h)
+alone(p, text) => written(engine.parses_with(p, text, "t", [], no_taker))
+after(p, first, text) => written(engine.read_after(engine.kept_reading(p, first, "t", [], no_taker).kept, text, "t", [], no_taker))
+agree(p, first, text) => after(p, first, text) == alone(p, text)
+// A reading kept gives what `parses_with` gives.
+claim(written(engine.kept_reading(lettered, "ab\ncd", "t", [], no_taker).answer) == alone(lettered, "ab\ncd"))
+// Read after another, a text reads as it reads alone: with another last
+// line, another line in the middle, another first line, the same text,
+// a text that is the beginning of the first and one the first begins,
+// a text with nothing shared, and a text that does not read.
+claim(agree(lettered, "ab\ncd\nef", "ab\ncd\nxy"))
+claim(agree(lettered, "ab\ncd\nef", "ab\ncx\nef"))
+claim(agree(lettered, "ab\ncd\nef", "xb\ncd\nef"))
+claim(agree(lettered, "ab\ncd\nef", "ab\ncd\nef"))
+claim(agree(lettered, "ab\ncd\nef", "ab\ncd") && agree(lettered, "ab\ncd\nef", "ab\ncd\n") && agree(lettered, "ab\ncd", "ab\ncd\nef"))
+claim(agree(lettered, "ab\ncd\nef", "ab\ncde\nef") && agree(lettered, "ab\ncde\nef", "ab\ncd\nef"))
+claim(agree(lettered, "ab\ncd", "xy") && agree(lettered, "ab\ncd", "") && agree(lettered, "", "ab"))
+claim(agree(lettered, "ab\ncd", "ab\nc1") && agree(lettered, "ab\nc1", "ab\ncd") && alone(lettered, "ab\nc1") == "no reading at 4")
+// What is taken from the earlier reading is taken, and not read again. A
+// terminal that says it looks less far than it does shows it: this one
+// reads no first line in a text with a "!" in it, and says it looks at
+// its lettered and the byte after. Alone the second text does not read;
+// after the first, its first line is the first's.
+has_mark(text, i) => i * 8 < bits.length(text) && (grammar.byte(text, i) == 33 || has_mark(text, i + 1))
+sly_match = (text, at) => if at == 0 && has_mark(text, 0) then -1 else grammar.run("letters", "az").match(text, at)
+sly = in_lines(grammar.looking(grammar.term("letters", sly_match, false, class.no_ranges, false), grammar.run("letters", "az").looks))
+claim(alone(sly, "ab\ncd\n!") == "no reading at 0" && after(sly, "ab\ncd\nef", "ab\ncd\n!") == "no reading at 6")
+// The same terminal saying nothing is taken to look to the end of the
+// text: nothing of it is taken, and the text reads as it reads alone.
+unsaid = in_lines(grammar.term("letters", sly_match, false, class.no_ranges, false))
+claim(agree(unsaid, "ab\ncd\nef", "ab\ncd\n!") && agree(unsaid, "ab\ncd\nef", "ab\ncd\nxy"))
+// A place in a tree names its source, so a text called by another name
+// takes nothing: read after, its places name it.
+placing = engine.prepared(grammar.grammar(`s, {
+  s: seq([ref(`lines), grammar.end]),
+  lines: grammar.turns(`lines, ref(`line), lit("\n"), v => []),
+  line: grammar.giving(grammar.run("letters", "az"), (v, at) => at.source)}))
+claim(written(engine.read_after(engine.kept_reading(placing, "ab\ncd", "one", [], no_taker).kept, "ab\ncd", "two", [], no_taker)) == "[[two two] ]")
+claim(written(engine.read_after(engine.kept_reading(placing, "ab\ncd", "one", [], no_taker).kept, "ab\nxy", "one", [], no_taker)) == "[[one one] ]")
+
 output.write("engine: ok")
 // expect: engine: ok
 // end: completed
