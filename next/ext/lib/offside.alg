@@ -60,14 +60,45 @@ leads(text, at) =>
   else if byte(text, at - 1) == 32 || byte(text, at - 1) == 9 then leads(text, at - 1)
   else false
 
-export made(blank) => {
+// The terminals with nothing said of how far they look: the engine takes
+// each to look to the end of the text.
+export made(blank) => made_with(blank, [])
+// The same, each saying how far it looks (`grammar.looking`), for a
+// `blank` whose own look is known: `blank_looks(text, at)` is one past
+// the farthest byte `blank(text, at)` looks at, which is past the
+// position it gives. `space_looks` is the say of `space`, for
+// `grammar.with_space_looks`.
+export made_looking(blank, blank_looks) => made_with(blank, blank_looks)
+made_with(blank, looks) => said(looks, {
   space: (text, at, st) => space_to(text, blank, at, st, blank(text, at)),
   newline: grammar.stepper("a new line", part, (text, at, st) => line_to(text, blank, at, st, blank(text, at)), false, class.no_ranges, false),
   indent: grammar.stepper("a deeper line", part, (text, at, st) => deeper(text, at, st), false, class.no_ranges, true),
   indent_from: grammar.stepper("a deeper line", part, (text, at, st) => deeper_from(text, at, st, content(text, blank, at + 1)), false, class.no_ranges, false),
   dedent: grammar.stepper("the end of a block", part, (text, at, st) => shallower(text, blank, st, blank(text, at)), false, class.no_ranges, true),
   sameline: grammar.term("more on the line", (text, at) => if leads(text, at) || byte(text, at) == 10 || byte(text, at) == -1 then -1 else 0, false, class.no_ranges, true),
-  ending: grammar.term("the end of the text", (text, at) => if content(text, blank, at) < 0 then bits.length(text) / 8 - at else -1, false, class.no_ranges, true)}
+  ending: grammar.term("the end of the text", (text, at) => if content(text, blank, at) < 0 then bits.length(text) / 8 - at else -1, false, class.no_ranges, true)}, blank)
+said(looks, o, blank) =>
+  if kind(looks) != `function then {space: o.space, space_looks: [], newline: o.newline, indent: o.indent, indent_from: o.indent_from, dedent: o.dedent, sameline: o.sameline, ending: o.ending}
+  else {
+    space: o.space,
+    space_looks: (text, at, st) => ahead(text, blank, looks, at, blank(text, at)),
+    newline: grammar.looking(o.newline, (text, at, st) => ahead(text, blank, looks, at, blank(text, at))),
+    indent: grammar.looking(o.indent, (text, at, st) => at + 1),
+    indent_from: grammar.looking(o.indent_from, (text, at, st) => if byte(text, at) == 10 then content_seen(text, blank, looks, at + 1) else at + 1),
+    dedent: grammar.looking(o.dedent, (text, at, st) => ahead(text, blank, looks, at, blank(text, at))),
+    sameline: grammar.looking(o.sameline, (text, at) => at + 1),
+    ending: grammar.looking(o.ending, (text, at) => content_seen(text, blank, looks, at))}
+// How far the terminals look. A column is reckoned from bytes before a
+// position, so it adds nothing. Where space ends at the end of a line,
+// the look goes on to the next line with anything on it, or past the
+// end of the text where there is none.
+ahead(text, blank, looks, at, p) => if byte(text, p) == 10 then content_seen(text, blank, looks, p + 1) else farther(looks(text, at), p + 1)
+content_seen(text, blank, looks, q) => content_seen_at(text, blank, looks, q, blank(text, q))
+content_seen_at(text, blank, looks, q, r) =>
+  if byte(text, r) == 10 then content_seen(text, blank, looks, r + 1)
+  else if byte(text, r) == -1 then bits.length(text) / 8 + 1
+  else farther(looks(text, q), r + 1)
+farther(a, b) => if a > b then a else b
 
 space_to(text, blank, at, st, p) => if byte(text, p) == 10 then carried(text, at, st, p, content(text, blank, p + 1)) else p - at
 carried(text, at, st, p, r) => if r >= 0 && column(text, r) > top(st) then r - at else p - at

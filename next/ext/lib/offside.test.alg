@@ -93,6 +93,26 @@ claim(o.sameline.match(t, 7) == 0 && o.sameline.match(t, 5) == -1 && o.sameline.
 // Space: after "a:" in the outermost block the deeper line is carried on to; in the inner block the next line is not.
 claim(o.space(t, 2, 0) == 3 && o.space(t, 10, inner) == 0 && o.space(t, 6, inner) == 1)
 
+// ---- How far the terminals look ----
+
+// Made with `made`, no terminal says how far it looks, nor does the
+// space: the engine takes each to look to the end of the text.
+claim(kind(o.newline.looks) != `function && kind(o.ending.looks) != `function && kind(o.space_looks) != `function)
+// Made with `made_looking`, each says. The `blank` here looks at the
+// byte it stops at and no farther.
+ol = offside.made_looking(blank, (text, at) => blank(text, at) + 1)
+// Where space ends at the end of a line, the look goes on to the next
+// line with anything on it: "b", the sixth byte.
+claim(ol.newline.looks("a\n\n  b", 1, 0) == 6 && ol.space_looks("a\n\n  b", 1, 0) == 6 && ol.dedent.looks("a\n\n  b", 1, inner) == 6)
+claim(ol.indent_from.looks("a\n\n  b", 1, 0) == 6 && ol.indent_from.looks("a\n\n  b", 0, 0) == 1)
+// Where there is none, it goes past the end of the text.
+claim(ol.newline.looks("a\n\n", 1, 0) == 4 && ol.ending.looks("a\n\n", 1) == 4 && ol.ending.looks("a\n\nb", 1) == 4)
+// Within a line it stops with the space; `indent` and `sameline` look at the byte they stand at.
+claim(ol.space_looks("a  b", 1, 0) == 4 && ol.indent.looks("a  b", 3, 0) == 4 && ol.sameline.looks("a  b", 3) == 4)
+// Each gives, on the bytes it says it looks at, what it gives on the whole text.
+looking = grammar.with_part(grammar.with_space_looks(grammar.with_space(grammar.grammar(`all, {all: seq([ol.newline, ol.indent, ol.indent_from, ol.dedent, ol.sameline, ol.ending])}), ol.space, offside.part), ol.space_looks), offside.part, offside.begun)
+claim(count(grammar.silent(looking)) == 0)
+claim(count(grammar.unheld(looking, "a: # note\n\n  b\n # c\n\nd  e\n \n", [0, inner], ["", "x", "\n", "\n  y", " #"])) == 0)
 output.write("offside: ok")
 // expect: offside: ok
 // end: completed
