@@ -14,9 +14,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { Made } from "./capabilities.js";
 import { runFile, start, type Ran } from "./run.js";
-import { shipped, STANDARD, standardBuilt } from "./shipped.js";
+import { shipped, STANDARD } from "./shipped.js";
 import { HANDED } from "./standard/configuration.js";
 
 const DIR = "next/ext/standard";
@@ -36,8 +35,10 @@ const withText = (file: string): string | undefined => (file === `${DIR}/standar
 const told = (r: Ran): string => JSON.stringify({ lines: r.lines, findings: r.findings, refuted: r.refuted });
 
 // A loading that reads the standard module's text builds the language, which takes more than a minute (measured
-// 2026-12-16: 17.4 million steps). Two such loadings serve the tests that ask only what one loading did; each is
-// made once, by the first test that asks. A test that needs a loading of its own still makes it.
+// 2026-12-16: 17.4 million steps). One such loading serves the tests that ask only what one loading did; it is
+// made once, by the first test that asks. A test that needs a loading of its own still makes it. The tests of
+// whoever is told of each module made build the language twice more, and are in next/ext/standard-told.test.ts,
+// a file of their own, so that the gate runs them beside these (next/tools/test-shard.ts).
 const once = <T>(make: () => T): (() => T) => {
   let made: { readonly value: T } | undefined;
   return () => (made ??= { value: make() }).value;
@@ -55,12 +56,6 @@ const loadedOnce = once(() => {
   };
   const r = runFile("once/imports.main.alg", (file) => (read.push(file), texts[file]), {}, undefined, LANGUAGE);
   return { r, read };
-});
-/** A program with the standard module's text beside it, and whoever runs it told of each module made. */
-const loadedTold = once(() => {
-  const made: Made[] = [];
-  const r = runFile(`${DIR}/applies.main.alg`, withText, {}, (m) => made.push(m), LANGUAGE);
-  return { r, made };
 });
 
 test("there are programs, and each states what it writes or why it is refuted", () => {
@@ -190,17 +185,6 @@ test("a language that is refused is not kept: each loading finds the refusal", (
   }
 });
 
-test("whoever asks to be told of each module made is told of the language's module at every loading", () => {
-  // The first loading is the one made for the tests that ask what one loading did (`loadedTold`); the second is made here.
-  for (let i = 0; i < 2; i++) {
-    const made: string[] = [];
-    const r = i === 0 ? loadedTold().r : runFile(`${DIR}/applies.main.alg`, withText, {}, (m) => made.push(m.identity), LANGUAGE);
-    if (i === 0) made.push(...loadedTold().made.map((m) => m.identity));
-    assert.deepEqual(r.findings, [], told(r));
-    assert.equal(made.length, 2, made.join(", "));
-  }
-});
-
 // By the maintainer's ruling of 2026-12-04 on PR #415: `none` is the standard language's word and not
 // Allegretto's. The standard module is written in Allegretto and binds the name.
 test("`none` is a name in Allegretto, and in the standard language the one value of the type None", () => {
@@ -231,15 +215,6 @@ test("the standard module ships built: a program read as the standard language i
   assert.ok(!read.some((f) => f.startsWith(STANDARD)), read.join(", "));
   // The one module made is the program's own.
   assert.equal(made.length, 1, made.join(", "));
-});
-
-test("the record shipped is the module the engine makes from the text: the two have one identity", () => {
-  const shippedAs = standardBuilt().find((m) => m.name === "standard");
-  assert.ok(shippedAs !== undefined);
-  const { r, made } = loadedTold();
-  assert.deepEqual(r.findings, [], told(r));
-  // With its text beside the program the module is made from the text, first.
-  assert.equal(made[0].identity, shippedAs.identity);
 });
 
 test("a first loading in the standard language pays for no reading of the language's own text", () => {

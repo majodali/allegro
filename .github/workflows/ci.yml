@@ -9,7 +9,7 @@
 #   records        the records the new tree's tests start from, made once
 #                  (npm run build:next), kept between runs by a hash of
 #                  what makes them, and handed to the jobs below
-#   next (1 to 6)  the new tree's tests, in six shares
+#   next (1 to 10) the new tree's tests, in ten shares
 #                  (npm run test:next:shard): together the files of
 #                  npm run test:next, each in exactly one share
 #   next-checks    the new tree's typecheck, its tests on the reference
@@ -128,7 +128,7 @@ jobs:
           retention-days: 1
 
   next:
-    name: new tree, tests ${{ matrix.share }} of 6
+    name: new tree, tests ${{ matrix.share }} of 10
     needs: [changes, records]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -137,7 +137,7 @@ jobs:
       # Every share runs to its end: one failing share does not hide another's.
       fail-fast: false
       matrix:
-        share: [1, 2, 3, 4, 5, 6]
+        share: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -150,9 +150,9 @@ jobs:
           name: next-built
           path: dist/next-built
       - name: "New tree (B-196): one share of npm run test:next"
-        # The six shares together are the files of `npm run test:next`,
+        # The ten shares together are the files of `npm run test:next`,
         # each in exactly one (next/tools/test-shard.ts).
-        run: npm run test:next:shard -- ${{ matrix.share }}/6
+        run: npm run test:next:shard -- ${{ matrix.share }}/10
 
   next-checks:
     name: new tree, checks
