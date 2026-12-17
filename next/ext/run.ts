@@ -228,7 +228,17 @@ export function start(built: Platform = builtPlatform()): Started {
       [now.reads, now.made] = [readText, made];
       // Whoever asks to be told of each module made is told of the language's too: nothing is kept for them.
       const kept = language.length === 0 || made !== undefined ? undefined : keptFor(file, readText, language);
-      const before = kept === undefined ? undefined : beforeFor(file, readText, language, kept);
+      // The first loading under a name reads its text to make the reading held; the loading takes that same
+      // text, so a text is asked for once.
+      const texts = new Map<string, string | undefined>();
+      const once: ReadText = (f) => (texts.has(f) ? texts.get(f) : readText(f));
+      const first: ReadText = (f) => {
+        const t = readText(f);
+        if (typeof t === "string") texts.set(f, t);
+        return t;
+      };
+      const before = kept === undefined ? undefined : beforeFor(file, first, language, kept);
+      now.reads = once;
       const r = k.evaluate(k.expression(loadFn, [k.bits(encoder.encode(file)), language.length === 0 && handed === undefined ? given : givenIn(language, kept, handed === undefined ? undefined : handedTree(handed), before)]), { steps: 2_000_000_000 });
       steps += r.steps;
       if (r.refuted) return { findings: [`${file}: ${k.reasonOf(r.value) ?? "refused"}`] };
