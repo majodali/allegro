@@ -3253,6 +3253,52 @@ test("a description is keyed by name, and build passes over an entry it does not
   assert.equal(k.evaluate(call(kp("build"), k.structure(k.entriesOf(d).slice(1)), k.structure([]))).refuted, true);
 });
 
+test("a description may name its function's parameters: the names are what is reported of a call, and nothing else", () => {
+  const { k, add, call, kp } = setup();
+  const [x, y] = [k.param("x"), k.param("y")];
+  // The body calls a function of its own, so that a call of the whole is still open while the one inside goes on.
+  const z = k.param("z");
+  const d = k.evaluate(call(kp("describe"), k.inspectionRight(), k.composedFunction([x, y], call(add, call(k.composedFunction([z], call(add, z, byte(k, 0))), x), y)))).value;
+  const text = (t: string) => k.bits(new TextEncoder().encode(t));
+  const entry = (v: Value, name: string) => k.current(k.evaluate(k.entriesOf(v).find(([key]) => key !== null && k.symbolName(key) === name)![1]).value);
+  /** The description with `parameters` put in the place of its count. */
+  const with_ = (parameters: Value) => k.structure(k.entriesOf(d).map(([key, v]) => [key, key !== null && k.symbolName(key) === "parameters" ? parameters : v] as [Value | null, Value]));
+  const building = (parameters: Value) => k.evaluate(call(kp("build"), with_(parameters), k.structure([])));
+  // The count, as `describe` writes it, builds as it did.
+  const count = (v: Value) => k.bitsOf(v).bytes.reduce((n, byte) => n * 256 + byte, 0);
+  assert.equal(count(entry(d, "parameters")), 2);
+  assert.equal(num(k, k.evaluate(call(building(entry(d, "parameters")).value, byte(k, 2), byte(k, 3))).value), 5);
+  // A structure of texts names each parameter. The function is the same function: it gives the same answer,
+  // and its description gives the count, since no evaluation reads a name.
+  const named = building(k.structure([[null, text("n")], [null, text("acc")]]));
+  assert.equal(named.refuted, false);
+  assert.equal(num(k, k.evaluate(call(named.value, byte(k, 2), byte(k, 3))).value), 5);
+  const again = k.evaluate(call(kp("describe"), k.inspectionRight(), named.value)).value;
+  assert.equal(k.kind(entry(again, "parameters")), "bits");
+  assert.equal(count(entry(again, "parameters")), 2);
+  // What is not a count or texts with no keys is no description.
+  assert.equal(building(k.structure([[k.symbol("first"), text("n")], [null, text("acc")]])).refuted, true, "a name with a key");
+  assert.equal(building(k.structure([[null, text("n")], [null, k.structure([])]])).refuted, true, "a name that is no text");
+  assert.equal(building(k.structure([[null, text("n")], [null, k.bits(new Uint8Array([1]), 1)]])).refuted, true, "a name of bits that are no bytes");
+  assert.equal(building(k.symbolData("two")).refuted, true, "neither a count nor names");
+  assert.equal(building(k.structure(Array.from({ length: 256 }, (_x, i) => [null, text(`a${i}`)] as [null, Value]))).refuted, true, "more than 255 names");
+  // At a pause inside a call of each, the machine reports the names: as written, or `p0`, `p1` for a count.
+  if (!MACHINE) return;
+  const namesAt = (f: Value): string[] => {
+    let calls = 0;
+    k.observe((seen) => (seen.kind === "call" && ++calls === 2 ? "pause" : undefined));
+    const r = k.evaluate(call(f, byte(k, 2), byte(k, 3)));
+    assert.equal(r.ended, "paused");
+    const open = k.open().calls;
+    const names = open[open.length - 1].names.map((n) => n.name);
+    k.observe(undefined);
+    assert.equal(k.advance().ended, "complete");
+    return names;
+  };
+  assert.deepEqual(namesAt(named.value), ["n", "acc"]);
+  assert.deepEqual(namesAt(building(entry(d, "parameters")).value), ["p0", "p1"]);
+});
+
 test("a part keeps the place it was written at: through a copy, in what an evaluation leaves, and in its description", () => {
   const { k, add, call, kp } = setup();
   const [x, p] = [k.param("x"), k.param("p")];
