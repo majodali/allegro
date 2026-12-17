@@ -1064,6 +1064,44 @@
   the values/metadata of bindings, step through a trace - eventually
   adding debugger like features like step, run, breakpoints and
   re-evaluate." Done when chunk T5 of the plan lands.
+- [ ] **B-224** (the knowledge plan's deferred steps) · L2 · Filed
+  2026-12-17 at the maintainer's question. Steps 3, 4, 5 and 7 of
+  `docs/plans/knowledge.md` §8 move the forms there are into the one
+  form and should move no figure. Deferred by the maintainer's word
+  of 2026-12-15 until a case asks (§8 of the plan holds the words).
+  Open with them: the test with the memo off (§11.2), an entry of an
+  entry, and one of two types (§6.7). Done when each step is built
+  or struck.
+- [ ] **B-225** (a value put off does not keep the count of
+  conditions not decided where it was written) · L2 · Filed
+  2026-12-17. Found 2026-12-15 on the unmerged branch
+  `claude/instance-answer-opened` and recorded in
+  `docs/plans/knowledge.md` §6.20, loss 1. Evaluated later under a
+  lower count, a function's call to itself is opened again and not
+  left as a call. The fault is in the tree as merged; no case there
+  reaches it. Keeping the count with the value ends it and costs the
+  case `float` about 100 steps alone. Done when a case reaches the
+  fault and the count is kept, or the fault is shown unreachable.
+- [ ] **B-226** (what is left of the gate's time) · T-tooling · Filed
+  2026-12-17. The gate took 180 s with the records reused
+  (`docs/records/gate-time-2026-12-17.md`). Left, none urgent: the
+  records rebuilt where a library or the kernel changed (101 s to
+  156 s, before any share starts); `next/ext/standard/types.test.ts`,
+  the longest share alone at 148 s; the allocators after `tie` in the
+  build's profile (`applied`, `evaluated`, `lazyGen`, maps). Done
+  when a pull request that rebuilds the records gates in under five
+  minutes, measured.
+- [ ] **B-227** (two projects beside this one: a Vivace prototype,
+  and Allegro to native code) · L3 · T-backend · Filed 2026-12-17
+  from the maintainer's proposal earlier in the month. A prototype
+  of Vivace in host code, not built on Allegro, to settle its models
+  and notations for use; where it asks for what Allegro will not
+  easily give, that is a finding for Allegro. Native code as a set
+  of experiments, measured before any approach is chosen: a runner
+  that keeps libraries in memory, a translator of specialized
+  Allegretto to JavaScript or Wasm for single functions, and others.
+  Neither is designed. Done when each has a plan the maintainer has
+  ruled, or is struck.
 - [ ] **B-144** · T-docs · T-tooling · **"What's next" has no check, so a
   blocked item can be recommended as ready.** Raised by the maintainer,
   2026-09, after B-128 was proposed as unblocked while B-112 — named as its
