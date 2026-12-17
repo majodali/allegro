@@ -1906,7 +1906,8 @@ export const createMachine: CreateKernel = () => {
         // An argument that is one step of work on values already known is evaluated now: a
         // loop's counter or total then never grows into a chain of work put off. It has no
         // effect, and a refutation it comes to is held until something needs the argument.
-        if (l instanceof Lazy && oneStep(l.value, scope.params)) {
+        // The test reads the expression as written: a name is not a known value, tied or not.
+        if (l instanceof Lazy && oneStep(l.written, scope.params)) {
           collectors.push(new Map());
           try {
             run(evaluate(l, scope));
