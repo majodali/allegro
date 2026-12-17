@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "fs";
 import * as path from "path";
-import { CHECK_DEFAULTS, CHECK_NAMES, CHECK_SETTINGS, checkFinding, findingMessage, shippedChecks } from "./checks.js";
+import { CHECK_DEFAULTS, CHECK_NAMES, CHECK_SETTINGS, checkFinding, findingMessage, shippedChecks, shippedSource } from "./checks.js";
 import type { ClaimResult, LaunchResult, UntouchedData } from "./launcher.js";
 import { messageLine } from "./report.js";
 
@@ -51,6 +51,20 @@ test("what the shipped checks go into, by default and with each setting", () => 
   assert.deepEqual(into({ unread: "on" }), [true, true, true, true, true]);
   assert.deepEqual(into({ arguments: "off", uncalled: "off", unread: "off" }), [false, false, false, false, false]);
   assert.deepEqual(into({ waiting: "error" }), into(), "waiting chooses nothing to go into");
+});
+
+test("told which texts are shipped with the platform, the checks go into nothing of them, and nothing with no place", () => {
+  const fn = (source: string | undefined): UntouchedData => ({ kind: "function", parameters: 1, called: false, ...(source === undefined ? {} : { at: { ...at(2, 1), source } }) });
+  const all = { unread: "on" } as const;
+  const sources = ["project/main.alg", "next/ext/lib/engine.alg", "next/ext/standard/lib/standard.alg", "", undefined, "next/ext/library.alg", "mine/next/ext/lib/engine.alg"];
+  // The texts: the platform's modules, the standard language's, and the lines a language hands a program, whose source has no name.
+  assert.deepEqual(sources.map((s) => s !== undefined && shippedSource(s)), [false, true, true, true, false, false, false]);
+  assert.deepEqual(sources.map((s) => shippedChecks(all, shippedSource).into(fn(s))), [true, false, false, false, false, true, true]);
+  // The same of a binding, an argument and an entry, which `unread` chooses.
+  const bound = (source: string): UntouchedData => ({ kind: "binding", at: { ...at(4, 5), source } });
+  assert.deepEqual([bound("project/main.alg"), bound("next/ext/lib/map.alg"), { kind: "entry" } as const].map((u) => shippedChecks(all, shippedSource).into(u)), [true, false, false]);
+  // Told of no shipped text, the checks choose by the settings alone, as before.
+  assert.deepEqual(sources.map((s) => shippedChecks(all).into(fn(s))), [true, true, true, true, true, true, true]);
 });
 
 test("the findings: an error for each refuted claim of either list and each refutation, each with its place, in that order", () => {
