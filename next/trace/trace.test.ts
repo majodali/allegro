@@ -40,8 +40,8 @@ const TOLD = [
   "2:31 result | f(n - 1) = 0",
   "6:23 result | f(3) = 0",
   "6:1 effect | output.write: output.write(int.text(f(3)))",
-  "- branch | then: if(same(kind(the unknown p0), structure), if(same(count(the…",
-  "- branch | then: if(same(count(the unknown p0), 0), false, if(same(kind(…), …",
+  "- branch | then: if(same(kind(the unknown x), structure), if(same(count(the …",
+  "- branch | then: if(same(count(the unknown x), 0), false, if(same(kind(…), s…",
   "6:1 result | output.write(int.text(f(3))) = false",
   "6:1 branch | else: output.write(int.text(f(3)))",
   "6:1 claim | decided: if(a function(output.write(int.text(f(3)))), false, true)",
@@ -51,8 +51,8 @@ const TOLD = [
   "- bound | b = 5",
   "7:23 result | g(4) = 10",
   "7:1 effect | output.write: output.write(int.text(g(4)))",
-  "- branch | then: if(same(kind(the unknown p0), structure), if(same(count(the…",
-  "- branch | then: if(same(count(the unknown p0), 0), false, if(same(kind(…), …",
+  "- branch | then: if(same(kind(the unknown x), structure), if(same(count(the …",
+  "- branch | then: if(same(count(the unknown x), 0), false, if(same(kind(…), s…",
   "7:1 result | output.write(int.text(g(4))) = false",
   "7:1 branch | else: output.write(int.text(g(4)))",
   "7:1 claim | decided: if(a function(output.write(int.text(g(4)))), false, true)",
@@ -504,12 +504,12 @@ test("the instance tree of a pinned specialization is the pinned tree", () => {
   // the function made has the call with a known count evaluated away.
   const instance = bodyOf(r, s, n);
   assert.equal(instance.written?.text, "count(n, acc) => if n == 0 then acc else count(n - 1, acc + 1)");
-  assert.equal(instance.left, ["if(", "  same(p0, 0),", "  p1,", "  kernel.specialized.1(int.sub(p0, 1), int.add(p1, 1))", ")"].join("\n"));
+  assert.equal(instance.left, ["if(", "  same(n, 0),", "  acc,", "  kernel.specialized.1(int.sub(n, 1), int.add(acc, 1))", ")"].join("\n"));
   const whole = bodyOf(r, s);
   assert.equal(whole.written?.text, "main(a, b) => count(b, a) + count(2, a)");
   assert.equal(
     whole.left,
-    ["(p0, p1) =>", "  block(", "    a structure of 1,", "    int.add(", "      if(", "        same(p1, 0),", "        p0,", "        kernel.specialized.1(int.sub(p1, 1), int.add(p0, 1))", "      ),", "      int.add(int.add(p0, 1), 1)", "    )", "  )"].join("\n"),
+    ["(a, b) =>", "  block(", "    a structure of 1,", "    int.add(", "      if(", "        same(b, 0),", "        a,", "        kernel.specialized.1(int.sub(b, 1), int.add(a, 1))", "      ),", "      int.add(int.add(a, 1), 1)", "    )", "  )"].join("\n"),
   );
 });
 
@@ -601,10 +601,10 @@ test("a live session paused at a marked line shows the calls open and what each 
   assert.equal(p.toldSince, 1);
   assert.equal(p.part, "f(n - 1)");
   assert.deepEqual(p.calls.map((c) => [c.function, c.call, c.own, c.names.map(([name, v]) => `${name} = ${said(v)}`)]), [
-    ["f", "f(n - 1)", true, ["p0 = 2"]],
-    ["f", "f(3)", true, ["p0 = 3"]],
+    ["f", "f(n - 1)", true, ["n = 2"]],
+    ["f", "f(3)", true, ["n = 3"]],
     // The program itself is a function with no place: the reader made it of the whole text.
-    ["a function", "a function(output.write(int.text(f(3))))", false, ["p0 = output.write(int.text(f(3)))"]],
+    ["a function", "a function(output.write(int.text(f(3))))", false, ["x = output.write(int.text(f(3)))"]],
   ]);
   // Out of the call: the run stops at its result, and the rest runs to the end as a plain run does.
   at = s.go(stopsOf(s.recording(), "out", at, marks));

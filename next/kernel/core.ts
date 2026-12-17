@@ -509,7 +509,9 @@ export const createCore = () => {
   /**
    * The entries of each form of description, in the order they are written. Every
    * description is a structure keyed by symbols: `form` first, then these, then `at`
-   * where the part has a place. `keyed` is no part by itself: it writes one entry of a
+   * where the part has a place. A function's `parameters` are a count, which is what `describe`
+   * writes, or a structure of texts with no keys, the name each parameter was written with, which
+   * `build` also reads (2026-12-17). `keyed` is no part by itself: it writes one entry of a
    * `structure` whose key is a key or a parameter, since a description's keys are symbols.
    */
   const FORMS: Record<string, readonly string[]> = {
@@ -665,9 +667,23 @@ export const createCore = () => {
         return sited(new Struct(built));
       }
       case "function": {
-        const count = bitsAt(0);
-        if (count === undefined || parts[1] === undefined || numberOf(count) > 255) return malformed();
-        const params = Array.from({ length: numberOf(count) }, (_x, i) => new Param(`p${i}`));
+        // The parameters are a count, or a structure of the name each was written with: a text each, with no
+        // key. A name is for reports only (`Kernel.open`, a trace): no evaluation reads it, and `describe`
+        // gives the count whichever was built from. A parameter counted and not named is `p0`, `p1`.
+        const written = parts[0] === undefined ? undefined : seen(parts[0]);
+        const names: string[] = [];
+        if (written instanceof Struct) {
+          for (const [k, e] of written.entries) {
+            const name = seen(e);
+            if (k !== null || !(name instanceof Bits) || name.bitLength % 8 !== 0) return malformed();
+            names.push(textOf(name));
+          }
+        } else if (written instanceof Bits) {
+          if (numberOf(written) > 255) return malformed();
+          for (let i = 0; i < numberOf(written); i++) names.push(`p${i}`);
+        } else return malformed();
+        if (parts[1] === undefined || names.length > 255) return malformed();
+        const params = names.map((name) => new Param(name));
         // A stand-in with the same parameters is the innermost binder while the body is built.
         const body = build(parts[1], [...binders, new Fn(params, new Struct([]))]);
         return body instanceof Refuted ? body : sited(new Fn(params, body));

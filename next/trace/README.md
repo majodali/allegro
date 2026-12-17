@@ -55,9 +55,9 @@ What a pause is not:
   entry, and tells some entries on the way; the page says how many.
   It does not stop inside a specialization, nor in an evaluation
   ahead of what is done: the run stops when that is over.
-- **Named as the text names.** A parameter reads `p0`, `p1`: the
-  kernel gives a parameter no other name. A block's name reads as
-  written.
+- **Named as the text names.** A parameter reads as the text wrote
+  it, and so does a block's name. A parameter of a function that was
+  built from a count, with no names, reads `p0`, `p1`.
 - **Rewindable.** A step back moves the selection. It does not undo
   what the run did, and what was printed stays printed.
 
@@ -190,7 +190,7 @@ With a body open, the pane on the right also offers **the body, as
 written and as left**: the function's text beside what the
 specializer left of it, written out in lines. In the function's own
 body it shows the function a specialization made. A value not known
-reads `p0`, `p1`; a call of an instance reads
+reads by its parameter's name; a call of an instance reads
 `kernel.specialized.3(…)`, by the instance's number.
 
 Under the program's view the tree holds only the specializations of

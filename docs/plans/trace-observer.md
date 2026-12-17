@@ -231,7 +231,7 @@ rule 2).
 | 8 | At the end of an instance's body ("done", and "again"): the body as it was left | T7, second half | built by lane R in #523: `left` |
 | 9 | At the end of a specialization ("ended"): the function that was made, where one was | T7, second half | built by lane R in #523: `made` |
 | 10 | When facts go out of force: told where a branch under a condition not decided ends | T7, the facts in force | built by lane R in #518: "lapsed" closes each "learnt" |
-| 11 | At a pause: a parameter's name as the text wrote it | T4, the calls open | `Kernel.open()` names a parameter `p0`, `p1` |
+| 11 | At a pause: a parameter's name as the text wrote it | T4, the calls open | built on 2026-12-17: a function's description may name its parameters, and the reader's descriptions do |
 
 One request of lane Q, not needed before T1: the launcher's commands
 (`npm run allegro`) take an observer, so a recording can be made of a
@@ -361,9 +361,14 @@ What differed from the plan, or was found:
 - **The kernel counts an entry's steps from the call going on**, the
   first evaluation or the last `advance`. The session adds what was
   spent before, so that a live recording counts as a plain one does.
-- **A parameter is named `p0`, `p1` in what `open()` gives.** The
-  kernel has no other name for one. Need 11 of §5.1 asks for the
-  name as written.
+- **A parameter is named as the text wrote it in what `open()`
+  gives**, since 2026-12-17 (need 11 of §5.1). `build` reads a
+  function's `parameters` as a count or as a structure of the names,
+  a text each (`next/kernel/core.ts`), and `lambda` of
+  `next/ext/lib/meaning.alg` writes the names. No evaluation reads a
+  name, and `describe` gives the count. A function built from a
+  count, such as a module's own, still reads `p0`, `p1`. The same
+  names show in a body as left and in "the unknown n".
 - **A value at a pause is given as it stands**: one not yet evaluated
   reads as the expression written, `standard.literal(int, 4)`. To
   see its value is to evaluate it at the pause, which is T5.
