@@ -316,6 +316,7 @@ test("lines that hold a text with parts in braces are shared as other lines are,
   const after = [first, sharing, stopped, longer, marked];
   assert.deepEqual(after.map((r) => [r.lines, r.findings, r.refuted]), alone.map((r) => [r.lines, r.findings, r.refuted]));
   assert.deepEqual([sharing.lines, stopped.lines, longer.lines, marked.lines], [["v1 {x} and 3."], ["v1 {x} and 3.1"], ["v1 {x} and 3.!"], ["v1 {x} and 3\\"]]);
-  // Loose: a count of steps is a measure of speed.
-  assert.ok(sharing.steps < 0.6 * alone[1].steps, `sharing its first lines: ${sharing.steps} steps; read alone: ${alone[1].steps}`);
+  // Loose: a count of steps is a measure of speed. Measured 2026-12-17: 247,529 steps read after and 1,054,274
+  // alone; with the run saying nothing, 853,645 and 1,573,545.
+  assert.ok(sharing.steps < 0.4 * alone[1].steps, `sharing its first lines: ${sharing.steps} steps; read alone: ${alone[1].steps}`);
 });
