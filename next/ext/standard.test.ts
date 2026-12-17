@@ -17,6 +17,7 @@ import * as path from "node:path";
 import type { Made } from "./capabilities.js";
 import { runFile, start, type Ran } from "./run.js";
 import { shipped, STANDARD, standardBuilt } from "./shipped.js";
+import { HANDED } from "./standard/configuration.js";
 
 const DIR = "next/ext/standard";
 const LANGUAGE = ["standard", "language"];
@@ -275,4 +276,28 @@ test("a supplied name is resolved where the form is defined: a text that binds `
   // The claims are still made: an argument of another type is refuted, with the text's own `claim` bound or not.
   const wrong = inStandard(`${head}claim(a) => a\nhalf(n: Int): Int => n / 2\noutput.write(standard.shown(half("a")))\n`);
   assert.equal(wrong.refuted, "a claim that is not true", told(wrong));
+});
+
+// The host holds the reading of the first text loaded in a language, and every later text in it is read
+// after that one (docs/plans/reading-once.md section 3.4): what the two share from their first byte is
+// taken, and not read again. Each program means what it means alone.
+test("a program that begins as the first one loaded in its language reads the lines they share once, and runs the same", () => {
+  const shared = Array.from({ length: 16 }, (_, i) => `after${i}(a: Int, b: Int): Int => a + b + ${i}\n`).join("");
+  const run = (text: string): Ran => runFile(`${DIR}/zz_after.alg`, (file) => (file === `${DIR}/zz_after.alg` ? text : reading(file)), {}, undefined, LANGUAGE, HANDED);
+  const first = run(`${shared}print(after1(1, 2))\n`);
+  const sharing = run(`${shared}print(after2(1, 2))\n`);
+  // The same lines after another first line: nothing is shared from the first byte, and all is read.
+  const apart = run(`before(a: Int): Int => a\n${shared}print(after2(1, 2))\n`);
+  // A line among the shared ones changed: what follows it is read again, and the change is seen.
+  const changed = run(`${shared.replace("a + b + 2\n", "a + b + 20\n")}print(after2(1, 2))\n`);
+  // A line of the first text read after it and found wrong is found where it stands.
+  const wrong = run(`${shared}print(after3(1, "two"))\n`);
+  // The same text under a name no text was loaded by: read alone.
+  const wrongAlone = runFile(`${DIR}/zz_alone.alg`, (file) => (file === `${DIR}/zz_alone.alg` ? `${shared}print(after3(1, "two"))\n` : reading(file)), {}, undefined, LANGUAGE, HANDED);
+  assert.deepEqual([first.lines, sharing.lines, apart.lines, changed.lines], [["4"], ["5"], ["5"], ["23"]]);
+  assert.deepEqual([first.findings, sharing.findings, apart.findings, changed.findings], [[], [], [], []]);
+  assert.deepEqual([wrong.lines, wrong.findings.map((f) => f.replace("zz_after", "zz_alone")), wrong.refuted], [wrongAlone.lines, wrongAlone.findings, wrongAlone.refuted]);
+  // Loose: a count of steps is a measure of speed. Measured 2026-12-17 for twenty such lines: 293,575 steps read after, 1,050,699 alone.
+  assert.ok(sharing.steps < 0.6 * apart.steps, `sharing its first lines: ${sharing.steps} steps; sharing none: ${apart.steps}`);
+  assert.ok(changed.steps > sharing.steps && changed.steps < apart.steps, `with a line changed: ${changed.steps} steps; sharing all ${sharing.steps}, none ${apart.steps}`);
 });

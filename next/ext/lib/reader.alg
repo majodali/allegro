@@ -55,6 +55,12 @@ export allegretto_begun = {held: allegretto.language, prepared: base}
 export begun(notation) => begun_in(change.changed(allegretto.language, [a_notation([{name: "the notation a reading begins with"}], notation)]))
 begun_in(g) => {held: g, prepared: engine.prepared(g)}
 export read_in(b, text, name, given) => answered(attempt(engine.parses_with(b.prepared, text, name, b.held, taking(given)), long))
+// A reading to read others after, in the grammar a reading begins in: `held(b, text, name)`. And
+// `read_after(b, before, text, name, given)`, which gives what `read_in(b, text, name, given)` gives, taking
+// from `before` what it read of the bytes the two texts share (engine.alg, `read_after`). `before` is to be
+// one that `held` made from the same `b`: nothing here can tell.
+export held(b, text, name) => engine.kept_for(b.prepared, text, name, b.held)
+export read_after(b, before, text, name, given) => answered(attempt(engine.read_after(before, text, name, b.held, taking(given)), long))
 answered(a) =>
   if !is_failure(a) then (if count(a.readings.t) > 0 then unread("the text reads two ways", []) else a.readings.h)
   else if a.failure == `no_parse then unread("no reading at " ++ int.text(a.at), [])

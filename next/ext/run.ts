@@ -123,7 +123,8 @@ export function start(built: Platform = builtPlatform()): Started {
   const ownTree = k.evaluate(k.expression(ownRead, [k.bits(encoder.encode(`${FAILURE_FUNCTIONS}\n${STREAM_FUNCTIONS}`))]), { steps: 100_000_000 });
   if (ownTree.refuted) throw new Error(`Allegretto's own functions are not read: ${k.reasonOf(ownTree.value) ?? "refused"}`);
   const own = ownTree.value;
-  const givenIn = (language: readonly string[], kept?: Value, handed?: Value): Value => k.structure([
+  const givenIn = (language: readonly string[], kept?: Value, handed?: Value, before?: Value): Value => k.structure([
+    ...(before === undefined ? [] : [[k.symbol("before"), before] as const]),
     ...(handed === undefined ? [] : [[k.symbol("handed"), handed] as const]),
     ...(language.length === 0 ? [] : [[k.symbol("language"), plainValue(k, list(language.map((n) => record({ name: text(n) }))))] as const]),
     ...(kept === undefined ? [] : [[k.symbol("kept"), kept] as const]),
@@ -142,7 +143,16 @@ export function start(built: Platform = builtPlatform()): Started {
   // is used again only while each of those texts reads the same, one that was absent included.
   const languageFn = entryOf(instance.value, "language");
   if (languageFn === undefined) throw new Error("the loader yields no `language`");
-  const languages = new Map<string, { readonly kept: Value; readonly reads: readonly (readonly [string, string | undefined])[] }>();
+  const heldFn = entryOf(instance.value, "held");
+  if (heldFn === undefined) throw new Error("the loader yields no `held`");
+  // `before` holds, by the name of a file, the reading of the first text loaded under that name in the language
+  // since it was kept: every later text of that name is read after it, and takes what the two share from their
+  // first byte (docs/plans/reading-once.md section 3.4). It is by name because a place in a tree names its
+  // source, so a text of another name takes nothing. None is read after another, and a reading reads nothing
+  // of its text until a later text asks; the readings held for a language are HELD_READINGS at most, the
+  // oldest let go first.
+  const HELD_READINGS = 8;
+  const languages = new Map<string, { readonly kept: Value; readonly reads: readonly (readonly [string, string | undefined])[]; readonly before: Map<string, Value> }>();
   const keptFor = (file: string, readText: ReadText, language: readonly string[]): Value | undefined => {
     const name = `${file.slice(0, file.lastIndexOf("/") + 1)}\n${language.join(".")}`;
     const had = languages.get(name);
@@ -178,11 +188,26 @@ export function start(built: Platform = builtPlatform()): Started {
         if (entry === undefined || part(entry, "identity") === undefined) return undefined;
       }
       if (!plain) return undefined;
-      languages.set(name, { kept: made, reads });
+      languages.set(name, { kept: made, reads, before: new Map() });
       return made;
     } finally {
       now.reads = readText;
     }
+  };
+  const beforeFor = (file: string, readText: ReadText, language: readonly string[], kept: Value): Value | undefined => {
+    const entry = languages.get(`${file.slice(0, file.lastIndexOf("/") + 1)}\n${language.join(".")}`);
+    if (entry === undefined || entry.kept !== kept) return undefined;
+    const had = entry.before.get(file);
+    if (had !== undefined) return had;
+    const first = readText(file);
+    if (typeof first !== "string") return undefined;
+    // Nothing of the text is read here: the reading is made, and read as far as a later text asks.
+    const made = k.evaluate(k.expression(heldFn, [k.bits(encoder.encode(file)), k.bits(encoder.encode(first)), kept]), { steps: 1_000_000 });
+    steps += made.steps;
+    if (made.refuted || made.ended !== "complete") return undefined;
+    if (entry.before.size >= HELD_READINGS) entry.before.delete(entry.before.keys().next().value as string);
+    entry.before.set(file, k.current(made.value));
+    return entry.before.get(file);
   };
   // The lines a text is handed are read once for a kernel, as Allegretto's own functions are.
   const handedTrees = new Map<string, Value>();
@@ -203,7 +228,18 @@ export function start(built: Platform = builtPlatform()): Started {
       [now.reads, now.made] = [readText, made];
       // Whoever asks to be told of each module made is told of the language's too: nothing is kept for them.
       const kept = language.length === 0 || made !== undefined ? undefined : keptFor(file, readText, language);
-      const r = k.evaluate(k.expression(loadFn, [k.bits(encoder.encode(file)), language.length === 0 && handed === undefined ? given : givenIn(language, kept, handed === undefined ? undefined : handedTree(handed))]), { steps: 2_000_000_000 });
+      // The first loading under a name reads its text to make the reading held; the loading takes that same
+      // text, so a text is asked for once.
+      const texts = new Map<string, string | undefined>();
+      const once: ReadText = (f) => (texts.has(f) ? texts.get(f) : readText(f));
+      const first: ReadText = (f) => {
+        const t = readText(f);
+        if (typeof t === "string") texts.set(f, t);
+        return t;
+      };
+      const before = kept === undefined ? undefined : beforeFor(file, first, language, kept);
+      now.reads = once;
+      const r = k.evaluate(k.expression(loadFn, [k.bits(encoder.encode(file)), language.length === 0 && handed === undefined ? given : givenIn(language, kept, handed === undefined ? undefined : handedTree(handed), before)]), { steps: 2_000_000_000 });
       steps += r.steps;
       if (r.refuted) return { findings: [`${file}: ${k.reasonOf(r.value) ?? "refused"}`] };
       const findings = entryOf(r.value, "findings");

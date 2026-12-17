@@ -305,6 +305,11 @@ const AFTER = [
   "// A line follows the block, so that the line of the block looked at nothing past the bytes shared.",
   'claim(attempt(engine.read_after(engine.kept_reading(p, in_block ++ "g = 1\\n", "m", [], unchanged).kept, in_block ++ "g = 2\\n", "m", [], none_taken), 100000000).reason == "none taken")',
   'claim(count(engine.read_after(engine.kept_reading(p, in_block ++ "g = 1\\n", "m", [], unchanged).kept, in_block ++ "g = 2\\n", "m", [], unchanged).readings.h.items) == 2)',
+  "// A reading held for others to be read after has no one to take a change. Read after it, a text with a",
+  "// line that asks for one is read by this reading, which has someone: the line is not taken, and the",
+  "// earlier reading's refusal of it is not this reading's.",
+  'claim(count(engine.read_after(engine.kept_for(p, in_block ++ "g = 1\\n", "m", []), in_block ++ "g = 2\\n", "m", [], unchanged).readings.h.items) == 2)',
+  'claim(allegretto.shown(engine.read_after(engine.kept_for(p, shared ++ "h = 2\\n", "m", []), shared ++ "k = f(3)\\n", "m", [], none_taken).readings.h) == read_alone(shared ++ "k = f(3)\\n"))',
   'output.write("read after: ok")',
   "",
 ].join("\n");
