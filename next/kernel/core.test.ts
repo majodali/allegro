@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createCore } from "./core.js";
-import { Bits, Expr, Fn, Param, ScopeV, Struct, type V } from "./values.js";
+import { Bits, Expr, Fn, Lazy, NameRef, Param, ScopeV, Struct, type V } from "./values.js";
 
 /** A structure that counts the readings of its entries. */
 class Counted extends Struct {
@@ -152,4 +152,38 @@ test("a function's own parameters are never put into it: what is put in from out
   const made = substitute(own, new Map([[q, number(2)]]), new Map()) as Fn;
   assert.notEqual(made, own);
   assert.deepEqual((made.body as Expr).args, [p, number(2)]);
+});
+
+// An argument put off is evaluated far more often than it is read unevaluated. Tying copies the
+// expression, so the copy is made only for the reader (measured 2026-12-17 on one build of the
+// records: tying arguments was 27% of what the build allocated).
+test("an expression put off is held as written: evaluated it is not tied, and read unevaluated it is tied once", () => {
+  const core = createCore();
+  const scope = new ScopeV(undefined);
+  const x = core.intern("core.put_off");
+  const head = number(0);
+  const written = new Expr(head, [x, number(1)]);
+  let ties = 0;
+  const tying = (v: V, s: ScopeV): V => {
+    ties++;
+    return core.tie(v, s, new Map());
+  };
+  const l = new Lazy(written, scope);
+  l.untied = tying;
+  // The one who evaluates reads it as written.
+  assert.equal(l.written, written);
+  assert.equal(ties, 0);
+  // The one who reads it unevaluated gets it tied to its scope, once.
+  const read = l.value as Expr;
+  assert.ok(read.args[0] instanceof NameRef && read.args[0].scope === scope && read.args[0].sym === x);
+  assert.equal(l.value, read);
+  assert.equal(l.written, read);
+  assert.equal(ties, 1);
+  // A value written into it is the value: nothing is tied after.
+  const other = new Lazy(written, scope);
+  other.untied = tying;
+  other.value = number(5);
+  assert.equal(other.untied, undefined);
+  assert.equal(other.value, other.written);
+  assert.equal(ties, 1);
 });
