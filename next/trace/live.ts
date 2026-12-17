@@ -15,7 +15,11 @@
 // what is done. Those entries are in the recording. `paused()` reads the calls open where the kernel
 // actually stopped.
 //
-// Whose: the trace observer stream (lane T). Chunk T4 of docs/plans/trace-observer.md.
+// At a pause an expression may be asked for (`evaluated`, chunk T5): it is written in the program's notation,
+// read as a text of its own, and evaluated ahead in the scope of one of the calls open, so that nothing is
+// performed and nothing of it stays (docs/records/book-pass/told-to-an-observer.md, section 14).
+//
+// Whose: the trace observer stream (lane T). Chunks T4 and T5 of docs/plans/trace-observer.md.
 
 import * as fs from "node:fs";
 
@@ -54,6 +58,21 @@ export interface Pause {
   readonly calls: readonly OpenCallSaid[];
 }
 
+/** What an expression asked for at a pause gave: its value, or why it has none. */
+export interface Evaluated {
+  /** The value, as it stands: a place in the recording's `values`. */
+  readonly value?: number;
+  /** Why the evaluation was refuted, or that it did not end. */
+  readonly refuted?: string;
+  /** Why the expression was not evaluated: the reader's findings, or that nothing is paused. */
+  readonly findings?: readonly string[];
+}
+
+/** The name a pause's expression is read under: no file is at it. */
+export const ASKED_FILE = "asked at a pause";
+/** The steps an expression asked for at a pause may take. */
+const ASKED_STEPS = 1_000_000;
+
 /** How a session stands: nothing run yet, paused on the way, or ended. */
 export type Standing = "ready" | "paused" | "ended";
 
@@ -71,6 +90,13 @@ export interface Live {
   paused(): Pause | undefined;
   /** The entries changed after they were told, since this was last asked. */
   changes(): number[];
+  /**
+   * Evaluates an expression where the session is paused, in the scope of the open call numbered `within` as
+   * `paused().calls` lists them, 0 the innermost. The expression is one line of the program's notation. It
+   * may read every name the call can read, and the names of the scopes around the call. Nothing is
+   * performed: an effect stays in the value, as the call left to do. The run then goes on as it would have.
+   */
+  evaluated(text: string, within: number): Evaluated;
 }
 
 let shared: Started | undefined;
@@ -148,8 +174,42 @@ export function live(file: string, text?: string, options: RunOptions = {}): Liv
     };
   };
 
+  const evaluated = (text: string, within: number): Evaluated => {
+    if (state !== "paused") return { findings: ["an expression is evaluated where the run is paused, and it is not paused"] };
+    const asked = text.trim();
+    if (asked === "") return { findings: ["no expression was written"] };
+    if (/[\r\n]/.test(asked)) return { findings: ["an expression asked for at a pause is written on one line"] };
+    const calls = k.open({ all: true }).calls;
+    if (!Number.isInteger(within) || within < 0 || within >= calls.length) return { findings: [`no open call is numbered ${within}`] };
+    // The text is read as a module of its own, which is handed nothing. Each name the call can read that the
+    // expression spells is an input of that module, and is given the name itself: a name is read in the scope
+    // of the pause. A name spelled only inside a text literal is given too, and is never read.
+    const words = new Set(asked.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []);
+    const names = [...new Set(calls[within].names.map((n) => n.name))].filter((n) => words.has(n));
+    let it = "asked";
+    while (words.has(it) || names.includes(it)) it += "_";
+    const before = `export ${it} = `;
+    const whole = [...names.map((n) => `input ${n}`), `${before}${asked}`, ""].join("\n");
+    const loaded = l.load(ASKED_FILE, (f) => (f === ASKED_FILE ? whole : read(f)), undefined, standard ? LANGUAGE : []);
+    // A finding is placed in the text that was read. It is said by the column of the expression as it was written.
+    const placed = (finding: string): string => {
+      const at = /^(.*?): (\d+):(\d+): (.*)$/s.exec(finding);
+      if (at === null || at[1] !== ASKED_FILE) return finding;
+      return Number(at[2]) === names.length + 1 && Number(at[3]) > before.length ? `column ${Number(at[3]) - before.length}: ${at[4]}` : at[4];
+    };
+    if ("findings" in loaded) return { findings: loaded.findings.map(placed) };
+    const others = loaded.declares.filter((d) => d.role !== "input");
+    if (others.length > 0) return { findings: others.map((d) => `an expression asked for at a pause is handed no ${d.role} ${d.name}`) };
+    const module = k.expression(loaded.module, loaded.declares.map((d) => k.symbol(d.name)));
+    const r = k.evaluate(k.expression(k.kernelPrimitive("get"), [module, k.symbolData(it)]), { speculative: true, within, steps: ASKED_STEPS });
+    if (r.ended === "limit") return { refuted: `it did not end in ${ASKED_STEPS.toLocaleString("en-US")} steps` };
+    if (r.refuted) return { refuted: k.reasonOf(r.value) ?? "refuted" };
+    return { value: rec.snapshot(k, r.value) };
+  };
+
   return {
     recording,
+    evaluated,
     standing: () => state,
     paused: () => pause,
     changes: () => rec.changes(),

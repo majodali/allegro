@@ -875,6 +875,10 @@ export interface Kernel {
    * on. It does not stop inside a specialization, nor in any evaluation
    * ahead of what is done or made from inside another: the pause takes
    * effect when that is over, and is dropped where the call ends first.
+   * While an evaluation is paused, another `evaluate` is an evaluation of
+   * its own: it runs to its end and leaves the paused one as it was, open
+   * and advanced by `advance` as before (a host reads a text at a pause
+   * so, 2026-12-17). A second evaluation that pauses is not provided for.
    * The reference kernel ignores the answer, as it ignores a slice.
    */
   observe(observer: ((seen: Observed) => void | "pause") | undefined): void;

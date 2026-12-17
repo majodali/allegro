@@ -4125,6 +4125,31 @@ const countingUp = (s: ReturnType<typeof setup>) => {
   return within(k, [[count, k.composedFunction([x, acc], body, line(1))]], k.expression(count, [byte(k, 5), byte(k, 0)], line(9)));
 };
 
+test("an evaluation made while another is paused is its own: the paused one stays open, and advanced it ends as a plain run does", () => {
+  if (!MACHINE) return; // The reference kernel never pauses.
+  const quiet = setup();
+  const plain = quiet.k.evaluate(countingUp(quiet));
+  const heard = setup();
+  const { k, add, call } = heard;
+  let calls = 0;
+  k.observe((seen) => (seen.kind === "call" && ++calls === 3 ? "pause" : undefined));
+  const first = k.evaluate(countingUp(heard));
+  assert.equal(first.ended, "paused");
+  k.observe(undefined);
+  const open = k.open().calls.map((c) => c.at?.start.line);
+  // A host reads a text at a pause by evaluating the reader: an evaluation of its own, to its end.
+  const p = k.param("p");
+  const other = k.evaluate(call(k.composedFunction([p], call(add, p, byte(k, 2))), byte(k, 40)));
+  assert.equal(other.ended, "complete");
+  assert.equal(num(k, other.value), 42);
+  // The paused evaluation is as it was: the same calls open, and its end is a plain run's, in a plain run's steps.
+  assert.deepEqual(k.open().calls.map((c) => c.at?.start.line), open);
+  const rest = k.advance();
+  assert.equal(rest.ended, "complete");
+  assert.equal(num(k, k.current(first.value)), 5);
+  assert.equal(first.steps + rest.steps, plain.steps);
+});
+
 test("an observer that answers pause stops the run as a slice does; advanced to its end, the run gives the same value in the same steps", () => {
   const quiet = setup();
   const plain = quiet.k.evaluate(countingUp(quiet));

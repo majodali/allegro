@@ -58,6 +58,12 @@ What a pause is not:
 - **Named as the text names.** A parameter reads as the text wrote
   it, and so does a block's name. A parameter of a function that was
   built from a count, with no names, reads `p0`, `p1`.
+- **Open to a question.** Under each open call is a box. An
+  expression written there, one line of the program's notation, is
+  evaluated in that call: it reads the call's names and the names of
+  the scopes around it. Nothing is performed, and the run goes on as
+  it would have. A value is shown as it stands; a name the call
+  cannot read is the reader's finding.
 - **Rewindable.** A step back moves the selection. It does not undo
   what the run did, and what was printed stays printed.
 

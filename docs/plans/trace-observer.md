@@ -321,6 +321,49 @@ pull request merges.
 
 ## 7. Record
 
+**T5, second half: an expression at a pause — 2026-12-17, at its pull
+request.** The first half, the text edited and run again with the two
+recordings side by side, is not built yet.
+
+What is built:
+
+- `Live.evaluated(text, within)` of `next/trace/live.ts`. The
+  expression is one line of the program's notation. It is read as a
+  text of its own, a module handed nothing. Each name the call can
+  read that the expression spells is an `input` of that module, and
+  is given the name itself, so the kernel reads it in the scope of
+  the pause (`Kernel.evaluate` with `speculative` and `within`,
+  need 7).
+- The server's `/evaluate` (`evaluatedFor` of `next/trace/serve.ts`)
+  and its two messages in `next/trace/live-protocol.ts`.
+- The page: a box under each open call in "Where the run is paused".
+  What it gave is shown under the box until the run goes on.
+
+What the oracle reported: this stream's tests 34 of 34, two new. At
+the pause of the pinned program, `n` reads 2 in the innermost call
+and 3 in the one around it, `g(n)` reads 6, a name the call cannot
+read is the reader's finding with its column, and the run then tells
+the 31 entries of a plain run with the same steps and depth. In a
+typed program paused inside `area(3, 4)`, `w * h + 1` reads 13,
+`print(w)` prints nothing, and the run ends as one that was not
+asked. In a headless browser the box gave `= 13`, then a finding, and
+the run went to its end with no console errors.
+
+What was found:
+
+- **The reader runs in the kernel that is paused.** An `evaluate`
+  made while another is paused runs to its end and leaves the paused
+  one as it was. The kernel's test "an evaluation made while another
+  is paused…" holds it, and `Kernel.observe` of
+  `next/kernel/interface.ts` now says it.
+- **A value reads as it stands.** A call that would perform an effect
+  reads as the call left to do.
+- **The first run of a text in a kernel tells more than later runs**:
+  bindings of the language evaluated then are found evaluated after.
+  The typed test compares a run that asks with one that does not,
+  both after a first.
+- **An expression is one line.** A block of lines is refused.
+
 **T4, a live session — 2026-12-13, at its pull request; built on the
 kernel stream's pull request #524.**
 

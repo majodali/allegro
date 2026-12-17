@@ -10,7 +10,7 @@ import * as http from "node:http";
 
 import { page } from "./build.js";
 import type { Live } from "./live.js";
-import type { StepAsked, StepGave } from "./live-protocol.js";
+import type { EvaluateAsked, EvaluateGave, StepAsked, StepGave } from "./live-protocol.js";
 import { isShown, stopsOf } from "./page/model.js";
 
 /** The most entries one answer advances past before the page may look up: a long run is answered in parts. */
@@ -45,6 +45,15 @@ export function stepped(session: Live, asked: StepAsked, heard: { things: number
   return gave;
 }
 
+/** Evaluates an expression at the session's pause as a page asks, and says what the recording's values gained since `heard`. */
+export function evaluatedFor(session: Live, asked: EvaluateAsked, heard: { things: number; values: number; sources: number }): EvaluateGave {
+  const gave = session.evaluated(String(asked.text), Number(asked.within));
+  const r = session.recording();
+  const answer: EvaluateGave = { ...gave, valuesFrom: heard.values, values: r.values.slice(heard.values) };
+  heard.values = r.values.length;
+  return answer;
+}
+
 /**
  * Serves a session on a port of this machine, and gives the address of its page. One page at a time: the
  * server counts what it has sent, and a page opened again starts from the whole recording.
@@ -60,12 +69,13 @@ export function serve(session: Live, port = 0): Promise<{ readonly url: string; 
       res.end(page(r, { standing: session.standing(), ...(session.paused() === undefined ? {} : { pause: session.paused() }) }));
       return;
     }
-    if (req.method === "POST" && req.url === "/step") {
+    if (req.method === "POST" && (req.url === "/step" || req.url === "/evaluate")) {
       const parts: Buffer[] = [];
       req.on("data", (c: Buffer) => parts.push(c));
       req.on("end", () => {
         try {
-          const gave = stepped(session, JSON.parse(Buffer.concat(parts).toString("utf8")) as StepAsked, heard);
+          const asked: unknown = JSON.parse(Buffer.concat(parts).toString("utf8"));
+          const gave = req.url === "/step" ? stepped(session, asked as StepAsked, heard) : evaluatedFor(session, asked as EvaluateAsked, heard);
           res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
           res.end(JSON.stringify(gave));
         } catch (e) {

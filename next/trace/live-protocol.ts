@@ -5,7 +5,7 @@
 //
 // Whose: the trace observer stream (lane T). Chunk T4 of docs/plans/trace-observer.md.
 
-import type { Pause, Standing } from "./live.js";
+import type { Evaluated, Pause, Standing } from "./live.js";
 import type { StepKind, View } from "./page/model.js";
 import type { Ended, Snapshot, Source, Thing } from "./recording.js";
 
@@ -35,6 +35,18 @@ export interface StepGave {
   /** The entry the step stopped at. Undefined where the run ended, or was stopped only so that the page may look up. */
   readonly at?: number;
   readonly pause?: Pause;
+}
+
+/** An expression asked for at a pause: its text, and the number of the open call whose scope it is read in. */
+export interface EvaluateAsked {
+  readonly text: string;
+  readonly within: number;
+}
+
+/** What it gave, and the values the recording gained for it. */
+export interface EvaluateGave extends Evaluated {
+  readonly valuesFrom: number;
+  readonly values: readonly Snapshot[];
 }
 
 /** How a session stands when its page opens. */
