@@ -321,6 +321,21 @@ test("allegro check --language standard shows the modules' lines: the program's 
     assert.ok(lines.some((l) => new RegExp(`^[a-z]+   ${file("program").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}   \\d+ claims?`).test(l)), JSON.stringify([r.stdout, r.stderr]));
   }));
 
+test("allegro check --language standard, with the checks' defaults, ends: nothing of a module shipped with the platform is gone into", () =>
+  withTexts({ program: "double(x: Int): Int => x + x\nprint(double(2))\n" }, (file) => {
+    // With every function gone into, the standard language's own included, this check did not end
+    // (docs/plans/rebuild-acceptance.md, the record of `allegro --language standard`).
+    const r = entry(["check", "--language", "standard", file("program"), "--untouched"]);
+    assert.equal(r.status, 0, JSON.stringify([r.stdout, r.stderr]));
+    const lines = r.stdout.split("\n").slice(0, -1);
+    // The one module shown is the program's: no module of the platform is told as one checked.
+    assert.equal(lines.filter((l) => /^[a-z]+   /.test(l)).length, 1, r.stdout);
+    assert.ok(lines[0].includes(file("program")), r.stdout);
+    // The program's own function is gone into, so it is not among what was left; the platform's are left.
+    assert.ok(!lines.some((l) => l.startsWith(`${file("program")}:1:`)), r.stdout);
+    assert.ok(lines.some((l) => l.startsWith("next/ext/standard/lib/")), r.stdout);
+  }));
+
 test("a language that is no language is refused before anything is read: one line, exit 1; --language with no name is a usage error", () =>
   withTexts({ unread: "capability output\noutput.write(\n" }, (file) => {
     assert.deepEqual(seen(entry(["--language", "klingon", file("unread")])), ["", 'the setting language is "klingon", which names no language: the languages are allegretto and standard\n', 1]);
