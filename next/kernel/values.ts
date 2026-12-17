@@ -208,7 +208,33 @@ export class Lazy {
   /** True while it is being evaluated: needing it again then means it needs itself. */
   busy = false;
   rests: readonly Rest[] = [];
-  constructor(public value: V, public scope: ScopeV) {}
+  /**
+   * Set where the expression is held as it was written, its names not yet tied to the scope:
+   * what ties them. Evaluated in its scope the expression means the same either way, so the
+   * one who evaluates it reads `written` and nothing is tied. Whoever reads `value` gets it
+   * tied, as if it had been tied when it was put off.
+   */
+  untied: ((v: V, scope: ScopeV) => V) | undefined = undefined;
+  private held: V;
+  constructor(value: V, public scope: ScopeV) {
+    this.held = value;
+  }
+  get value(): V {
+    const tie = this.untied;
+    if (tie !== undefined) {
+      this.untied = undefined;
+      this.held = tie(this.held, this.scope);
+    }
+    return this.held;
+  }
+  set value(v: V) {
+    this.untied = undefined;
+    this.held = v;
+  }
+  /** The expression to evaluate in the scope: tied or not, as it is held. */
+  get written(): V {
+    return this.held;
+  }
 }
 /** A refutation. Whatever is computed from it is it. */
 export class Refuted {
