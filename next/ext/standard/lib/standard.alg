@@ -192,7 +192,7 @@ member_of(p, t, name) => member_from(p, t, name, members.named(t.members, name, 
 member_from(p, t, name, e) =>
   if count(e) == 0 then refuse(if members.shared(t.members, name, 0) then spelling(name) ++ " names more than one member of " ++ t.name else "no member " ++ spelling(name) ++ " on " ++ t.name)
   else if e.kind == `method then typed({bound: e.f, self: p}, Function)
-  else if e.kind == `computed then apply(e.f, [p])
+  else if e.kind == `computed then apply(e.get, [p])
   else get(p, name)
 // The type is asked first: where it is known and the kind is not, the test is decided without the kind.
 is_plain(p) => count(carried(p, `type, [])) == 0 && kind(p) == `structure

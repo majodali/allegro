@@ -34,7 +34,7 @@ const PAIR = [
   "capability output",
   "import standard",
   "import value",
-  "Pair = {name: \"Pair\", members: {plus: {kind: \`method, f: (p, n) => value.typed(p[0] + p[1] + n, standard.Int), symbols: [symbol(\"Pair::plus\")], given: true}, first: {kind: \`computed, f: p => value.typed(p[0], standard.Int)}, both: {kind: \`computed, f: p => value.typed(1, standard.Int)}}}",
+  "Pair = {name: \"Pair\", members: {plus: {kind: \`method, f: (p, n) => value.typed(p[0] + p[1] + n, standard.Int), symbols: [symbol(\"Pair::plus\")], given: true}, first: {kind: \`computed, get: p => value.typed(p[0], standard.Int)}, both: {kind: \`computed, get: p => value.typed(1, standard.Int)}}}",
   "pair = value.typed([3, 4], Pair)",
   "show(v) => output.write(standard.shown(v))",
 ].join("\n");
@@ -678,12 +678,17 @@ print(Type.define({m: (self) => 1, x: Int}))
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Q(1, 2, 3)", "3", "3", "6", "3", "true", "true", "1", "5", "true", "dee", "{m: Function, x: Int}"]], told(r));
 });
 
-test("a record that draws `Int` is made, shown and compared as a record; a method of `Int` asked of it refuses", () => {
-  const point = "Point = Type.define({x: Int, y: Int}, Int)\np = Point(3, 4)\n";
-  const r = standard(`${point}print(p)\nprint(p == Point(3, 4))\nprint(p.x)\n`);
-  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Point(3, 4)", "true", "3"]], told(r));
-  assert.equal(refusedBy(`${point}print(p + p)\n`), "no + of Int and Point");
-  assert.equal(refusedBy(`${point}print(p.toString())\n`), "int.text takes an integer of 64 bits");
+// Until 2026-12-17 this test held that such a type is made, shown and compared as a record, and that a method
+// of `Int` asked of it refuses. Ruled 2026-12-07 and built 2026-12-17: the definition refuses
+// (docs/records/book-pass/types-and-conformance.md sections 8.1 and 11).
+test("a type with fields that draws a type whose values are no structures refuses, whether the spec or a type drawn has the fields", () => {
+  const refusal = (t: string): string => `Type.define draws ${t}, whose values are no structures, into a type with fields`;
+  assert.equal(refusedBy("Point = Type.define({x: Int, y: Int}, Int)\nprint(Point)\n"), refusal("Int"));
+  assert.equal(refusedBy("Named = Type.define({name: String}, String)\nprint(Named)\n"), refusal("String"));
+  assert.equal(refusedBy("P = Type.define({x: Int})\nQ = Type.define({m: (self) => 1}, P, Int)\nprint(Q)\n"), refusal("Int"));
+  assert.equal(refusedBy("Pos = Int.where(n => n > 0)\nR = Type.define({x: Int}, Pos)\nprint(R)\n"), refusal("Pos"));
+  const r = standard("Loud = Type.define({twice: (self) => 8}, Int)\nprint(Loud(4).twice())\n");
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["8"]], told(r));
 });
 
 // Until 2026-12-07 this test also held that one name drawn from two types refuses ("draws add from Int and from
@@ -892,8 +897,10 @@ print(S().show())
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["D(5)", "2", "1", "true", "true", "p"]], told(r));
 });
 
-test("a type with fields that draws `Int` does not conform to `Int`: its values are structures", () => {
-  const point = "Point = Type.define({x: Int, y: Int}, Int)\np = Point(3, 4)\n";
+// Until 2026-12-17 this test drew `Int` into the type with fields, which now refuses; what it holds of
+// conformance stands of a type with fields that draws nothing.
+test("a type with fields does not conform to `Int`: its values are structures", () => {
+  const point = "Point = Type.define({x: Int, y: Int})\np = Point(3, 4)\n";
   const r = standard(`${point}print(p instanceof Int)\nprint(3 instanceof Int)\nprint(3 instanceof String)\n`);
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["false", "true", "false"]], told(r));
   assert.equal(standard(`${point}f(n: Int): Int => n\nprint(f(p))\n`).refuted, "a claim that is not true");

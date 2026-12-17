@@ -376,7 +376,7 @@ ask.
 8. **Part two**, after element facts: the measuring script, the
    reference kernel, then items 2 to 7 of §4.
 
-## 11. Two chapters before the records go: proposed 2026-12-17
+## 11. Two chapters before the records go: proposed and ruled 2026-12-17
 
 **Why.** §3.2 item 4 says a record goes once its ruling is built
 and what it decided is kept in one place. For the specializer and
@@ -392,52 +392,41 @@ No test was run for the listing.
 
 ### 11.1 The specializer: fourteen sections
 
-1. One evaluator, and the two kinds of unknown: one that arrives
-   and one that does not.
-2. Applying a function: a parameter looked up at a run, arguments
-   put in ahead; `apply`.
-3. A specialization: where it begins, its budget, how it ends.
-   The standing rulings on strictness and on the measure go here.
-4. Evaluating ahead: both branches, nothing performed; a branch
-   knows its condition; a claim and an assumption are knowledge.
-5. Calls: opened in place, left as a call, or sent to an instance.
-6. Instances and their keys.
-7. Facts, and the one place that is asked: the rules in the
-   order the kernel holds them, and the memo of answers.
-8. The join of two branches, and what is lost.
-9. What an instance gives back, and a function that calls
-   itself: the forms of recursion handled, each with its case.
-10. Rewritings made while specializing.
-11. Writing out the function made.
-12. The one form of knowledge: what of `docs/plans/knowledge.md`
-    is built. The plan stays a plan for the rest.
-13. What an observer is told, pausing, and reading what is open.
-14. Fields, capability bounds and origins as the specializer
-    meets them.
+1. Evaluating unknowns
+2. Applying a function
+3. Specialization rules
+4. Evaluating ahead
+5. Calls
+6. Instances
+7. Facts
+8. Joining branches
+9. Recursion
+10. Rewriting
+11. Writing out a function
+12. Knowledge
+13. Observers
+14. Fields, bounds and origins
 
 ### 11.2 The type system of the standard language: fourteen sections
 
-1. The standard language as a notation and a module; what a text
-   is handed.
-2. What a value carries: the one field `type`.
-3. A type is a value: `name` and `members`, the type `Type`.
-4. Members: the kinds of record, member symbol, base name.
-5. Defining a type: `Type.define`, the four methods written in.
-6. Overriding, combining and holding apart.
-7. Signatures, interfaces and abstract types.
-8. Constrained types.
-9. Conformance: the one rule, and who asks it.
-10. Types written beside a value: annotations, typed functions,
-    defaults, the rest parameter.
-11. Generic types.
-12. The built-in types and their members.
-13. Operators and method lookup.
-14. The notation: what each form writes, patterns, reserved
-    words, shadowing.
+1. The standard language
+2. The type of a value
+3. Types as values
+4. Members
+5. Defining a type
+6. Overriding and combining
+7. Signatures and interfaces
+8. Constrained types
+9. Conformance
+10. Annotations
+11. Generic types
+12. Built-in types
+13. Operators and method lookup
+14. Notation
 
-Exact type and conforming type are defined in this chapter in a
-few lines, and everything the specializer does with them is in the
-specializer's chapter, §7 to §9.
+Exact type and conforming type are defined in section 9 of this
+chapter in a few lines, and everything the specializer does with
+them is in the specializer's chapter, sections 7 to 9.
 
 ### 11.3 The records each chapter replaces
 
@@ -465,7 +454,8 @@ item 6), not here.
   of them have a backlog item. Examples: a computed member with a setter; more than
   one constructor; type variables; the notation `Int & _ > 0`; the
   bound on a path's facts; origins.
-- **Built otherwise than ruled: three.**
+- **Built otherwise than ruled: three.** (Addressed in §11.5.2;
+  the third was miscounted.)
   1. A type with fields that draws a type of bits is ruled refused
      and is accepted; a test holds that it is accepted. Ten corpus
      cases write it.
@@ -526,6 +516,65 @@ item 6), not here.
    Recommended: the chapter states them as built and marks them
    "standing, not ruled", and they are asked together when the
    chapter is read.
+
+### 11.5.1 Rulings, 2026-12-17
+
+- **Asks 2, 3, 6, 7, 8 and 9: as recommended.**
+- **Ask 1: the sections stand, with shorter headings.** A heading
+  gives the purpose of its section and does not foreshadow its
+  content. The tone is informative and technically precise. §11.1
+  and §11.2 above carry the headings as ruled; the first form
+  listed the content of each section beside its heading.
+- **Ask 4: the three are addressed now, before the clean-up is
+  completed.** They are not recorded as work to do. Each is built
+  as ruled, or brought back for a ruling where the ruling and the
+  code cannot both stand, before the chapter that states it is
+  written.
+- **Ask 5: not answered.** The chapter is written on the
+  recommendation unless the maintainer says otherwise.
+
+### 11.5.2 The three of ask 4, addressed 2026-12-17
+
+1. **A type with fields that draws a type of bits: built as
+   ruled.** `Type.define` refuses it: "Type.define draws Int,
+   whose values are no structures, into a type with fields". The
+   fields are the spec's or a drawn type's. The corpus cases that
+   wrote it had changed already, in the present tree's two texts,
+   so nothing waited. Two test conditions of
+   `next/ext/standard/types.test.ts` changed, as the ruling of
+   2026-12-07 said they would: the test that such a type is made
+   now holds the refusal, and the test that it does not conform to
+   `Int` now holds the same of a type with fields that draws
+   nothing.
+2. **A computed member: its record is `{kind, get}`.** The
+   function was named `f`. `set` is absent of every member,
+   because nothing can write a member: the standard notation has
+   no form that gives a value with one field changed. The ruling
+   of 2026-12-07 left that form to one ruling for fields and
+   setters both. It is asked below.
+3. **A function that does not call itself is always opened in
+   place: the ruling and the kernel agree.** The listing of §11.4
+   counted three exceptions. Read against the kernel, one
+   condition leaves a call as a call, in three cases
+   (`leftAsCall` in `next/kernel/machine.ts`):
+   - a call of a function that is being opened, under a condition
+     not decided: the function calls itself;
+   - a call of an instance written out, ruled 2026-12-08: an
+     instance is made only for one of the other two cases, so its
+     function calls itself or is in a ring;
+   - a call of a function in a ring of calls, in a value evaluated
+     after the body: accepted by the maintainer.
+
+   None leaves a call of a function that does not call itself.
+   The third thing counted, the fault of the open backlog item on
+   a value put off, opens a call that should stay a call, of a
+   function that does call itself. It is a fault and not an
+   exception to this ruling, and no case in the tree reaches it.
+
+**Ask.** The form that gives a value with one field changed. It
+is wanted before a setter can be written or used. Recommended: it
+is taken with the notation, when a case asks for it, and the
+chapter states that a member is not written.
 
 ### 11.6 What it comes to
 
