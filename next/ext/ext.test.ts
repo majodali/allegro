@@ -281,3 +281,61 @@ test("every terminal of Allegretto, and its space, gives on the bytes it says it
     assert.deepEqual({ end: run.end, lines: run.lines }, { end: "completed", lines: ["held"] }, JSON.stringify(source));
   }
 });
+
+// A text read after another (docs/plans/reading-once.md section 3), for Allegretto's own grammar: held
+// here for the same reason, the steps of reading a module several times.
+const AFTER = [
+  "capability output",
+  "import allegretto",
+  "import engine",
+  "p = engine.prepared(allegretto.language)",
+  'none_taken = (held, asked) => {failure: `no_change, reason: "none taken"}',
+  "unchanged = (held, asked) => {held: held, prepared: p}",
+  'read_alone(text) => allegretto.shown(engine.parses_with(p, text, "m", [], none_taken).readings.h)',
+  'read_after(first, text) => allegretto.shown(engine.read_after(engine.kept_reading(p, first, "m", [], none_taken).kept, text, "m", [], none_taken).readings.h)',
+  'shared = "f(x) =>\\n  y = x\\n  y\\ng = 1\\n"',
+  "// The lines two texts share are taken from the earlier reading, and the line that differs is read.",
+  'claim(read_after(shared ++ "h = 2\\n", shared ++ "k = f(3)\\n") == read_alone(shared ++ "k = f(3)\\n"))',
+  "// A line of a block is read in the block's own state, and a block that grew is read again.",
+  'claim(read_after(shared ++ "h = 2\\n", "f(x) =>\\n  y = x\\n  y\\n  z\\ng = 1\\n") == read_alone("f(x) =>\\n  y = x\\n  y\\n  z\\ng = 1\\n"))',
+  "// A line that asks for a change of the grammar is never taken from the earlier reading, in a block as at",
+  "// the top: whoever takes the change may be another. Kept with one who changes nothing, the text read after",
+  "// with one who takes none is refused, as it is alone.",
+  'in_block = "f() =>\\n  use d.e\\n  1\\n"',
+  "// A line follows the block, so that the line of the block looked at nothing past the bytes shared.",
+  'claim(attempt(engine.read_after(engine.kept_reading(p, in_block ++ "g = 1\\n", "m", [], unchanged).kept, in_block ++ "g = 2\\n", "m", [], none_taken), 100000000).reason == "none taken")',
+  'claim(count(engine.read_after(engine.kept_reading(p, in_block ++ "g = 1\\n", "m", [], unchanged).kept, in_block ++ "g = 2\\n", "m", [], unchanged).readings.h.items) == 2)',
+  'output.write("read after: ok")',
+  "",
+].join("\n");
+
+test("a module of Allegretto read after another reads as it reads alone, and a line that asks for a change of the grammar is read again", async () => {
+  const run = await timed(AFTER, "next/ext/lib/read_after_held.alg", 400_000_000);
+  assert.deepEqual({ end: run.end, lines: run.lines }, { end: "completed", lines: ["read after: ok"] });
+});
+
+test("a text read after another that shares its first lines takes fewer steps than read alone", async () => {
+  const program = (after: boolean): string =>
+    [
+      "capability output",
+      "input source",
+      "import allegretto",
+      "import engine",
+      "p = engine.prepared(allegretto.language)",
+      'none_taken = (held, asked) => {failure: `no_change, reason: "none taken"}',
+      'first = engine.kept_reading(p, source ++ "zz_a = 1\\n", "m", [], none_taken)',
+      "// Both read the first text whole, so the difference is the second reading alone.",
+      'second = ' + (after ? 'engine.read_after(first.kept, source ++ "zq_b(x) => x\\n", "m", [], none_taken)' : 'engine.parses_with(p, source ++ "zq_b(x) => x\\n", "m", [], none_taken)'),
+      "output.write(allegretto.shown(first.answer.readings.h))",
+      "output.write(allegretto.shown(second.readings.h))",
+      "",
+    ].join("\n");
+  const shared = Array.from({ length: 12 }, (_, i) => `f${i}(a, b) =>\n  c = a + ${i}\n  c * b\n`).join("");
+  const alone = await timed(program(false), "next/ext/lib/read_alone_steps.alg", 400_000_000, shared);
+  const after = await timed(program(true), "next/ext/lib/read_after_steps.alg", 400_000_000, shared);
+  assert.equal(after.end, "completed");
+  assert.deepEqual(after.lines, alone.lines);
+  // Loose: a count of steps is a measure of speed. The second reading is half the steps alone; after the first it is a small part of that.
+  assert.ok(after.steps < alone.steps * 0.75, `read after: ${after.steps} steps; read alone: ${alone.steps}`);
+  console.log(`read after another: ${after.steps} steps; both read alone: ${alone.steps} steps`);
+});

@@ -402,11 +402,13 @@ test("the engine specialized over Allegretto's whole grammar ends, and reads a t
   const b = new Uint8Array(4);
   // The budget was 100,000 until 2026-12-11, and specializing took 93,094 steps. A value of the program first
   // needed while specializing is now worked out then, in full: specializing takes 190,301 steps, and the
-  // engine's first reading takes that many fewer. The budget is 1,000,000, and that it ends in 250,000 is held.
+  // engine's first reading takes that many fewer. The budget is 1,000,000, and that it ends in 250,000 was held
+  // until 2026-12-16. The grammar then remembers the rule of a line (docs/plans/reading-once.md section 3.3),
+  // so the table of what is remembered is no longer empty and is specialized too: 363,716 steps. 500,000 is held.
   new DataView(b.buffer).setUint32(0, 1_000_000);
   const done = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("reader"), k.bits(b)]), { steps: 1e7 });
   assert.equal(k.kind(k.current(done.value)), "composed-function", `does not end in ${done.steps} steps`);
-  assert.ok(done.steps < 250_000, `specializing took ${done.steps} steps`);
+  assert.ok(done.steps < 500_000, `specializing took ${done.steps} steps`);
   // The engine's context reads itself by a name of a block. The block is written out, and the function made is a new one.
   assert.notEqual(k.current(done.value), k.current(member("reader")), "the function as written was given back");
   const read = (reader: Value, source: string): { ways: bigint; steps: number } => {

@@ -192,6 +192,20 @@ claim(count(analysis.faults(turning)) == 0)
 // The lines begin with what a line begins with, and a line after the first with what stands between.
 claim(turned.rules.lines.op == `turns && turned.rules.lines.rule == `lines && class.has(turned.rules.lines.set, 59) && !class.has(turned.rules.lines.set, 97) && !turned.rules.lines.open)
 claim(turned.rules.lines.more.op == `seq && turned.rules.lines.item.op == `ref)
+// The rule of a line is remembered, shared or not, so that a reading made
+// after another can take the lines two texts share. It touches no state
+// here, so what is remembered holds in any state.
+claim(count(turned.kept) == 1 && turned.kept[0].name == `line && turned.rules.lines.item.kept && !turned.rules.lines.item.begun && turned.rules.lines.item.line)
+// A line that touches the state is remembered for the state the grammar begins with.
+stepping_line = analysis.prepared(grammar.with_part(grammar.grammar(`text, {
+  text: ref(`lines),
+  lines: grammar.turns(`lines, ref(`line), lit(";"), v => []),
+  line: grammar.stepper("an a", `n, (text, at, part) => [], false, class.no_ranges, false)}), `n, 0))
+claim(count(stepping_line.kept) == 1 && stepping_line.rules.lines.item.kept && stepping_line.rules.lines.item.begun && stepping_line.rules.lines.item.line)
+// A rule remembered because it is shared is not marked so.
+claim(!p.rules.call.items[0].line)
+// Lines whose item is no rule of its own remember nothing for it.
+claim(count(analysis.prepared(grammar.grammar(`text, {text: grammar.opt(ref(`lines)), lines: grammar.turns(`lines, lit("a"), lit(";"), v => [])})).kept) == 0)
 // What holds the lines begins with what a line begins with: an option of them is tried at the letter, and not at what stands between.
 optional = analysis.prepared(grammar.grammar(`text, {text: grammar.opt(ref(`lines)), lines: grammar.turns(`lines, lit("a"), lit(";"), v => [])}))
 claim(class.has(optional.rules.text.set, 97) && !class.has(optional.rules.text.set, 59))
