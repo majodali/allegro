@@ -92,6 +92,11 @@ export parses_with(p, text, source, held, change) => read_all(context(p, text, s
 // and `kept` the reading itself, for `read_after`.
 export kept_reading(p, text, source, held, change) => kept_with(knot(p, text, source, bits.length(text) / 8, held, change, [], true), p)
 kept_with(c, p) => {answer: read_all(c, p), kept: {c: c, p: p}}
+// A reading to read after, of a text whose own answer is not asked: for
+// whoever holds one text and reads many after it. No one takes a change
+// of the grammar in it, so a line that asks for one is never taken from
+// it. Nothing of the text is read until a reading after it asks.
+export kept_for(p, text, source, held) => {c: knot(p, text, source, bits.length(text) / 8, held, no_change, [], true), p: p}
 // What `parses_with` gives for a text, in the grammar of a reading kept,
 // read after it: where the two texts begin with the same bytes and are
 // called by one name, what the earlier reading remembered there is taken
@@ -112,7 +117,13 @@ kept_row(c, q, name, grows, at) =>
   if at < c.same then kept_or(c, q, name, grows, at, get(get(c.old.rows, at), name))
   else if c.keeps && count(c.old) == 0 then worked(body_of(c, q, name, grows, at, q.state))
   else body_of(c, q, name, grows, at, q.state)
-kept_or(c, q, name, grows, at, o) => if o.seen <= c.same then o else body_of(c, q, name, grows, at, q.state)
+// How far the earlier result looked is asked in an attempt: the earlier
+// reading may never have read this rule here, and reading it now may be
+// refused, as where its lines ask for a change of the grammar and the
+// earlier reading has no one to take it (`kept_for`). Then nothing is
+// taken, and the rule is read in this reading, which says what it finds.
+kept_or(c, q, name, grows, at, o) => taken(c, q, name, grows, at, o, attempt(o.seen, 2000000000))
+taken(c, q, name, grows, at, o, seen) => if !is_failure(seen) && seen <= c.same then o else body_of(c, q, name, grows, at, q.state)
 // What a reading that is read after remembers has `far` and `seen`
 // worked out. Put off, each would hold every result the rule read on
 // its way, for as long as the reading is held: half as much again, by

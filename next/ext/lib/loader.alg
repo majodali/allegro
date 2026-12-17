@@ -76,6 +76,7 @@ with_own(given) => {platform: given.platform, shipped: given.shipped, own: given
 for_texts(file, plain, begun, language, given) =>
   {platform: plain.platform, shipped: plain.shipped, own: plain.own, names: plain.names, made: plain.made, begun: begun, language: language, plain: plain,
    handed: if has_given(given, `handed, 0) then given.handed else [],
+   before: if has_given(given, `before, 0) then given.before else [],
    below: if has_given(given, `handed, 0) then files_below(file, given.handed.headers, 0, []) else []}
 has_language(given, i) => i < count(given) && (key(given, i) == `language || has_language(given, i + 1))
 // The language the texts are read as: the notation a path names, as a `use` line names one. Its module is found
@@ -94,6 +95,11 @@ with_language(file, plain, path, k, given) =>
 // `given.kept` at a later loading of a text in the same directory with the same language. It is theirs to
 // see that every text read for it is still the same: nothing here can tell.
 export language(file, given) => language_in(file, with_own(given), given.language)
+// A reading of one text in a language kept, for whoever starts loadings to hold with the language and hand
+// back as `given.before`: the texts of a later loading in that language are read after it, and what they
+// share with it from their first byte is not read again (docs/plans/reading-once.md §3.4). It is theirs to
+// hand it back only with the `kept` it was made from.
+export held(file, text, kept) => reader.held(kept.begun, text, file)
 language_in(file, plain, path) => kept_of(file, path, found(file, plain, [], path[0].name, []))
 kept_of(file, path, r) => {begun: reader.begun(picked(bare(r, file, path[0].name), path, 1)), loaded: if is_failure(r) then [] else found_file(r.loaded, beside(file, path[0].name), 0)}
 has_kept(given, i) => i < count(given) && (key(given, i) == `kept || has_kept(given, i + 1))
@@ -109,7 +115,7 @@ loading(file, given, above, loaded) =>
   else from_text(file, for_file(file, given), put(above, [], file), loaded, files.read(file))
 from_text(file, given, above, loaded, text) =>
   if is_failure(text) then (if text.failure == `absent then not_loaded(file, "there is no such text") else not_loaded(file, text.reason))
-  else from_tree(file, given, above, loaded, reader.read_in(given.begun, text, file, {notation: notation_in(file, given, above, loaded)}))
+  else from_tree(file, given, above, loaded, if has_given(given, `before, 0) && count(given.before) > 0 then reader.read_after(given.begun, given.before, text, file, {notation: notation_in(file, given, above, loaded)}) else reader.read_in(given.begun, text, file, {notation: notation_in(file, given, above, loaded)}))
 from_tree(file, given, above, loaded, tree) =>
   if is_failure(tree) then not_loaded(file, tree.findings[0].message)
   else with_handed(file, given, above, loaded, if count(given.handed) == 0 then tree else handed_to(tree, given.handed))
