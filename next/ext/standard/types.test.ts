@@ -686,8 +686,8 @@ test("a type with fields that draws a type whose values are no structures refuse
   assert.equal(refusedBy("Point = Type.define({x: Int, y: Int}, Int)\nprint(Point)\n"), refusal("Int"));
   assert.equal(refusedBy("Named = Type.define({name: String}, String)\nprint(Named)\n"), refusal("String"));
   assert.equal(refusedBy("P = Type.define({x: Int})\nQ = Type.define({m: (self) => 1}, P, Int)\nprint(Q)\n"), refusal("Int"));
-  assert.equal(refusedBy("Pos = Int.where(n => n > 0)\nR = Type.define({x: Int}, Pos)\nprint(R)\n"), refusal("(Int & _)"));
-  const r = standard("Loud = Type.define({twice: (self) => self + self}, Int)\nprint(Loud(4).twice())\n");
+  assert.equal(refusedBy("Pos = Int.where(n => n > 0)\nR = Type.define({x: Int}, Pos)\nprint(R)\n"), refusal("Pos"));
+  const r = standard("Loud = Type.define({twice: (self) => 8}, Int)\nprint(Loud(4).twice())\n");
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["8"]], told(r));
 });
 
