@@ -1,6 +1,6 @@
 ---
 type: stream-plan
-status: active
+status: closed
 backlog: B-223
 lane: T
 merge: human-gated
@@ -321,9 +321,13 @@ pull request merges.
 
 ## 7. Record
 
-**T5, first half: the text edited and run again — 2026-12-17, at its
-pull request.** With it chunk T5 is built, and the stream's last chunk
-has landed. Closing the plan is the maintainer's.
+**Closed — 2026-12-17, by the maintainer's word.** Every chunk is
+built. What the stream found and left is B-228 (a text that differs
+only in layout gets the earlier module's places).
+
+**T5, first half: the text edited and run again — 2026-12-17, merged
+at pull request #566.** With it chunk T5 is built, and the stream's
+last chunk has landed.
 
 What is built:
 

@@ -1044,7 +1044,7 @@
   namespace. It is needed for exports, and perhaps for every
   top-level binding of a module. Done when two types of one written
   name in two modules do not conform to each other.
-- [ ] **B-223** (a trace observer and debugger for the new kernel) ·
+- [x] **B-223** (a trace observer and debugger for the new kernel) ·
   T-tooling · Filed 2026-12-09 at the maintainer's request, with the
   plan `docs/plans/trace-observer.md` (stream T, active since PR
   #489 merged). Chunk T1, a recorded run on a page, merged at PR
@@ -1066,8 +1066,8 @@
   re-evaluate." Done when chunk T5 of the plan lands. T4, a live
   session, merged at PR #528. T5 landed on 2026-12-17 in two parts:
   an expression at a pause, PR #565, and the text edited and run
-  again, at its pull request. The stream's chunks are all built;
-  closing the plan is the maintainer's.
+  again, PR #566. The stream's chunks are all built, and the
+  maintainer closed the plan on 2026-12-17.
 - [ ] **B-224** (the knowledge plan's deferred steps) · L2 · Filed
   2026-12-17 at the maintainer's question. Steps 3, 4, 5 and 7 of
   `docs/plans/knowledge.md` §8 move the forms there are into the one
