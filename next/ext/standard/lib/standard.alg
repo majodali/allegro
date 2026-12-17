@@ -432,8 +432,8 @@ before_forms = [
   giving(seq([word("error"), grammar.ref(`prefixed)]), (v, at) => calling("raised", [v[1]], at))]
 
 // A text with parts in braces. 34 is the quote, 92 the stroke, 123 and 125 the braces. The plain bytes between
-// two parts are read to the next quote or opening brace; a stroke marks the byte after it.
-plain_run = grammar.term("the bytes of a text", (text, at) => run_from(text, at, 0), false, class.no_ranges, true)
+// two parts are read to the next quote or opening brace; a stroke marks the byte after it. The run looks as far as the byte that stops it.
+plain_run = grammar.looking(grammar.term("the bytes of a text", (text, at) => run_from(text, at, 0), false, class.no_ranges, true), (text, at) => at + run_from(text, at, 0) + 1)
 run_from(text, at, n) =>
   if grammar.byte(text, at + n) == 34 || grammar.byte(text, at + n) == 123 || grammar.byte(text, at + n) == -1 then n
   else if grammar.byte(text, at + n) == 92 && grammar.byte(text, at + n + 1) != -1 then run_from(text, at, n + 2)

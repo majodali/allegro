@@ -301,3 +301,22 @@ test("a program that begins as the first one loaded in its language reads the li
   assert.ok(sharing.steps < 0.6 * apart.steps, `sharing its first lines: ${sharing.steps} steps; sharing none: ${apart.steps}`);
   assert.ok(changed.steps > sharing.steps && changed.steps < apart.steps, `with a line changed: ${changed.steps} steps; sharing all ${sharing.steps}, none ${apart.steps}`);
 });
+
+test("lines that hold a text with parts in braces are shared as other lines are, and a change inside such a text is seen", () => {
+  const shared = Array.from({ length: 16 }, (_, i) => `said${i}(a: Int): String => "v{a} \\{x\\} and {a + ${i}}."\n`).join("");
+  const run = (name: string, text: string): Ran => runFile(`${DIR}/${name}.alg`, (file) => (file === `${DIR}/${name}.alg` ? text : reading(file)), {}, undefined, LANGUAGE, HANDED);
+  const first = run("zz_said", `${shared}print(said1(1))\n`);
+  const sharing = run("zz_said", `${shared}print(said2(1))\n`);
+  // The byte that stops the last run of a text changed, the run made longer, and a marked byte put in.
+  const stopped = run("zz_said", `${shared.replace('{a + 2}."', '{a + 2}.{a}"')}print(said2(1))\n`);
+  const longer = run("zz_said", `${shared.replace('{a + 2}."', '{a + 2}.!"')}print(said2(1))\n`);
+  const marked = run("zz_said", `${shared.replace('{a + 2}."', '{a + 2}\\\\"')}print(said2(1))\n`);
+  // Each of the five under a name no text was loaded by: read alone.
+  const alone = [`${shared}print(said1(1))\n`, `${shared}print(said2(1))\n`, `${shared.replace('{a + 2}."', '{a + 2}.{a}"')}print(said2(1))\n`, `${shared.replace('{a + 2}."', '{a + 2}.!"')}print(said2(1))\n`, `${shared.replace('{a + 2}."', '{a + 2}\\\\"')}print(said2(1))\n`].map((text, i) => run(`zz_said_alone${i}`, text));
+  const after = [first, sharing, stopped, longer, marked];
+  assert.deepEqual(after.map((r) => [r.lines, r.findings, r.refuted]), alone.map((r) => [r.lines, r.findings, r.refuted]));
+  assert.deepEqual([sharing.lines, stopped.lines, longer.lines, marked.lines], [["v1 {x} and 3."], ["v1 {x} and 3.1"], ["v1 {x} and 3.!"], ["v1 {x} and 3\\"]]);
+  // Loose: a count of steps is a measure of speed. Measured 2026-12-17: 247,529 steps read after and 1,054,274
+  // alone; with the run saying nothing, 853,645 and 1,573,545.
+  assert.ok(sharing.steps < 0.4 * alone[1].steps, `sharing its first lines: ${sharing.steps} steps; read alone: ${alone[1].steps}`);
+});
