@@ -18,7 +18,7 @@ import { recorder } from "./record.js";
 import { RECORDING_VERSION, refusal, type Recording } from "./recording.js";
 import { live } from "./live.js";
 import { recorded } from "./run.js";
-import { stepped } from "./serve.js";
+import { evaluatedFor, stepped } from "./serve.js";
 
 const FILE = "pinned/main.alg";
 const TEXT = ["capability output", "f(n) => if n == 0 then 0 else f(n - 1)", "g(a) =>", "  b = a + 1", "  b * 2", "output.write(int.text(f(3)))", "output.write(int.text(g(4)))", ""].join("\n");
@@ -612,6 +612,86 @@ test("a live session paused at a marked line shows the calls open and what each 
   s.go(() => false);
   assert.equal(s.standing(), "ended");
   assert.deepEqual(s.recording().ended.printed, ["0", "10"]);
+});
+
+test("an expression asked for at a pause is evaluated in the scope of an open call, and the run then goes on as it would have", () => {
+  const plain = pinned();
+  const s = live(FILE, TEXT, { notation: "allegretto" });
+  // Before the first step nothing is paused.
+  assert.deepEqual(s.evaluated("1 + 1", 0), { findings: ["an expression is evaluated where the run is paused, and it is not paused"] });
+  const marks = new Set(["0:2"]);
+  let at = s.go(stopsOf(s.recording(), "mark", undefined, marks));
+  at = s.go(stopsOf(s.recording(), "mark", at, marks));
+  // Paused as the test above is: in `f(n - 1)` handed 2, inside `f(3)`, inside the program.
+  const p = s.paused()!;
+  assert.deepEqual(p.calls.map((c) => c.call), ["f(n - 1)", "f(3)", "a function(output.write(int.text(f(3))))"]);
+  const things = s.recording().things.length;
+  const said = (text: string, within: number): string => {
+    const gave = s.evaluated(text, within);
+    return gave.value !== undefined ? s.recording().values[gave.value].short : gave.refuted !== undefined ? `refuted: ${gave.refuted}` : `findings: ${(gave.findings ?? []).join("; ")}`;
+  };
+  // A parameter is read in the call asked for: `n` is 2 in the innermost and 3 in the one around it.
+  assert.equal(said("n", 0), "2");
+  assert.equal(said("n", 1), "3");
+  assert.equal(said("n * 10 + 1", 0), "21");
+  // A name of the scope around the call is read too: the program's own functions.
+  assert.equal(said("g(n)", 0), "6");
+  assert.equal(said("f(n) + g(n + 1)", 1), "10");
+  // A name the call cannot read is the reader's finding, a text that is no expression is too, and no call is numbered 3.
+  assert.equal(said("n + a + 1", 0), "findings: column 5: the name a is bound nowhere in the text");
+  assert.match(said("n +", 0), /^findings: /);
+  assert.equal(said("n", 3), "findings: no open call is numbered 3");
+  assert.equal(said("  ", 0), "findings: no expression was written");
+  assert.equal(said("n\n+ 1", 0), "findings: an expression asked for at a pause is written on one line");
+  // The server's answer carries the values the recording gained for it, and survives being written as JSON.
+  const heard = { things: 0, values: s.recording().values.length, sources: 0 };
+  const answer = evaluatedFor(s, { text: "g(n) + 1", within: 0 }, heard);
+  assert.deepEqual(JSON.parse(JSON.stringify(answer)), answer);
+  assert.equal(answer.values[(answer.value as number) - answer.valuesFrom].short, "7");
+  assert.equal(heard.values, s.recording().values.length);
+  // Nothing was told for any of it, and the run goes on to what a plain run tells, step for step.
+  assert.equal(s.recording().things.length, things);
+  assert.deepEqual(s.paused(), p);
+  assert.equal(s.go(() => false), undefined);
+  const r = s.recording();
+  assert.deepEqual(r.ended.printed, plain.ended.printed);
+  assert.deepEqual(r.things.map((t) => `${t.steps} ${t.depth} ${t.text}`), plain.things.map((t) => `${t.steps} ${t.depth} ${t.text}`));
+  assert.deepEqual(s.evaluated("1", 0), { findings: ["an expression is evaluated where the run is paused, and it is not paused"] });
+});
+
+test("an expression asked for at a pause of a typed program is read in the standard language", () => {
+  const text = "area(w: Int, h: Int): Int =>\n  doubled = w * 2\n  doubled * h\nprint(area(3, 4))\n";
+  /** A live run of the text, paused once on line 3, `doubled * h`, inside `area(3, 4)`; `asking` is called there. */
+  const run = (asking?: (s: ReturnType<typeof live>) => void): Recording => {
+    const s = live("pinned/typed.alg", text);
+    assert.ok(s.go(stopsOf(s.recording(), "mark", undefined, new Set(["0:3"]))) !== undefined);
+    asking?.(s);
+    assert.equal(s.go(() => false), undefined);
+    return s.recording();
+  };
+  // The first run of a text in a kernel evaluates bindings of the language that later runs find evaluated,
+  // so it tells more. The run that asks is set against one that does not, both after a first.
+  run();
+  const plain = run();
+  const asked = run((s) => {
+    const calls = s.paused()!.calls;
+    const within = calls.findIndex((c) => c.own && c.function === "area");
+    assert.ok(within >= 0, `a call of area is open: ${calls.map((c) => c.function).join(", ")}`);
+    const said = (expression: string): string => {
+      const gave = s.evaluated(expression, within);
+      return gave.value !== undefined ? s.recording().values[gave.value].short : gave.refuted !== undefined ? `refuted: ${gave.refuted}` : `findings: ${(gave.findings ?? []).join("; ")}`;
+    };
+    assert.equal(said("w"), "3");
+    assert.equal(said("w * h + 1"), "13");
+    assert.equal(said("area(h, w)"), "24");
+    // An effect is not performed: nothing is printed for it.
+    const printed = [...s.recording().ended.printed];
+    said("print(w)");
+    assert.deepEqual(s.recording().ended.printed, printed);
+  });
+  assert.deepEqual(asked.ended.printed, ["24"]);
+  assert.deepEqual(asked.ended.printed, plain.ended.printed);
+  assert.deepEqual(asked.things.map((t) => `${t.steps} ${t.depth} ${t.text}`), plain.things.map((t) => `${t.steps} ${t.depth} ${t.text}`));
 });
 
 test("what the server of a live session answers rebuilds the recording, a step at a time", () => {

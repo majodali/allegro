@@ -14,7 +14,7 @@
 // Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
 import type { Pause, Standing } from "../live.js";
-import type { StepAsked, StepGave } from "../live-protocol.js";
+import type { StepAsked, EvaluateAsked, EvaluateGave, StepGave } from "../live-protocol.js";
 import { refusal, type Named, type Recording, type Span } from "../recording.js";
 import { ahead, between, bodyOf, factsAt, frames, indent, isOwn, isProgram, kept, marked, shownAt, topBindings, onLines, position, runTo, shown, sourceName, specializations, openAt, tellsLapsed, stopsOf, step, stepLine, stepOut, stepOver, summary, where, type Instance, type Specialization, type StepKind, type View } from "./model.js";
 
@@ -442,6 +442,41 @@ function start(): void {
    * read. It is shown at the entry the step stopped at and after it: the kernel stops at the first point
    * it can, which may be some entries later.
    */
+  /** What was asked for at the pause, by the number of the open call: the text, and what it gave. Forgotten when the run goes on. */
+  let askedAt = new Map<number, { text: string; gave?: EvaluateGave; failed?: string }>();
+  /** Asks the server for an expression's value in the scope of an open call, and shows it under the call. */
+  const ask = async (within: number, text: string): Promise<void> => {
+    if (live === undefined || live.standing !== "paused" || running) return;
+    const asked: EvaluateAsked = { text, within };
+    try {
+      const answer = await fetch("/evaluate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(asked) });
+      if (!answer.ok) throw new Error(await answer.text());
+      const gave = (await answer.json()) as EvaluateGave;
+      r = { ...r, values: r.values.slice(0, gave.valuesFrom).concat(gave.values) };
+      askedAt.set(within, { text, gave });
+    } catch (e) {
+      askedAt.set(within, { text, failed: (e as Error).message });
+    }
+    select(selected);
+  };
+  /** The box an expression is written in for one open call, and what the last one asked there gave. */
+  const askBox = (within: number): Node[] => {
+    const was = askedAt.get(within);
+    const box = el("input", { type: "text", class: "ask", placeholder: "an expression, read in this call", value: was?.text ?? "", spellcheck: "false", "aria-label": "An expression to evaluate in this call" });
+    const form = el("form", { class: "ask" }, box, el("button", { type: "submit", title: "Evaluate it here. Nothing is performed, and the run is left as it stands." }, "Evaluate"));
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      void ask(within, box.value);
+    });
+    const gave = was?.gave;
+    return [
+      form,
+      gave?.value !== undefined && valueNode(["=", gave.value], []),
+      gave?.refuted !== undefined && el("p", { class: "note" }, `refuted: ${gave.refuted}`),
+      ...(gave?.findings ?? []).map((f) => el("p", { class: "note" }, f)),
+      was?.failed !== undefined && el("p", { class: "note" }, `The server did not answer (${was.failed}).`),
+    ].filter((n): n is HTMLElement => n !== undefined && n !== false);
+  };
   const pausedAt = (entry: number): Node[] => {
     const p = live?.pause;
     if (live === undefined || live.standing !== "paused" || p === undefined || (p.entry !== undefined && entry < p.entry)) return [];
@@ -458,6 +493,7 @@ function start(): void {
           el("p", { class: "said" }, el("b", {}, c.function), " ", el("code", {}, c.call), c.at !== undefined && " at ", c.at !== undefined && placeLink(c.at)),
           ...c.names.map((n) => valueNode(n, [])),
           c.names.length === 0 && el("p", { class: "note" }, "It can read no name."),
+          ...askBox(p.calls.indexOf(c)),
         ),
       ),
     ];
@@ -552,6 +588,7 @@ function start(): void {
     if (live === undefined || running || live.standing === "ended") return;
     running = true;
     pauseAsked = false;
+    askedAt = new Map();
     const from = selected;
     drawFacts();
     drawStanding();

@@ -136,6 +136,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .placed.entry { text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .frame { margin: 6px 0; padding: 4px 8px; border-left: 2px solid var(--rule); }
 .frame.here { border-left-color: var(--accent); }
+form.ask { display: flex; gap: 6px; margin: 4px 0; }
+form.ask input { flex: 1; min-width: 0; font: 12px/1.4 var(--mono); padding: 2px 6px; color: inherit; background: transparent; border: 1px solid var(--rule); border-radius: 3px; }
 .frame .head { margin: 0 0 2px; }
 .binding.later > .value, .binding.later > details { opacity: 0.6; display: inline-block; }
 .binding .note { font-family: var(--sans); font-size: 12px; }
