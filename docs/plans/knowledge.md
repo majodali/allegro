@@ -577,6 +577,20 @@ Each its own pull request, each with a case and its figure.
 Steps 2 and 6 are the ones that should move a figure. Steps 3 to
 5 and 7 remove code and should move none.
 
+**Where the building stands, 2026-12-17.** Steps 2, 6 and 8 are
+built, on the model of §11.2. Steps 3, 4, 5 and 7 are deferred by the maintainer's word of
+2026-12-15: "The immediate objective is to implement the minimum
+functionality that helps Allegro progress. Adding recursion
+transforms that do not improve test performance will not do that",
+and, of cases, "let's hold off until cases arise". A step is taken
+up when a case asks for it. The same day's word on what is built:
+"we need to be strict about what forms are handled and throw
+exceptions for any cases that don't match. We do need test cases to
+match each handled case." Backlog: B-224 (the knowledge plan's
+deferred steps), and B-225 (a value put off does not keep the count
+of conditions not decided where it was written) for the fault of
+§6.20.
+
 ## 9. Asks
 
 1. **Is the expression left the first statement of what is known,
