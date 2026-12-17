@@ -41,7 +41,8 @@ defined(spec, bundles) =>
   if !has_type(spec, Object) then refuse("the spec of Type.define is no Object")
   else if !each_a_type(bundles, 0) then refuse("a bundle of Type.define is no type")
   else if !each_a_member(spec, 0) then refuse("an entry of the spec of Type.define is no type and no function")
-  else if of_values(bundles, 0) >= 0 && !any_field(spec, 0) then values_type(open_brace ++ spec_text(spec, 0, "") ++ close_brace, spec, bundles, bundles[of_values(bundles, 0)])
+  else if of_values(bundles, 0) >= 0 && (any_field(spec, 0) || drawn_field(bundles, 0)) then refuse("Type.define draws " ++ bundles[of_values(bundles, 0)].name ++ ", whose values are no structures, into a type with fields")
+  else if of_values(bundles, 0) >= 0 then values_type(open_brace ++ spec_text(spec, 0, "") ++ close_brace, spec, bundles, bundles[of_values(bundles, 0)])
   else named_by(open_brace ++ spec_text(spec, 0, "") ++ close_brace, spec, bundles)
 // A type drawn whose values are not structures, and no field in the spec: the type's values are of that kind
 // still (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md section 8.1). It holds what it drew,
@@ -49,6 +50,9 @@ defined(spec, bundles) =>
 // type on it. No method is written in for a record: the base's stand.
 of_values(bundles, i) => if i == count(bundles) then -1 else if says_values(bundles[i]) then i else of_values(bundles, i + 1)
 says_values(t) => count(t) > 2 && key(t, 2) == `values
+// A type with fields does not draw a type whose values are not structures (ruled 2026-12-07, section 8.1; built
+// 2026-12-17). The fields are the spec's or a drawn type's.
+drawn_field(bundles, i) => i < count(bundles) && (!says_values(bundles[i]) && fields_count(bundles[i].members, 0, 0) > 0 || drawn_field(bundles, i + 1))
 any_field(spec, i) => i < count(spec) && (kind(spec[i]) != `function && !is_signature(spec[i]) || any_field(spec, i + 1))
 values_type(name, spec, bundles, base) => built_of(name, with_base_new(name, base, own_members(spec, name, 0, drawn_members(bundles, 0, members.empty))), base.values)
 built_of(name, ms, values) => if members.size(ms) < 0 then refuse("no members") else {name: name, members: ms, values: values}

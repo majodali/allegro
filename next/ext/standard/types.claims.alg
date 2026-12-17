@@ -31,8 +31,8 @@ claim(types.Bool.members.shown.f(types.truth(1 < 2)) == "true")
 claim(!types.Bool.members.not.f(types.truth(1 < 2)))
 
 // Array: its length is a computed member, an Int worked out from the value.
-claim(types.Array.members.length.f(value.typed([7, 8, 9], types.Array)) == 3)
-claim(name_of(types.Array.members.length.f(value.typed([], types.Array))) == "Int" && types.Array.members.length.f(value.typed([], types.Array)) == 0)
+claim(types.Array.members.length.get(value.typed([7, 8, 9], types.Array)) == 3)
+claim(name_of(types.Array.members.length.get(value.typed([], types.Array))) == "Int" && types.Array.members.length.get(value.typed([], types.Array)) == 0)
 // Object: its keys are an Array of the names of its entries, in the order written.
 xy_keys = types.Object.members.keys.f(value.typed({x: 1, y: 2}, types.Object))
 claim(name_of(xy_keys) == "Array")
