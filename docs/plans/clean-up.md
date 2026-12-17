@@ -375,3 +375,165 @@ ask.
    beside these, one pull request at a time.
 8. **Part two**, after element facts: the measuring script, the
    reference kernel, then items 2 to 7 of §4.
+
+## 11. Two chapters before the records go: proposed 2026-12-17
+
+**Why.** §3.2 item 4 says a record goes once its ruling is built
+and what it decided is kept in one place. For the specializer and
+for the standard language's type system that place does not exist:
+the rulings are in the records, in comments and in tests. So two
+chapters are written first, and the records that fed them go after.
+
+**How the outlines were made.** The nineteen records of §11.3,
+11,600 lines, and `docs/plans/knowledge.md` were read in full. Each ruling in force
+was listed with its source and marked built, ruled and not built,
+or unclear, by finding its test or its identifier under `next/`.
+No test was run for the listing.
+
+### 11.1 The specializer: fourteen sections
+
+1. One evaluator, and the two kinds of unknown: one that arrives
+   and one that does not.
+2. Applying a function: a parameter looked up at a run, arguments
+   put in ahead; `apply`.
+3. A specialization: where it begins, its budget, how it ends.
+   The standing rulings on strictness and on the measure go here.
+4. Evaluating ahead: both branches, nothing performed; a branch
+   knows its condition; a claim and an assumption are knowledge.
+5. Calls: opened in place, left as a call, or sent to an instance.
+6. Instances and their keys.
+7. Facts, and the one place that is asked: the rules in the
+   order the kernel holds them, and the memo of answers.
+8. The join of two branches, and what is lost.
+9. What an instance gives back, and a function that calls
+   itself: the forms of recursion handled, each with its case.
+10. Rewritings made while specializing.
+11. Writing out the function made.
+12. The one form of knowledge: what of `docs/plans/knowledge.md`
+    is built. The plan stays a plan for the rest.
+13. What an observer is told, pausing, and reading what is open.
+14. Fields, capability bounds and origins as the specializer
+    meets them.
+
+### 11.2 The type system of the standard language: fourteen sections
+
+1. The standard language as a notation and a module; what a text
+   is handed.
+2. What a value carries: the one field `type`.
+3. A type is a value: `name` and `members`, the type `Type`.
+4. Members: the kinds of record, member symbol, base name.
+5. Defining a type: `Type.define`, the four methods written in.
+6. Overriding, combining and holding apart.
+7. Signatures, interfaces and abstract types.
+8. Constrained types.
+9. Conformance: the one rule, and who asks it.
+10. Types written beside a value: annotations, typed functions,
+    defaults, the rest parameter.
+11. Generic types.
+12. The built-in types and their members.
+13. Operators and method lookup.
+14. The notation: what each form writes, patterns, reserved
+    words, shadowing.
+
+Exact type and conforming type are defined in this chapter in a
+few lines, and everything the specializer does with them is in the
+specializer's chapter, §7 to §9.
+
+### 11.3 The records each chapter replaces
+
+The specializer: `one-evaluation-proposal.md`, `what-is-known.md`,
+`claim-knowledge.md`, `parameters-looked-up.md`, `kernel-apply.md`,
+`told-to-an-observer.md`, `k17-metadata-fields-proposal.md`,
+`k18-capability-bounds-proposal.md`, `k19-origins-proposal.md`,
+and the specializer's part of `conforming-type.md`, which is most
+of it. 7,800 lines.
+
+The type system: `types-and-conformance.md`, `type-define.md`,
+`generic-types.md`, `types-members-census.md`, `m4-types-seam.md`,
+`m4-types-surface.md`, `m4-types-slice.md`,
+`standard-notation-scope.md`, `reserved-words-and-shadowing.md`.
+3,700 lines.
+
+`dr2-part-2-the-kernel.md` and
+`dr4-part-4-the-standard-language.md` review the decisions of the
+inventory, and go with the one home for the decisions (§3.2
+item 6), not here.
+
+### 11.4 What the listing found
+
+- **Ruled and not built: about forty items**, across both. Seven
+  of them have a backlog item. Examples: a computed member with a setter; more than
+  one constructor; type variables; the notation `Int & _ > 0`; the
+  bound on a path's facts; origins.
+- **Built otherwise than ruled: three.**
+  1. A type with fields that draws a type of bits is ruled refused
+     and is accepted; a test holds that it is accepted. Ten corpus
+     cases write it.
+  2. A computed member is ruled `{kind, get, set}` and is built
+     `{kind: computed, f}`.
+  3. A function that does not call itself is ruled always opened
+     in place; three exceptions are in the kernel. The maintainer
+     accepted one, the test for a ring among values evaluated
+     after. The other two, a call of an instance written out and
+     the fault of an open backlog item, are not ruled.
+- **Standing and never ruled: five matters of the built-in
+  types**, listed in the header of
+  `next/ext/standard/lib/types.alg`: a text is bytes, `toString`
+  is `shown`, and three more.
+- **Stale statements in code.** `next/kernel/interface.ts` still
+  documents a function specialized where it was made, which was
+  removed.
+- **Element facts are ruled in two forms.** `conforming-type.md`
+  §3 rules a fact carried on a path. `docs/plans/knowledge.md`
+  §11.2, later, rules a question asked of the expression left. The
+  kernel follows the later.
+
+### 11.5 Asks
+
+1. **The outlines** of §11.1 and §11.2. Recommended: as written.
+2. **What a chapter states.** Recommended: only what is built, as
+   a rule in the present tense, each rule naming the test that
+   holds it. No history, no measurement, no ask.
+3. **Where what is ruled and not built goes.** Recommended: two
+   backlog items, one for each chapter, each a list of the items
+   with one line apiece. A chapter names its item once, at its
+   end.
+4. **The three built otherwise than ruled.** Recommended: the
+   chapter states what is built, and the item of ask 3 holds the
+   ruling as work to do. No ruling is withdrawn by this.
+5. **Element facts.** Recommended: the chapter states the form of
+   `docs/plans/knowledge.md` §11.2, since it is the later ruling
+   and the one built.
+6. **The form of a chapter.** Recommended: a plain chapter under
+   `docs/book/`, with `def-` anchors for its terms and no
+   intermediate representation beside it. W-009 (the methodology
+   corpus writes its deliverables IR first) was adopted for five
+   named chapters and is not extended to these two. An
+   intermediate representation and its review would add files
+   where this plan removes them.
+7. **Where they live.** Recommended:
+   a chapter named `specializer` in a new directory `kernel`
+   under `docs/book/`, and a chapter named `types` in
+   `docs/book/standard/`. `docs/book/standard/` holds the
+   present tree's chapters until cut two; `type-system.md` there
+   is the present tree's and goes with it.
+8. **The order.** Recommended: the type system first, since more
+   of it is settled; then the specializer; then one pull request
+   that removes the records of §11.3 and adds the two backlog
+   items. Each chapter is its own pull request, read by the
+   maintainer before it merges.
+9. **The five matters never ruled** of the built-in types.
+   Recommended: the chapter states them as built and marks them
+   "standing, not ruled", and they are asked together when the
+   chapter is read.
+
+### 11.6 What it comes to
+
+About 11,500 lines of records become two chapters of 600 to 900
+lines each and two backlog items. `docs/records/book-pass/` is
+then left with the reviews of the inventory and the few records
+whose work is not built.
+
+### 11.7 Terms introduced
+
+No terms introduced.

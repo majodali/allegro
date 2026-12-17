@@ -1,10 +1,11 @@
-# Remote branches deleted, 2026-12-17
+# Remote branches to delete, 2026-12-17
 
 The maintainer confirmed on 2026-12-17 that the old `claude/` branches with no open pull
 request are deleted, all but `claude/instance-answer-opened`, which stays by the ruling that
-left it unmerged. Each is listed with the commit it stood at, so that it can be made again
-with `git push origin <commit>:refs/heads/<name>` while the host still holds the commit.
-The branches under `majodali/` and `archive/` are the maintainer's and were left.
+left it unmerged. The session's access refuses the deletion of a remote branch, so the
+maintainer deletes them. Each is listed with the commit it stood at, so that it can be made
+again with `git push origin <commit>:refs/heads/<name>` while the host still holds the commit.
+The branches under `majodali/` and `archive/` are the maintainer's and are left.
 
 | Branch | Commit | What it held |
 |---|---|---|
