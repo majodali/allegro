@@ -1543,13 +1543,13 @@ export const createMachine: CreateKernel = () => {
     const counted = p !== undefined && p.within > 0;
     // The facts this evaluation uses are noted: its answer is kept with them.
     const used = new Set<Fact>();
-    const written = v.value;
+    const [written, untied] = [v.written, v.untied];
     p?.using.push(used);
     const where = p !== undefined ? openWhere.get(v) : undefined;
     const wasOpened = opened;
     if (where !== undefined) opened = where.opened;
     try {
-      const c = framed(passGen(() => evaluate(v.value, v.scope)), { pass: true });
+      const c = framed(passGen(() => evaluate(v.written, v.scope)), { pass: true });
       c.collector = mine;
       r = yield c;
     } finally {
@@ -1565,6 +1565,7 @@ export const createMachine: CreateKernel = () => {
       // The answer rests on what a branch knows. The value stays as it was written, for a use
       // where that is not known.
       v.value = written;
+      v.untied = untied;
       if (r instanceof Refuted || known(r)) {
         // Known, it costs a run nothing: it is kept beside the value, a value of its own, with the facts it used.
         const answer = new Lazy(r, v.scope);
@@ -1579,7 +1580,7 @@ export const createMachine: CreateKernel = () => {
       p.facts = [];
       v.busy = true;
       try {
-        const c = framed(passGen(() => evaluate(v.value, v.scope)), { pass: true });
+        const c = framed(passGen(() => evaluate(v.written, v.scope)), { pass: true });
         c.collector = mine;
         r = yield c;
       } finally {
@@ -1905,7 +1906,8 @@ export const createMachine: CreateKernel = () => {
         // An argument that is one step of work on values already known is evaluated now: a
         // loop's counter or total then never grows into a chain of work put off. It has no
         // effect, and a refutation it comes to is held until something needs the argument.
-        if (l instanceof Lazy && oneStep(l.value, scope.params)) {
+        // The test reads the expression as written: a name is not a known value, tied or not.
+        if (l instanceof Lazy && oneStep(l.written, scope.params)) {
           collectors.push(new Map());
           try {
             run(evaluate(l, scope));
@@ -4528,6 +4530,7 @@ export const createMachine: CreateKernel = () => {
   // `why` says what the part is, for the list of what a speculative evaluation left untouched.
   // "kept" is a part of what is left of `then`, `also` or `first`: it was looked at ahead
   // already, and is not listed.
+  const tying = (v: V, scope: ScopeV): V => tie(v, scope, new Map());
   const later = (a: V, scope: ScopeV, why: "argument" | "entry" | "kept" = "argument"): V => {
     if (a instanceof Param) {
       const given = scope.params?.get(a);
@@ -4536,7 +4539,9 @@ export const createMachine: CreateKernel = () => {
     if (a instanceof Fn) a = capturedIn(a, scope);
     else if (scope.params !== undefined && (ahead || programs !== undefined) && (a instanceof Expr || a instanceof Struct)) a = substitute(a, scope.params, new Map());
     else if (scope.params !== undefined && a instanceof Struct && built.has(a)) a = substitute(a, scope.params, new Map());
-    const tied = tie(a, scope, new Map());
+    // An expression put off is held as written: evaluated in this scope it needs no tying, and
+    // whoever reads it unevaluated gets it tied (`Lazy.untied`).
+    const tied = a instanceof Expr ? a : tie(a, scope, new Map());
     if (!(tied instanceof Expr || tied instanceof NameRef || (tied instanceof Struct && !settled.has(tied) && !built.has(tied)))) {
       // A function written as an argument or an entry is a function met, though nothing may call it or read it.
       if (tied instanceof Fn && reaching !== undefined) {
@@ -4550,6 +4555,7 @@ export const createMachine: CreateKernel = () => {
       return tied;
     }
     const made = putOff(new Lazy(tied, scope));
+    if (tied === a && a instanceof Expr) made.untied = tying;
     if (programs !== undefined && programs.facts.length > 0) madeKnowing.set(made, programs.facts);
     if (reaching !== undefined) {
       reaching.lazies.push(made);
