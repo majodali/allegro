@@ -200,7 +200,7 @@ import { boundedReader } from "../launch/files.js";
 import { nodeFiles } from "../launch/node-files.js";
 import { readLiteral } from "../bootstrap/literal.js";
 import { CLAIM_WORDS, claimWord, launch, plainValue, STRENGTHS, type ClaimWord, type Inputs, type LaunchEnd, type LaunchOutcome, type LaunchResult, type Plain, type Strength, type UntouchedData } from "../launch/launcher.js";
-import { checkFinding, findingMessage, shippedChecks, type CheckSettings } from "../launch/checks.js";
+import { checkFinding, findingMessage, shippedChecks, shippedSource, type CheckSettings } from "../launch/checks.js";
 import { shapeOf } from "../tools/configuration.js";
 import { output, outputWrite } from "../launch/output.js";
 import { timer } from "../launch/timer.js";
@@ -775,7 +775,7 @@ export async function runProgram(text: string, file = "<text>", readText: ReadTe
     imports: e.imports,
     configuration: { ceiling: CEILING, steps: STEPS, ...(shape !== undefined && shape.ok ? shape.shape : {}) },
     target: { capabilities: [output, timer(virtualClock().clock), http(transport.transport), report(reported.sink)], primitives: shipped },
-    checks: shippedChecks(checkLines.settings),
+    checks: shippedChecks(checkLines.settings, shippedSource),
     // The check's findings go through the same sink as the program's messages, when the check is over.
     onFindings: (findings) => {
       for (const f of findings) reported.sink.message(findingMessage(f));

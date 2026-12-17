@@ -145,7 +145,7 @@ import { fetchTransport, http } from "./http.js";
 import { scriptedTransport } from "./scripted-transport.js";
 import { collector, messageLine, report, type ReportMessage, type ReportSink } from "./report.js";
 import { testLines, testMessages } from "./test-output.js";
-import { findingMessage, shippedChecks } from "./checks.js";
+import { findingMessage, shippedChecks, shippedSource } from "./checks.js";
 
 /** Where the kernel stream provides the kernel factory, relative to the repository root. */
 export const KERNEL_MODULE = "next/kernel/create.ts";
@@ -346,7 +346,7 @@ export async function launchOnTerminal(program: unknown, resolved: TerminalConfi
     configuration: resolved.configuration,
     sources: resolved.sources,
     target: testing ? testTarget(reported.sink) : runTarget(reported.sink),
-    checks: shippedChecks(resolved.check),
+    checks: shippedChecks(resolved.check, shippedSource),
     // The check's findings, to the sink when the check is over, before a run's or the tests' own messages.
     onFindings: (findings) => {
       for (const f of findings) reported.sink.message(findingMessage(f));

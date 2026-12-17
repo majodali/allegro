@@ -57,8 +57,9 @@
 // Not built: a project's own checks. A setting that named a file of host
 // code would run that code with the full rights of whoever runs the
 // command, so no setting names one; the project's own checks wait for the
-// form in Allegro. A choice by module or by function: `into` is given the
-// place, so the interface allows it.
+// form in Allegro. A choice by function: `into` is given the place, so the
+// interface allows it. A choice by module is built for one case: nothing
+// of a module shipped with the platform is gone into (`shippedSource`).
 //
 // Host-neutral: no process, no fs, no Buffer.
 //
@@ -145,11 +146,28 @@ function finding(level: Level, text: string, at: ClaimResult["at"]): Finding {
 /** The reasons of a claim or a refutation, as the text of a finding ends with them. */
 const because = (reasons: readonly string[]): string => (reasons.length === 0 ? "" : `: ${reasons.join("; ")}`);
 
-/** The shipped checks, configured by the four settings; a setting no source sets has its default. */
-export function shippedChecks(settings: CheckSettings = {}): Checks {
+/** Where the texts of the modules shipped with the platform are: the platform's own and the standard language's. */
+export const SHIPPED_TEXTS: readonly string[] = ["next/ext/lib/", "next/ext/standard/lib/"];
+
+/**
+ * True for the source of a text shipped with the platform: a module's text (`SHIPPED_TEXTS`), or the
+ * lines a language hands every program, whose source has no name.
+ */
+export const shippedSource = (source: string): boolean => source === "" || SHIPPED_TEXTS.some((d) => source.startsWith(d));
+
+/**
+ * The shipped checks, configured by the four settings; a setting no source sets has its default.
+ * Given `shipped`, the checks go into nothing a program did not write: nothing whose place is in a
+ * text `shipped` names, and nothing with no place, since every part of a program's text has one. The
+ * platform's modules are checked where they are built, by their own tests; gone into again for every
+ * program that uses them, a check of one line did not end (docs/plans/rebuild-acceptance.md, the
+ * record of `allegro --language standard`).
+ */
+export function shippedChecks(settings: CheckSettings = {}, shipped?: (source: string) => boolean): Checks {
   const s = { ...CHECK_DEFAULTS, ...settings };
   return {
     into(item) {
+      if (shipped !== undefined && (item.at === undefined || shipped(item.at.source))) return false;
       if (item.kind === "function") return item.called ? s.arguments === "on" : s.uncalled === "on";
       return s.unread === "on";
     },
