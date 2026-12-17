@@ -64,6 +64,12 @@ What a pause is not:
   the scopes around it. Nothing is performed, and the run goes on as
   it would have. A value is shown as it stands; a name the call
   cannot read is the reader's finding.
+- **Run again.** "Edit and run again", on the text's pane, opens the
+  program's text to edit. Run again runs it to its end and sets that
+  run beside a run of the text as it was: the entries from a few
+  before the first that differs, under what the page shows, and what
+  each printed. Both runs are apart from the session, which stays
+  where it is.
 - **Rewindable.** A step back moves the selection. It does not undo
   what the run did, and what was printed stays printed.
 

@@ -14,9 +14,9 @@
 // Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
 import type { Pause, Standing } from "../live.js";
-import type { StepAsked, EvaluateAsked, EvaluateGave, StepGave } from "../live-protocol.js";
+import type { AgainAsked, AgainGave, StepAsked, EvaluateAsked, EvaluateGave, StepGave } from "../live-protocol.js";
 import { refusal, type Named, type Recording, type Span } from "../recording.js";
-import { ahead, between, bodyOf, factsAt, frames, indent, isOwn, isProgram, kept, marked, shownAt, topBindings, onLines, position, runTo, shown, sourceName, specializations, openAt, tellsLapsed, stopsOf, step, stepLine, stepOut, stepOver, summary, where, type Instance, type Specialization, type StepKind, type View } from "./model.js";
+import { ahead, between, bodyOf, factsAt, firstDifference, frames, indent, isOwn, isProgram, kept, marked, shownAt, topBindings, onLines, position, runTo, shown, sourceName, specializations, openAt, tellsLapsed, stopsOf, step, stepLine, stepOut, stepOver, summary, where, type Instance, type Specialization, type StepKind, type View } from "./model.js";
 
 /** The height of one line of the list of things, as style.css sets it. */
 const ROW = 24;
@@ -46,6 +46,8 @@ function start(): void {
   // for the steps that go beyond what is recorded so far. `live` is undefined on the page of a recording.
   const liveAt = document.getElementById("live");
   let live: { standing: Standing; pause?: Pause } | undefined = liveAt === null ? undefined : (JSON.parse(liveAt.textContent ?? "{}") as { standing: Standing; pause?: Pause });
+  /** True where the server runs the text again when asked (chunk T5). */
+  const canAgain = liveAt !== null && (JSON.parse(liveAt.textContent ?? "{}") as { again?: boolean }).again === true;
   /** True while the server is advancing the run, and whether a person asked it to stop at the next look. */
   let running = false;
   let pauseAsked = false;
@@ -146,7 +148,8 @@ function start(): void {
   const sourcePick = el("select", { "aria-label": "The text shown" });
   r.sources.forEach((s, i) => sourcePick.append(el("option", { value: String(i) }, `${sourceName(s.name)}${i === r.program ? " (the program)" : ""}`)));
   const sourceBody = el("div", { class: "text", tabindex: "0" });
-  const sourcePane = el("section", { class: "pane source" }, el("header", {}, el("h2", {}, "Text"), sourcePick), sourceBody);
+  const editButton = el("button", { type: "button", title: "Edit the program's text, run it again, and see where the two runs first differ" }, "Edit and run again");
+  const sourcePane = el("section", { class: "pane source" }, el("header", {}, el("h2", {}, "Text"), canAgain && editButton, sourcePick), sourceBody);
 
   const rows = el("div", { class: "rows" });
   const scroller = el("div", { class: "things", tabindex: "0" }, rows);
@@ -164,6 +167,72 @@ function start(): void {
   const printed = el("section", { class: "printed" }, el("h2", {}, "Printed"), printedPre);
   drawFacts();
   root.append(el("header", { class: "top" }, title, facts, bar, filters), el("main", {}, sourcePane, middle, valuesPane), printed);
+
+  // ---- Evaluate again (chunk T5): the text edited, run again, and the two runs side by side ---------------
+  const againText = el("textarea", { class: "edited", spellcheck: "false", "aria-label": "The program's text, to edit" });
+  const againRun = el("button", { type: "button", title: "Run the text as edited, to its end, and set the run beside a run of the text as it was" }, "Run again");
+  const againClose = el("button", { type: "button" }, "Close");
+  const againSaid = el("p", { class: "note" }, "Edit the text and run it again. Each text is run to its end, apart from the session; the session stays where it is.");
+  const againRuns = el("div", { class: "runs" });
+  const againPane = el("section", { class: "again", "aria-label": "Evaluate again" }, el("header", {}, el("h2", {}, "Evaluate again"), againRun, againClose), againText, againSaid, againRuns);
+  againPane.hidden = true;
+  root.append(againPane);
+  /** How many entries are shown before the first that differs, and from it on. */
+  const [AGAIN_BEFORE, AGAIN_AFTER] = [12, 200];
+  /** One run of the two: its entries around the first that differs, and what it printed. */
+  const againColumn = (name: string, of: Recording, same: number, first: number | undefined, endsFirst: boolean): HTMLElement => {
+    const all = shown(of, view);
+    const from = Math.max(0, same - AGAIN_BEFORE);
+    const part = all.slice(from, same + AGAIN_AFTER);
+    const ended = of.ended;
+    return el(
+      "div",
+      { class: "run" },
+      el("h3", {}, name),
+      el("p", { class: "note" }, `${all.length.toLocaleString()} entries shown · ${ended.steps.toLocaleString()} steps with the loading` + (ended.refuted === undefined ? "" : ` · refuted: ${ended.refuted}`) + (ended.findings.length === 0 ? "" : ` · not loaded: ${ended.findings.join("; ")}`)),
+      from > 0 && el("p", { class: "note" }, `${from.toLocaleString()} entries before these are the same in both.`),
+      el(
+        "div",
+        { class: "entries" },
+        ...part.map((i) => el("div", { class: `entry${i === first ? " differs" : ""}` }, el("span", { class: "place" }, where(of, shownAt(of, i).at)), el("span", { class: `kind ${of.things[i].kind}` }, of.things[i].kind), el("span", { class: "said" }, of.things[i].text))),
+        endsFirst && el("div", { class: "entry differs" }, el("span", { class: "said" }, "nothing more is shown of this run")),
+      ),
+      all.length > same + AGAIN_AFTER && el("p", { class: "note" }, `${(all.length - same - AGAIN_AFTER).toLocaleString()} more entries are not listed.`),
+      el("h3", {}, "Printed"),
+      el("pre", {}, ended.printed.length === 0 ? "(nothing)" : ended.printed.join("\n")),
+    );
+  };
+  const drawAgain = (gave: AgainGave): void => {
+    // The view may have changed since the server compared: the page compares again under what it shows now.
+    const d = firstDifference(gave.before, gave.after, view);
+    const printedSame = JSON.stringify(gave.before.ended.printed) === JSON.stringify(gave.after.ended.printed);
+    againSaid.textContent =
+      d === undefined ? `The two runs tell the same ${shown(gave.after, view).length.toLocaleString()} entries under what the page shows` + (printedSame ? ", and print the same." : ", and print differently.")
+      : `The runs first differ after ${d.same.toLocaleString()} ${d.same === 1 ? "entry that is" : "entries that are"} the same in both` + (printedSame ? "; they print the same." : ".");
+    const same = d === undefined ? shown(gave.after, view).length : d.same;
+    againRuns.replaceChildren(againColumn("As it was", gave.before, same, d?.before, d !== undefined && d.before === undefined), againColumn("As edited", gave.after, same, d?.after, d !== undefined && d.after === undefined));
+    for (const mark of againRuns.querySelectorAll(".differs")) mark.scrollIntoView({ block: "center" });
+  };
+  editButton.addEventListener("click", () => {
+    if (againPane.hidden && againText.value === "") againText.value = r.sources[r.program].text ?? "";
+    againPane.hidden = !againPane.hidden;
+    if (!againPane.hidden) againText.focus();
+  });
+  againClose.addEventListener("click", () => (againPane.hidden = true));
+  againRun.addEventListener("click", () => {
+    const asked: AgainAsked = { text: againText.value, view };
+    againRun.disabled = true;
+    againSaid.textContent = "running…";
+    void fetch("/again", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(asked) })
+      .then(async (answer) => {
+        if (!answer.ok) throw new Error(await answer.text());
+        drawAgain((await answer.json()) as AgainGave);
+      })
+      .catch((e: unknown) => {
+        againSaid.textContent = `The server did not answer (${(e as Error).message}).`;
+      })
+      .finally(() => (againRun.disabled = false));
+  });
 
   // ---- Drawing ------------------------------------------------------------------------------------------
   const drawSource = (): void => {
@@ -686,7 +755,7 @@ function start(): void {
   });
   document.addEventListener("keydown", (e) => {
     const on = e.target as HTMLElement;
-    if (on.tagName === "SELECT" || (on.tagName === "INPUT" && (on as HTMLInputElement).type !== "checkbox") || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (on.tagName === "SELECT" || on.tagName === "TEXTAREA" || (on.tagName === "INPUT" && (on as HTMLInputElement).type !== "checkbox") || e.metaKey || e.ctrlKey || e.altKey) return;
     const coarse = ({ l: 1, o: 2, u: 3, m: 4 } as Record<string, number>)[e.key.toLowerCase()];
     const to =
       e.key === "ArrowLeft" || e.key === "k" ? steps[0].to(-1)

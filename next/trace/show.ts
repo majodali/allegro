@@ -52,7 +52,8 @@ function main(): void {
       console.error(file === undefined ? "a live session takes a file" : `there is no file ${file}`);
       process.exit(2);
     }
-    void serve(live(file, undefined, options), port === undefined ? 0 : Number(port)).then((served) => {
+    // The page may edit the text and run it again (chunk T5): each such run is a whole one, recorded apart.
+    void serve(live(file, undefined, options), port === undefined ? 0 : Number(port), (text) => recorded(file, text, options)).then((served) => {
       console.log(`a live session of ${file}: open ${served.url}`);
       console.log("stop it with Ctrl+C");
     });
