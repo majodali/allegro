@@ -512,8 +512,9 @@ item 6), not here.
    intermediate representation and its review would add files
    where this plan removes them.
 7. **Where they live.** Recommended:
-   `docs/book/kernel/specializer.md` and
-   `docs/book/standard/types.md`. `docs/book/standard/` holds the
+   a chapter named `specializer` in a new directory `kernel`
+   under `docs/book/`, and a chapter named `types` in
+   `docs/book/standard/`. `docs/book/standard/` holds the
    present tree's chapters until cut two; `type-system.md` there
    is the present tree's and goes with it.
 8. **The order.** Recommended: the type system first, since more
