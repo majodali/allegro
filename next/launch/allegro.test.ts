@@ -33,7 +33,11 @@ const TSX = import.meta.resolve("tsx");
 
 /** Runs the entry with these arguments and then `--kernel` with the variant in use, from `cwd`. */
 function allegro(args: readonly string[], options: { entry?: "allegro.ts" | "allegretto.ts"; cwd?: string; kernelFirst?: boolean } = {}) {
-  const kernel = ["--kernel", usedVariant()];
+  // The texts of these tests are Allegretto. `npm run allegro` reads the standard language where no source
+  // names one (the maintainer's ruling, built 2026-12-17), so each command here names Allegretto, as
+  // `npm run allegretto` does of itself. A command with nothing after it is left as given.
+  const named = (options.entry ?? "allegro.ts") === "allegro.ts" && args.length > 0 && !args.includes("--language") ? ["--language", "allegretto"] : [];
+  const kernel = [...named, "--kernel", usedVariant()];
   const all = options.kernelFirst === true ? [...kernel, ...args] : [...args, ...kernel];
   return spawnSync(process.execPath, ["--import", TSX, path.join(here, options.entry ?? "allegro.ts"), ...all], { cwd: options.cwd ?? ROOT, encoding: "utf8", timeout: 30000 });
 }
@@ -181,7 +185,7 @@ test("--untouched with no check in the phases is a finding: one line, exit 1, no
  */
 async function launchedHere(file: string, phases?: readonly string[]): Promise<LaunchOutcome> {
   // The entry reads a text, so its sources name the language (chunk Q11 (a text in the standard language, read by the engine)).
-  const resolved = resolveOnTerminal({ kernel: usedVariant(), ...(phases === undefined ? {} : { phases }) }, undefined, undefined, true);
+  const resolved = resolveOnTerminal({ kernel: usedVariant(), ...(phases === undefined ? {} : { phases }), language: "allegretto" }, undefined, undefined, true);
   const r = drive(fs.readFileSync(file, "utf8"), file, projectReader(file), kernelOf(resolved.kernel));
   assert.ok(r.ok);
   const records = r.records.map((x) => JSON.parse(encode(x.program)) as unknown);
@@ -349,10 +353,14 @@ test("the project's file sets the language and the command line overrides it; th
     const out = path.join(dir, "result.json");
     const sourceOf = (): string | undefined =>
       (JSON.parse(fs.readFileSync(out, "utf8")) as LaunchOutcome).result?.restsOn.configuration?.find((s) => s.setting === "language")?.source;
-    // With no file the launcher's default, Allegretto: a text of the standard language is refused by the driver.
-    const allegretto = entry([file("program"), "--result", out]);
-    assert.equal(allegretto.status, 1);
-    assert.deepEqual(seen(entry([file("prints"), "--result", out])), ["hello\n", "", 0]);
+    // With no file the launcher's default, the standard language: the text is read as it.
+    assert.deepEqual(seen(entry([file("program"), "--result", out])), ["3\n", "", 0]);
+    assert.equal(sourceOf(), "launcher");
+    // `npm run allegretto` is named after the other language, and reads it where no source names one:
+    // a text of the standard language is refused by the driver, and a text of Allegretto runs.
+    const other = (args: readonly string[]) => spawnSync(process.execPath, ["--import", TSX, path.join(here, "allegretto.ts"), ...args, "--kernel", usedVariant()], { cwd: ROOT, encoding: "utf8", timeout: 180000 });
+    assert.equal(other([file("program"), "--result", out]).status, 1);
+    assert.deepEqual(seen(other([file("prints"), "--result", out])), ["hello\n", "", 0]);
     assert.equal(sourceOf(), "launcher");
     fs.writeFileSync(path.join(dir, "allegro.json"), JSON.stringify({ language: "standard" }));
     assert.deepEqual(seen(entry([file("program"), "--result", out])), ["3\n", "", 0]);

@@ -168,8 +168,9 @@ npm run allegro -- f.alg            # emit and run a text and what it imports, u
                                     #   project's phases; `allegro run|check|test f.alg`
                                     #   names the phase (--input, --later and the flags of
                                     #   launch; --claims, --untouched, --summary, --result <file>;
-                                    #   --language standard has the engine read the text)
-npm run allegretto -- f.alg         # another name for npm run allegro
+                                    #   the engine reads the text as the standard language;
+                                    #   --language allegretto reads it as Allegretto)
+npm run allegretto -- f.alg         # the same command, reading Allegretto by default
 npm run bench:next                  # the speed tests on the new kernel and against
                                     #   the present tree; gates nothing (minutes; --kernel <name>)
 npx tsx next/trace/show.ts f.alg    # the trace page of a run: one .html file with the

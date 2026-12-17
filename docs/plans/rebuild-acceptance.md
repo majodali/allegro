@@ -4680,3 +4680,20 @@ PR #283 on 2026-11-20, for the work after milestone 3.
   the shipped records, above, for the kernel stream and this stream's
   checks. A command reads the shipped records from `dist/next-built/`
   under the working directory, so it runs from the repository's root.
+- **The default language, 2026-12-17.** The maintainer ruled the open
+  ask of the record above: `npm run allegro` reads the standard language
+  where no source names one. `DEFAULT_LANGUAGE` of
+  `next/launch/language.ts` is `standard`. `npm run allegretto` is named
+  after the other language and keeps it: `main` of
+  `next/launch/allegro.ts` and `resolveOnTerminal` of
+  `next/launch/terminal.ts` take the default of the command they run as,
+  and `next/launch/allegretto.ts` hands `allegretto`. The command line's
+  `--language` and the project's file's `"language"` override either, as
+  before. Existing assertions changed: the tests of
+  `next/launch/allegro.test.ts` hold texts of Allegretto, so their
+  helper `allegro` names `--language allegretto` on each command and
+  `launchedHere` resolves with it; the test of the setting's sources now
+  holds that `allegro` with no source reads a standard text and that
+  `allegretto` with no source refuses it and runs a text of Allegretto.
+  Checked: the launcher's, the checks', the engine reader's and the
+  configuration's test files, 190 tests, none failing.
