@@ -10,8 +10,9 @@ import * as http from "node:http";
 
 import { page } from "./build.js";
 import type { Live } from "./live.js";
-import type { EvaluateAsked, EvaluateGave, StepAsked, StepGave } from "./live-protocol.js";
-import { isShown, stopsOf } from "./page/model.js";
+import type { AgainAsked, AgainGave, EvaluateAsked, EvaluateGave, StepAsked, StepGave } from "./live-protocol.js";
+import { firstDifference, isShown, stopsOf } from "./page/model.js";
+import type { Recording } from "./recording.js";
 
 /** The most entries one answer advances past before the page may look up: a long run is answered in parts. */
 const ENTRIES = 20_000;
@@ -55,27 +56,53 @@ export function evaluatedFor(session: Live, asked: EvaluateAsked, heard: { thing
 }
 
 /**
+ * Records a whole run of the program's text: as it was where `text` is undefined, else as edited. It is a run
+ * of its own, apart from the session's.
+ */
+export type Rerun = (text: string | undefined) => Recording;
+
+/**
+ * Runs the text again as a page asks: a whole run of the text as edited, set against a whole run of the text
+ * as it was. `kept` holds the run of the text as it was, which is made once. The first run of a text in a
+ * kernel tells more than a later one, since it evaluates bindings of the language that later runs find
+ * evaluated: so the text as it was is run once before the run that is kept.
+ */
+export function comparedFor(rerun: Rerun, asked: AgainAsked, kept: { before?: Recording }): AgainGave {
+  if (kept.before === undefined) {
+    rerun(undefined);
+    kept.before = rerun(undefined);
+  }
+  const [before, after] = [kept.before, rerun(String(asked.text))];
+  const differs = firstDifference(before, after, asked.view);
+  return { before, after, ...(differs === undefined ? {} : { differs }) };
+}
+
+/**
  * Serves a session on a port of this machine, and gives the address of its page. One page at a time: the
  * server counts what it has sent, and a page opened again starts from the whole recording.
  */
-export function serve(session: Live, port = 0): Promise<{ readonly url: string; close(): void }> {
+export function serve(session: Live, port = 0, rerun?: Rerun): Promise<{ readonly url: string; close(): void }> {
   const heard = { things: 0, values: 0, sources: 0 };
+  const kept: { before?: Recording } = {};
   const server = http.createServer((req, res) => {
     if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
       const r = session.recording();
       [heard.things, heard.values, heard.sources] = [r.things.length, r.values.length, r.sources.length];
       session.changes();
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-      res.end(page(r, { standing: session.standing(), ...(session.paused() === undefined ? {} : { pause: session.paused() }) }));
+      res.end(page(r, { standing: session.standing(), ...(rerun === undefined ? {} : { again: true }), ...(session.paused() === undefined ? {} : { pause: session.paused() }) }));
       return;
     }
-    if (req.method === "POST" && (req.url === "/step" || req.url === "/evaluate")) {
+    if (req.method === "POST" && (req.url === "/step" || req.url === "/evaluate" || (req.url === "/again" && rerun !== undefined))) {
       const parts: Buffer[] = [];
       req.on("data", (c: Buffer) => parts.push(c));
       req.on("end", () => {
         try {
           const asked: unknown = JSON.parse(Buffer.concat(parts).toString("utf8"));
-          const gave = req.url === "/step" ? stepped(session, asked as StepAsked, heard) : evaluatedFor(session, asked as EvaluateAsked, heard);
+          const gave =
+            req.url === "/step" ? stepped(session, asked as StepAsked, heard)
+            : req.url === "/evaluate" ? evaluatedFor(session, asked as EvaluateAsked, heard)
+            : comparedFor(rerun as Rerun, asked as AgainAsked, kept);
           res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
           res.end(JSON.stringify(gave));
         } catch (e) {

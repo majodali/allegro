@@ -13,12 +13,12 @@ import { test } from "node:test";
 
 import { runFile } from "../ext/run.js";
 import { page } from "./build.js";
-import { ahead, stopsOf, bodyOf, factsAt, openAt, specializations, tellsLapsed, between, frames, indent, isOwn, isProgram, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, shownAt, stepOver, summary, topBindings, where } from "./page/model.js";
+import { ahead, stopsOf, bodyOf, firstDifference, factsAt, openAt, specializations, tellsLapsed, between, frames, indent, isOwn, isProgram, kept, lineOf, marked, onLines, position, runTo, shown, sourceName, step, stepLine, stepOut, shownAt, stepOver, summary, topBindings, where } from "./page/model.js";
 import { recorder } from "./record.js";
 import { RECORDING_VERSION, refusal, type Recording } from "./recording.js";
 import { live } from "./live.js";
 import { recorded } from "./run.js";
-import { evaluatedFor, stepped } from "./serve.js";
+import { comparedFor, evaluatedFor, stepped } from "./serve.js";
 
 const FILE = "pinned/main.alg";
 const TEXT = ["capability output", "f(n) => if n == 0 then 0 else f(n - 1)", "g(a) =>", "  b = a + 1", "  b * 2", "output.write(int.text(f(3)))", "output.write(int.text(g(4)))", ""].join("\n");
@@ -692,6 +692,62 @@ test("an expression asked for at a pause of a typed program is read in the stand
   assert.deepEqual(asked.ended.printed, ["24"]);
   assert.deepEqual(asked.ended.printed, plain.ended.printed);
   assert.deepEqual(asked.things.map((t) => `${t.steps} ${t.depth} ${t.text}`), plain.things.map((t) => `${t.steps} ${t.depth} ${t.text}`));
+});
+
+test("two recordings of a text and of the text edited first differ at the entry the edit changed", () => {
+  const before = pinned();
+  // Line 4 is `b = a + 1`, inside `g`. Edited, `g(4)` gives 12 where it gave 10.
+  const edited = TEXT.replace("b = a + 1", "b = a + 2");
+  const after = recorded(FILE, edited, { notation: "allegretto" });
+  assert.deepEqual(after.ended.printed, ["0", "12"]);
+  const all = { own: false };
+  const d = firstDifference(before, after, all)!;
+  // The 23 entries before are the same in both: all of `f(3)` and its printing, and the call `g(4)`.
+  assert.equal(d.same, 23);
+  assert.equal(line(before, d.before!), "- bound | b = 5");
+  assert.equal(line(after, d.after!), "- bound | b = 6");
+  // Under a view that hides bindings the first difference is the result of the call.
+  const noBound = firstDifference(before, after, { own: false, hidden: ["bound"] })!;
+  assert.equal(line(before, noBound.before!), "7:23 result | g(4) = 10");
+  assert.equal(line(after, noBound.after!), "7:23 result | g(4) = 12");
+  // A recording does not differ from itself, nor from one whose every entry was written a line lower: places are not compared.
+  assert.equal(firstDifference(before, before, all), undefined);
+  const moved: Recording = { ...before, things: before.things.map((t) => (t.at === undefined ? t : { ...t, at: [t.at[0], t.at[1] + 9, t.at[2] + 1, t.at[3], t.at[4] + 9, t.at[5] + 1, t.at[6]] as const })) };
+  assert.notEqual(where(moved, moved.things[0].at), where(before, before.things[0].at));
+  assert.equal(firstDifference(before, moved, all), undefined);
+  // One that ends sooner differs where it ends: it has no entry there, and the other has.
+  const shorter = recorded(FILE, TEXT.replace("output.write(int.text(g(4)))\n", ""), { notation: "allegretto" });
+  const ends = firstDifference(before, shorter, all)!;
+  assert.equal(ends.after, undefined);
+  assert.equal(ends.same, shorter.things.length);
+  assert.equal(line(before, ends.before!), "7:1 call | output.write(int.text(g(4)))");
+});
+
+test("the server runs a text again as edited, and sets it against a run of the text as it was, made once", () => {
+  const asked: (string | undefined)[] = [];
+  const rerun = (text: string | undefined): Recording => {
+    asked.push(text);
+    return recorded(FILE, text ?? TEXT, { notation: "allegretto" });
+  };
+  const kept: { before?: Recording } = {};
+  const edited = TEXT.replace("b = a + 1", "b = a + 2");
+  const gave = comparedFor(rerun, { text: edited, view: { own: false } }, kept);
+  // The text as it was is run twice, the first time so that the run kept is not the first in its kernel.
+  assert.deepEqual(asked, [undefined, undefined, edited]);
+  assert.deepEqual(gave.before.ended.printed, ["0", "10"]);
+  assert.deepEqual(gave.after.ended.printed, ["0", "12"]);
+  assert.deepEqual(gave.differs, firstDifference(pinned(), gave.after, { own: false }));
+  assert.equal(gave.differs?.same, 23);
+  assert.deepEqual(JSON.parse(JSON.stringify(gave)), gave);
+  // Asked again, the text as it was is not run again; the same text gives no difference.
+  const same = comparedFor(rerun, { text: TEXT, view: { own: false } }, kept);
+  assert.deepEqual(asked, [undefined, undefined, edited, TEXT]);
+  assert.equal(same.differs, undefined);
+  assert.equal(same.before, gave.before);
+  // A text that does not load is a recording with findings and no entries: it differs at the first entry.
+  const broken = comparedFor(rerun, { text: "f(n) => n +\n", view: { own: false } }, kept);
+  assert.ok(broken.after.ended.findings.length > 0);
+  assert.deepEqual(broken.differs, { same: 0, before: 0 });
 });
 
 test("what the server of a live session answers rebuilds the recording, a step at a time", () => {

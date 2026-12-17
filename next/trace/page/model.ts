@@ -184,6 +184,27 @@ export function shown(r: Recording, view: View): number[] {
   return out;
 }
 
+/**
+ * Where two recordings first differ, among the entries a view shows of each: `same` entries are the same in
+ * both, and `before` and `after` are the first of each that is not, undefined where that recording has no
+ * more. Two entries are the same where their kind and their words are. Their places are not compared: a
+ * line added to a text moves every part below it.
+ */
+export interface Differs {
+  readonly same: number;
+  readonly before?: number;
+  readonly after?: number;
+}
+
+/** The first entry at which a recording differs from one made before it, under a view; undefined where the view shows the same of both. */
+export function firstDifference(before: Recording, after: Recording, view: View): Differs | undefined {
+  const [was, is] = [shown(before, view), shown(after, view)];
+  let same = 0;
+  while (same < was.length && same < is.length && before.things[was[same]].kind === after.things[is[same]].kind && before.things[was[same]].text === after.things[is[same]].text) same++;
+  if (same === was.length && same === is.length) return undefined;
+  return { same, ...(same < was.length ? { before: was[same] } : {}), ...(same < is.length ? { after: is[same] } : {}) };
+}
+
 /** The steps a person takes forward: one entry, to another line, over, out, and to a marked line. */
 export type StepKind = "entry" | "line" | "over" | "out" | "mark";
 

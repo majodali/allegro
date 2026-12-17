@@ -6,8 +6,8 @@
 // Whose: the trace observer stream (lane T). Chunk T4 of docs/plans/trace-observer.md.
 
 import type { Evaluated, Pause, Standing } from "./live.js";
-import type { StepKind, View } from "./page/model.js";
-import type { Ended, Snapshot, Source, Thing } from "./recording.js";
+import type { Differs, StepKind, View } from "./page/model.js";
+import type { Ended, Recording, Snapshot, Source, Thing } from "./recording.js";
 
 /** A step asked of the server: its kind, the entry it is taken from, what the page shows, and the lines marked. */
 export interface StepAsked {
@@ -49,8 +49,26 @@ export interface EvaluateGave extends Evaluated {
   readonly values: readonly Snapshot[];
 }
 
+/** The program's text as edited in the page, to run again, and what the page shows. */
+export interface AgainAsked {
+  readonly text: string;
+  readonly view: View;
+}
+
+/**
+ * What running again gave: the recording of a whole run of the text as it was, the recording of a whole run
+ * of the text as edited, and where the second first differs from the first under the view asked with.
+ */
+export interface AgainGave {
+  readonly before: Recording;
+  readonly after: Recording;
+  readonly differs?: Differs;
+}
+
 /** How a session stands when its page opens. */
 export interface LiveStart {
   readonly standing: Standing;
+  /** True where the server runs a text again when the page asks (chunk T5). */
+  readonly again?: boolean;
   readonly pause?: Pause;
 }

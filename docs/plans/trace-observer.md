@@ -321,9 +321,53 @@ pull request merges.
 
 ## 7. Record
 
-**T5, second half: an expression at a pause — 2026-12-17, at its pull
-request.** The first half, the text edited and run again with the two
-recordings side by side, is not built yet.
+**T5, first half: the text edited and run again — 2026-12-17, at its
+pull request.** With it chunk T5 is built, and the stream's last chunk
+has landed. Closing the plan is the maintainer's.
+
+What is built:
+
+- `firstDifference` of `next/trace/page/model.ts`: where two
+  recordings first differ among the entries a view shows. Two entries
+  are the same where their kind and their words are. Places are not
+  compared, since a line added moves every part below it.
+- The server's `/again` (`comparedFor` of `next/trace/serve.ts`): a
+  whole run of the text as edited, set against a whole run of the
+  text as it was, each recorded apart from the session. The run of
+  the text as it was is made once, after a first run that is thrown
+  away.
+- The page of a live session: "Edit and run again" on the text's
+  pane opens a panel with the text to edit, the two runs side by
+  side from a few entries before the first that differs, and what
+  each printed. The session stays where it is.
+
+What the oracle reported: this stream's tests 36 of 36, two new. The
+pinned program with `b = a + 1` edited to `b = a + 2` differs after 23
+entries, at `b = 5` against `b = 6`; with bindings hidden, at the
+result of `g(4)`. In a headless browser a typed program edited from
+`w * 2` to `w * 3` showed `area(3, 4) = 24` beside `area(3, 4) = 36`,
+the same text run again showed no difference, and the session then ran
+to its end with no console errors.
+
+What was found:
+
+- **A text that differs only in comments or spacing gets the earlier
+  places.** The loader keeps a module by its identity, and an
+  identity leaves places out. So a text loaded after one that differs
+  from it only in layout is given the module made before, whose parts
+  name the earlier lines. Probed 2026-12-17: a comment line added
+  above a program left its first call at line 3 where it was then
+  written at line 4. The comparison is not misled, since it reads no
+  place, but the places shown beside the entries are the earlier
+  ones. Filed as B-228 (a text that differs only in layout gets the
+  earlier module's places).
+- **A page of a recording has no "Edit and run again"**: it has no
+  server to run a text.
+- **The session is not moved to the edited text.** Stepping the
+  edited text is a new session of it.
+
+**T5, second half: an expression at a pause — 2026-12-17, merged at
+pull request #565.**
 
 What is built:
 

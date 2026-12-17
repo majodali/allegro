@@ -1063,7 +1063,11 @@
   interactive, run in a web page, show the source being evaluated and
   the values/metadata of bindings, step through a trace - eventually
   adding debugger like features like step, run, breakpoints and
-  re-evaluate." Done when chunk T5 of the plan lands.
+  re-evaluate." Done when chunk T5 of the plan lands. T4, a live
+  session, merged at PR #528. T5 landed on 2026-12-17 in two parts:
+  an expression at a pause, PR #565, and the text edited and run
+  again, at its pull request. The stream's chunks are all built;
+  closing the plan is the maintainer's.
 - [ ] **B-224** (the knowledge plan's deferred steps) · L2 · Filed
   2026-12-17 at the maintainer's question. Steps 3, 4, 5 and 7 of
   `docs/plans/knowledge.md` §8 move the forms there are into the one
@@ -1102,6 +1106,18 @@
   Allegretto to JavaScript or Wasm for single functions, and others.
   Neither is designed. Done when each has a plan the maintainer has
   ruled, or is struck.
+- [ ] **B-228** (a text that differs only in layout gets the earlier
+  module's places) · L1 · Filed 2026-12-17 from the trace observer's
+  chunk T5. The loader keeps a module by its identity, and an
+  identity leaves places out. A text loaded in a kernel after one
+  that differs from it only in comments, blank lines or spacing is
+  given the module made before, so its parts name the lines of the
+  earlier text. Probed: a comment line added above a program left its
+  first call at line 3 where it was written at line 4. One process
+  that loads one text once does not meet it; a live trace session
+  that runs an edited text does, and so would a diagnostic placed in
+  such a text. Done when a text's parts name its own lines however it
+  was loaded, with a test that loads the two texts in one kernel.
 - [ ] **B-144** · T-docs · T-tooling · **"What's next" has no check, so a
   blocked item can be recommended as ready.** Raised by the maintainer,
   2026-09, after B-128 was proposed as unblocked while B-112 — named as its
