@@ -79,7 +79,7 @@
 //   language the language a text is read in, `allegretto` or `standard`
 //            (`LANGUAGES` of next/launch/language.ts), which the commands
 //            check (`languageFinding`), as they check `kernel`. The
-//            launcher's default is `allegretto` (`DEFAULT_LANGUAGE`).
+//            launcher's default is `standard` (`DEFAULT_LANGUAGE`).
 //
 // The sources, highest first (`SOURCES`): the command line, the project's
 // file, what is built into the launcher. No setting comes from the

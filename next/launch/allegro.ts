@@ -46,7 +46,8 @@
 // The language (chunk Q11 (a text in the standard language, read by the
 // engine)). The setting `language` (next/launch/language.ts) says what
 // reads the text: the command line's `--language <name>`, else the
-// project's file's `"language"`, else the launcher's default, `allegretto`.
+// project's file's `"language"`, else the launcher's default, `standard`
+// (under `npm run allegretto`, `allegretto`).
 // The result's sources name it as they name the others. A name that is no
 // language is refused before anything is read, as `--kernel` refuses one.
 //   allegretto  the text is read as Allegretto, by the bootstrap's driver
@@ -119,6 +120,7 @@ import { encode } from "../kernel/saved-program.js";
 import { PROJECT_FILE, readProjectFile, type Settings } from "../tools/configuration.js";
 import type { Inputs, LaunchOutcome, Plain } from "./launcher.js";
 import { kernelOf } from "./kernel-variant.js";
+import { DEFAULT_LANGUAGE, type Language } from "./language.js";
 import { projectReader } from "./node-files.js";
 import { claimLines, moduleLines, untouchedLines } from "./present.js";
 import { launchOnTerminal, resolveOnTerminal, terminalArguments } from "./terminal.js";
@@ -236,7 +238,7 @@ const refusedOutcome = (findings: readonly string[]): LaunchOutcome => ({ lines:
  * Runs the entry on the arguments, as the command `name`, such as
  * `npm run allegro`. Exits with the entry's exit code.
  */
-export async function main(argv: readonly string[], name: string): Promise<void> {
+export async function main(argv: readonly string[], name: string, byDefault: Language = DEFAULT_LANGUAGE): Promise<void> {
   if (argv.length === 0) {
     process.stderr.write(`${usage(name)}\n${NO_PROMPT}\n`);
     process.exit(2);
@@ -269,6 +271,7 @@ export async function main(argv: readonly string[], name: string): Promise<void>
     projectSettings(file, refuse),
     refuse,
     true,
+    byDefault,
   );
   const checking = resolved.configuration.phases?.some((p) => p.check === true) === true;
   if (shown.untouched && !checking) refuse(["--untouched lists what a check did not go into, and the phases include no check"]);

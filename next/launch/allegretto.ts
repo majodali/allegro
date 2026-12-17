@@ -2,7 +2,8 @@
 // rebuild's acceptance side), chunk Q14 (the commands), part 1). It runs
 // the same code, `main` of next/launch/allegro.ts, under its own name, so
 // the usage it prints names `npm run allegretto`, and nothing that spawns
-// this file changes. It stays until the tests have moved to `allegro`
+// this file changes. It reads Allegretto where no source names a language;
+// `npm run allegro` reads the standard language. It stays until the tests have moved to `allegro`
 // (the maintainer, 2026-12-01).
 //
 //   npm run allegretto -- <file.alg> [flags]
@@ -17,6 +18,7 @@
 
 import * as path from "path";
 import { main } from "./allegro.js";
+import { ALLEGRETTO } from "./language.js";
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname))
-  await main(process.argv.slice(2), "npm run allegretto");
+  await main(process.argv.slice(2), "npm run allegretto", ALLEGRETTO);
