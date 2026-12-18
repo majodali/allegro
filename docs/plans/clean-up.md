@@ -617,3 +617,121 @@ whose work is not built.
 ### 11.7 Terms introduced
 
 No terms introduced.
+
+## 12. One home for the decisions: proposed 2026-12-18
+
+Ask 6 of §6 was ruled as recommended: `next/decisions.json` moved
+to `docs/`, and the inventory deleted "once checked to hold
+nothing the data lacks". The check was made. The inventory holds
+what the data lacks, so the recommendation cannot be carried out
+as worded, and this section proposes what to do.
+
+### 12.1 What each file holds
+
+Both hold 256 decisions. The count was 231 when phase 1 closed,
+and decisions were added after.
+
+`next/decisions.json`, 261 lines, has one row for each decision:
+its title, part, chapter and type; `present`, its status against
+the present tree; `owner`, a stream; `state`, where it stands in
+the new tree (68 are `written`, 188 `none`); and `unit`, the file
+under `next/` that realises it. It does not say what the decision
+decides.
+
+`docs/plans/book-pass-inventory.md`, 4,680 lines, has for each
+decision:
+
+| Field | Entries | Characters | What it is |
+|---|---|---|---|
+| Decides | 256 | 97,000 | the decision, in one to five sentences |
+| Depends on | 256 | 31,000 | the decisions it rests on, by title |
+| Options recorded | 256 | 41,000 | the alternatives that were not taken |
+| Significance | 256 | 17,000 | a number from 1 to 5, and a reason |
+| Notes | 489 | 159,000 | how the entry changed in each review |
+| Sources | 256 | 37,000 | documents of the present tree, and records |
+| Status, Type, Chapter | 256 each | 28,000 | what the data file repeats |
+| Label, Rationale kind | 256 each | 23,000 | classifications made for the review |
+| Held finding | 83 | 16,000 | a fault of the present tree |
+| Units, Book home | 135, 89 | 10,000 | places in the present tree and its book |
+| Use case, Worked example | 57, 16 | 10,000 | examples, mostly of Part V |
+
+Around the decisions it has 630 lines more: a table of contents
+with a summary of each chapter, the findings held, the maintainer's
+motivations for the tour, a map of the present tree's chapters,
+the open questions, and a key of identifiers.
+
+### 12.2 The proposal
+
+**One file, in Markdown, that people read:** a file named
+`ruled-decisions` under `docs/`. A decision is a statement in prose, and
+97,000 characters of prose are not read or reviewed inside the
+strings of a data file.
+
+Each decision keeps six things:
+
+- its title, as a heading under its part and its chapter;
+- what it decides;
+- what it depends on;
+- the options recorded;
+- its type, and its significance as a number;
+- its state in the new tree and its unit, which move in from the
+  data file.
+
+`next/decisions.json` is removed. The tool that checks it,
+`next/tools/decision-map.ts`, reads the one file: it parses the
+inventory already. The corpus tool, which reads decision titles
+from the data file, reads them through the same parser.
+
+What goes: Notes, Sources, Label, Rationale kind, the reason
+beside a significance, Units, Book home, Held finding, `present`
+and `owner`. Each describes the review that made the inventory,
+the present tree, or the streams. Use cases and worked examples
+are kept where the decision is of Part V, where they say what the
+decision means.
+
+Of the 630 lines around the decisions, the summary of each chapter
+is kept under the chapter's heading. The rest goes.
+
+By lines: 4,941 in the two files become about 1,900 in one.
+
+### 12.3 The records beside the inventory
+
+Twelve records are left in `docs/records/book-pass/`, 3,529
+lines. Eight are of the review that made the decisions: the six
+decision reviews, the close of phase 1 and the audit of Part II.
+They hold the rulings by which a decision reads as it does, and
+the decision as ruled is in the one file. Recommended: the eight
+go with the inventory. The other four are not of the decisions and
+are left for the survey of §3.4.
+
+The two adversarial reviews are named by the inventory's open
+questions as 31 issues, none ruled. They are not in this
+directory's twelve; where they are, and whether the 31 issues are
+still open, is checked before anything that names them is removed.
+
+### 12.4 Asks
+
+1. **The one file is Markdown, named `ruled-decisions`, under
+   `docs/`.**
+   Recommended: yes. This changes the letter of ask 6 as ruled,
+   which named the data file as the one kept.
+2. **The six things kept for each decision (§12.2).** Recommended:
+   yes.
+3. **What goes (§12.2).** Recommended: yes. Each is in the
+   repository's history.
+4. **`present` and `owner` go now**, before cut two. Recommended:
+   yes. `owner` names streams that are suspended. `present` says
+   how the present tree stands against a decision, and nothing
+   reads it but the check that it matches the inventory.
+5. **The eight records of the decision review go with the
+   inventory (§12.3).** Recommended: yes.
+6. **The order.** Recommended: one pull request that writes the
+   file from the two by a script, changes the two tools and their
+   tests, and removes the inventory, the data file and the eight
+   records. The script is run once and not kept. The pull request
+   states a count for each field before and after, and is read by
+   the maintainer before it merges.
+
+### 12.5 Terms introduced
+
+No terms introduced.
