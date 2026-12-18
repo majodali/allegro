@@ -555,8 +555,8 @@ What a value shows is what the method `shown` of its type gives.
 `error e` gives a value of the type `Error` that carries a field
 `error`.
 
-**Standing, not ruled.** Five matters of `String` are built and
-have not been ruled. The tests hold them as what is built.
+**The unit of a text.** Five matters of `String` were ruled on
+2026-12-18 to stand as built.
 
 1. A text is bytes. A length, a place and a count are in bytes,
    and the case of a text moves the 26 letters of ASCII only.
@@ -602,10 +602,10 @@ refuses. Nothing falls back to a primitive.
 A conversion is the left operand's method's to make. `Int` and
 `Float` make none: `1 + 1.5` refuses with "no + of Int and Float".
 
-A method of a built-in type takes a second operand of that type by
-name. A value of a type that draws `Int` is refused as the second
-operand of a sign of `Int`, though a parameter typed `Int` accepts
-it.
+A sign of a built-in type takes a second operand that conforms to
+the type. So a value of a type that draws `Int` is the second
+operand of a sign of `Int`, as it is the argument of a parameter
+typed `Int`: with `Loud` drawing `Int`, `1 + Loud(4)` is `5`.
 
 `==` asks the method `eq`. Between values of two types it is
 false. `!=` is `not` of what `eq` gives.
@@ -622,9 +622,10 @@ language a method is read by its name and called: `x.shown()`, and
 the bound method kept and called later"; "`and` and `or` give what
 `&&` and `||` give: they are looser than every sign, `or` is
 looser than `and`, and the second operand is evaluated only where
-it is needed". The refusal of `Int` and `Float` is held by the
-text `next/ext/standard/mixed.main.alg`. No test holds the rule of
-the second operand of a type that draws `Int`.
+it is needed". The refusal of `Int` and `Float`, and the second
+operand, are held by "a sign of a built-in type takes a second
+operand that conforms to the type: a value of a type that draws
+it, and not one of another type of bits".
 
 ## 14. Notation
 

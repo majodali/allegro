@@ -906,6 +906,17 @@ test("a type with fields does not conform to `Int`: its values are structures", 
   assert.equal(standard(`${point}f(n: Int): Int => n\nprint(f(p))\n`).refuted, "a claim that is not true");
 });
 
+// Ruled 2026-12-18. Until then the second operand was of the type by name, and `1 + Loud(4)` refused with
+// "no + of Int and Loud" where a parameter typed `Int` accepted the same value.
+test("a sign of a built-in type takes a second operand that conforms to the type: a value of a type that draws it, and not one of another type of bits", () => {
+  const loud = "Loud = Type.define({twice: (self) => self + self}, Int)\nPos = Int.where(n => n > 0)\n";
+  const r = standard(`${loud}print(Loud(4) + 1)\nprint(1 + Loud(4))\nprint(Loud(4) + Loud(4))\nprint(Loud(4).twice())\nprint(10 - Pos(3))\nprint(2 < Loud(4))\nprint("abc".slice(0, Loud(2)))\n`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["5", "5", "8", "8", "7", "true", "ab"]], told(r));
+  assert.equal(refusedBy(`${loud}print(1 + 1.5)\n`), "no + of Int and Float");
+  assert.equal(refusedBy(`${loud}Wide = Type.define({w: (self) => 1}, Float)\nprint(1 + Wide(1.5))\n`), "no + of Int and Wide");
+  assert.equal(refusedBy(`${loud}P = Type.define({x: Int})\nprint(1 + P(2))\n`), "no + of Int and P");
+});
+
 // Signatures (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md section 7).
 test("`Function.of` writes a signature with no body, and a function conforms to it by its own signature", () => {
   const r = standard(`F = Function.of([Int, Int], Bool)

@@ -576,6 +576,25 @@ is wanted before a setter can be written or used. Recommended: it
 is taken with the notation, when a case asks for it, and the
 chapter states that a member is not written.
 
+### 11.5.3 Rulings, 2026-12-18
+
+All as recommended.
+
+- **The chapter on the type system** merged as written
+  (`docs/book/standard/types.md`).
+- **Ask 5, element facts**: the specializer's chapter states the
+  form of `docs/plans/knowledge.md` §11.2.
+- **The form that gives a value with one field changed** waits
+  for a case. The chapter states that no member is written.
+- **The second operand of a sign of a built-in type** is accepted
+  where it conforms to the type. Built the same day: with `Loud`
+  drawing `Int`, `1 + Loud(4)` is `5`. It refused before, where a
+  parameter typed `Int` accepted the same value.
+- **The five matters of `String` never ruled** stand as built: a
+  text is bytes; `toString` is `shown`; `split` and `replace`
+  refuse an empty text to find; `indexOf("")` is 0; the bytes
+  that are blank.
+
 ### 11.6 What it comes to
 
 About 11,500 lines of records become two chapters of 600 to 900
