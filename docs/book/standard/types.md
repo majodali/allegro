@@ -703,6 +703,4 @@ of the value, in one `when`".
 ## 15. Ruled and not built
 
 What is ruled of the type system and not built is listed in one
-backlog item, which is added when the records this chapter
-replaces are removed (section 11 of `docs/plans/clean-up.md`).
-Until then the records under `docs/records/book-pass/` hold it.
+item of `docs/backlog.md`: B-229 (the type system: what is ruled and not built).

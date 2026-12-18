@@ -1,5 +1,5 @@
 {
- "_": "Documents the clean-up of docs/plans/clean-up.md removed. A reference to one of these paths is a reference to history and passes the reference lint (scripts/doc-ref-lint.ts). Each is in the repository's history: the commit named here is the last that holds the first of them, and `git log --diff-filter=D -- <path>` finds the last that holds any. A path leaves this list when no document names it any more; the list goes when it is empty.",
+ "_": "Documents the clean-up of docs/plans/clean-up.md removed. A reference to one of these paths is a reference to history and passes the reference lint (scripts/doc-ref-lint.ts). Each is in the repository's history: the commit named here is the last that holds the first of them, and `git log --diff-filter=D -- <path>` finds the last that holds any. A path leaves this list when no document names it any more; the list goes when it is empty. The nineteen records under docs/records/book-pass/ that the chapters docs/book/kernel/specializer.md and docs/book/standard/types.md replaced were removed on 2026-12-18; `last_commit_with_records_replaced_by_chapters` is the last commit that holds them.",
  "last_commit_with_all": "716e2c955253347809f72f6f2fa9ba642fb8983c",
  "paths": [
   "docs/CHANGELOG.md",
@@ -48,6 +48,26 @@
   "docs/records/book-pass/f1-readme.md",
   "docs/records/book-pass/k16-specializer-diagnosis.md",
   "docs/records/concepts-analyses.md",
-  "docs/records/rebuild/backlog-under-the-freeze.md"
- ]
+  "docs/records/rebuild/backlog-under-the-freeze.md",
+  "docs/records/book-pass/one-evaluation-proposal.md",
+  "docs/records/book-pass/what-is-known.md",
+  "docs/records/book-pass/claim-knowledge.md",
+  "docs/records/book-pass/parameters-looked-up.md",
+  "docs/records/book-pass/kernel-apply.md",
+  "docs/records/book-pass/told-to-an-observer.md",
+  "docs/records/book-pass/k17-metadata-fields-proposal.md",
+  "docs/records/book-pass/k18-capability-bounds-proposal.md",
+  "docs/records/book-pass/k19-origins-proposal.md",
+  "docs/records/book-pass/conforming-type.md",
+  "docs/records/book-pass/types-and-conformance.md",
+  "docs/records/book-pass/type-define.md",
+  "docs/records/book-pass/generic-types.md",
+  "docs/records/book-pass/types-members-census.md",
+  "docs/records/book-pass/m4-types-seam.md",
+  "docs/records/book-pass/m4-types-surface.md",
+  "docs/records/book-pass/m4-types-slice.md",
+  "docs/records/book-pass/standard-notation-scope.md",
+  "docs/records/book-pass/reserved-words-and-shadowing.md"
+ ],
+ "last_commit_with_records_replaced_by_chapters": "fc03bb7fb44adfa1fc83f5b02f6e910c5910c6cd"
 }

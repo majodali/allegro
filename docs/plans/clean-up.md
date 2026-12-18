@@ -595,6 +595,18 @@ All as recommended.
   refuse an empty text to find; `indexOf("")` is 0; the bytes
   that are blank.
 
+### 11.5.4 Done, 2026-12-18
+
+Both chapters are merged: `docs/book/standard/types.md` and
+`docs/book/kernel/specializer.md`. The nineteen records of §11.3
+are removed, and `scripts/doc-ref-gone.json` lists them, so a
+reference to one is a reference to history. The backlog holds what
+is ruled and not built in two items, one for each chapter.
+
+Comments in the code under `next/` still name the records, about
+130 times, each beside the date of a ruling. They are left as
+references to history.
+
 ### 11.6 What it comes to
 
 About 11,500 lines of records become two chapters of 600 to 900

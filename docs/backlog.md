@@ -1118,6 +1118,84 @@
   that runs an edited text does, and so would a diagnostic placed in
   such a text. Done when a text's parts name its own lines however it
   was loaded, with a test that loads the two texts in one kernel.
+- [ ] **B-229** (the type system: what is ruled and not built) · L2 ·
+  Filed 2026-12-18, when the records that held these rulings were
+  removed (`docs/plans/clean-up.md` §11). The chapter
+  `docs/book/standard/types.md` states what is built. Each line is
+  one ruling; none is urgent, and each is built when a case asks.
+  - The form that gives a value with one field changed, and with
+    it a setter: a computed member's `set`, which gives a new
+    value. Ruled 2026-12-18 to wait for a case.
+  - More than one constructor: another signature of `new`, or a
+    function beside `new`.
+  - A form that defines a type; any value receiving the name it is
+    bound to, by a method the binding form asks.
+  - A type's name as a symbol of its module: the backlog item on a
+    type's name, above.
+  - Member records as values of a type `Member`.
+  - A private member of a type, by a key the kernel makes at a
+    run. It needs a proposal.
+  - `Function.of` writing a place with no type, a default, or a
+    rest parameter.
+  - The notation `Int & _ > 0`, read as `Int.where(_ => _ > 0)`.
+  - Type to type, a constraint found to follow from another.
+  - Generic types: more than one type argument; a value as an
+    argument, as `Vector[3]`; a generic type that names itself;
+    `Function[…]`.
+  - Type variables in a signature, and with them the type of what
+    `map` gives.
+  - The reversed method: asking the second operand's type where
+    the first's refuses.
+  - A binding within a form's meaning being private unless made
+    with a binding function; a form's parameter having a name and
+    a nonterminal.
+  - Of the notation, by milestone: refinements, body clauses and
+    capability bounds; the grammar block; blocks in braces.
+  - Left out by design, each needing its own ruling to come back:
+    laws, `construct`, `Type.distinct`, `readonly`, unions.
+  - How a failure of the type `Error` is handled: no form handles
+    one.
+  Done when each line is built, struck, or moved to an item of its
+  own.
+- [ ] **B-230** (the specializer: what is ruled and not built) · L0 ·
+  L2 · Filed 2026-12-18, with the item above and for the same
+  reason. The chapter `docs/book/kernel/specializer.md` states what
+  is built. The deferred steps of `docs/plans/knowledge.md`, the
+  program built to be kept, and the value put off that does not
+  keep its count have items of their own, above.
+  - The conforming half of what is known of a type: where only a
+    conforming type is known, the signatures are used, and an
+    element is known from a declared `Array[Int]`.
+  - The record of a program's exact types, of its overrides, and
+    of what was assumed, checked when the program changes.
+  - A bound on the facts of a path, set by tests, with the order
+    in which they are dropped.
+  - A field's registration saying when two of its values are one;
+    for `type`, where the names are equal.
+  - A parameter's set from its argument.
+  - A set of the types of a structure's entries: today nothing is
+    said of entries of two types.
+  - The function a loop applies, for a list built in a loop.
+  - A read or a count carried into a choice that a call of an
+    instance gives. Tried, and not merged.
+  - A general structure carried into the branches of a choice.
+  - Transformations by a proved law, judged by gain over cost.
+    They wait for laws and for the standard language.
+  - Shipping a function made: the saver does not take one.
+  - Origins: a value carrying a description of where it was
+    computed. The decision stands; the design was held and no ask
+    of it was ruled.
+  - A rule of the specializer written as an Allegro function under
+    a budget, and who may add one. Open, not ruled.
+  - The three forms of a function that calls itself that throw a
+    fault have no test: a case that reaches each.
+  - How a function that reaches itself through other functions is
+    handled has no test or case.
+  - `next/kernel/interface.ts` still documents a function
+    specialized where it was made, and the outcome "as written".
+    Both were removed.
+  Done when each line is built, struck, or moved to an item of its
+  own.
 - [ ] **B-144** · T-docs · T-tooling · **"What's next" has no check, so a
   blocked item can be recommended as ready.** Raised by the maintainer,
   2026-09, after B-128 was proposed as unblocked while B-112 — named as its
