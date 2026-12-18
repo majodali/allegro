@@ -25,10 +25,8 @@
 // refused, and nothing here gives a parameter a default. So `String.slice` takes a start and an end and
 // `String.replace` a text to find and its replacement, and the forms with the end or a count left out are not
 // built (the end of a slice, and the count of `replace`, wait for an optional argument).
-// NOT RULED, and standing until the chapter "Types as values" decides the unit of a text (ruled 2026-12-04 on
-// the fourth harness-decided trial): that a text is bytes; that `toString` is `shown`; that `split` and
-// `replace` refuse an empty text to find; that `indexOf("")` is 0; which bytes are blank. The tests hold them
-// as what is built, not as what is decided.
+// Ruled 2026-12-18 to stand as built: that a text is bytes; that `toString` is `shown`; that `split` and
+// `replace` refuse an empty text to find; that `indexOf("")` is 0; which bytes are blank.
 // A text is bytes: a length, a place and a count of a `String` are in bytes, and the case of a text moves the
 // 26 letters of ASCII and no other byte. A `slice` past the end stops at the end, and a negative place or count is refused.
 // `toString` of `Int`, `Float` and `Bool` is `shown`: the one function is bound to both names.
@@ -44,8 +42,14 @@ import value
 
 typed = value.typed
 
-// The other operand of a sign, where it is of the type the method takes; a refusal otherwise.
-other(t, sign, b) => if has_type(b, t) then b else refuse("no " ++ sign ++ " of " ++ t.name ++ " and " ++ type_of(b).name)
+// The other operand of a sign, where it conforms to the type the method takes; a refusal otherwise (ruled
+// 2026-12-18). The type is one of the built-in types of bits, which holds methods and no constraint, so a value
+// conforms where its type has that name, or says the same kind of value and holds a member under each symbol
+// of each method that can be drawn. It is the rule of next/ext/standard/lib/conformance.alg, which this module
+// cannot import, with the parts a built-in type of bits leaves nothing to ask taken out.
+other(t, sign, b) => if has_type(b, t) || drew(type_of(b), t) then b else refuse("no " ++ sign ++ " of " ++ t.name ++ " and " ++ type_of(b).name)
+drew(bt, t) => count(bt) > 2 && key(bt, 2) == `values && bt.values == t.values && holds_under(bt.members, t.members, 0)
+holds_under(have, asked, i) => i == members.size(asked) || (!members.drawable(members.nth(asked, i)) || members.under(have, members.nth(asked, i).symbols[0], 0) >= 0) && holds_under(have, asked, i + 1)
 export truth(b) => typed(b, Bool)
 // Equal: of one type, and the same.
 equal(t) => (a, b) => truth(type_of(b).name == t.name && a == b)
