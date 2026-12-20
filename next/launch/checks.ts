@@ -4,7 +4,7 @@
 // configurations, and what a result holds), part 7,
 // docs/plans/rebuild-acceptance.md §7).
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "Check reaches every claim": "The phase chooses which of those are
 //    evaluated too, by the project's configuration; the kernel has no
 //    default for it", and "A configuration may require more, such as that

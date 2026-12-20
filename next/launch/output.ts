@@ -1,7 +1,7 @@
 // The output capability (B-196 (the rebuild's acceptance side), chunk Q7
 // (the minimal launcher), docs/plans/rebuild-acceptance.md §5).
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "A capability is a named set of effectful primitives"
 //   "The terminal and the browser ship output, timers and HTTP"
 //

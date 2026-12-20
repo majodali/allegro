@@ -55,7 +55,7 @@ cache — amend it upstream, never here.
 - **File-level map + evalSource pipeline:** `docs/book/implementation-map.md`
 - **Durable design truth per area:** `docs/book/` (structures, type system, core types, effects, pattern matching, grammar, modules)
 - **Plans:** `docs/plans/` — read `README.md` (manifest) first
-- **The rebuild (2026-11-13):** `docs/plans/rebuild.md` is the program: the code is rebuilt to the ruled decisions of `docs/plans/book-pass-inventory.md` in a new tree `next/`, beside the present one. Read its §4 (paths and lanes), §5 (milestones) and §8 (how the two sessions meet) before any work; the orchestrating session's stream is `docs/plans/rebuild-acceptance.md`
+- **The rebuild (2026-11-13):** `docs/plans/rebuild.md` is the program: the code is rebuilt to the ruled decisions of `docs/ruled-decisions.md` in a new tree `next/`, beside the present one. Read its §4 (paths and lanes), §5 (milestones) and §8 (how the two sessions meet) before any work; the orchestrating session's stream is `docs/plans/rebuild-acceptance.md`
 - **What's next:** `docs/backlog.md` · **What landed:** the merged pull requests (the changelog was removed by the clean-up of `docs/plans/clean-up.md`) · **v1 dispositions:** `V1-INVENTORY.md`
 - **Consumables:** `docs/book/getting-started.md`, `docs/book/language-reference.md` (syntax by example), `docs/book/grammar-formalism.md`, `docs/book/proving-in-allegro.md`
 
@@ -152,8 +152,8 @@ npm run build:next                  # the records the tests and the standard lan
 npm run test:next:reference         # this stream's tests again on the reference kernel
                                     #   (next/launch/reference-run.ts loads them); a change
                                     #   passes on both variants — IN CI
-npm run lint:decisions              # next/decisions.json against the inventory's
-                                    #   decisions — IN CI
+npm run lint:decisions              # docs/ruled-decisions.md: every decision has each
+                                    #   field, a known state and a unit that exists — IN CI
 npm run lint:corpus                 # next/corpus/cases.json is consistent — IN CI
 npm run harness:next                # the Allegretto programs of next/corpus/allegretto/
                                     #   on the new kernel, by milestone

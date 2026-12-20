@@ -7,7 +7,7 @@
 // calls of primitive functions. It is the reference: small and plain,
 // with no attempt at speed.
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "The kernel is passive", "What the kernel's interface offers",
 //   "No interface call writes a bare claim outcome", "Limits are step budgets",
 //   "Seven representation kinds", "Expressions are values, forming a DAG",

@@ -2,7 +2,7 @@
 // acceptance side), chunk Q16 (the capabilities the launchers ship),
 // part 3, docs/plans/rebuild-acceptance.md §5).
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "A capability is a named set of effectful primitives"
 //
 // It is the maintainer's check output, in the words of 2026-11-21 (the

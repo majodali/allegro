@@ -25,23 +25,22 @@
 //                                           becomes, decisions, milestone and
 //                                           an optional note; run the check after
 //   npx tsx next/tools/corpus.ts --rename-decision "<old>" "<new>"
-//                                           follow a decision the inventory
+//                                           follow a decision that was
 //                                           retitled: every case that lists
 //                                           the old title, or cites it as its
 //                                           ruling, takes the new one. Run it
-//                                           after decision-map.ts --sync
-//                                           --rename; it refuses a new title
-//                                           the map does not hold
+//                                           after decision-map.ts --rename;
+//                                           it refuses a new title that is
+//                                           no decision
 //   npx tsx next/tools/corpus.ts --follow-renames
 //                                           the same for every former title
-//                                           the map records (a row's `was`)
-//                                           that a case still cites
+//                                           a decision records (its Formerly
+//                                           lines) that a case still cites
 //   npx tsx next/tools/corpus.ts --by-decision
-//                                           one line per decision of the map,
-//                                           in its order: its owner and the
-//                                           number of cases that list it, by
-//                                           class; then the decisions no case
-//                                           lists
+//                                           one line per decision, in the
+//                                           decisions' order: the number of
+//                                           cases that list it, by class;
+//                                           then the decisions no case lists
 //   npx tsx next/tools/corpus.ts --by-decision "<title>"
 //                                           the ids of the cases that list
 //                                           that decision, each with its class
@@ -76,10 +75,10 @@
 // check until --sync; the cases are in the stable order; class, ruling,
 // becomes, decisions and milestone obey the rules of docs/plans/
 // rebuild-acceptance.md §1 and §5 row Q2, against the titles of
-// next/decisions.json. A case that cites a title the map records as a
-// decision's former one passes, and the summary counts it, so the kernel
-// stream can retitle a decision without editing the corpus; --follow-renames
-// then moves the cases.
+// docs/ruled-decisions.md. A case that cites a title a decision records as
+// its former one passes, and the summary counts it, so a decision can be
+// retitled without editing the corpus; --follow-renames then moves the
+// cases.
 //
 // What it cannot catch. Whether a test body really tests what its name
 // says, or a `file:` or grammar2 test really compares the pins (the runner
@@ -95,10 +94,11 @@
 import * as fs from "fs";
 import * as path from "path";
 import { spawnSync } from "child_process";
+import { DECISIONS_PATH, readDecisions } from "./decision-map.js";
 
 export const CASES_PATH = "next/corpus/cases.json";
 export const REGISTERED_PATH = "next/corpus/registered-tests.json";
-export const DECISIONS_PATH = "next/decisions.json";
+export { DECISIONS_PATH };
 export const SUITE_INDEX = "src/test/index.ts";
 
 export const CLASSES = ["survives", "changes", "detail"] as const;
@@ -266,8 +266,8 @@ export const NOTE =
   "A pin case is one '// expect:' line of a program the present tree's suite runs against its pins (id pin:<file>#<ordinal>, the line and the pinned text exactly); " +
   "a test case is one test the suite registers (id test:<module without src/test/ and .ts>:<name>, #2 for a second test of one name in one module). " +
   "Pins come first by file then ordinal, tests by module then registration. id, kind, file, line, expect, module and name are derived and rewritten by next/tools/corpus.ts --sync; " +
-  "class (null, survives, changes, detail), ruling and becomes (required when class is changes: a decision title of next/decisions.json and the new result), " +
-  "decisions (titles of next/decisions.json) and milestone (1 to 9, required when class is survives or changes) are edited by hand and kept by --sync. " +
+  "class (null, survives, changes, detail), ruling and becomes (required when class is changes: a decision title of docs/ruled-decisions.md and the new result), " +
+  "decisions (titles of docs/ruled-decisions.md) and milestone (1 to 9, required when class is survives or changes) are edited by hand and kept by --sync. " +
   "Checked by npm run lint:corpus.";
 
 /** The id part of a module: `src/test/base.ts` -> `base`, `src/boundary-tests.ts` -> `boundary-tests`. */
@@ -534,8 +534,7 @@ export function presentPins(root: string, registered: RegisteredTest[]): { pins:
 }
 
 export function decisionTitles(root: string): Set<string> {
-  const map = JSON.parse(fs.readFileSync(path.join(root, DECISIONS_PATH), "utf-8")) as { rows: { title: string }[] };
-  return new Set(map.rows.map((r) => r.title));
+  return new Set(readDecisions(root).map((d) => d.title));
 }
 
 /**
@@ -558,16 +557,16 @@ export function renameDecision(corpus: Corpus, from: string, to: string): { corp
   return { corpus: { ...corpus, cases }, changed };
 }
 
-export interface DecisionCases { title: string; owner: string; survives: string[]; changes: string[]; detail: string[] }
+export interface DecisionCases { title: string; survives: string[]; changes: string[]; detail: string[] }
 
 /**
  * The cases by decision: for each decision, in the order given, the ids of
  * the cases that list it, by class. A case that lists a title not among the
  * decisions is skipped here; the check reports it.
  */
-export function casesByDecision(decisions: { title: string; owner: string }[], corpus: Corpus): DecisionCases[] {
+export function casesByDecision(decisions: { title: string }[], corpus: Corpus): DecisionCases[] {
   const rows = new Map<string, DecisionCases>();
-  for (const d of decisions) rows.set(d.title, { title: d.title, owner: d.owner, survives: [], changes: [], detail: [] });
+  for (const d of decisions) rows.set(d.title, { title: d.title, survives: [], changes: [], detail: [] });
   for (const c of corpus.cases) {
     if (c.class === null) continue;
     for (const t of new Set(c.decisions)) rows.get(t)?.[c.class].push(c.id);
@@ -575,11 +574,10 @@ export function casesByDecision(decisions: { title: string; owner: string }[], c
   return [...rows.values()];
 }
 
-/** The former titles the decision map records (each row's `was`), each with the decision's title now. */
+/** The former titles the decisions record (each one's Formerly lines), each with the decision's title now. */
 export function formerTitles(root: string): Map<string, string> {
-  const map = JSON.parse(fs.readFileSync(path.join(root, DECISIONS_PATH), "utf-8")) as { rows: { title: string; was?: string[] }[] };
   const out = new Map<string, string>();
-  for (const r of map.rows) for (const t of r.was ?? []) out.set(t, r.title);
+  for (const d of readDecisions(root)) for (const t of d.was) out.set(t, d.title);
   return out;
 }
 
@@ -643,7 +641,7 @@ function main(): void {
   if (argv[0] === "--rename-decision") {
     const [from, to] = [argv[1], argv[2]];
     if (!from || !to) { console.error('--rename-decision takes two titles: "<old>" "<new>"'); process.exit(1); }
-    if (!decisionTitles(root).has(to)) { console.error(`"${to}" is no decision of ${DECISIONS_PATH}; run decision-map.ts --sync --rename first`); process.exit(1); }
+    if (!decisionTitles(root).has(to)) { console.error(`"${to}" is no decision of ${DECISIONS_PATH}; run decision-map.ts --rename first`); process.exit(1); }
     const r = renameDecision(JSON.parse(fs.readFileSync(casesFile, "utf-8")) as Corpus, from, to);
     if (r.changed.length === 0) { console.error(`no case lists or cites "${from}"`); process.exit(1); }
     fs.writeFileSync(casesFile, serializeCorpus(r.corpus));
@@ -666,21 +664,19 @@ function main(): void {
   }
 
   if (argv[0] === "--by-decision") {
-    const map = JSON.parse(fs.readFileSync(path.join(root, DECISIONS_PATH), "utf-8")) as { rows: { title: string; owner: string }[] };
     const corpus = JSON.parse(fs.readFileSync(casesFile, "utf-8")) as Corpus;
-    const rows = casesByDecision(map.rows, corpus);
+    const rows = casesByDecision(readDecisions(root), corpus);
     if (argv[1]) {
       const row = rows.find((r) => r.title === argv[1]);
       if (!row) { console.error(`no decision titled "${argv[1]}" in ${DECISIONS_PATH}`); process.exit(1); }
       const byId = new Map(corpus.cases.map((c) => [c.id, c]));
       for (const cls of CLASSES) for (const id of row[cls]) console.log(`${cls}\t${byId.get(id)!.milestone ?? "-"}\t${id}`);
-      console.log(`${row.title} (owner ${row.owner}): survives ${row.survives.length}, changes ${row.changes.length}, detail ${row.detail.length}`);
+      console.log(`${row.title}: survives ${row.survives.length}, changes ${row.changes.length}, detail ${row.detail.length}`);
       return;
     }
-    for (const r of rows) console.log(`${r.owner}\t${r.survives.length}\t${r.changes.length}\t${r.detail.length}\t${r.title}`);
+    for (const r of rows) console.log(`${r.survives.length}\t${r.changes.length}\t${r.detail.length}\t${r.title}`);
     const none = rows.filter((r) => r.survives.length + r.changes.length + r.detail.length === 0);
-    const owners = [...new Set(rows.map((r) => r.owner))].sort();
-    console.log(`decisions ${rows.length} · listed by a case ${rows.length - none.length} · listed by none ${none.length} (${owners.map((o) => `${o} ${none.filter((r) => r.owner === o).length}`).join(", ")}) — columns: owner, survives, changes, detail, title`);
+    console.log(`decisions ${rows.length} · listed by a case ${rows.length - none.length} · listed by none ${none.length} — columns: survives, changes, detail, title`);
     return;
   }
 

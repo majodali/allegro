@@ -9,7 +9,7 @@
 // engine), for the setting `language`). It closes B-059 (the project root
 // file) as far as this part goes.
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "Configuration is all the information that determines an execution",
 //    as far as the settings below go
 //   "Configuration sources have a priority, and a result says which

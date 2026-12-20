@@ -29,7 +29,7 @@
   obligations; proof-plane `proofValEqual` unification with protocol
   equality; further strict gates from the §6 pre-approved queue
   (`Ordered` totality for sorts)
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Equality and laws" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Equality and laws" of `docs/ruled-decisions.md`.
 ## Banded tail (not yet sequenced)
 
 ### L1 — extension substrate (M2)
@@ -37,33 +37,33 @@
 ### L2 — Standard (M3)
 
 - [ ] **B-040** · Qualified import (`import math.round`); re-exports
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Reaching a member" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Reaching a member" of `docs/ruled-decisions.md`.
 - [ ] **B-041** · Collections: Map/Set as typed generic structures;
   persistent representations (S4)
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Types as values" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Types as values" of `docs/ruled-decisions.md`.
 - [ ] **B-042** · Scalar type builder (`Scalar(bitLength)`) + packed Bits
   structures (S4)
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Types as values" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Types as values" of `docs/ruled-decisions.md`.
 - [ ] **B-043** · User-defined type declaration syntax (sugar for
   extend/where/distinct/interface — deferred until API patterns settle)
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "The surface language" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "The surface language" of `docs/ruled-decisions.md`.
 - [ ] **B-044** · Error handling surface (try/catch or channel-consuming
   equivalent — design with S6 error-channel removal rules)
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "The surface language" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "The surface language" of `docs/ruled-decisions.md`.
 - [ ] **B-045** · Regular expressions (stdlib + literal syntax)
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "The surface language" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "The surface language" of `docs/ruled-decisions.md`.
 - [ ] **B-046** · Configurable mutability: linear types, transient
   mutation, transient→immutable finalization (structures.md §13)
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Values" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Values" of `docs/ruled-decisions.md`.
 - [ ] **B-048** · Algebraic effects (`perform`/`handle`/`resume`; needs
   continuations — see B-072)
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Effects" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Effects" of `docs/ruled-decisions.md`.
 - [ ] **B-049** · Patterns as boolean expressions with unification
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Contracts" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Contracts" of `docs/ruled-decisions.md`.
 - [ ] **B-050** · Variance + type constraints (`where T: Comparable`) —
   absorbed conceptually by knowledge-on-type-values (S5); surface design
   remains
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Types as values" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Types as values" of `docs/ruled-decisions.md`.
 - **See also B-180** (recursion handling under partial evaluation), filed after B-179: a review of the inline cutoff and of the unfolding of recursive calls; B-100 (soundness review of the cutoff) holds the soundness thread.
 
 ### L2 — provability capability (M4)
@@ -72,18 +72,18 @@
   capabilities, D3 information flow, D4 behavioral budgets, D5 declared
   intent (source: `docs/plans/archive/crystal-proving-curry.md`) —
   revalidate against v2 before scheduling
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Effects" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Effects" of `docs/ruled-decisions.md`.
 - [ ] **B-053** · Phase G expansion: provable stdlib rewrite (sort/search
   + algebraic theorems on map/filter/reduce)
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Claims and proofs" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Claims and proofs" of `docs/ruled-decisions.md`.
 - [ ] **B-054** · PCP H5 proof catalog (`proofs.json` per project).
   v1 implementation preserved at branch `archive/v1-references`
   (parent 0546daa, `allegro catalog`) — pre-rework, reference only
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/ruled-decisions.md`.
 - [ ] **B-055** · PCP H6 multi-strategy parallel prover orchestration
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/ruled-decisions.md`.
 - [ ] **B-056** · PCP H7 effort budgets, escalation, reproducibility
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/ruled-decisions.md`.
 - [ ] **B-057** · Phase C polish. **Scope SETTLED at B-014 (2026-08,
   CT-R gate passed)** — `docs/book/standard/contracts.md` §10:
   (a) relocate an UNDISCHARGED `requires` check to the call site, which
@@ -96,36 +96,36 @@
   (d) contracts in the verdict / `obligations` / assumption ledger — an
   undischarged `requires` is a pending obligation and today reaches
   `inspect` only (CT-R6); (e) `ensures` referencing params, not just `_`
-  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Contracts" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Contracts" of `docs/ruled-decisions.md`.
 ### T-build (M6)
 
 - [ ] **B-059** · Project root file (structure, phases, deps)
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Configuration" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Configuration" of `docs/ruled-decisions.md`.
 - [ ] **B-063** · Tree shaking via partial evaluation
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Saved programs and export" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Saved programs and export" of `docs/ruled-decisions.md`.
 - **See also B-181** (the hard-coded precompile and compile-time phases), filed after B-179: the evaluator and the runtime fix two phases, where B-061 designs a configurable pipeline.
 
 ### T-tooling (M7)
 
 - [ ] **B-064** · Execution tracing + step-through debugging
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/ruled-decisions.md`.
 - [ ] **B-065** · REPL improvements (multi-line, error display, completion)
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/ruled-decisions.md`.
 - **See also B-175** (the tooling chapter's findings), filed after B-172: eleven defects in the CLI and its documentation, among them the REPL's missing continuation (B-065 owns that fix).
 - [ ] **B-066** · Expression-graph processing (query/transform/rewrite)
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/ruled-decisions.md`.
 - [ ] **B-067** · LSP / IDE integration
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/ruled-decisions.md`.
 - [ ] **B-068** · Review UX (v1 "Phase J"): semantic summary as the primary
   reviewable artifact, drill-down to code
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/ruled-decisions.md`.
 ### T-host
 
 - [ ] **B-070** · Browser runtime packaging (core is browser-compatible)
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "The launchers we ship" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "The launchers we ship" of `docs/ruled-decisions.md`.
 - [ ] **B-071** · Async I/O capabilities: filesystem, networking, process,
   WebSocket, timers (env-provided, effect-labeled)
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "The launchers we ship" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "The launchers we ship" of `docs/ruled-decisions.md`.
 - **See also B-176** (the host chapter's findings), filed after B-175: five defects in the web bundle, the sandbox and the host rules, among them a web bundle that fails to load in a browser (B-070 packages the browser runtime).
 
 ### T-backend (M8)
@@ -138,7 +138,7 @@
 
 - [ ] **B-078** · Module versioning + compatibility; dependency
   resolution; registry
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Saved programs and export" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Saved programs and export" of `docs/ruled-decisions.md`.
 
 ### Track R — public release
 
@@ -238,13 +238,13 @@
     in the vm-loaded bundle (B-093 progress above; plan §8). The deploy
     is the maintainer's. Next: C2 or D3 as a pilot plan demands, for the
     maintainer to say
-  - **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Plans as outcome graphs" of `docs/plans/book-pass-inventory.md`.
+  - **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Plans as outcome graphs" of `docs/ruled-decisions.md`.
 - [ ] **B-080** · Vivace DSL candidates (post-pilot roster): logic
   programming, constraint programming, data modeling, numerical methods,
   software-systems modeling, workflow/process, automatic reasoning, UI
   modeling, data/analytics; semantic-model variants (functional/
   imperative/mixed) as extensions
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Models" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Models" of `docs/ruled-decisions.md`.
 - [ ] **B-082** · Model composition patterns (cross-domain predicates,
   arbitration, multi-domain [impl, proof] explosion risk), as described in
   Vision §4 (the Vivace hypothesis; one of the seven gaps)
@@ -253,7 +253,7 @@
     system model composed with the planning model (row SY1) and a
     documentation model composed with both (row DC1), each admitted by a
     ruling after the loop has run.
-  - **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Models" of `docs/plans/book-pass-inventory.md`.
+  - **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Models" of `docs/ruled-decisions.md`.
 - [ ] **B-083** · AI iteration loop — usable failure modes (residuals the
   agent can't discharge; surfacing; time-boxing; shared artifact with
   B-081), as described in Vision §4 (one of the seven gaps)
@@ -263,7 +263,7 @@
     verified by the kernel, an LLM-free path and the LLM worker,
     authorship and the ledger; first slice delivered by the
     planning-loop stream at L7, PR #192.
-  - **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/plans/book-pass-inventory.md`.
+  - **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/ruled-decisions.md`.
 - [ ] **B-084** · Constraint-set completeness — organizational process
   research (external interviews; longest critical path), as described in
   Vision §4 (one of the seven gaps)
@@ -274,7 +274,7 @@
   **Under the freeze (2026-11-17)**: still needed, outside the rebuild, as classed in `docs/records/rebuild/backlog-under-the-freeze.md`.
 - [ ] **B-086** · Escape-hatch awareness tooling ("you're cycling on this
   rule — options"); posture per `docs/book/vision.md` §5 principle 4
-  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/plans/book-pass-inventory.md`.
+  **Under the freeze (2026-11-17)**: still needed, acceptance stream, chapter "Tools" of `docs/ruled-decisions.md`.
 - [ ] **B-105** · L2 · **Union types — redesign or leave retired.**
   *(Note added 2026-08: whatever the redesign, it lands on the D48(a)
   entry-sequence composite, not on the map-plus-dense-region one — the
@@ -330,7 +330,7 @@
     the inheritance explicit at all three. Paths that re-stamp their own shape
     (`buildRefinedType`, `buildDistinctType`) needed nothing. Gate green at
     1197 on the first run
-  - **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Types as values" of `docs/plans/book-pass-inventory.md`.
+  - **Under the freeze (2026-11-17)**: still needed, kernel stream, chapter "Types as values" of `docs/ruled-decisions.md`.
 
 - [~] **B-107** · L0 · **Naming and declaration debt found by the concept
   spine (S1, T0–T1).** **(a)(b)(c)(e)(f) LANDED at campaign chunk C9,
@@ -750,7 +750,7 @@
   decision's title, what was run, what it showed. It stops the work
   that depends on the decision. The review session brings each line to
   the maintainer, records the ruling in
-  `docs/plans/book-pass-inventory.md`, and checks the line off; no
+  `docs/ruled-decisions.md`, and checks the line off; no
   other session does. Filed 2026-11-13 by the rebuild program's plan
   (`docs/plans/rebuild.md` §8). The lines below are rulings to record
   in the inventory, not evidence to bring.
@@ -799,7 +799,7 @@
      only, and `use` brings the bindings and the notation, to the end of
      the block it is written in, since the text asks for it. Recorded
      in `next/corpus/scenarios/README.md`, "Rulings of 2026-11-15".
-  Lines 1 to 9 were recorded in `docs/plans/book-pass-inventory.md` on
+  Lines 1 to 9 were recorded in `docs/ruled-decisions.md` on
   2026-11-16 by the review session, each in a note of that date.
   10. "Limits are step budgets"; the maintainer's ruling of 2026-11-17 in the acceptance stream's session, on the speed tests of milestone 3.
       A recursion's depth is bounded by the step budget and by memory
@@ -811,7 +811,7 @@
       nonzero number included, where the present tree takes it as true.
       The decision's text does not say so yet. Recorded in the same
       entry.
-  Lines 10 and 11 were recorded in `docs/plans/book-pass-inventory.md`
+  Lines 10 and 11 were recorded in `docs/ruled-decisions.md`
   on 2026-11-17 by the review session, each in a note of that date.
   12. "A text can change the grammar it is read in"; the maintainer's ruling of 2026-11-17 in the acceptance stream's session, on B-037 (embeddable grammars).
       The parser engine does not change within a text. The grammar it
@@ -820,7 +820,7 @@
   13. "An interface is a type drawn from, not instantiated"; the maintainer's ruling of 2026-11-17 in the acceptance stream's session, on B-116 (an interface's two guarantees).
       An interface refuses a method body, where the present tree
       discards it with no diagnostic. Recorded in the same entry.
-  Lines 12 and 13 were recorded in `docs/plans/book-pass-inventory.md`
+  Lines 12 and 13 were recorded in `docs/ruled-decisions.md`
   on 2026-11-17 by the review session, each in a note of that date.
 - [ ] **B-198** (first out-of-scope finding of the acceptance stream) ·
   L0 · Placeholder, reserved by `docs/plans/rebuild-acceptance.md`.
@@ -896,7 +896,7 @@
   record), so a module is shipped as written. Step 4 was measured
   from outside the launcher (§16) and ruled 2026-12-05 to come from
   a build: B-220 (a program built to be kept). Step 5 is written
-  into the decisions of `docs/plans/book-pass-inventory.md`
+  into the decisions of `docs/ruled-decisions.md`
   (2026-12-05). The experiments were read a second time (§20,
   2026-12-05): three rules built, five of thirteen cases on par with
   code written by hand. A structure known in part and a symbol known

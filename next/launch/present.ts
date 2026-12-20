@@ -4,7 +4,7 @@
 // file makes the lines a person reads of it. It adds no analysis: each
 // line is made from the result alone.
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "A module's summary is the weakest strength among its claims": the
 //    first thing shown of a module is one word, and the detail is one
 //    flag away

@@ -6,7 +6,7 @@ reads. Every example is run by the suite, so none can drift from the
 engine: the modules `lib/examples_*.test.alg` by `next/ext/ext.test.ts`,
 and the texts of `examples/` by `next/ext/examples.test.ts`.
 
-The rules are the decisions of `docs/plans/book-pass-inventory.md`,
+The rules are the decisions of `docs/ruled-decisions.md`,
 chapters "Parsing", "Changing the grammar" and "The parser engine". Each
 entry there names its example.
 

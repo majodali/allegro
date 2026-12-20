@@ -77,7 +77,7 @@
 // written as the other kernel names are (`KERNEL_NAMES`). forms.md does
 // not state the six yet.
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "Allegretto is a small language for the kernel and nothing else"
 //   "A saved program is a recorded sequence of interface calls": the
 //     record constructs values only

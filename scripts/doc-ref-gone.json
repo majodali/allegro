@@ -1,5 +1,5 @@
 {
- "_": "Documents the clean-up of docs/plans/clean-up.md removed. A reference to one of these paths is a reference to history and passes the reference lint (scripts/doc-ref-lint.ts). Each is in the repository's history: the commit named here is the last that holds the first of them, and `git log --diff-filter=D -- <path>` finds the last that holds any. A path leaves this list when no document names it any more; the list goes when it is empty. The nineteen records under docs/records/book-pass/ that the chapters docs/book/kernel/specializer.md and docs/book/standard/types.md replaced were removed on 2026-12-18; `last_commit_with_records_replaced_by_chapters` is the last commit that holds them.",
+ "_": "Documents the clean-up of docs/plans/clean-up.md removed. A reference to one of these paths is a reference to history and passes the reference lint (scripts/doc-ref-lint.ts). Each is in the repository's history: the commit named here is the last that holds the first of them, and `git log --diff-filter=D -- <path>` finds the last that holds any. A path leaves this list when no document names it any more; the list goes when it is empty. The nineteen records under docs/records/book-pass/ that the chapters docs/book/kernel/specializer.md and docs/book/standard/types.md replaced were removed on 2026-12-18; `last_commit_with_records_replaced_by_chapters` is the last commit that holds them. The decision inventory docs/plans/book-pass-inventory.md and the eight records of the review that made it were removed on 2026-12-20, when docs/ruled-decisions.md became the one home of the decisions; `last_commit_with_decision_inventory` is the last commit that holds them, and next/decisions.json with them.",
  "last_commit_with_all": "716e2c955253347809f72f6f2fa9ba642fb8983c",
  "paths": [
   "docs/CHANGELOG.md",
@@ -67,7 +67,17 @@
   "docs/records/book-pass/m4-types-surface.md",
   "docs/records/book-pass/m4-types-slice.md",
   "docs/records/book-pass/standard-notation-scope.md",
-  "docs/records/book-pass/reserved-words-and-shadowing.md"
+  "docs/records/book-pass/reserved-words-and-shadowing.md",
+  "docs/plans/book-pass-inventory.md",
+  "docs/records/book-pass/dr1-part-1-the-bet.md",
+  "docs/records/book-pass/dr2-part-2-the-kernel.md",
+  "docs/records/book-pass/dr3-part-3-syntax-and-modules.md",
+  "docs/records/book-pass/dr4-part-4-the-standard-language.md",
+  "docs/records/book-pass/dr5-part-5-vivace.md",
+  "docs/records/book-pass/dr6-part-6-building-and-running.md",
+  "docs/records/book-pass/phase-1-close.md",
+  "docs/records/book-pass/part-2-audit.md"
  ],
- "last_commit_with_records_replaced_by_chapters": "fc03bb7fb44adfa1fc83f5b02f6e910c5910c6cd"
+ "last_commit_with_records_replaced_by_chapters": "fc03bb7fb44adfa1fc83f5b02f6e910c5910c6cd",
+ "last_commit_with_decision_inventory": "e3f8088e31de304732ae7d1f92b304212858e356"
 }

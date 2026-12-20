@@ -2,7 +2,7 @@
 // (the capabilities the launchers ship), part 1,
 // docs/plans/rebuild-acceptance.md §5).
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "A capability is a named set of effectful primitives"
 //   "The terminal and the browser ship output, timers and HTTP": the
 //    capability for making HTTP requests
