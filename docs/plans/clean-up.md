@@ -809,3 +809,111 @@ tree's, which goes whole at cut two.
 ### 12.6 Terms introduced
 
 No terms introduced.
+
+## 13. Cut two measured: proposed 2026-12-21
+
+§3.1 left one thing unmeasured before cut two: how many corpus
+cases need the present tree run live. It is measured here, with
+what else the new tree still takes from the present one. Three of
+§3.1's statements were found out of date.
+
+### 13.1 What was measured
+
+**The pins need nothing recorded.** The corpus has 613 pin cases
+in 71 programs. Each case already holds the line the present tree
+prints, in its `expect` field: 613 of 613. No case needs the
+present tree run to know its answer. §3.1 expected a piece of work
+here; there is none.
+
+**The pinned programs are not in the new tree.** The 71 programs
+are under `tests/` (61) and `demos/` (10), 4,238 lines. A pin
+names its program by path and line. Tests of the new tree also read
+programs from `tests/`.
+
+**A test case is a name, and its condition is in the present
+suite.** The corpus has 1,374 test cases. 1,235 are due at a
+milestone: 1,005 must survive and 230 change by a ruling. A case
+holds the test's module and name, its decisions and its milestone.
+What the test asserts is the body of the test, in 19 modules of
+the present tree, 18,046 lines. When those go, the body is in
+history only.
+
+**How far the cases are realised.** A case is realised when a
+passing program under `next/corpus/allegretto/` names it. Of 1,846
+cases due, 173 are realised and 1,673 are not. So most of the
+bodies are still to be read by whoever realises them.
+
+**The first notation's reader needs three files, not all of
+`src/grammar2/`.** `next/bootstrap/allegretto-grammar.ts` loads
+`base-grammar.ts`, `engine.ts` and `types.ts` of `src/grammar2/`,
+2,736 lines, and they import nothing but each other. §3.1 said
+7,300 lines. The other six files of that directory import the
+present evaluator and go with it.
+
+**Four things in `next/` run or read the present tree:**
+
+| What | Where | What it does |
+|---|---|---|
+| The calibration | `next/corpus/harness.ts --present` | runs each pinned program on the present tree and compares |
+| The corpus's source | `next/tools/corpus.ts`, `registered-tests.json` | lists the present suite's tests, and fails when the list differs |
+| The census | `next/bootstrap/census.ts` | reads test bodies under `src/` |
+| The speed comparison | `next/corpus/speed/` | times the present tree beside the new one |
+
+Of the four, the corpus's check runs in CI.
+
+### 13.2 What is proposed
+
+1. **The 71 pinned programs are copied under `next/corpus/`**,
+   keeping their paths, so a pin's path and line still name its
+   line. The corpus's check keeps comparing each pin's `expect`
+   with the program's `// expect:` line.
+2. **A test case keeps its name, and its body stays in history
+   under a tag.** The tag is put on the last commit that holds
+   the present tree. The corpus's note names the tag, and a case's
+   module and name find the body there. The alternative is to copy
+   the 19 modules, 18,046 lines, under `next/corpus/` as text that
+   nothing compiles or runs. It keeps the bodies one search away,
+   at the cost of 18,000 lines of code that refers to files that
+   no longer exist.
+3. **The corpus becomes its own source.** The list of registered
+   tests, the listing of the present suite and the commands that
+   synchronise with it go. The check keeps what it holds of a
+   case's class, ruling, decisions and milestone.
+4. **The calibration, the census and the present side of the speed
+   comparison go.** Each needs the present tree to run.
+5. **The three files of the first notation's reader move under
+   `next/bootstrap/`**, and the rest of `src/` goes. They go at
+   milestone 8, as ruled.
+6. **What goes:** `src/` but those three files (48,752 lines),
+   `lib/` (2,765), `tests/` (3,608), `demos/` (2,310), `grammar/`
+   (384), `bench/` (1,360), `pcp/` (1,321), `web/` (2,784),
+   `website/` (5,299), `deploy.sh`, and the present tree's gate:
+   the suite's commands, the shard script, the plane, unit, load
+   and boundary lints and their four baselines. About 70,000
+   lines. `CLAUDE.md` is rewritten to the new tree's commands and
+   invariants.
+7. **Milestone 9's condition.** `docs/plans/rebuild.md` says the
+   program is done when every case passes on the new tree, the
+   parser engine written in Allegro has replaced the bootstrap
+   parser, and the present tree is deleted. After cut two the
+   third clause is met early. The wording is the maintainer's.
+
+The book's chapters on the present tree are not in this cut. They
+are documents, and belong to the survey of §3.4.
+
+### 13.3 Asks
+
+1. **Test cases: the tag, or a copy of the 19 modules (§13.2
+   item 2).** Recommended: the tag.
+2. **Who makes the tag.** A tag is a push outside this session's
+   branch. Recommended: the session pushes one tag, named
+   `present-tree`, on the commit before cut two merges.
+3. **Items 1 and 3 to 6 of §13.2.** Recommended: yes.
+4. **Milestone 9's wording (item 7).** Recommended: the third
+   clause is struck when cut two merges, and the other two stand.
+5. **Cut two is one pull request, read by the maintainer before
+   it merges.** Recommended: yes. It removes about 70,000 lines.
+
+### 13.4 Terms introduced
+
+No terms introduced.
