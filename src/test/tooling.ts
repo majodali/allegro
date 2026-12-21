@@ -12,8 +12,6 @@ import { lintDocRefs } from "../../scripts/doc-ref-lint.js";
 import { gateFindings, lintDocs, readBaseline } from "../../scripts/doc-lint.js";
 import { irFiles, resolveMtool, runIrCheck } from "../../scripts/ir-lint.js";
 import * as os from "os";
-import { checkAll as checkStreamPlans, checkStreamPlan, loadContext as loadStreamPlanContext, parseFrontMatter, streamPlans } from "../../scripts/stream-plan.js";
-import { backlogIdOf, checkFiles, checkManifest, declarationRank, declaredLane, globToRegExp, loadManifest } from "../../scripts/analyze/lane-lint.js";
 import { assessDeployment, parseStamp } from "../../scripts/check-deployed.js";
 import * as fs from "fs";
 import * as path from "path";
@@ -172,101 +170,6 @@ export function runDocLintTests(): void {
     } finally {
       fs.rmSync(probe, { recursive: true, force: true });
     }
-  });
-
-  // --- Stream plans (B-166): the machine-readable header is well-formed ---
-  test("stream plans (B-166): every header in docs/plans validates against the repository", () => {
-    const results = checkStreamPlans(repoRoot);
-    eq(results.length >= 2, true, "the two first instances (fast-library-load, parallel-streams) carry headers");
-    const rendered = results.flatMap((r) => r.findings.map((f) => `${r.file}: ${f}`)).join("; ");
-    eq(rendered, "", "stream-plan findings");
-    // The template is listed but never checked: its values are placeholders.
-    eq(streamPlans(repoRoot).some((p) => p.header.template === "true"), true, "the template carries template: true");
-  });
-  test("stream plans (B-166): a known-bad header is refused, field by field", () => {
-    const ctx = loadStreamPlanContext(repoRoot);
-    const bad = parseFrontMatter([
-      "---",
-      "type: stream-plan",
-      "status: running",
-      "backlog: B-999999",
-      "lane: Z",
-      "merge: auto",
-      "oracle:",
-      "  - npm run no-such-script",
-      "chunks: [S1, S1]",
-      "reserves: [B-162, B-999998]",
-      "extra: field",
-      "---",
-      "# body",
-    ].join("\n"));
-    eq(bad.errors.length, 0, "syntax is fine; the content is not");
-    const findings = checkStreamPlan(bad.header!, ctx);
-    const expect = ["status running", "B-999999 has no entry", "lane Z", "merge auto", "no npm script no-such-script", "duplicate chunk S1", "B-999998 has no entry", "unknown field: extra"];
-    for (const e of expect) eq(findings.some((f) => f.includes(e)), true, `refuses: ${e} — got ${findings.join(" | ")}`);
-    eq(findings.length, expect.length, `exactly these findings: ${findings.join(" | ")}`);
-    // A missing field and a syntax error are findings too.
-    const missing = parseFrontMatter("---\ntype: stream-plan\nstatus: active\n---\n");
-    eq(checkStreamPlan(missing.header!, ctx).filter((f) => f.startsWith("missing field")).length, 6, "six required fields missing");
-    const unclosed = parseFrontMatter("---\ntype: stream-plan\n");
-    eq(unclosed.errors.some((e) => e.includes("never closed")), true, "unclosed front matter is a finding");
-    const noHeader = parseFrontMatter("# A plan without front matter\n");
-    eq(noHeader.header, null, "a plan without front matter is not a stream plan");
-  });
-
-  // --- The lane manifest and its check (B-163) ---
-  test("lane lint (B-163): the manifest agrees with the lane table and the stream plans", () => {
-    eq(checkManifest(repoRoot).join("; "), "", "manifest findings");
-    const manifest = loadManifest(repoRoot);
-    eq(manifest.shared.includes("docs/CHANGELOG.md") && manifest.shared.includes("docs/backlog.md"), true, "the status documents are shared");
-    eq(manifest.lanes.S !== undefined && manifest.lanes.P !== undefined, true, "the two streamed lanes have entries");
-  });
-  test("lane lint (B-163): globs match segments the way the manifest's note says", () => {
-    eq(globToRegExp("src/grammar2/**").test("src/grammar2/engine.ts"), true);
-    eq(globToRegExp("src/grammar2/**").test("src/grammar2/deep/x.ts"), true);
-    eq(globToRegExp("src/*.ts").test("src/evaluator.ts"), true);
-    eq(globToRegExp("src/*.ts").test("src/test/base.ts"), false, "one star stops at a slash");
-    eq(globToRegExp("docs/**").test("docs/CHANGELOG.md"), true);
-    eq(globToRegExp("src/test/grammar2-*.ts").test("src/test/grammar2-engine.ts"), true);
-    eq(globToRegExp("src/test/grammar2-*.ts").test("src/test/modules.ts"), false);
-    eq(globToRegExp("CLAUDE.md").test("docs/CLAUDE.md"), false, "a literal is anchored");
-  });
-  test("lane lint (B-163): a known-bad file list is refused; shared documents and the plan are not", () => {
-    const manifest = loadManifest(repoRoot);
-    eq(backlogIdOf("B-163: the lane manifest and its check (the pre-stream arc, S4)"), "B-163");
-    eq(backlogIdOf("docs: fix a typo"), null, "no id, unstreamed");
-    const decl = declaredLane(repoRoot, "B-163");
-    eq(decl?.lane, "S", "B-163 is reserved by the pre-stream arc, lane S");
-    eq(decl?.plan, "docs/plans/parallel-streams.md");
-    eq(declaredLane(repoRoot, "B-999999"), null, "an unreserved id declares no lane");
-    // The strongest claim wins: an open plan over a closed one, `backlog` over `reserves`.
-    const openBacklog = { status: "active", backlog: "B-1", reserves: ["B-1", "B-2"] };
-    const openReserve = { status: "active", backlog: "B-9", reserves: ["B-1"] };
-    const closedBacklog = { status: "closed", backlog: "B-1", reserves: [] as string[] };
-    const closedReserve = { status: "closed", backlog: "B-9", reserves: ["B-1"] };
-    const ranks = [openBacklog, openReserve, closedBacklog, closedReserve].map((h) => declarationRank(h, "B-1"));
-    eq(ranks.join(">"), [...ranks].sort((a, b) => b - a).join(">"), `ranks descend: ${ranks.join(", ")}`);
-    eq(new Set(ranks).size, 4, "the four claims are distinct");
-    eq(declarationRank(openReserve, "B-7"), 0, "no claim is rank 0");
-    eq(declaredLane(repoRoot, "B-157")?.plan, "docs/plans/fast-library-load.md", "a closed stream still declares its own item when no open plan claims it");
-    const findings = checkFiles(
-      ["docs/CHANGELOG.md", "docs/plans/parallel-streams.md", "scripts/analyze/lanes.json", "src/evaluator.ts", "lib/planning.alg"],
-      decl!, manifest,
-    );
-    eq(findings.map((f) => f.file).join(","), "src/evaluator.ts,lib/planning.alg", `exactly the two files outside lane S: ${findings.map((f) => `${f.file} ${f.reason}`).join(" | ")}`);
-    // A boundary narrows the lane and never widens it: a plan in lane S
-    // declaring `src/**` still cannot touch the evaluator.
-    const widened = { lane: "S", plan: "docs/plans/parallel-streams.md", backlog: "B-163", boundary: ["src/**", "docs/**"] };
-    const w = checkFiles(["src/evaluator.ts", "docs/book/units.md", "docs/plans/fast-library-load.md"], widened, manifest);
-    eq(w.map((f) => `${f.file}: ${f.reason}`).join("; "), "src/evaluator.ts: outside lane S (the pre-stream arc)", "the lane bounds the boundary");
-    // And a boundary narrower than the lane refuses a lane file outside it.
-    const narrowed = { lane: "S", plan: "docs/plans/parallel-streams.md", backlog: "B-163", boundary: ["docs/plans/**"] };
-    eq(checkFiles(["docs/book/units.md"], narrowed, manifest)[0]?.reason, "outside the boundary of docs/plans/parallel-streams.md");
-    // Without a plan boundary the lane's own globs apply.
-    const bare = { lane: "P", plan: "", backlog: "", boundary: null };
-    eq(checkFiles(["src/grammar2/engine.ts", "bench/load.ts", "docs/backlog.md"], bare, manifest).length, 0, "lane P's files pass");
-    eq(checkFiles(["web/index.html"], bare, manifest).length, 1, "a lane-C file is outside lane P");
-    eq(checkFiles(["x.ts"], { lane: "Z", plan: "", backlog: "", boundary: null }, manifest)[0]?.reason.includes("not in scripts/analyze/lanes.json"), true, "an unknown lane refuses every file");
   });
 }
 

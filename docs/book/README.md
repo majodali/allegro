@@ -101,7 +101,7 @@ Planned under L2, revalidation-gated (backlog register): `standard/proofs.md`,
 
 Outside the order check. `../decisions.md` · `../backlog.md` ·
 `../CHANGELOG.md` · `../documentation-census.md` · `../audits.md` ·
-`../../V1-INVENTORY.md` · `../records/concepts-analyses.md` (record: the analysis
+`../records/concepts-analyses.md` (record: the analysis
 passes and measured rulings behind Part 0 of the spine, moved out
 verbatim 2026-10-20; read for the argument, the outcomes are in
 `concepts.md` Part 0) · `../records/book-pass/f1-readme.md` (record: the

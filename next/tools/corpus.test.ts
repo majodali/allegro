@@ -251,7 +251,7 @@ test("a case on a decision's former title passes and is counted; a title that is
 test("the committed inventory is consistent with the present tree, by a fresh dry listing", () => {
   const r = checkRepository(ROOT);
   assert.deepEqual(r.findings, []);
-  assert.match(r.summary, /^corpus: 1992 cases · pins 613 · tests 1379 · /);
+  assert.match(r.summary, /^corpus: 1987 cases · pins 613 · tests 1374 · /);
 });
 
 test("the committed files are in the serialisers' form, one entry per line", () => {
