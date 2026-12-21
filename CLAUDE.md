@@ -56,7 +56,7 @@ cache — amend it upstream, never here.
 - **Durable design truth per area:** `docs/book/` (structures, type system, core types, effects, pattern matching, grammar, modules)
 - **Plans:** `docs/plans/` — read `README.md` (manifest) first
 - **The rebuild (2026-11-13):** `docs/plans/rebuild.md` is the program: the code is rebuilt to the ruled decisions of `docs/ruled-decisions.md` in a new tree `next/`, beside the present one. Read its §4 (paths and lanes), §5 (milestones) and §8 (how the two sessions meet) before any work; the orchestrating session's stream is `docs/plans/rebuild-acceptance.md`
-- **What's next:** `docs/backlog.md` · **What landed:** the merged pull requests (the changelog was removed by the clean-up of `docs/plans/clean-up.md`) · **v1 dispositions:** `V1-INVENTORY.md`
+- **What's next:** `docs/backlog.md` · **What landed:** the merged pull requests (the changelog was removed by the clean-up of `docs/plans/clean-up.md`)
 - **Consumables:** `docs/book/getting-started.md`, `docs/book/language-reference.md` (syntax by example), `docs/book/grammar-formalism.md`, `docs/book/proving-in-allegro.md`
 
 ## Build, run, test
@@ -113,14 +113,6 @@ npm run lint:docs:check             # B-150: the same as the gate holds it —
                                     #   scripts/doc-lint-baseline.json — IN THE
                                     #   GATE (suite); lower the baseline with
                                     #   `npx tsx scripts/doc-lint.ts --update-baseline`
-npm run lint:streams                # B-166: every stream plan's header names
-                                    #   a real lane, real backlog ids and real
-                                    #   oracle commands — IN THE GATE (suite)
-npx tsx scripts/stream-plan.ts      # list the stream plans and their headers
-npm run lint:lanes                  # B-163: the lane check. NOT IN CI since
-                                    #   2026-12-13: the lanes are suspended
-                                    #   (docs/plans/clean-up.md section 9), and
-                                    #   one session may edit every file
 npm run lint:ir                     # B-173: every *.ir.md passes the methodology's
                                     #   IR checks (mtool ir check from a
                                     #   methodology-tools checkout: $MTOOL_HOME or
@@ -379,8 +371,7 @@ evaluator/runtime set; this is the complete session list):
 
 - What's next → `docs/backlog.md` (one dependency-ordered list; stage tags
   per `docs/classification.md`)
-- What landed → the merged pull requests · v1 feature dispositions →
-  `V1-INVENTORY.md`
+- What landed → the merged pull requests
 - Active plans → `docs/plans/README.md` · decisions → `docs/decisions.md`
 - Document types, reader-facing findings and migration order →
   `docs/documentation-census.md`

@@ -357,6 +357,12 @@ ask.
    root `BACKLOG.md`, the lane and stream-plan scripts with their
    tooling tests). It goes after the documents, which name those
    files in many places; the rest goes with cut two.
+   **Done, 2026-12-21**: `previews/`, `V1-INVENTORY.md`, the root
+   `BACKLOG.md`, and the lane and stream-plan scripts with the lane
+   manifest and their five tests. The five were acceptance cases
+   classed as detail, and left the corpus with them. `deploy.sh`
+   stays until cut two: it deploys `website/`, and a chapter of the
+   present tree cites its lines as evidence.
 4. **The documents**, in several pull requests: the changelog
    and backlog; the plans; the records; the book's chapters on
    the present tree; one home for the decisions.
