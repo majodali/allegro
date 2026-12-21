@@ -4,7 +4,7 @@
 // (docs/plans/rebuild.md §8 rule 2): a change to this file is a pull
 // request of its own, merged by the maintainer.
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "A saved program is a recorded sequence of interface calls"
 //   "A saved program names what it needs by content hash"
 //   "A module is a function of its capabilities, inputs and imports"

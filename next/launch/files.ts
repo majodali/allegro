@@ -2,7 +2,7 @@
 // side), chunk Q16 (the capabilities the launchers ship), part 2,
 // docs/plans/rebuild-acceptance.md §5).
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "The platform ships three phases: check, run and export": the loader
 //    "reads files in the project's and the platform's directories and
 //    nowhere else", so checking a project nobody trusts yet reads nothing

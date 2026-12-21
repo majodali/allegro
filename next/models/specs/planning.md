@@ -4,7 +4,7 @@
 > option of each of the thirteen questions of §11 and ratified the term
 > catalog remainder, in a comment on PR #202: "All defaults accepted,
 > "catalog remainder" ratified." The 15 held planning decisions of
-> `docs/plans/book-pass-inventory.md` are the review session's to rule;
+> `docs/ruled-decisions.md` are the review session's to rule;
 > §10 is this specification's recommendation on each.
 >
 > **Reader.** The maintainer and the review session. The reader knows the

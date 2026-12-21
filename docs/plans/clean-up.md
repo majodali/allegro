@@ -732,6 +732,67 @@ still open, is checked before anything that names them is removed.
    states a count for each field before and after, and is read by
    the maintainer before it merges.
 
-### 12.5 Terms introduced
+### 12.5 Ruled 2026-12-19, and built 2026-12-20
+
+Asks 1 to 6 were ruled as recommended. The file is
+`ruled-decisions.md` under `docs/`: 2,854 lines, against 4,941 in
+the inventory and the data file, and 2,393 in the eight records
+that went with them. §12.2 estimated 1,900 lines; a blank line
+between a heading and its fields is the difference.
+
+The count of each field, before and after:
+
+| Field | Before | After |
+|---|---|---|
+| Decides, Depends on, Options recorded | 256 each | 256 each |
+| Type | 256, some with a remark | 256, the word alone |
+| Significance | 256, with a reason | 256, the number alone |
+| State, Unit (from the data file) | 256 each | 256 each |
+| Former titles (the data file's `was`) | 21 | 21 |
+| Use case, Worked example | 57, 16 | 57, 16 |
+| Status, Chapter, Label, Rationale kind, Sources | 256 each | 0 |
+| Notes | 491 | 0 |
+| Units, Book home, Held finding | 135, 89, 83 | 0 |
+| `present`, `owner` (the data file) | 256 each | 0 |
+
+Five things differ from §12.2, and the pull request states each:
+
+1. **Use cases and worked examples are all kept.** §12.1 said they
+   were mostly of Part V. That was wrong: none is of Part V. Fifty
+   of the use cases are of Part VI and the worked examples are of
+   Part III. The ruling kept them where they say what the decision
+   means, so all 73 stay.
+2. **Three statements the maintainer ruled are kept under their
+   parts**: the thesis of Part I, and the introductions of Part V
+   and Part VI. They sat between the decisions and are no field.
+3. **The note of the twelve entries not to build from as written
+   is kept**, at the head of the file, and so is the sentence under
+   each of the two held chapters.
+4. **The identifiers of the present tree's records were taken out
+   of 24 Options recorded lines**, each with the clause that only
+   cited it. No other line of a decision differs from the inventory's. The key that named them went with the
+   inventory, and the document lint counts an identifier with no
+   name.
+5. **Notes count 491**, by the script that wrote the file; §12.1
+   said 489.
+
+The two adversarial reviews were checked before the inventory's
+open questions were removed. Both were removed on 2026-12-14. The
+first review's 31 issues were ruled by 2026-11-17, and the second
+review's fourteen clusters by 2026-11-20; the inventory's statement
+that none was ruled was out of date.
+
+The check `npm run lint:decisions` now reads the one file: every
+decision has each of the seven fields, a type, a significance from
+1 to 5, a known state, and a unit that exists. It no longer writes
+or synchronises anything. `--rename` retitles a decision and keeps
+the old title.
+
+Ask 7, the comments in the code that name removed records, was
+withdrawn as recommended. Proposed in its place: each comment
+loses the record's path and section number and keeps its own
+statement, as a pull request of its own.
+
+### 12.6 Terms introduced
 
 No terms introduced.

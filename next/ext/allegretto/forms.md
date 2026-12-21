@@ -10,7 +10,7 @@
 >
 > **Reader.** The maintainer, and the acceptance stream, which builds
 > the reader and the emitter. The reader knows the ruled decisions of
-> `docs/plans/book-pass-inventory.md` and the kernel's interface.
+> `docs/ruled-decisions.md` and the kernel's interface.
 
 ## 1. What is ruled
 

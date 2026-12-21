@@ -1,201 +1,225 @@
-// Tests of the decision map's check (next/tools/decision-map.ts), run by
-// Node's test runner through tsx (`npm run test:next`). The check is probed
-// against known-bad maps built in memory before it is trusted, and the
-// committed map is checked against the committed inventory.
+// Tests of the check of the ruled decisions (next/tools/decision-map.ts),
+// run by Node's test runner (`npm run test:next`). The check is probed
+// against known-bad files built in memory before it is trusted, and the
+// committed file is checked.
 
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import * as fs from "fs";
 import * as path from "path";
 import {
-  parseInventory, deriveAll, normalisePresent, ownerOf, initialMap, checkMap, checkRepository,
-  serializeMap, syncMap, casesByDecision, CASES_PATH, MAP_PATH, type DecisionMap, type Derived, type Row,
+  parseDecisions, checkDecisions, checkRepository, renameDecision, readDecisions, casesByDecision, unitOf,
+  CASES_PATH, DECISIONS_PATH,
 } from "./decision-map.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 
-const FIXTURE = `# An inventory
+const FIXTURE = `# The ruled decisions
 
-**Part I: The bet**
+Text before the parts, with a line shaped like a field:
 
-1. **First chapter** (2 decisions). Text.
-   - Decisions: A; B.
+- Decides: not a decision's line.
 
-**Part VI: Building**
+## Part I: The bet
 
-2. **The kernel's interface** (1 decision). Text.
-3. **Plans as outcome graphs** (1 decision; held).
-4. **Tools** (1 decision).
-
-## Findings held for their decisions
-
-### Not a chapter
-
-#### Not a decision
-- Status: settled
-
-## The decisions, in book order
+> A statement of the part.
 
 ### First chapter
 
-**A thesis, not a decision.**
+A summary.
 
 #### Alpha
+
 - Decides: something.
-- Status: settled for proofs; reworded 2026-11-12
-- Type: capability — a note
-- Chapter: First chapter
+- Depends on: none
+- Options recorded: another thing
+- Type: capability
+- Significance: 5
+- State: none
+- Unit: none
 
 #### Beta
-- Status: open, a design to prove; ruled 2026-11-11
+
+- Decides: something else.
+- Depends on: Alpha
+- Options recorded: none
 - Type: implementation
-- Chapter: Elsewhere
+- Significance: 2
+- State: none
+- Unit: none
+- Use case: a case.
+- Formerly: Beta, old title
+
+## Part VI: Building
 
 ### The kernel's interface
 
 #### Gamma
-- Status: partly built (the code has one); ruled 2026-11-13
+
+- Decides: a third thing.
+- Depends on: none
+- Options recorded: none
 - Type: capability
+- Significance: 3
+- State: none
+- Unit: none
 
 ### Plans as outcome graphs
 
+**Held, not ruled.** Set aside.
+
 #### Delta
-- Status: to prove; ruled 2026-11-11
+
+- Decides: a fourth thing.
+- Depends on: none
+- Options recorded: none
 - Type: capability
+- Significance: 1
+- State: none
+- Unit: none
 
 ### Tools
 
 #### Epsilon
-- Status: open (a goal); ruled 2026-11-13
-- Type: capability
 
-## Identifier key
+- Decides: a fifth thing.
+- Depends on: none
+- Options recorded: none
+- Type: capability
+- Significance: 4
+- State: none
+- Unit: none
 `;
 
-test("the inventory parser reads the contents and the decisions section only", () => {
-  const inv = parseInventory(FIXTURE);
-  assert.deepEqual([...inv.partOf.entries()], [
-    ["First chapter", "I"], ["The kernel's interface", "VI"], ["Plans as outcome graphs", "VI"], ["Tools", "VI"],
-  ]);
-  assert.deepEqual(inv.entries.map((e) => [e.title, e.chapter, e.chapterLine]), [
-    ["Alpha", "First chapter", "First chapter"],
-    ["Beta", "First chapter", "Elsewhere"],
-    ["Gamma", "The kernel's interface", null],
-    ["Delta", "Plans as outcome graphs", null],
-    ["Epsilon", "Tools", null],
-  ]);
-  const { derived, findings } = deriveAll(inv);
-  assert.deepEqual(findings, ['inventory line 33 "Beta": sits under "First chapter" but its Chapter line says "Elsewhere"']);
-  assert.deepEqual(derived.map((d) => [d.title, d.part, d.type, d.present, d.owner, d.held ?? false]), [
-    ["Alpha", "I", "capability", "settled", "none", false],
-    ["Beta", "I", "implementation", "open", "none", false],
-    ["Gamma", "VI", "capability", "partly built", "R", false],
-    ["Delta", "VI", "capability", "open", "Q", true],
-    ["Epsilon", "VI", "capability", "open", "Q", false],
-  ]);
-});
-
-test("status and owner normalisation", () => {
-  assert.equal(normalisePresent("settled for proofs; reworded"), "settled");
-  assert.equal(normalisePresent("open, a goal; ruled"), "open");
-  assert.equal(normalisePresent("to prove; ruled"), "open");
-  assert.equal(normalisePresent("partly built (x)"), "partly built");
-  assert.equal(normalisePresent("unknown"), null);
-  assert.equal(ownerOf("I", "x"), "none");
-  assert.equal(ownerOf("III", "x"), "R");
-  assert.equal(ownerOf("VI", "The kernel's interface"), "R");
-  assert.equal(ownerOf("VI", "Tools"), "Q");
-  assert.equal(ownerOf("V", "Models"), "Q");
-});
-
-// ── Probes against known-bad maps ──
-
-const derived: Derived[] = deriveAll(parseInventory(FIXTURE)).derived;
-const good = (): DecisionMap => initialMap(derived);
 const exists = (rel: string) => rel === "next/kernel/eval.ts";
-const check = (m: unknown) => checkMap(derived, m, exists);
+const check = (text: string) => checkDecisions(text, exists);
+/** The fixture with one line of the decision titled `title` replaced. */
+const withLine = (title: string, field: string, to: string | null, text = FIXTURE): string => {
+  const lines = text.split("\n");
+  let i = lines.indexOf(`#### ${title}`);
+  assert.ok(i >= 0, title);
+  for (i++; !lines[i].startsWith(`- ${field}:`); i++) assert.ok(i < lines.length - 1 && !lines[i].startsWith("#"), field);
+  if (to === null) lines.splice(i, 1); else lines[i] = to;
+  return lines.join("\n");
+};
 
-test("a fresh map is consistent", () => {
-  const r = check(good());
-  assert.deepEqual(r.findings, []);
-  assert.equal(r.summary, "decision-map: 5 rows · R 1 · Q 2 · none 2 · state none 5, carried 0, adapted 0, written 0, proved 0, not needed 0 — consistent");
-});
-
-test("a row removed fails", () => {
-  const m = good(); m.rows.splice(2, 1);
-  assert.deepEqual(check(m).findings, ['decision "Gamma" (The kernel\'s interface) has no row']);
-});
-
-test("a row duplicated fails", () => {
-  const m = good(); m.rows.splice(3, 0, { ...m.rows[2] });
-  assert.deepEqual(check(m).findings, ['decision "Gamma" has 2 rows (rows 3, 4)']);
-});
-
-test("an orphan row fails", () => {
-  const m = good(); m.rows.push({ ...m.rows[4], title: "Zeta" });
-  assert.match(check(m).findings.join("\n"), /row 6 "Zeta": orphan row/);
-});
-
-test("a wrong owner fails", () => {
-  const m = good(); m.rows[2].owner = "Q";
-  assert.deepEqual(check(m).findings, ['row 3 "Gamma": owner is "Q", the inventory says "R"']);
-});
-
-test("a wrong derived field fails, held included", () => {
-  const m = good(); m.rows[0].present = "open"; delete m.rows[3].held; m.rows[4].held = true;
-  assert.deepEqual(check(m).findings, [
-    'row 1 "Alpha": present is "open", the inventory says "settled"',
-    'row 4 "Delta": held is missing, the decision is held',
-    'row 5 "Epsilon": held is true, the decision is not held (omit the field)',
+test("the parser reads each decision with its part, its chapter and its fields, and nothing before the parts", () => {
+  const { decisions, findings } = parseDecisions(FIXTURE);
+  assert.deepEqual(findings, []);
+  assert.deepEqual(decisions.map((d) => [d.title, d.part, d.chapter, d.fields["Type"], d.fields["Significance"], d.held]), [
+    ["Alpha", "I", "First chapter", "capability", "5", false],
+    ["Beta", "I", "First chapter", "implementation", "2", false],
+    ["Gamma", "VI", "The kernel's interface", "capability", "3", false],
+    ["Delta", "VI", "Plans as outcome graphs", "capability", "1", true],
+    ["Epsilon", "VI", "Tools", "capability", "4", false],
   ]);
+  assert.equal(decisions[0].fields["Decides"], "something.");
+  assert.equal(decisions[1].fields["Use case"], "a case.");
+  assert.deepEqual(decisions.map((d) => d.was), [[], ["Beta, old title"], [], [], []]);
+  assert.equal(decisions[0].line, FIXTURE.split("\n").indexOf("#### Alpha") + 1);
+});
+
+test("a consistent file passes, and the summary counts the states", () => {
+  const r = check(FIXTURE);
+  assert.deepEqual(r.findings, []);
+  assert.equal(r.summary, "decision-map: 5 decisions · state none 5, carried 0, adapted 0, written 0, proved 0, not needed 0 — consistent");
+});
+
+test("a title given twice fails", () => {
+  const text = FIXTURE.replace("#### Gamma", "#### Alpha");
+  assert.match(check(text).findings.join("\n"), /"Alpha": the title is also the decision's at line \d+/);
+  assert.equal(check(text).findings.length, 1);
+});
+
+test("a missing field fails, each of the seven; an empty one fails", () => {
+  for (const f of ["Decides", "Depends on", "Options recorded", "Type", "Significance", "State", "Unit"]) {
+    const r = check(withLine("Gamma", f, null));
+    assert.equal(r.findings.length, 1, f);
+    assert.match(r.findings[0], new RegExp(`"Gamma": no ${f} line$`));
+  }
+  assert.match(check(withLine("Gamma", "Decides", "- Decides: ")).findings.join("\n"), /"Gamma": the Decides line is empty$/);
+});
+
+test("a field given twice fails; an unknown field fails; a line that is no field fails", () => {
+  assert.match(check(withLine("Gamma", "State", "- State: none\n- State: none")).findings.join("\n"), /"Gamma": the field State is given twice$/);
+  assert.match(check(withLine("Gamma", "State", "- State: none\n- Notes: a note")).findings.join("\n"), /"Gamma": unknown field Notes$/);
+  assert.match(check(withLine("Gamma", "State", "- State: none\nA sentence.")).findings.join("\n"), /"Gamma": a line that is no field/);
+});
+
+test("a type outside the two fails; a significance outside 1 to 5 fails", () => {
+  assert.match(check(withLine("Gamma", "Type", "- Type: capability — a note")).findings.join("\n"), /"Gamma": Type "capability — a note" is neither capability nor implementation$/);
+  for (const s of ["0", "6", "3 — a reason", "high"]) {
+    assert.match(check(withLine("Gamma", "Significance", `- Significance: ${s}`)).findings.join("\n"), /"Gamma": Significance ".*" is not a number from 1 to 5$/, s);
+  }
 });
 
 test("a state with no unit fails; a state outside the six fails", () => {
-  const m = good(); m.rows[2].state = "written"; (m.rows[3] as unknown as Record<string, unknown>).state = "done";
-  assert.deepEqual(check(m).findings, [
-    'row 3 "Gamma": state written with no unit',
-    'row 4 "Delta": state "done" is not one of none, carried, adapted, written, proved, not needed',
-  ]);
+  assert.match(check(withLine("Gamma", "State", "- State: written")).findings.join("\n"), /"Gamma": state written with no unit$/);
+  const r = check(withLine("Delta", "State", "- State: done"));
+  assert.equal(r.findings.length, 1);
+  assert.match(r.findings[0], /"Delta": State "done" is not one of none, carried, adapted, written, proved, not needed$/);
 });
 
-test("a unit outside next/ fails; a unit that does not exist fails; one that exists passes", () => {
-  const m = good();
-  m.rows[2].state = "written"; m.rows[2].unit = "src/evaluator.ts";
-  m.rows[3].state = "adapted"; m.rows[3].unit = "next/models/plan.alg";
-  m.rows[4].state = "carried"; m.rows[4].unit = "next/../src/x.ts";
-  assert.deepEqual(check(m).findings, [
-    'row 3 "Gamma": unit src/evaluator.ts is not a path under next/',
-    'row 4 "Delta": unit next/models/plan.alg does not exist',
-    'row 5 "Epsilon": unit next/../src/x.ts is not a path under next/',
-  ]);
-  const ok = good(); ok.rows[2].state = "proved"; ok.rows[2].unit = "next/kernel/eval.ts";
-  assert.deepEqual(check(ok).findings, []);
-  assert.match(check(ok).summary, /state none 4, carried 0, adapted 0, written 0, proved 1, not needed 0 — consistent$/);
+test("a unit outside next/ fails; a unit that does not exist fails; one that exists passes, in code marks or not", () => {
+  const set = (title: string, state: string, unit: string, text = FIXTURE) => withLine(title, "Unit", `- Unit: ${unit}`, withLine(title, "State", `- State: ${state}`, text));
+  const bad = set("Epsilon", "carried", "next/../src/x.ts", set("Delta", "adapted", "`next/models/plan.alg`", set("Gamma", "written", "src/evaluator.ts")));
+  const f = check(bad).findings;
+  assert.equal(f.length, 3);
+  assert.match(f[0], /"Gamma": unit src\/evaluator.ts is not a path under next\/$/);
+  assert.match(f[1], /"Delta": unit next\/models\/plan.alg does not exist$/);
+  assert.match(f[2], /"Epsilon": unit next\/\.\.\/src\/x.ts is not a path under next\/$/);
+  for (const unit of ["next/kernel/eval.ts", "`next/kernel/eval.ts`"]) {
+    const ok = check(set("Gamma", "proved", unit));
+    assert.deepEqual(ok.findings, []);
+    assert.match(ok.summary, /state none 4, carried 0, adapted 0, written 0, proved 1, not needed 0 — consistent$/);
+  }
+  assert.equal(unitOf("none"), null);
+  assert.equal(unitOf("`next/kernel/eval.ts`"), "next/kernel/eval.ts");
 });
 
 test("not needed is a state with no unit: a decision with nothing to build in the new tree", () => {
-  const ok = good(); ok.rows[2].state = "not needed";
-  assert.deepEqual(check(ok).findings, []);
-  assert.match(check(ok).summary, /state none 4, carried 0, adapted 0, written 0, proved 0, not needed 1 — consistent$/);
-  // It names no unit, and a row owned by none stays at none.
-  const unit = good(); unit.rows[2].state = "not needed"; unit.rows[2].unit = "next/kernel/eval.ts";
-  assert.deepEqual(check(unit).findings, ['row 3 "Gamma": state not needed with a unit; a decision with nothing to build names none']);
-  const owned = good(); owned.rows[0].state = "not needed";
-  assert.deepEqual(check(owned).findings, ['row 1 "Alpha": state not needed on a row owned by none']);
+  const ok = check(withLine("Gamma", "State", "- State: not needed"));
+  assert.deepEqual(ok.findings, []);
+  assert.match(ok.summary, /state none 4, carried 0, adapted 0, written 0, proved 0, not needed 1 — consistent$/);
+  const unit = check(withLine("Gamma", "Unit", "- Unit: next/kernel/eval.ts", withLine("Gamma", "State", "- State: not needed")));
+  assert.equal(unit.findings.length, 1);
+  assert.match(unit.findings[0], /"Gamma": state not needed with a unit; a decision with nothing to build names none$/);
 });
 
-test("a state on a row owned by none fails", () => {
-  const m = good(); m.rows[0].state = "carried"; m.rows[0].unit = "next/kernel/eval.ts";
-  assert.deepEqual(check(m).findings, ['row 1 "Alpha": state carried on a row owned by none']);
+test("a heading that is no part fails; a decision under no chapter fails; a file with no decision fails", () => {
+  assert.match(check(FIXTURE.replace("## Part VI: Building", "## Building")).findings.join("\n"), /"## Building" is no part heading/);
+  const none = check(FIXTURE.replace("### First chapter\n", "")).findings;
+  assert.equal(none.length, 2);
+  assert.match(none[0], /"Alpha": the decision is under no chapter$/);
+  assert.match(none[1], /"Beta": the decision is under no chapter$/);
+  assert.deepEqual(check("# A title\n").findings, ["the file holds no decision"]);
 });
 
-test("a row that stores cases fails: the cases of a decision are derived from the corpus", () => {
-  const m = good(); (m.rows[1] as unknown as Record<string, unknown>).cases = [];
-  assert.deepEqual(check(m).findings, ['row 2 "Beta": cases is stored; the cases of a decision are derived from next/corpus/cases.json (--cases)']);
+test("a former title that is a decision now fails", () => {
+  const f = check(withLine("Beta", "Formerly", "- Formerly: Gamma")).findings;
+  assert.equal(f.length, 1);
+  assert.match(f[0], /"Beta": Formerly names "Gamma", which is a decision now$/);
+});
+
+test("a rename retitles the decision and keeps the old title after its last field", () => {
+  const r = renameDecision(FIXTURE, "Gamma", "Gamma, renamed");
+  assert.equal(r.error, null);
+  assert.deepEqual(check(r.text).findings, []);
+  const d = parseDecisions(r.text).decisions[2];
+  assert.deepEqual([d.title, d.was, d.fields["State"]], ["Gamma, renamed", ["Gamma"], "none"]);
+  // A second rename adds a second line, oldest first; the other decisions are as they were.
+  const again = renameDecision(r.text, "Gamma, renamed", "Gamma, renamed twice");
+  assert.deepEqual(parseDecisions(again.text).decisions[2].was, ["Gamma", "Gamma, renamed"]);
+  assert.deepEqual(parseDecisions(again.text).decisions.map((x) => x.title), ["Alpha", "Beta", "Gamma, renamed twice", "Delta", "Epsilon"]);
+  assert.equal(again.text.split("\n").length, FIXTURE.split("\n").length + 2);
+  // It refuses a title no decision has, and a new title that is taken.
+  assert.match(renameDecision(FIXTURE, "No such decision", "Zeta").error!, /0 decisions titled/);
+  assert.match(renameDecision(FIXTURE, "Gamma", "Alpha").error!, /a decision titled "Alpha" exists already/);
+  assert.equal(renameDecision(FIXTURE, "Gamma", "Alpha").text, FIXTURE);
 });
 
 test("the cases of a decision are those that list it, in the corpus's order, and a former title counts for its row", () => {
-  const rows = [{ title: "Alpha" }, { title: "Beta", was: ["Beta, old title"] }, { title: "Gamma" }];
+  const rows = [{ title: "Alpha", was: [] }, { title: "Beta", was: ["Beta, old title"] }, { title: "Gamma", was: [] }];
   const cases = [
     { id: "c1", decisions: ["Alpha", "Beta"] },
     { id: "c2", decisions: ["Beta, old title"] },
@@ -208,83 +232,23 @@ test("the cases of a decision are those that list it, in the corpus's order, and
   assert.deepEqual([...r.unknown], [["No such decision", ["c3"]]]);
 });
 
-test("every decision a case of the committed corpus lists is a row of the committed map, by its title or a former one", () => {
-  const map = JSON.parse(fs.readFileSync(path.join(ROOT, MAP_PATH), "utf-8")) as DecisionMap;
+// ── The committed file ──
+
+test("every decision a case of the committed corpus lists is a decision of the committed file, by its title or a former one", () => {
   const corpus = JSON.parse(fs.readFileSync(path.join(ROOT, CASES_PATH), "utf-8")) as { cases: { id: string; decisions?: string[] }[] };
-  const r = casesByDecision(map.rows, corpus.cases);
+  const r = casesByDecision(readDecisions(ROOT), corpus.cases);
   assert.deepEqual([...r.unknown.keys()], []);
   assert.ok([...r.byTitle.values()].some((ids) => ids.length > 0));
 });
 
-test("rows out of order fail", () => {
-  const m = good(); [m.rows[1], m.rows[2]] = [m.rows[2], m.rows[1]];
-  assert.deepEqual(check(m).findings, ['row 3 "Beta": out of the inventory\'s order, it comes before "Gamma"']);
-});
-
-test("a map with no rows list fails, and every decision is missing", () => {
-  const f = check({ _: "x" }).findings;
-  assert.equal(f[0], "the map has no rows list");
-  assert.equal(f.length, 6);
-});
-
-// ── Serialisation and sync ──
-
-test("the serialiser writes one row per line and round-trips", () => {
-  const m = good();
-  const text = serializeMap(m);
-  const lines = text.split("\n");
-  assert.equal(lines.filter((l) => l.startsWith('    {"title":')).length, 5);
-  assert.deepEqual(JSON.parse(text), JSON.parse(JSON.stringify(m)));
-});
-
-test("sync keeps state and unit, rewrites derived fields and adds new decisions", () => {
-  const m = good();
-  m.rows[2] = { ...m.rows[2], owner: "Q", state: "written", unit: "next/kernel/eval.ts" };
-  m.rows.splice(4, 1);
-  const r = syncMap(derived, m);
-  assert.deepEqual(r.added, ["Epsilon"]);
-  assert.deepEqual(r.orphans, []);
-  assert.deepEqual(check(r.map).findings, []);
-  const g = r.map.rows[2] as Row;
-  assert.deepEqual([g.owner, g.state, g.unit], ["R", "written", "next/kernel/eval.ts"]);
-});
-
-test("sync never guesses a rename: an orphan is kept and reported until --rename moves it", () => {
-  const m = good();
-  m.rows[1] = { ...m.rows[1], title: "Beta, old title" };
-  const r = syncMap(derived, m);
-  assert.deepEqual(r.added, ["Beta"]);
-  assert.deepEqual(r.orphans, ["Beta, old title"]);
-  assert.deepEqual(r.map.rows.map((x) => x.title), ["Alpha", "Beta, old title", "Beta", "Gamma", "Delta", "Epsilon"]);
-  assert.match(check(r.map).findings.join("\n"), /orphan row/);
-  const moved = syncMap(derived, m, [["Beta, old title", "Beta"]]);
-  assert.deepEqual(moved.errors, []);
-  assert.deepEqual(check(moved.map).findings, []);
-  assert.equal(moved.map.rows[1].title, "Beta");
-  // The moved row records its former title, and keeps it through a later sync.
-  assert.deepEqual(moved.map.rows[1].was, [m.rows[1].title]);
-  assert.deepEqual(syncMap(derived, moved.map).map.rows[1].was, [m.rows[1].title]);
-  assert.match(serializeMap(moved.map), /"was":\[/);
-  assert.match(syncMap(derived, m, [["No such row", "Beta"]]).errors[0], /0 rows titled/);
-});
-
-// ── The committed files ──
-
-test("the committed map is consistent with the committed inventory", () => {
+test("the committed file is consistent", () => {
   const r = checkRepository(ROOT);
   assert.deepEqual(r.findings, []);
-  // The counts follow the inventory: the kernel stream adds and retitles
-  // decisions there, and the check above already holds the map to it row
-  // for row. What is held here is the summary's form and that the owners'
-  // counts add up to the rows.
-  const m = r.summary.match(/^decision-map: (\d+) rows · R (\d+) · Q (\d+) · none (\d+) · .* — consistent$/);
+  const m = r.summary.match(/^decision-map: (\d+) decisions · .* — consistent$/);
   assert.ok(m, r.summary);
-  const [rows, kernel, acceptance, none] = m.slice(1).map(Number);
-  assert.equal(kernel + acceptance + none, rows);
-  assert.ok(rows >= 231, `the inventory closed phase 1 with 231 decisions; the map has ${rows}`);
-});
-
-test("the committed map is in the serialiser's form, one row per line", () => {
-  const text = fs.readFileSync(path.join(ROOT, "next/decisions.json"), "utf-8");
-  assert.equal(serializeMap(JSON.parse(text) as DecisionMap), text);
+  assert.ok(Number(m[1]) >= 256, `${DECISIONS_PATH} held 256 decisions when it was written; it has ${m[1]}`);
+  // Every part has decisions, and the two chapters set aside are held.
+  const decisions = readDecisions(ROOT);
+  assert.deepEqual([...new Set(decisions.map((d) => d.part))], ["I", "II", "III", "IV", "V", "VI"]);
+  assert.deepEqual([...new Set(decisions.filter((d) => d.held).map((d) => d.chapter))], ["Plans as outcome graphs", "Finding solutions to a plan"]);
 });

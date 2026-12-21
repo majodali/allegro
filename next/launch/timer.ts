@@ -2,7 +2,7 @@
 // (the minimal launcher and the output capability), part 5,
 // docs/plans/rebuild-acceptance.md §5).
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "A capability is a named set of effectful primitives"
 //   "The terminal and the browser ship output, timers and HTTP": the
 //    capability for waiting

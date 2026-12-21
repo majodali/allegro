@@ -111,7 +111,7 @@ test("a changes case with no ruling and no becomes fails", () => {
 
 test("a ruling that is not a decision fails; a well-formed changes case passes", () => {
   const c = good(); set(c, 0, { class: "changes", ruling: "Gamma", becomes: "b2", milestone: 2 });
-  assert.deepEqual(check(c).findings, [`case 1 pin:demos/r1/b.alg#1: ruling "Gamma" is no decision of next/decisions.json`]);
+  assert.deepEqual(check(c).findings, [`case 1 pin:demos/r1/b.alg#1: ruling "Gamma" is no decision of docs/ruled-decisions.md`]);
   const ok = good(); set(ok, 0, { class: "changes", ruling: "Alpha", becomes: "b2", milestone: 2, decisions: ["Alpha"] });
   assert.deepEqual(check(ok).findings, []);
   assert.match(check(ok).summary, /classed 1 \(survives 0, changes 1, detail 0\) · unclassed 6 — consistent$/);
@@ -126,7 +126,7 @@ test("a class, a decision or a milestone outside the rules fails", () => {
   const c = good(); set(c, 1, { class: "kept" }); set(c, 2, { decisions: ["Alpha", "Omega"] }); set(c, 3, { milestone: 10 }); set(c, 4, { decisions: "Alpha" });
   assert.deepEqual(check(c).findings, [
     'case 2 pin:tests/a.alg#1: class "kept" is not null, survives, changes or detail',
-    'case 3 pin:tests/a.alg#2: decision "Omega" is no decision of next/decisions.json',
+    'case 3 pin:tests/a.alg#2: decision "Omega" is no decision of docs/ruled-decisions.md',
     "case 4 test:base:file: a.alg: milestone 10 is neither null nor 1 to 9",
     "case 5 test:base:adds: decisions is not a list of strings",
   ]);
@@ -212,11 +212,11 @@ test("the cases by decision: every listing counted once under its class, in the 
   Object.assign(a, { class: "survives", decisions: ["Beta", "Alpha", "Beta"], milestone: 3 });
   Object.assign(b, { class: "changes", ruling: "Alpha", becomes: "x", decisions: ["Alpha", "Gamma"], milestone: 3 });
   Object.assign(d, { decisions: ["Alpha"] });
-  const rows = casesByDecision([{ title: "Alpha", owner: "R" }, { title: "Beta", owner: "Q" }, { title: "Delta", owner: "none" }], c);
+  const rows = casesByDecision([{ title: "Alpha" }, { title: "Beta" }, { title: "Delta" }], c);
   assert.deepEqual(rows, [
-    { title: "Alpha", owner: "R", survives: [a.id], changes: [b.id], detail: [] },
-    { title: "Beta", owner: "Q", survives: [a.id], changes: [], detail: [] },
-    { title: "Delta", owner: "none", survives: [], changes: [], detail: [] },
+    { title: "Alpha", survives: [a.id], changes: [b.id], detail: [] },
+    { title: "Beta", survives: [a.id], changes: [], detail: [] },
+    { title: "Delta", survives: [], changes: [], detail: [] },
   ]);
 });
 

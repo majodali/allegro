@@ -13,7 +13,7 @@
 // the choice of what it goes into, and what it found, to the checks
 // (next/launch/checks.ts).
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "Startup, step by step", as far as milestone 2 needs it
 //   "The launcher does only what cannot be done in Allegro"
 //   "Only the launcher sets the ceiling"

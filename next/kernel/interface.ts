@@ -4,7 +4,7 @@
 // (docs/plans/rebuild.md §8 rule 2): a change to this file is a pull
 // request of its own, merged by the maintainer.
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "The kernel is passive"
 //   "What the kernel's interface offers"
 //   "No interface call writes a bare claim outcome"

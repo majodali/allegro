@@ -5,7 +5,7 @@
 // (next/launch/allegretto.ts). `npm run launch` (next/launch/terminal.ts)
 // stays for saved programs.
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "A command is a configuration": each command names a phase and a way
 //    of presenting its result
 //   "A module's summary is the weakest strength among its claims": what

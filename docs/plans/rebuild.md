@@ -75,10 +75,11 @@ before it. All are proposed at this plan's PR and ratified at its merge.
   survive, one that changes by a named ruling, or an implementation
   detail, together with the demo scenes restated as scenarios whose
   expected findings do not depend on exact output text.
-- <a id="def-decision-map"></a>**Decision map**: the data file
-  `next/decisions.json`, one row per ruled decision of the inventory,
-  giving its owning stream, its state in the [new tree](#def-new-tree),
-  the unit that realises it and the corpus cases that test it.
+- <a id="def-decision-map"></a>**Decision map**: for each ruled
+  decision, its state in the [new tree](#def-new-tree) and the unit
+  that realises it. Since 2026-12-20 these are the State and Unit lines
+  of the decision in the file `ruled-decisions.md` of `docs/`; before,
+  they were rows of a data file, with the decision's owning stream.
 - <a id="def-first-notation"></a>**First notation**: the small syntax,
   read by the present tree's parser, in which the first extensions are
   written before a parser exists on the new kernel.

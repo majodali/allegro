@@ -38,7 +38,7 @@
 //     ones included. A text that imports one with a finding is not
 //     emitted: the finding in the imported text is the one reported.
 //
-// What it realises, from docs/plans/book-pass-inventory.md:
+// What it realises, from docs/ruled-decisions.md:
 //   "A module is a function of its capabilities, inputs and imports": the
 //     imported modules are emitted, and their identities taken, before the
 //     module that imports them
