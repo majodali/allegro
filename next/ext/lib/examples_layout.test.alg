@@ -2,7 +2,7 @@
 // position, and layout by indentation.
 //
 // Decision: "Offside rule through stateful indent terminals"
-// (docs/plans/book-pass-inventory.md). The index is next/ext/examples.md.
+// (docs/ruled-decisions.md). The index is next/ext/examples.md.
 capability output
 import class
 import engine

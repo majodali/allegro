@@ -1376,8 +1376,7 @@ export const createCore = () => {
 
   // ---- Metadata fields ---------------------------------------------------------
   //
-  // Chunk K17 of docs/plans/book-pass.md; the design is
-  // docs/records/book-pass/k17-metadata-fields-proposal.md, as ruled 2026-12-12. A value that
+  // Chunk K17 of docs/plans/book-pass.md, as ruled 2026-12-12. A value that
   // is bits, a structure or a function may carry fields. A field is registered by one owner,
   // with its rule, and registering gives the writer. The kernel asks a field's rule where a
   // primitive function is applied to something that carries the field, and nowhere else.

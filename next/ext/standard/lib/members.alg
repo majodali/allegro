@@ -1,7 +1,7 @@
 // The members of a type: one collection, read by base name and by symbol, and listed with no member twice.
 //
 // Whose: the kernel stream (lane R). A structure of its own by the maintainer's ruling of 2026-12-07 on pull
-// request #466 (docs/records/book-pass/types-and-conformance.md section 14): a type's members are found by a
+// request #466: a type's members are found by a
 // base name where one member has it, and by a member symbol; and each member is listed once, though it may
 // have several symbols. No other module reads how the collection is laid out.
 //

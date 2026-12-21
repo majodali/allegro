@@ -1,7 +1,6 @@
 // What `specialize` makes of a function of the standard language.
 //
-// Whose: the kernel stream (lane R). The first step of
-// docs/records/book-pass/one-evaluation-proposal.md, ruled 2026-12-04:
+// Whose: the kernel stream (lane R). The first step of the one evaluation, ruled 2026-12-04:
 // a claim that holds is knowledge. Its tests on small programs are in
 // next/ext/specialize.test.ts; these hold what it and two rules found
 // beside it do for a function with types.
@@ -81,7 +80,7 @@ const aCallOfNothing = (): { steps: number; printed: string } => aCall("", "firs
 // This test is first: what it holds shows only where the specialization is the first thing in the process to
 // read the members of a type.
 test("a function specialized with no type written on its parameter ends, and leaves a later run as it was", () => {
-  // Two mends of 2026-12-08 (docs/records/book-pass/claim-knowledge.md section 10). Before the first, `specialize`
+  // Two mends of 2026-12-08. Before the first, `specialize`
   // did not end in its budget here: the search of a type's members, in a function written in place, went on without
   // end. Before the second, the later run printed nothing and refused nothing: a function in a value of the program,
   // first read during the specialization, had been taken for one written in the body, and the program kept that.
@@ -98,7 +97,7 @@ test("a function with types, specialized, answers as it did and refuses what it 
 });
 
 // Named "narrowing leaves a loose type and a function's type as the value has them" until 2026-12-08, when
-// narrowing went (docs/records/book-pass/claim-knowledge.md section 11). What it holds is as it was.
+// narrowing went. What it holds is as it was.
 test("a parameter keeps the type its value has: a loose type and a function's type among them", () => {
   // A loose parameter keeps its own type: an Int taken as ~Float shows as an Int does, by its own method. A function handed in is still applied.
   const r = ran("shows(a: ~Float) => a.shown()\nprint(shows(2))\ncalls(f: Function, a: Int): Int => f(a, 1)\nprint(calls(add, 2))\nprint(calls(add, 2) instanceof Int)\n");
@@ -196,7 +195,7 @@ test("a value of a type a generic type gives, made in view: the type is applied 
 
 test("a function that calls a function already specialized is specialized within its budget, and answers as written", (t) => {
   // Until 2026-12-08 the second specialization did not end in 100,000 steps: given 3,000,000 it took 545,000 and left
-  // 459,000 parts, where `add` took 9,200 and left 6,600 (docs/records/book-pass/conforming-type.md section 11.3).
+  // 459,000 parts, where `add` took 9,200 and left 6,600.
   // Each instance written out for `add` was opened again at every call of it, and the instances call one another.
   const calls = 'print(f(1, 2))\nprint(f(1, "a"))\n';
   const written = ran(`once(a, b) => add(a, b)\nf = once\n${calls}`);
@@ -245,7 +244,7 @@ test("a function made answers as written where a branch gives a structure made o
   // expression over what that instance was handed. From 2026-12-10, when a known answer became the value, until
   // later that day, that structure was taken for a known answer and written in where the instance was called: the
   // function made then printed nothing for the branch. A structure with an entry left unevaluated is not a known
-  // answer (docs/records/book-pass/what-is-known.md, section 24).
+  // answer.
   const r = ran(
     [
       "Rect = Type.define({side: Int, other: Int})",

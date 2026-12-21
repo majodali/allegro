@@ -5,7 +5,6 @@
 // specializations and instance bodies are open, with the place in the program's text and the steps spent.
 //
 // Whose: the kernel stream (lane R). `show-trace.ts` prints a trace; `trace.test.ts` holds its form.
-// Proposed and ruled in docs/records/book-pass/conforming-type.md, sections 14 and 15.
 
 import { existsSync, readFileSync } from "node:fs";
 

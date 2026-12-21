@@ -1,7 +1,7 @@
 // Conformance: whether a value is of a type.
 //
 // Whose: the kernel stream (lane R). A module of its own by the maintainer's ruling of 2026-12-07
-// (docs/records/book-pass/type-define.md section 8.5): a module is as small as it can be with no
+//: a module is as small as it can be with no
 // dependency that goes round. Moved out of next/ext/standard/lib/standard.alg with nothing changed.
 import members
 import types
@@ -10,7 +10,7 @@ type_of = types.type_of
 truth = types.truth
 Function = types.Function
 has_key(v, k, i) => i < count(v) && (key(v, i) == k || has_key(v, k, i + 1))
-// Whether a value is of a type (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md section 8).
+// Whether a value is of a type (ruled 2026-12-07).
 // One rule for every sort of type: the two have one name, or the type asked holds at least one member that
 // can be drawn and the value's type holds a member under each symbol of each. The name is asked first: a
 // type holds its own members. A loose type asks for names and types and reads no symbol.
@@ -64,7 +64,7 @@ agreeing(et, at, method) => if method && is_signature(at) then signature_fits(et
 // A loose type: the type asked by its names and their types.
 export loose(t) => {name: "~" ++ t.name, members: t.members, loose: true}
 
-// ---- Signatures (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md section 7) ----
+// ---- Signatures (ruled 2026-12-07) ----
 // A function written with types carries them on its type: `params`, the type of each parameter in order, and
 // `returns`. A place with no type written holds nothing. That is the function's signature. A function written
 // with no types has none, and the plain `Function` is the type every function conforms to.

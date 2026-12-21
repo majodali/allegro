@@ -1,7 +1,7 @@
-// A type a program defines, and an interface (docs/records/book-pass/type-define.md).
+// A type a program defines, and an interface.
 //
 // Whose: the kernel stream (lane R). A module of its own by the maintainer's ruling of 2026-12-07
-// (docs/records/book-pass/type-define.md section 8.5): a module is as small as it can be with no
+//: a module is as small as it can be with no
 // dependency that goes round. Moved out of next/ext/standard/lib/standard.alg with nothing changed.
 import conformance
 import members
@@ -45,7 +45,7 @@ defined(spec, bundles) =>
   else if of_values(bundles, 0) >= 0 then values_type(open_brace ++ spec_text(spec, 0, "") ++ close_brace, spec, bundles, bundles[of_values(bundles, 0)])
   else named_by(open_brace ++ spec_text(spec, 0, "") ++ close_brace, spec, bundles)
 // A type drawn whose values are not structures, and no field in the spec: the type's values are of that kind
-// still (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md section 8.1). It holds what it drew,
+// still (ruled 2026-12-07). It holds what it drew,
 // the constraints among them, and the spec's methods. Its `new` takes a value its base makes and writes this
 // type on it. No method is written in for a record: the base's stand.
 of_values(bundles, i) => if i == count(bundles) then -1 else if says_values(bundles[i]) then i else of_values(bundles, i + 1)
@@ -86,7 +86,7 @@ each_a_member(spec, i) => i == count(spec) || (kind(spec[i]) == `function || has
 spec_text(spec, i, out) => if i == count(spec) then out else spec_text(spec, i + 1, out ++ (if i == 0 then "" else ", ") ++ spelling(key(spec, i)) ++ ": " ++ (if kind(spec[i]) == `function then "Function" else spec[i].name))
 // Drawing a bundle copies its members in (ruled 2026-12-06, type-define.md section 8.1), bundle by bundle in
 // the order written, and then the spec's own. So the fields of a type drawn come before the spec's. By the
-// rulings of 2026-12-07 (docs/records/book-pass/types-and-conformance.md sections 5, 6 and 9):
+// rulings of 2026-12-07:
 //   A member is named by its symbols. Drawn twice under one symbol it is one member, and the one drawn last
 //   stands; a member asked for does not take the place of one defined.
 //   Two members of one base name and no symbol in common are held apart.
@@ -192,8 +192,8 @@ export signature_of = (params, returns) =>
   else if !has_type(returns, Type) then refuse("what Function.of returns is no type")
   else conformance.signature(params, returns)
 
-// `Array[Int]`: the type `Array` gives when it is applied to a type (ruled 2026-12-08,
-// docs/records/book-pass/generic-types.md section 11). It is named by what it is applied to, so two uses give
+// `Array[Int]`: the type `Array` gives when it is applied to a type (ruled 2026-12-08).
+// It is named by what it is applied to, so two uses give
 // one type. It holds the members of `Array`, under the symbols `Array` has them, and one constraint: each
 // element conforms to the type. `Array[Any]` is `Array`.
 export applied_array = (g, t) =>

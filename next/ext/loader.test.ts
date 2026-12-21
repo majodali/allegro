@@ -122,7 +122,7 @@ test("the kernel's names a text may write are handed to the loader: `specialize`
 
 // ---- What a text is handed ----
 //
-// By the maintainer's ruling of 2026-12-04 (docs/records/book-pass/m4-types-slice.md §8, rulings 2 and 3):
+// By the maintainer's ruling of 2026-12-04:
 // whoever begins a loading says what every text is handed that it does not write. With nothing handed a text
 // declares all it uses.
 

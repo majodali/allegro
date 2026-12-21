@@ -1,7 +1,7 @@
 // One form for a test of the specializer: the program, what is specialized, what is expected of the
 // result, and what is expected of the trace.
 //
-// Whose: the kernel stream (lane R). Proposed in docs/records/book-pass/conforming-type.md, section 14.4.
+// Whose: the kernel stream (lane R).
 // `specialization-case.test.ts` holds the cases written in it; `next/ext/show-trace.ts --case` prints one
 // with its whole trace, for review.
 

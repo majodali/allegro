@@ -6,7 +6,7 @@
 import { own, type SpecializationCase, type TraceCondition } from "./specialization-case.js";
 
 /**
- * Since 2026-12-11 (docs/records/book-pass/conforming-type.md, section 24): the use of a value that is one of
+ * Since 2026-12-11: the use of a value that is one of
  * two is carried into each. The last read told that a field is one of two values is of the value the program
  * hands on; the read after it is the same read made of one of the two, and is answered.
  */
@@ -76,7 +76,7 @@ export const CASES: readonly SpecializationCase[] = [
     // A call written inside another, with another count of arguments: `Sq(a)` inside `either(n, a)`. Every call
     // goes through one function, handed the list of arguments written out. The list of one was known in no part
     // inside a call handed a list of two, so nothing said the type of what `Sq(a)` gives
-    // (docs/records/book-pass/conforming-type.md, section 18).
+    //.
     name: "either",
     program: ["Sq = Type.define({side: Int})", "Rect = Type.define({side: Int, other: Int})", "either(n: Int, a: Int) => if n == 0 then Sq(a) else Rect(a, a)", "picked(n, a) => either(value.typed(n, Int), value.typed(a, Int)).side + 1"],
     specialized: "picked",
@@ -90,7 +90,7 @@ export const CASES: readonly SpecializationCase[] = [
   {
     // A function that calls itself and gives a value of one type on one path and of another on a second. What
     // its instance gives back holds the set of the two types, and the read of the type of its answer is told that
-    // it is one of two (docs/records/book-pass/conforming-type.md, section 20). Every argument is worked out
+    // it is one of two. Every argument is worked out
     // anew at each call, so the call inside meets the instance whose body is open.
     name: "grown",
     program: [
@@ -111,7 +111,7 @@ export const CASES: readonly SpecializationCase[] = [
   {
     // The same, with the argument handed on as it was handed in: `a` is the instance's own parameter where
     // `Sq(a)` hands it over, and what is known of it is a fact the instance was made knowing. A structure
-    // with an entry such a fact is about is known in part (docs/records/book-pass/conforming-type.md, section 21).
+    // with an entry such a fact is about is known in part.
     name: "picked",
     program: [
       "Sq = Type.define({side: Int})",
@@ -130,7 +130,7 @@ export const CASES: readonly SpecializationCase[] = [
   {
     // The same, with a type declared for the answer. The declaration leaves a claim around the call of the
     // function itself, which every turn would make of the one answer. The claim is left out of the loop
-    // (docs/records/book-pass/conforming-type.md, sections 23.3 and 24).
+    //.
     name: "checked",
     program: [
       "Sq = Type.define({side: Int})",

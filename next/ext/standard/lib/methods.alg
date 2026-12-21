@@ -1,7 +1,7 @@
 // A method of a type by its sign, and the two every value is asked: what it shows, and whether it equals.
 //
 // Whose: the kernel stream (lane R). A module of its own by the maintainer's ruling of 2026-12-07
-// (docs/records/book-pass/type-define.md section 8.5): a module is as small as it can be with no
+//: a module is as small as it can be with no
 // dependency that goes round. Moved out of next/ext/standard/lib/standard.alg with nothing changed.
 import members
 import types

@@ -1,8 +1,6 @@
 // Common rules for metadata fields, written in Allegretto.
 //
-// Whose: the kernel stream (lane R). Chunk K17 of docs/plans/book-pass.md;
-// the design is docs/records/book-pass/k17-metadata-fields-proposal.md,
-// section 3.9.
+// Whose: the kernel stream (lane R). Chunk K17 of docs/plans/book-pass.md.
 //
 // A rule is the function an extension registers a field with. The kernel
 // asks it where a primitive function is applied to something that carries

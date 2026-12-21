@@ -5,7 +5,7 @@
 // 12), which builds the members of `Int`, `Float`, `String`, `Bool`,
 // `Object` and `Array` here.
 //
-// A type is {name, members} (ruled 2026-12-07, docs/records/book-pass/type-define.md sections 8.3 and 8.4).
+// A type is {name, members} (ruled 2026-12-07).
 // The members are one collection, which next/ext/standard/lib/members.alg holds and reads; its header lists
 // the kinds of member.
 //
@@ -105,7 +105,7 @@ text_codes(a, i, out) => if i == text_size(a) then out else text_codes(a, i + 1,
 // The first argument of a method is the value itself. `applied` of standard.alg fills them in.
 with_defaults(f, defaults) => typed(f, {defaults: defaults, name: "Function", members: {}})
 
-// A type is a value, and its type is `Type` (ruled 2026-12-06, docs/records/book-pass/type-define.md
+// A type is a value, and its type is `Type` (ruled 2026-12-06
 // section 8). `Type` is its own type. Two types are equal where they are one type, and a type is known by its name.
 // A type carries no field: a field on it is handed to every primitive that reads it, which a call pays for
 // (measured: 361 steps a call for 281). It is known by its shape: a structure with no type whose first entries
@@ -196,7 +196,7 @@ completed(t, args) =>
   else if key(t, 0) == `defaults then (if count(args) < count(t.defaults) then completed_from(t.defaults, args) else args)
   else if key(t, 0) == `rest then gathered(t.rest, args)
   else args
-// A function whose last parameter takes the rest (ruled 2026-12-06, docs/records/book-pass/type-define.md section 8):
+// A function whose last parameter takes the rest (ruled 2026-12-06):
 // it carries `rest` as the first entry of its type, the number of parameters before the last. The arguments
 // after those are handed as one array, which is empty where none is written.
 gathered(n, args) =>
@@ -217,7 +217,7 @@ items_kept(a, f, i, out) => if i == count(a) then out else items_kept(a, f, i + 
 items_folded(a, f, i, acc) => if i == count(a) then acc else items_folded(a, f, i + 1, called(f, [acc, a[i]]))
 items_joined(a, b) => items_range(b, 0, count(b), items_range(a, 0, count(a), []))
 // An array is of the type `Array`, or of a type `Array` gives when it is applied, as `Array[Int]`: that type
-// says so in `generic` (docs/records/book-pass/generic-types.md section 12).
+// says so in `generic`.
 export is_array(t) => t.name == "Array" || count(t) == 4 && key(t, 2) == `generic && t.generic == "Array"
 an_array(sign, b) => if is_array(type_of(b)) then b else refuse("no " ++ sign ++ " of Array and " ++ type_of(b).name)
 export Array = {name: "Array", members: members_of("Array", {

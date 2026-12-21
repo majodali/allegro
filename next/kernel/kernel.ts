@@ -940,7 +940,7 @@ export const createKernel: CreateKernel = () => {
       // calls itself among them, so a claim that rests on such a call is decided or refuted.
       const leftAsCall = ahead && (reaching === undefined || unsure > 0) && opening.includes(fn);
       // While a host listens, the end of the call is told too, with the value its body gave
-      // (docs/records/book-pass/told-to-an-observer.md, section 2.3). A call refuted on the way has no end told.
+      //. A call refuted on the way has no end told.
       const telling = observed() && !leftAsCall;
       if (telling) tell(v, { kind: "call", function: out(fn), arguments: given.map((a) => out(a as V)) });
       const ended = (value: V): V => {

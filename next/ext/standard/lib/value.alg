@@ -1,7 +1,6 @@
 // What a value of the standard language carries.
 //
-// Whose: the kernel stream (lane R). By the rulings of
-// docs/records/book-pass/m4-types-surface.md: a value carries one
+// Whose: the kernel stream (lane R). As ruled: a value carries one
 // field, `type`, which no primitive hands on. This module holds the
 // field, and is outside the boundary of the fourth harness-decided
 // trial (docs/plans/harness-decided-trials.md section 12): what a value
