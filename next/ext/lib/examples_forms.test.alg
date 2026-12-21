@@ -1,6 +1,6 @@
 // Worked examples of the parser's rules, 1 of 6: a grammar and its forms.
 //
-// Each example names the decision it shows (docs/plans/book-pass-inventory.md,
+// Each example names the decision it shows (docs/ruled-decisions.md,
 // chapter "Parsing"), gives a grammar and a text, and claims what the
 // engine reads. The suite runs every claim, so no example can drift from
 // the engine. The index of all six files is next/ext/examples.md.

@@ -1,11 +1,9 @@
 // One program specialized three ways: early, from its entry, and both.
 //
-// Whose: the kernel stream (lane R). The first step of the order of
-// docs/records/book-pass/conforming-type.md section 8, ruled 2026-12-08:
+// Whose: the kernel stream (lane R). The first step of the order ruled 2026-12-08:
 // the counts, and the measure of the maintainer's hypothesis that every
 // exact type is found on a path from an entry, so that specializing a
-// function early adds nothing (docs/records/book-pass/claim-knowledge.md
-// section 8).
+// function early adds nothing.
 //
 // A harness for measuring, and no feature of a build. A program is a list
 // of lines and the name of the function that is its entry. Four texts are

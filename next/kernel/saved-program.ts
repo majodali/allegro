@@ -24,8 +24,7 @@
 // valid.
 //
 // The second version adds two things, after the rulings of 2026-11-15
-// on identity and on strength
-// (docs/records/book-pass/adversarial-review.md, issues 8 to 12):
+// on identity and on strength:
 //   - `keys`: how many of the module function's first parameters are key
 //     slots. A record never holds a key. Loading has the kernel make the
 //     module's keys from the content of the function, so the same record

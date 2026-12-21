@@ -2,8 +2,7 @@
 // it ends having specialized nothing.
 //
 // Whose: the kernel stream (lane R). Chunk K16 of docs/plans/book-pass.md
-// section 5, its diagnosis; the note is
-// docs/records/book-pass/k16-specializer-diagnosis.md.
+// section 5, its diagnosis.
 //
 // A test marked to-do here states what the specializer is to do and does
 // not do yet. It fails today, and the suite does not count it. Each prints
@@ -130,7 +129,7 @@ const HELPERS = [
   "entry_named(ms, name, i) => if i == count(ms) then [] else if key(ms, i) == name then ms[i] else entry_named(ms, name, i + 1)",
   "member_of(p, name) => found_f(entry_named(p.members, name, 0))",
   "found_f(e) => if count(e) == 0 then 0 - 1 else e.f",
-  // Functions made in a body that is specialized (step 3 of docs/records/book-pass/one-evaluation-proposal.md, 2026-12-05).
+  // Functions made in a body that is specialized (step 3 of the one evaluation, 2026-12-05).
   "count_to(n) => if n == 0 then 0 else 1 + count_to(n - 1)",
   "slow(p, t, at) => if p.k == `end then count_to(1500) + at else if byte(t, at) == p.b then slow(p.next, t, at + 1) else 0 - 1",
   "pat_slow = {k: `b, b: 32, next: {k: `b, b: 97, next: {k: `end}}}",
@@ -699,7 +698,7 @@ test("an expression that two arguments both are is said by either place: what is
   assert.ok(m.made < 165, shown(m));
 });
 
-// ---- What follows a claim knows the claim. docs/records/book-pass/one-evaluation-proposal.md, rule 4.
+// ---- What follows a claim knows the claim (rule 4 of the one evaluation).
 
 test("what follows a claim is evaluated knowing the claim: a test of what was claimed is decided", (t) => {
   const m = measure("claimed", 100_000);
@@ -772,7 +771,7 @@ test("what is left is written whole where a function is reached again from insid
   const member = (name: string): Value => k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === name)![1];
   const b = new Uint8Array(4);
   // 20,000 steps, where 2,000 covered it until 2026-12-10: 927 steps then, 4,462 since functions in no ring of
-  // calls are unfolded in the values evaluated after (docs/records/book-pass/what-is-known.md, section 23).
+  // calls are unfolded in the values evaluated after.
   new DataView(b.buffer).setUint32(0, 20_000);
   const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("facts_test"), k.bits(b)]), { steps: 1e8 }).value;
   assert.equal(k.kind(k.current(made)), "composed-function");
@@ -795,7 +794,7 @@ test("a value made after a claim, and not known, still rests on the claim: it is
 
 // ---- A function made is specialized where it is made (step 3 of the one evaluation, 2026-12-05).
 //
-// Rule 3 of docs/records/book-pass/one-evaluation-proposal.md: during a specialization, the body of each
+// Rule 3 of the one evaluation: during a specialization, the body of each
 // function made is evaluated with its parameters unknown, under a budget of its own, and one that does not
 // fit stays as written. Before, a function made in the body was left as it was written: specializing
 // `t => x => ...` took one step and gave the function back.
@@ -817,7 +816,7 @@ const madeWhereMade = (name: string, user: string, text: string, x: string): { e
 /**
  * The same, from an entry (2026-12-10): the maker and the function that uses what it makes are under one function,
  * and that function is specialized. Since no function is specialized where it is made
- * (docs/records/book-pass/what-is-known.md section 15.7), a function made is made fast where its call is met.
+ *, a function made is made fast where its call is met.
  */
 const madeFromEntry = (name: string, user: string, text: string, x: string): ReturnType<typeof madeWhereMade> => {
   const { k, member } = kernelWith();
@@ -1021,7 +1020,7 @@ test("an argument that is an expression, used twice by a specialized instance, i
 // `PART_SAME_SHAPE` was 47 until 2026-12-10. The entry `h` of the structure handed on is `byte(c.text, at)`, the
 // expression the condition tests, and nothing reads it. It stayed a call there; unfolded, it is the condition's
 // own expression, the two are worked out once, and holding the one value costs a step each turn: 52
-// (docs/records/book-pass/what-is-known.md, section 23).
+//.
 const [PART_KNOWN, PART_SAME_SHAPE, PART_GROWS, SYMBOL_KNOWN] = [72, 52, 100, 72];
 
 // ---- A structure known in part, and a symbol that is known (2026-12-05).
@@ -1069,7 +1068,7 @@ test("a choice of true where a comparison holds and false where it does not is t
   assert.ok(m.made <= 21 && m.parts <= 18, shown(m));
 });
 
-// ---- A specialized instance written out is not specialized again. docs/records/book-pass/claim-knowledge.md, section 9.
+// ---- A specialized instance written out is not specialized again.
 
 test("a search of a structure that is not known ends the same called from a function written in place as called directly", (t) => {
   // Before the mend the second did not end in any budget tried: the instance of the search, written out in the
@@ -1088,7 +1087,7 @@ test("a function handed an argument that calls it is not taken for one that call
   // An argument is evaluated when it is first needed, and that is inside `byte`'s body: until 2026-12-10 the call
   // of `byte` written in `blank` was met while `byte` was being opened, was taken for `byte` calling itself, and
   // went to an instance. A value put off is now evaluated among the calls that were open where it was written
-  // (docs/records/book-pass/what-is-known.md, section 21).
+  //.
   const program = [
     "capability output",
     "byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))",
@@ -1130,7 +1129,7 @@ test("a call handed a structure like one handed before goes to the instance made
   // is evaluated: until 2026-12-10 two of them were never the same argument, and each of the five calls here
   // had an instance of its own. They are now compared entry by entry, so the two empty lists share one
   // instance and the two structures with entries alike share another; the structure whose entry differs
-  // keeps its own (docs/records/book-pass/what-is-known.md, section 22).
+  // keeps its own.
   const program = [
     "capability output",
     "byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))",
@@ -1169,7 +1168,7 @@ test("in an entry nothing read, a function in no ring of calls is unfolded and a
   // Nothing reads the entries of the structure `f` gives while its body is specialized: they are evaluated
   // after. Until 2026-12-10 every call in such a value stayed a call, to an instance. Now `most` and `byte`,
   // which are in no ring of calls, are unfolded there: no instance of either is made. `even` and `odd` call
-  // each other, and stay calls (docs/records/book-pass/what-is-known.md, section 22.10).
+  // each other, and stay calls.
   const program = [
     "capability output",
     "byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))",

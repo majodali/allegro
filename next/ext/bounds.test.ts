@@ -1,8 +1,7 @@
 // The bound of capabilities: what a function holds, and a bound as a claim.
 //
 // Whose: the kernel stream (lane R). Chunk K18 of docs/plans/book-pass.md;
-// the design is docs/records/book-pass/k18-capability-bounds-proposal.md,
-// as ruled on 2026-12-02. The library is next/ext/lib/bounds.alg. Each test
+// the design was ruled on 2026-12-02. The library is next/ext/lib/bounds.alg. Each test
 // runs on both kernels.
 
 import { test } from "node:test";

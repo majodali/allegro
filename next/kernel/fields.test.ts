@@ -1,8 +1,7 @@
 // Metadata fields and their rules.
 //
 // Whose: the kernel stream (lane R). Chunk K17 of docs/plans/book-pass.md;
-// the design is docs/records/book-pass/k17-metadata-fields-proposal.md, as
-// ruled on 2026-12-12. Each test names the sentence of that design it holds.
+// the design was ruled on 2026-12-12. Each test names the sentence of that design it holds.
 //
 // These tests run on both kernels: next/kernel/reference.test.ts loads this
 // file again on the reference kernel.

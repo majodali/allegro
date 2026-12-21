@@ -793,6 +793,13 @@ withdrawn as recommended. Proposed in its place: each comment
 loses the record's path and section number and keeps its own
 statement, as a pull request of its own.
 
+Ruled 2026-12-21 and built: 104 comments in 37 files under `next/`
+lost the path of a removed record and its section number; the five
+comments that named the inventory name the one file. No comment
+under `next/` names a removed record now. Comments that name a plan
+still in the repository are as they were, and so are the present
+tree's, which goes whole at cut two.
+
 ### 12.6 Terms introduced
 
 No terms introduced.

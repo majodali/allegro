@@ -18,7 +18,7 @@ const inAllegretto = (text: string): Ran => runFile("members/main.alg", (file) =
 const standard = (text: string): Ran => runStandard("members/main.alg", (file) => (file === "members/main.alg" ? text : undefined));
 
 // Three modules until 2026-12-07; the maintainer ruled then that a module is as small as it can be with no
-// dependency that goes round (docs/records/book-pass/type-define.md section 8.5).
+// dependency that goes round.
 test("the standard language is seven modules: what a value carries, the members of a type, the types, a method by its sign, conformance, a type a program defines, and the notation", () => {
   assert.deepEqual(standardNames(), ["conformance", "defined", "members", "methods", "standard", "types", "value"]);
 });
@@ -497,7 +497,7 @@ print("aabbcc".replace("b", "x", 9))
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["3", "2", "0", "1", "llo", "el", "aaxxcc", "aaxbcc", "aabbcc", "aaxxcc"]], told(r));
 });
 
-// ---- A type is a value of the type `Type` (ruled 2026-12-06, docs/records/book-pass/type-define.md section 8) ----
+// ---- A type is a value of the type `Type` (ruled 2026-12-06) ----
 
 test("each type of the standard language is of the type `Type`, and `Type` is of itself; a value that is no type is not", () => {
   const r = standard(`print(Int instanceof Type)
@@ -558,7 +558,7 @@ output.write(standard.shown(standard.conforms(of(of(standard.Type)), standard.Ty
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Type", "true"]], told(r));
 });
 
-// ---- A type a program defines: slice T2 of docs/records/book-pass/type-define.md ----
+// ---- A type a program defines: slice T2 ----
 
 const POINT = "Point = Type.define({x: Int, y: Int})\n";
 const refusedBy = (text: string): string | undefined => standard(text).refuted;
@@ -639,7 +639,7 @@ print(typed(1, 1, 1))
   assert.equal(refusedBy("f(a, b, ...c) => c.length\nprint(f(1))\n"), "argument 2 of 2 before the rest is not written");
 });
 
-// ---- Methods of a spec, and bundles: slice T3 of docs/records/book-pass/type-define.md ----
+// ---- Methods of a spec, and bundles: slice T3 ----
 
 /** A program of the present tree, run as written; and the lines its `// expect:` comments pin, in order. */
 const pinned = (file: string): { text: string; pins: string[] } => {
@@ -680,7 +680,7 @@ print(Type.define({m: (self) => 1, x: Int}))
 
 // Until 2026-12-17 this test held that such a type is made, shown and compared as a record, and that a method
 // of `Int` asked of it refuses. Ruled 2026-12-07 and built 2026-12-17: the definition refuses
-// (docs/records/book-pass/types-and-conformance.md sections 8.1 and 11).
+//.
 test("a type with fields that draws a type whose values are no structures refuses, whether the spec or a type drawn has the fields", () => {
   const refusal = (t: string): string => `Type.define draws ${t}, whose values are no structures, into a type with fields`;
   assert.equal(refusedBy("Point = Type.define({x: Int, y: Int}, Int)\nprint(Point)\n"), refusal("Int"));
@@ -698,7 +698,7 @@ test("drawing refuses a field drawn as two types, and a name that is a field and
   assert.equal(refusedBy("M = Type.define({x: (self) => 1})\nA = Type.define({x: Int}, M)\nprint(A)\n"), "x is a field and a method of one type");
 });
 
-// ---- One collection of members (ruled 2026-12-07, docs/records/book-pass/type-define.md section 8.3) ----
+// ---- One collection of members (ruled 2026-12-07) ----
 
 test("a type holds one collection of members: a field's entry is its type, and a name is one member", () => {
   const r = standard(`P = Type.define({x: Int, m: (self) => self.x})
@@ -716,7 +716,7 @@ print(P(4).m())
   assert.equal(refusedBy("A = Type.define({}, String)\nprint(A().length)\n"), "A takes 1 argument(s), and 0 are written");
 });
 
-// ---- Interfaces: slice T4 of docs/records/book-pass/type-define.md ----
+// ---- Interfaces: slice T4 ----
 
 for (const [file, count] of [["tests/typed-types.alg", 9], ["tests/interfaces.alg", 8]] as const) {
   test(`${file}, as it is written, prints what it pins`, () => {
@@ -799,7 +799,7 @@ test("a type that draws an interface defines each member it asks for, of the typ
   // Until 2026-12-07 a name two interfaces ask refused here ("draws x from A and from B"); the spec now combines them.
 });
 
-// ---- Member symbols and one rule of conformance (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md) ----
+// ---- Member symbols and one rule of conformance (ruled 2026-12-07) ----
 
 test("a value conforms to each type its type drew, by one rule for concrete types, mixins and interfaces; and keeps its own type", () => {
   const r = standard(`P = Type.define({x: Int, area: (self) => 1})
@@ -917,7 +917,7 @@ test("a sign of a built-in type takes a second operand that conforms to the type
   assert.equal(refusedBy(`${loud}P = Type.define({x: Int})\nprint(1 + P(2))\n`), "no + of Int and P");
 });
 
-// Signatures (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md section 7).
+// Signatures (ruled 2026-12-07).
 test("`Function.of` writes a signature with no body, and a function conforms to it by its own signature", () => {
   const r = standard(`F = Function.of([Int, Int], Bool)
 print(F)
@@ -1009,7 +1009,7 @@ print(T(1) instanceof I)
   assert.equal(refusedBy(`${Shape}J = Interface.define({more: Int}, Shape)\nprint(J)\n`), "an interface draws interfaces only");
 });
 
-// Constrained types (ruled 2026-12-07, docs/records/book-pass/types-and-conformance.md sections 8 and 8.1).
+// Constrained types (ruled 2026-12-07).
 test("a constrained type holds its base's members and a constraint: a value of the base conforms where the constraint holds of it", () => {
   const r = standard(`PositiveInt = Int.where(n => n > 0)
 print(PositiveInt)
@@ -1074,7 +1074,7 @@ print(takes(l))
   assert.equal(standard("PositiveInt = Int.where(n => n > 0)\nLoud = Type.define({shout: (n) => n}, PositiveInt)\nprint(Loud(0))\n").refuted, "a claim that is not true");
 });
 
-// ---- `Any`, and `Array` applied to a type (docs/records/book-pass/generic-types.md section 12) ----
+// ---- `Any`, and `Array` applied to a type ----
 
 test("every value conforms to Any, and every type; Any conforms to no other type", () => {
   const r = standard(`Point = Type.define({x: Int, y: Int})
@@ -1169,7 +1169,7 @@ print(F)
   assert.equal(refusedBy("print([1, 2].concat(5))\n"), "no concat of Array and Int");
 });
 
-// ---- `Type.generic`: a generic type of a program's own (docs/records/book-pass/generic-types.md section 13) ----
+// ---- `Type.generic`: a generic type of a program's own ----
 
 test("Type.generic gives a generic type, which the binding names: applied to a type it gives a type named by both, and the same type each time", () => {
   const r = standard(`Box = Type.generic(T => {item: T, get: (b) => b.item})

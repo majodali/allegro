@@ -1,7 +1,7 @@
 // Worked examples of the parser's rules, 4 of 6: changing a grammar.
 //
 // Decisions: "Every production can be extended" and "Grammars combine
-// without regard to order" (docs/plans/book-pass-inventory.md). The
+// without regard to order" (docs/ruled-decisions.md). The
 // index is next/ext/examples.md.
 capability output
 import change

@@ -3,8 +3,7 @@
 //
 // Whose: the kernel stream (lane R). Chunk N2a of docs/plans/book-pass.md
 // section 7. The rules that answer the nodes are next/ext/lib/meaning.alg,
-// "Names a notation's part asks about"; what was ruled is
-// docs/records/book-pass/m4-types-seam.md section 8.
+// "Names a notation's part asks about".
 //
 // A form does not know which names are bound where it is written: a
 // binding may come later in the block, or in a block around it. So a

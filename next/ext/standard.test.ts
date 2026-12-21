@@ -3,9 +3,9 @@
 // Whose: the kernel stream (lane R). Chunks N1, N2b and N2d of
 // docs/plans/book-pass.md section 7. The standard language is one
 // notation over Allegretto's grammar, handed by whoever begins a reading
-// (docs/records/book-pass/standard-notation-scope.md). The notation is
+//. The notation is
 // next/ext/standard/lib/standard.alg: each form gives a call of a function of
-// that module, by docs/records/book-pass/m4-types-seam.md section 2. The
+// that module. The
 // functions there are the least that lets a program run; the types
 // extension replaces them. Each program states what it writes in
 // `// expect:` lines, or the reason it is refuted in a `// refuted:` line.
@@ -227,7 +227,7 @@ test("a first loading in the standard language pays for no reading of the langua
   assert.ok(l.steps() - before < 1_500_000, `${l.steps() - before} steps`);
 });
 
-// ---- Reserved words and supplied names (docs/records/book-pass/reserved-words-and-shadowing.md, ruled 2026-12-04) ----
+// ---- Reserved words and supplied names (ruled 2026-12-04) ----
 
 test("each language reserves only its own words: the standard language's seven are names in a text of Allegretto", () => {
   const words = ["when", "is", "of", "and", "error", "instanceof", "subtypeof"];

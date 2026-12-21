@@ -1,7 +1,7 @@
 // Tests of the specializer said in the one form (`specialization-case.ts`; the cases are in
 // `specialization-cases.ts`), and tests of the trace they read.
 //
-// Whose: the kernel stream (lane R). docs/records/book-pass/conforming-type.md, sections 14 and 16.
+// Whose: the kernel stream (lane R).
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -47,7 +47,7 @@ test("listening changes nothing: the program prints the same, in the same steps,
 });
 
 test("what a branch or a claim learnt is told as lapsed, each once, the two nested as brackets are", () => {
-  // Since 2026-12-10 (docs/records/book-pass/told-to-an-observer.md, section 10): a host is told where facts go
+  // Since 2026-12-10: a host is told where facts go
   // out of force, so that it can say which are in force at any thing told. A "lapsed" answers the newest
   // "learnt" not yet answered, with the same outcome of the condition and the same count of facts.
   for (const c of CASES) {
@@ -67,7 +67,7 @@ test("what a branch or a claim learnt is told as lapsed, each once, the two nest
 });
 
 test("the end of an instance's body tells the body as it was left, and the end of a specialization the function made", () => {
-  // Since 2026-12-11 (docs/records/book-pass/told-to-an-observer.md, section 11): needs 8 and 9 of the tool
+  // Since 2026-12-11: needs 8 and 9 of the tool
   // stream. A host can then show the function as written beside what the specializer left of it.
   for (const c of CASES) {
     const r = ranCase(c);

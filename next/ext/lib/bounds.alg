@@ -1,7 +1,6 @@
 // The bound of capabilities, written in Allegretto.
 //
-// Whose: the kernel stream (lane R). Chunk K18 of docs/plans/book-pass.md;
-// the design is docs/records/book-pass/k18-capability-bounds-proposal.md.
+// Whose: the kernel stream (lane R). Chunk K18 of docs/plans/book-pass.md.
 //
 // What a function holds is the parts of capabilities in what evaluating
 // it ahead leaves, with its parameters unknown. The kernel has both

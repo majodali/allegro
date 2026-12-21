@@ -1,7 +1,7 @@
 // The types score: how many pins of the present tree's programs hold on the new kernel.
 //
 // Whose: the kernel stream (lane R). The oracle of the fourth harness-decided
-// trial (docs/records/book-pass/m4-types-slice.md section 4): each program of
+// trial: each program of
 // the slice is run as it is written, in the usual configuration of the
 // standard language (next/ext/standard/configuration.ts), and each line it
 // prints is compared with the `// expect:` pin at the same place.

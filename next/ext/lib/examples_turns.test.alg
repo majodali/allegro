@@ -3,7 +3,7 @@
 //
 // Decisions: "A text can change the grammar it is read in", "A grammar
 // change reaches to the end of its block", "A notation a text uses can
-// only add" (docs/plans/book-pass-inventory.md). The same rules at work
+// only add" (docs/ruled-decisions.md). The same rules at work
 // in Allegretto, with `use`, are the texts of next/ext/examples/. The
 // index is next/ext/examples.md.
 capability output

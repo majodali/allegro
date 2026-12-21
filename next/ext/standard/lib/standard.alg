@@ -2,9 +2,7 @@
 // forms can call.
 //
 // Whose: the kernel stream (lane R). Chunk N2b of docs/plans/book-pass.md
-// section 7. What each form calls is the seam,
-// docs/records/book-pass/m4-types-seam.md section 2, with the rulings of
-// docs/records/book-pass/m4-types-surface.md section 10.
+// section 7. What each form calls is the seam.
 //
 // `language` is the notation. It changes what the forms of Allegretto's
 // grammar give, and adds the forms below "The forms that add a rule"
@@ -150,7 +148,7 @@ export literal(what, value) =>
   else if what == `float then typed(value, Float)
   else if what == `text then typed(value, String)
   else typed(value, Bool)
-// An array written out is typed by its items (ruled 2026-12-08, docs/records/book-pass/generic-types.md section
+// An array written out is typed by its items (ruled 2026-12-08 section
 // 11): `Array[Int]` where each item's type is `Int`, and `Array` where the items are of several types or there
 // is none. An item that carries no type, as a capability, is of no type here.
 export array(items) => typed(items, if count(items) == 0 then Array else of_items(items, item_type(items[0], carried(items[0], `type, [])), 1))
@@ -219,7 +217,7 @@ at_of(p, i, t) =>
   else refuse("no entry by place on " ++ t.name)
 named(p, name) => if has_key(p, name, 0) then get(p, name) else refuse("no entry " ++ spelling(name) ++ " on Object")
 
-// ---- A type a program defines (docs/records/book-pass/type-define.md) ----
+// ---- A type a program defines ----
 
 // `Type.define` and `Interface.define` are next/ext/standard/lib/defined.alg.
 define = defined.define
@@ -469,7 +467,7 @@ claimed(ps, i, body, at) =>
   if i == count(ps) then body
   else if count(ps[i].type) == 0 then claimed(ps, i + 1, body, at)
   else calling("in_turn", [calling("claim_that", [calling("conforms", [read(ps[i].name.name, ps[i].name.at), ps[i].type[0][1]], at)], at), claimed(ps, i + 1, body, at)], at)
-// The body reads the parameter as it was handed (ruled 2026-12-07, docs/records/book-pass/claim-knowledge.md
+// The body reads the parameter as it was handed (ruled 2026-12-07
 // section 4, part 2): the claim is what a path knows of it, and nothing writes a type on the value.
 returned(r, body, at) => if count(r) == 0 then body else calling("returning", [r[0][1], body], at)
 // A parameter's default is a function of the parameters before it.

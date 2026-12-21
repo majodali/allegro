@@ -1,7 +1,7 @@
 // A function applied to a list of arguments: the kernel primitive `apply`.
 //
 // Whose: the kernel stream (lane R). Chunk K20 of docs/plans/book-pass.md;
-// the design is docs/records/book-pass/kernel-apply.md, ruled 2026-12-03.
+// the design was ruled 2026-12-03.
 // Each test names the sentence of that design it holds.
 //
 // These tests run on both kernels: next/kernel/reference.test.ts loads this

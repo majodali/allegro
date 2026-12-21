@@ -27,7 +27,7 @@
 // 2026-11-29: a check is `evaluate` with `speculative`, and whoever asks
 // goes over what the result lists as untouched.
 // Version 3, of 2026-12-03, adds one kernel primitive, `apply`, and
-// changes no call here: docs/records/book-pass/kernel-apply.md.
+// changes no call here.
 //
 // The kernel is passive. Creating one does nothing but create it. It
 // reads no file, no text, no environment and no clock. Every effect a
@@ -183,8 +183,7 @@ export interface Limits {
    * has not evaluated, and that the expression needs, is evaluated for
    * the expression and not kept, so the run goes on in the steps it
    * would have taken. The reference kernel never pauses, and refuses it.
-   * Since 2026-12-11 (docs/records/book-pass/told-to-an-observer.md,
-   * sections 12.4 and 14).
+   * Since 2026-12-11.
    */
   readonly within?: number;
 }
@@ -299,7 +298,7 @@ export interface Result {
   readonly depth?: number;
   /**
    * Present where the call specialized a function: what every `specialize` of the call took together
-   * (docs/records/book-pass/conforming-type.md section 7). `calls` is the specializations asked for,
+   *. `calls` is the specializations asked for,
    * not counting one begun inside another; `steps` is what they spent, and is part of `steps` above;
    * `instances` is the specialized instances made, those of a function made in a body among them;
    * `parts` is the expressions left in the functions that were made, each counted once, before a function is
@@ -537,7 +536,7 @@ export interface Place {
  *             on 2026-12-09; it changes no call and no other kind. The
  *             machine tells it; the reference kernel tells none.
  * `steps` on every kind, `arguments`, "result" and "bound" were added on
- * 2026-12-10 (docs/records/book-pass/told-to-an-observer.md). A run takes
+ * 2026-12-10. A run takes
  * the same steps with a host listening as without.
  */
 export type Observed =
@@ -553,7 +552,7 @@ export type Observed =
 /**
  * A fact as a host is told it: what it is about, as that was left, the values known of it, and the field where
  * it is a fact of a field. `values` is a set: what it is about has one of them, and which is not known where
- * there are two or more (docs/records/book-pass/conforming-type.md, section 20). `value` is one of `values`,
+ * there are two or more. `value` is one of `values`,
  * and is kept only until every reader reads `values`.
  */
 export interface FactTold {
@@ -869,7 +868,7 @@ export interface Kernel {
    * never sees this.
    *
    * Since 2026-12-11 the observer may answer `"pause"`
-   * (docs/records/book-pass/told-to-an-observer.md, sections 12 and 13).
+   *.
    * The machine then stops at the first point it can, as a spent slice
    * does: the call returns "paused" with `toldSince`, and `advance` goes
    * on. It does not stop inside a specialization, nor in any evaluation

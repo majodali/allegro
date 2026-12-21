@@ -3421,7 +3421,7 @@ test("the host is told what the specializer did: a specialization begun and ende
   const made = k.evaluate(call(kp("specialize"), self.f as never, steps(k, 1_000)));
   assert.equal(k.kind(k.current(made.value)), "composed-function");
   // Where the two variants differ. The reference specializes without instances and tells nothing of this kind:
-  // a trace is the machine's (docs/records/book-pass/conforming-type.md, section 16).
+  // a trace is the machine's.
   if (!MACHINE) return assert.deepEqual(did, []);
   // What is held is loose, as ruled on 2026-12-09 while the specializer is still being changed: the specialization
   // is told from its beginning to its end, with what the branch learnt, the call met, and where it went.
@@ -4040,7 +4040,7 @@ test("a parameter handed on as an argument, bound in a block, or written as an e
 
 // ---- More told to a host that listens (2026-12-10) ------------------------------------------
 //
-// docs/records/book-pass/told-to-an-observer.md: the steps spent on every kind, what a call was
+// The steps spent on every kind, what a call was
 // handed, the end of a call, and a binding evaluated.
 
 test("a host that listens is told what a call was handed, each call's end with its value, and each binding evaluated; the run takes the same steps", () => {
@@ -4109,7 +4109,7 @@ test("a host that listens is told what a call was handed, each call's end with i
 
 // ---- A pause at a thing told, and what is open at it (2026-12-11) ---------------------------
 //
-// docs/records/book-pass/told-to-an-observer.md, sections 12 and 13: the observer may answer "pause", and
+// The observer may answer "pause", and
 // `open` gives the calls open at a pause and inside a call of the observer.
 
 /**
@@ -4266,8 +4266,6 @@ test("a pause asked inside a specialization takes effect when the specialization
 });
 
 // ---- An expression evaluated in the scope of a pause (2026-12-11) ---------------------------
-//
-// docs/records/book-pass/told-to-an-observer.md, sections 12.4 and 14.
 
 test("an expression evaluated in the scope of a pause reads the names of the open call, performs nothing, and leaves the run its steps", () => {
   const quiet = setup();

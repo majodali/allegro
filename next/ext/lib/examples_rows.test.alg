@@ -3,7 +3,7 @@
 //
 // Decisions: "Any parsing algorithm will do that meets five conditions"
 // and "Named, partially ordered precedence levels"
-// (docs/plans/book-pass-inventory.md). The index is next/ext/examples.md.
+// (docs/ruled-decisions.md). The index is next/ext/examples.md.
 capability output
 import engine
 import grammar

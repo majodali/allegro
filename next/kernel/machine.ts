@@ -256,7 +256,7 @@ export const createMachine: CreateKernel = () => {
   /**
    * While an expression is evaluated in the scope of a pause: what to put back when it is over. A value of the
    * paused run that the expression needed is evaluated for the expression and not kept, so the run goes on in
-   * the steps it would have taken (docs/records/book-pass/told-to-an-observer.md, sections 12.4 and 14).
+   * the steps it would have taken.
    */
   let scratch: { readonly from: number; readonly undo: (() => void)[] } | undefined;
   /** While a host listens: the expression whose evaluation was begun last, and its scope. */
@@ -355,7 +355,7 @@ export const createMachine: CreateKernel = () => {
     split?: Split;
   }
   /**
-   * A loop split from the paths that end it (docs/records/book-pass/conforming-type.md, sections 22.9 and 24).
+   * A loop split from the paths that end it.
    * The instance's body gives back, where a path ends the loop, a structure: the number of the path, then what
    * the paths read of the instance's unknowns. A call of the instance from outside its body is the path the
    * number says, with each unknown read from that structure (`finished`).
@@ -372,7 +372,7 @@ export const createMachine: CreateKernel = () => {
   type Given = ReadonlyMap<string, { readonly field: Sym; readonly values: readonly V[] }>;
   /**
    * The structures made by evaluating one written out in a body: its keys are those written, so it cannot grow from
-   * call to call (docs/records/book-pass/conforming-type.md, section 18).
+   * call to call.
    */
   const writtenOut = new WeakSet<object>();
   /** The arguments a read of a field met as a set of values: a call handed one that is a conditional is carried into its branches (where a function is opened). */
@@ -395,7 +395,7 @@ export const createMachine: CreateKernel = () => {
    * program was worked out. It is noted for the specialization at hand and for each one around it: a value
    * of the program made while a function made is specialized is the program's still when the body around
    * reads it. Before, only the one at hand knew, and the body around took a function in such a value for
-   * one written in it (docs/records/book-pass/claim-knowledge.md section 10). The ranges are kept apart
+   * one written in it. The ranges are kept apart
    * and in order: one inside another is not kept beside it.
    */
   const notedOfProgram = (p: NonNullable<typeof programs>, from: number, to: number): void => {
@@ -457,7 +457,7 @@ export const createMachine: CreateKernel = () => {
   // `isOpening` tells a call of the function itself only when the ring closes: when a function is met that
   // is already being opened. Until then each function of a ring is opened as if it called nothing of the
   // kind. Where nothing is known to decide a condition, in a value evaluated after the body is done, that
-  // follows every way round the ring (docs/records/book-pass/what-is-known.md, section 22.10). So there the
+  // follows every way round the ring. So there the
   // ring is read beforehand, from the bodies as written: the functions a body names, and those they name.
   // A function handed over as a value and called by its parameter's name is not seen.
   const namedIn = new WeakMap<Fn, ReadonlySet<Fn>>();
@@ -522,7 +522,7 @@ export const createMachine: CreateKernel = () => {
    * For a value put off while a function is specialized: the functions that were being opened where it was
    * written. It is evaluated among those, wherever it is first needed: an argument is needed inside the
    * function it was handed to, and a call written in the argument is not a call that function makes
-   * (docs/records/book-pass/what-is-known.md, section 21).
+   *.
    */
   const openWhere = new WeakMap<Lazy, { readonly opened: Opened | undefined }>();
   const putOff = <T extends V>(l: T): T => {
@@ -1443,8 +1443,8 @@ export const createMachine: CreateKernel = () => {
       if (programs === undefined || programs.within !== 0) return made;
       if (isWrittenInstance(v)) return made;
       if (captures(v, [])) programs.anew.add(made);
-      // A function made is not specialized where it is made (ruled 2026-12-09,
-      // docs/records/book-pass/what-is-known.md section 15.7): it stays as written. Where a call of it is met
+      // A function made is not specialized where it is made (ruled 2026-12-09):
+      // it stays as written. Where a call of it is met
       // in the specialization, the call is opened there or goes to an instance, knowing all the body knows.
       // Until then it was: its body evaluated here, its parameters unknown, in 2,000 steps of its own.
       return made;
@@ -1929,11 +1929,11 @@ export const createMachine: CreateKernel = () => {
       // In a value left unevaluated (`forcing`), a call of a function in a ring of calls is such a call,
       // whether or not the function is being opened: nothing there decides a condition, and opening
       // each function of the ring until it closes follows every way round it. A function in no ring
-      // is opened there as anywhere (docs/records/book-pass/what-is-known.md, sections 22.10 to 22.12).
+      // is opened there as anywhere.
       const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && ((isOpening(fn) && unsure > unsureWhenOpened(fn)) || isWrittenInstance(fn) || (forcing && programs !== undefined && programs.within === 0 && inRingOfCalls(fn)));
       // While a host listens, the end of the call is told too, with the value its body gave: the call is kept
       // open until then, where otherwise a call that is the value of its caller's body keeps nothing
-      // (docs/records/book-pass/told-to-an-observer.md, section 2.3). A call refuted on the way has no end told.
+      //. A call refuted on the way has no end told.
       const telling = observed() && !leftAsCall;
       if (telling) tell(v, { kind: "call", function: out(fn), arguments: given.map((a) => out(a as V)) });
       const ended = (body: Step, inner?: ScopeV): Step => {
@@ -1960,7 +1960,7 @@ export const createMachine: CreateKernel = () => {
       if (leftAsCall) return programs !== undefined && programs.within === 0 ? specializedFor(programs, fn, given, scope, v.fn, v) : new Expr(fn, given);
       const opening = ended(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined));
       // A call handed a conditional not decided, whose branches carry different values of a field the body read
-      // (docs/records/book-pass/conforming-type.md, sections 22.4 and 24). The body could not know which, so the
+      //. The body could not know which, so the
       // call is evaluated once more as the conditional of the two calls, on the conditional's own condition:
       // each is then met in its branch, handed what that branch gives. Only the call the argument was written
       // at is carried: a call inside it that hands the argument on is evaluated again with it.
@@ -1983,7 +1983,7 @@ export const createMachine: CreateKernel = () => {
       const given = v.args.map((a) => later(a, scope));
       // While a function is specialized, a call of a conditional not decided is the conditional of the two calls:
       // the condition is evaluated once and first either way, and an argument is evaluated when needed. Each
-      // call is then met in its branch, knowing the condition (docs/records/book-pass/what-is-known.md, section 16).
+      // call is then met in its branch, knowing the condition.
       const chosen = programs !== undefined && programs.within === 0 ? leftOf(fn) : undefined;
       const head = chosen instanceof Expr ? leftOf(chosen.fn) : undefined;
       if (chosen instanceof Expr && head instanceof KernelPrim && head.name === "if" && chosen.args.length === 3)
@@ -2525,7 +2525,7 @@ export const createMachine: CreateKernel = () => {
     const [y, n] = [seen(then), seen(otherwise)];
     return y instanceof Bits && n instanceof Bits && sameInformation(y, TRUE) && sameInformation(n, FALSE);
   };
-  // ---- What is known, asked in one place (docs/records/book-pass/what-is-known.md) --------------------
+  // ---- What is known, asked in one place --------------------
   //
   // The specializer asks what is known here and nowhere else. There are two questions: what an expression
   // left comes to, and what a value that is not known carries in a field. The answer is a value with the
@@ -2577,8 +2577,8 @@ export const createMachine: CreateKernel = () => {
   /** What an answer carries, as a host is told it: one fact for each field, with its set of values. */
   const givenTold = (gives: Given, left: V): FactTold[] => [...gives.values()].map((g) => ({ about: out(left), value: out(g.values[0]), values: g.values.map(out), field: g.field.fqn }));
   /**
-   * What a part left gives, read by its shape and evaluating nothing (docs/records/book-pass/what-is-known.md,
-   * section 5.2). `undefined` is a part that gives no answer: it is refuted. A shape not read here gives nothing,
+   * What a part left gives, read by its shape and evaluating nothing.
+   * `undefined` is a part that gives no answer: it is refuted. A shape not read here gives nothing,
    * which is always right. The reading follows conditionals and nothing else that nests, and stops at a depth.
    */
   const givesOf = (p: NonNullable<typeof programs>, v: V, of: Specialized, facts: readonly Fact[], depth = 0): Given | undefined => {
@@ -3517,13 +3517,13 @@ export const createMachine: CreateKernel = () => {
       return new Expr(asWritten, given);
     }
     const sent = (to: Specialized, how: "made" | "made before" | "open", applies: readonly Fact[]): Step => {
-      // A known answer is the value (docs/records/book-pass/what-is-known.md, section 15.2): where the instance's
+      // A known answer is the value: where the instance's
       // body left a value that is known and was there before the specialization, a call of it is that value, and
       // whoever reads it can decide more. The body left it needing none of what the call hands over.
       const answer = to.whole && to.left !== undefined ? leftOf(to.left) : undefined;
       // A structure with an entry left unevaluated is not a known answer: the entry is an expression over what
       // this instance was handed, and another call hands over something else
-      // (docs/records/book-pass/what-is-known.md, section 24).
+      //.
       const answered = answer !== undefined && (answer instanceof Bits || answer instanceof Struct || answer instanceof Fn) && settledBefore(p, answer) && knownInFull(answer);
       if (observed()) did(site, { what: "sent", function: out(fn), instance: numberOfInstance(to), how, applies: applies.map(factTold), answered });
       if (answered) return answer as V;
@@ -3652,7 +3652,7 @@ export const createMachine: CreateKernel = () => {
           const gives = givesOf(p, left, instance, facts) ?? NOTHING_GIVEN;
           // What the body was found to give, every call of the instance gives: a call of itself inside it too.
           // Where the body asked that of such a call and was told nothing, it is evaluated once more, now told
-          // (docs/records/book-pass/what-is-known.md, section 14). What is found is proved and not supposed, so
+          //. What is found is proved and not supposed, so
           // nothing is checked after, and once more is enough: the second evaluation asks nothing the first did not.
           if (!again && instance.askedOpen === true && gives.size > 0 && !(left instanceof Refuted)) {
             instance.gives = gives;
@@ -4200,7 +4200,7 @@ export const createMachine: CreateKernel = () => {
    * evaluated again, in the specialization around the one that wrote it, such a function is not specialized
    * where it is made. Before, it was: its call to itself, met under its own conditions, made a new instance
    * there, which was written out and specialized in its turn, knowing two facts more each time, with no end
-   * (docs/records/book-pass/claim-knowledge.md section 9).
+   *.
    */
   const writtenInstances = new WeakSet<Fn>();
   /**

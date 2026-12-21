@@ -3,7 +3,7 @@
 // The text is loaded and run as next/ext/run.ts runs one (`runFile`), with one difference: the run is not
 // taken to its end. The observer the kernel tells is the recorder (record.ts), and it answers "pause" at the
 // entry a step stops at; the kernel then stops as soon as it can, and `advance` goes on from there
-// (docs/records/book-pass/told-to-an-observer.md, sections 12 and 13). So the recording grows as the run
+//. So the recording grows as the run
 // does, and everything the page does with a recording works on the part of the run already done.
 //
 // A step is said as a test of an entry: `go(stops)` advances the run until an entry is told that `stops`
@@ -17,7 +17,7 @@
 //
 // At a pause an expression may be asked for (`evaluated`, chunk T5): it is written in the program's notation,
 // read as a text of its own, and evaluated ahead in the scope of one of the calls open, so that nothing is
-// performed and nothing of it stays (docs/records/book-pass/told-to-an-observer.md, section 14).
+// performed and nothing of it stays.
 //
 // Whose: the trace observer stream (lane T). Chunks T4 and T5 of docs/plans/trace-observer.md.
 
