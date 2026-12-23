@@ -10,7 +10,7 @@ import * as fs from "fs";
 import * as path from "path";
 import {
   pinsOf, pinnedPrograms, deriveSource, initialCorpus, checkCorpus, compareRegistered, syncCorpus,
-  serializeCorpus, serializeRegistered, testCases, duplicateNames, moduleId, checkRepository, applyOverlay, casesByDecision, renameDecision,
+  serializeCorpus, serializeRegistered, recordedFindings, testCases, duplicateNames, moduleId, checkRepository, applyOverlay, casesByDecision, renameDecision,
   type Corpus, type RegisteredTest, type RegisteredList, type Case,
 } from "./corpus.js";
 
@@ -246,6 +246,38 @@ test("a case on a decision's former title passes and is counted; a title that is
   assert.equal(check(c).findings.length, 2);
   const followed = renameDecision(c, "Old alpha", "Alpha").corpus;
   assert.doesNotMatch(checkCorpus(source(), followed, TITLES, former).summary, /former/);
+});
+
+test("a recorded program and a recorded assertion pass in each form they take", () => {
+  const ok = (r: Record<string, unknown>) => assert.deepEqual(recordedFindings({ kind: "test", ...r }), []);
+  ok({});
+  ok({ programs: [{ text: "1 + 1", extensions: [], value: "2" }] });
+  ok({ programs: [{ file: "tests/a.alg", extensions: ["types"], typed: true, value: null, notifications: ["k: m"] }] });
+  ok({ programs: [{ text: "verify 2 == 3", extensions: ["types"], typed: true, soft: true, stops: "proof failed" }] });
+  ok({ asserts: [{ expected: 2 }, { expected: true, label: "holds" }, { throws: "pattern" }, { throws: true }] });
+});
+
+test("a recorded field in any other form is a finding", () => {
+  const bad = (r: Record<string, unknown>, want: RegExp) => assert.match(recordedFindings({ kind: "test", ...r }).join(" | "), want);
+  bad({ programs: [] }, /programs is not a list of one program or more/);
+  bad({ programs: "1 + 1" }, /programs is not a list/);
+  bad({ programs: ["1 + 1"] }, /program 1 is not an object/);
+  bad({ programs: [{ extensions: [], value: "2" }] }, /program 1 has not exactly one of text and file/);
+  bad({ programs: [{ text: "1", file: "a.alg", extensions: [], value: "2" }] }, /exactly one of text and file/);
+  bad({ programs: [{ text: "1", value: "2" }] }, /extensions is not a list of names/);
+  bad({ programs: [{ text: "1", extensions: [1], value: "2" }] }, /extensions is not a list of names/);
+  bad({ programs: [{ text: "1", extensions: [] }] }, /program 1 has not exactly one of value and stops/);
+  bad({ programs: [{ text: "1", extensions: [], value: "2", stops: "m" }] }, /exactly one of value and stops/);
+  bad({ programs: [{ text: "1", extensions: [], value: 2 }] }, /value is neither a printed line nor null/);
+  bad({ programs: [{ text: "1", extensions: [], stops: null }] }, /stops is not a message/);
+  bad({ asserts: [] }, /asserts is not a list of one assertion or more/);
+  bad({ asserts: [{ label: "x" }] }, /assertion 1 has not exactly one of expected and throws/);
+  bad({ asserts: [{ expected: 1, throws: true }] }, /assertion 1 has not exactly one/);
+  assert.match(recordedFindings({ kind: "pin", programs: [{ text: "1", extensions: [], value: "1" }] }).join(), /programs on a case that is no test/);
+  assert.match(recordedFindings({ kind: "pin", asserts: [{ expected: 1 }] }).join(), /asserts on a case that is no test/);
+  const c = good();
+  (c.cases.find((x) => x.kind === "test") as Record<string, unknown>).programs = [];
+  assert.match(check(c).findings.join(" | "), /programs is not a list of one program or more/);
 });
 
 test("the committed inventory is consistent with the present tree, by a fresh dry listing", () => {

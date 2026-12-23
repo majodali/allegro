@@ -268,6 +268,10 @@ export const NOTE =
   "Pins come first by file then ordinal, tests by module then registration. id, kind, file, line, expect, module and name are derived and rewritten by next/tools/corpus.ts --sync; " +
   "class (null, survives, changes, detail), ruling and becomes (required when class is changes: a decision title of docs/ruled-decisions.md and the new result), " +
   "decisions (titles of docs/ruled-decisions.md) and milestone (1 to 9, required when class is survives or changes) are edited by hand and kept by --sync. " +
+  "programs and asserts, on a test case, were recorded once from a run of the present tree's suite (2026-12-23) and nothing rewrites them: " +
+  "programs lists each text the test had the present tree evaluate (text, or file when it is a program of the repository), the names of its extensions, typed when the standard language's literals were on, soft when failures did not stop it, " +
+  "and either value (the line the present tree prints for the result, null for none) or stops (the message), with the notifications of the compilation; " +
+  "asserts lists what each assertion of the test expected (expected with its label, or throws with its pattern), in order. " +
   "Checked by npm run lint:corpus.";
 
 /** The id part of a module: `src/test/base.ts` -> `base`, `src/boundary-tests.ts` -> `boundary-tests`. */
@@ -435,6 +439,7 @@ export function checkCorpus(src: Source, corpus: unknown, decisionTitles: Set<st
     const ms = r.milestone;
     if (ms !== null && !(typeof ms === "number" && Number.isInteger(ms) && ms >= 1 && ms <= 9)) findings.push(`${label}: milestone ${JSON.stringify(ms)} is neither null nor 1 to 9`);
     if ((cls === "survives" || cls === "changes") && ms === null) findings.push(`${label}: class ${cls} with no milestone`);
+    for (const f of recordedFindings(r)) findings.push(`${label}: ${f}`);
   });
 
   for (const c of [...src.pins, ...src.tests]) {
@@ -450,6 +455,40 @@ export function checkCorpus(src: Source, corpus: unknown, decisionTitles: Set<st
     `(survives ${counts.survives}, changes ${counts.changes}, detail ${counts.detail}) · unclassed ${counts.unclassed}` +
     `${onFormer > 0 ? ` · ${onFormer} on a decision's former title (--follow-renames)` : ""} — ${verdict}`;
   return { findings, summary };
+}
+
+/**
+ * What is wrong with a case's recorded fields. `programs` and `asserts`
+ * were recorded once, on 2026-12-23, from a run of the present tree's
+ * suite: each text a test had the present tree evaluate, with the value it
+ * printed or the message it stopped with, and what each assertion of the
+ * test expected. Nothing rewrites them; the check holds their form.
+ */
+export function recordedFindings(r: Record<string, unknown>): string[] {
+  const out: string[] = [];
+  const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
+  if ("programs" in r) {
+    if (r.kind !== "test") out.push("programs on a case that is no test");
+    if (!Array.isArray(r.programs) || r.programs.length === 0) out.push("programs is not a list of one program or more");
+    else r.programs.forEach((p: unknown, i: number) => {
+      const at = `program ${i + 1}`;
+      if (!isObject(p)) { out.push(`${at} is not an object`); return; }
+      if ((typeof p.text === "string") === (typeof p.file === "string")) out.push(`${at} has not exactly one of text and file`);
+      if (!Array.isArray(p.extensions) || p.extensions.some((e) => typeof e !== "string")) out.push(`${at}: extensions is not a list of names`);
+      const value = "value" in p, stops = "stops" in p;
+      if (value === stops) out.push(`${at} has not exactly one of value and stops`);
+      if (value && p.value !== null && typeof p.value !== "string") out.push(`${at}: value is neither a printed line nor null`);
+      if (stops && typeof p.stops !== "string") out.push(`${at}: stops is not a message`);
+    });
+  }
+  if ("asserts" in r) {
+    if (r.kind !== "test") out.push("asserts on a case that is no test");
+    if (!Array.isArray(r.asserts) || r.asserts.length === 0) out.push("asserts is not a list of one assertion or more");
+    else r.asserts.forEach((a: unknown, i: number) => {
+      if (!isObject(a) || ("expected" in a) === ("throws" in a)) out.push(`assertion ${i + 1} has not exactly one of expected and throws`);
+    });
+  }
+  return out;
 }
 
 // ── Sync ──────────────────────────────────────────────────────────────

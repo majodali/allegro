@@ -999,6 +999,56 @@ Asks 2 to 5 of §13.3 stand. In place of ask 1:
 
 Ruled 2026-12-23: asks 1, 6 and 7 approved as recommended.
 
-### 13.6 Terms introduced
+### 13.6 The recording: built 2026-12-23
+
+The first step of ask 6 is built. The present tree's suite was run
+once with a recorder in its evaluation entry and its assertion
+functions. The recorder was a temporary change to three files of
+`src/` and is not kept. All 1,374 tests ran; two failed, neither on
+language behaviour: one needs a tool this machine lacks, the other
+is the lint that caught the recorder.
+
+`next/corpus/cases.json` now holds, on each test case due at a
+milestone:
+
+- **`programs`**: each text the test had the present tree
+  evaluate, the names of its extensions, and either the line the
+  present tree prints for the result or the message it stopped
+  with, with the notifications of the compilation. 976 cases hold
+  1,275 programs; 122 programs stop.
+- **`asserts`**: what each assertion of the test expected, with
+  its label, in order. 1,128 cases hold 4,321 assertions.
+
+By kind of §13.4:
+
+| Kind | Cases | With programs | With assertions only | Nothing recorded |
+|---|---|---|---|---|
+| 1a | 65 | 0 | 0 | 65, by design |
+| 1b | 515 | 515 | 0 | 0 |
+| 2 | 507 | 417 | 54 | 36 |
+| 3 | 111 | 14 | 96 | 1 |
+| Not judged | 37 | 30 | 4 | 3 |
+
+Kind 1b is whole: every case holds its program and the present
+tree's answer. The 65 texts built in code were recorded like the
+others, since the recorder saw the text as it ran.
+
+What was left out. A program whose text is a file of the
+repository is recorded by path, 25 of them: 18 under `bench/`, 4
+under `tests/`, 2 are `basics.alg`, 1 under `lib/`. Cut two copies
+those files with the pinned programs. 288 assertions in 14 cases
+were dropped because the expected value held a path of this
+machine or ran past 2,000 characters. The 90 cases of kind 2
+without a program parse a text or call the parser engine directly;
+the recorder watched evaluation only.
+
+`npm run lint:corpus` holds the form of both fields, and
+`next/tools/corpus.test.ts` has a case for each form accepted and
+each refused.
+
+Next: the conditions of kind 2 and the review of kind 3, milestone
+1 first.
+
+### 13.7 Terms introduced
 
 No terms introduced.
