@@ -1,56 +1,9 @@
-// The comparison harness (B-196 (the rebuild's acceptance side), chunk Q6
-// (the comparison harness), docs/plans/rebuild-acceptance.md §5): it runs
-// the programs of the acceptance corpus next/corpus/cases.json through a
-// runner, compares what each prints with its pin cases by class, and
-// reports the cases passing per milestone.
-//
-//   npx tsx next/corpus/harness.ts --present                 the calibration:
-//                                                            every pinned program
-//                                                            on the present tree
-//   npm run harness:present                                  the same
-//   npx tsx next/corpus/harness.ts --present --milestone N   only the programs with
-//                                                            a pin due at 1 to N,
-//                                                            and rows 1 to N
-//   npx tsx next/corpus/harness.ts --present --file <program>
-//                                                            one program
-//
-// The command prints the findings, one per line, then one row per
-// milestone, then a summary line. It exits 1 on a failing survives pin or
-// a finding on a program.
-//
-// One program the calibration does not run. The suite runs
-// tests/proofs-proven-demo.alg with an extension the test passes; the file
-// runner has no flag for one. PRESENT_RUN_DIFFERS names the program and the
-// reason; the command prints it and counts its pins as not run. `--file`
-// with that program runs it all the same and shows the stop.
-//
-// A runner is the one thing the harness asks of an implementation: a
-// function from a program (its path relative to the repository root and
-// its text) to the lines it printed, in order, and how the run ended. The
-// present-tree runner runs the file runner `src/index.ts` in a child
-// process, as a user would, and imports nothing from src/. The new tree's
-// runner arrives with the kernel and sits behind the same type.
-//
-// How a pin is compared. The i-th pin of a program is compared with the
-// i-th printed line, as src/test/alg-files.ts `runAlgFile` does.
-//   survives  passes when the line equals the pin's text exactly.
-//   changes   is to review: the finding names the ruling, the new result
-//             and what the runner produced there. One finding is raised
-//             on it: the produced line equals the present pin, so the
-//             change did not happen. Neither passes nor fails.
-//   detail    is not compared.
-// A program printing more lines than it has pins is a finding on the
-// program, and so is a run that stopped after printing a line for every
-// pin; runAlgFile fails both.
-//
-// What it cannot do yet. A program whose run a ruling ends early, or whose
-// detail pins no longer print, shifts every later ordinal; the comparison
-// by ordinal reports those lines as found elsewhere.
-//
-// The new tree: `--next` (part 2 of Q6). By the maintainer's ruling of
-// 2026-11-16 a case is shown on the new kernel by an Allegretto program
-// under next/corpus/allegretto/, not by running the present program there;
-// the convention is next/corpus/allegretto/README.md.
+// The comparison harness (docs/plans/rebuild-acceptance.md §5): it runs
+// the Allegretto programs under next/corpus/allegretto/ on the new kernel
+// and reports the cases of the acceptance corpus next/corpus/cases.json
+// they realise, per milestone. A case is shown on the new kernel by an
+// Allegretto program, not by running the program it was drawn from; the
+// convention is next/corpus/allegretto/README.md.
 //
 //   npx tsx next/corpus/harness.ts --next                    every program under
 //                                                            next/corpus/allegretto/
@@ -62,6 +15,33 @@
 //   npx tsx next/corpus/harness.ts --next --kernel <name>    on the kernel variant
 //                                                            named, reference or
 //                                                            machine
+//
+// The command prints the findings, one per line, then one row per
+// milestone, then a summary line.
+//
+// The file also holds the comparison of a pinned program's printed lines
+// with its pin cases, behind the type `Runner`: a function from a program
+// (its path and its text) to the lines it printed, in order, and how the
+// run ended. Nothing runs the pinned programs of next/corpus/programs/
+// today: the implementation that printed their pins is not in the tree.
+// The comparison is kept, with its tests, for the runner of the standard
+// language on the new kernel.
+//
+// How a pin is compared. The i-th pin of a program is compared with the
+// i-th printed line.
+//   survives  passes when the line equals the pin's text exactly.
+//   changes   is to review: the finding names the ruling, the new result
+//             and what the runner produced there. One finding is raised
+//             on it: the produced line equals the pin, so the change did
+//             not happen. Neither passes nor fails.
+//   detail    is not compared.
+// A program printing more lines than it has pins is a finding on the
+// program, and so is a run that stopped after printing a line for every
+// pin.
+//
+// What it cannot do yet. A program whose run a ruling ends early, or whose
+// detail pins no longer print, shifts every later ordinal; the comparison
+// by ordinal reports those lines as found elsewhere.
 //
 // It runs each program in process with `runProgram` of
 // next/corpus/allegretto.ts, the implementation the programs' test uses:
@@ -302,64 +282,6 @@ export async function comparePrograms(root: string, corpus: Corpus, runner: Runn
   return files.map((f, i) => compareProgram(f, pins.get(f) ?? [], results[i]));
 }
 
-// ── The present-tree runner ───────────────────────────────────────────
-
-export const PRESENT_ENTRY = "src/index.ts";
-
-/** The reason a stopped child gives: its standard error, or its exit. */
-function stopReason(code: number | null, signal: NodeJS.Signals | null, stderr: string, timedOut: number | null): string {
-  if (timedOut !== null) return `no exit after ${timedOut / 1000} s; killed`;
-  const text = stderr.trim().split(/\r?\n/).filter((l) => l.trim() !== "").join(" | ");
-  const exit = signal !== null ? `signal ${signal}` : `exit ${code}`;
-  return text === "" ? exit : `${text} (${exit})`;
-}
-
-/**
- * The present tree's runner: `node --import tsx src/index.ts <path>` in a
- * child process at the repository root, as a user runs a program. The
- * lines are its standard output split at newlines; exit 0 is completed,
- * anything else stopped with its standard error as the reason. The file
- * runner reads the file on disk, so a text that differs from the file is
- * refused as a stopped run, and nothing is started.
- */
-export function presentTreeRunner(root: string, options: { timeoutMs?: number } = {}): Runner {
-  const timeoutMs = options.timeoutMs ?? 180000;
-  return (program) => new Promise<RunResult>((resolve) => {
-    const file = path.join(root, program.path);
-    let onDisk: string | null = null;
-    try { onDisk = fs.readFileSync(file, "utf-8"); } catch { /* reported below */ }
-    if (onDisk === null) { resolve({ lines: [], end: { kind: "stopped", reason: `${program.path} is no file under the repository root` } }); return; }
-    if (onDisk !== program.text) { resolve({ lines: [], end: { kind: "stopped", reason: `the present-tree runner runs the file on disk, and the text given differs from ${program.path}` } }); return; }
-    const env = { ...process.env };
-    for (const k of ["ALLEGRO_STACK", "ALLEGRO_TRACE_DEPTH", "ALLEGRO_PARSE_STATS", "ALLEGRO_EVAL_STATS"]) delete env[k];
-    const child = spawn(process.execPath, ["--import", "tsx", PRESENT_ENTRY, program.path], { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] });
-    let stdout = "", stderr = "";
-    child.stdout.setEncoding("utf-8").on("data", (d: string) => { stdout += d; });
-    child.stderr.setEncoding("utf-8").on("data", (d: string) => { stderr += d; });
-    let timedOut: number | null = null;
-    const timer = setTimeout(() => { timedOut = timeoutMs; child.kill("SIGKILL"); }, timeoutMs);
-    child.on("error", (e) => { clearTimeout(timer); resolve({ lines: [], end: { kind: "stopped", reason: `the child did not start: ${e.message}` } }); });
-    child.on("close", (code, signal) => {
-      clearTimeout(timer);
-      const lines = stdout === "" ? [] : stdout.replace(/\r?\n$/, "").split(/\r?\n/);
-      const end: RunEnd = code === 0 && timedOut === null ? { kind: "completed" } : { kind: "stopped", reason: stopReason(code, signal, stderr, timedOut) };
-      resolve({ lines, end });
-    });
-  });
-}
-
-/**
- * Programs the suite runs in a way the file runner cannot reproduce, each
- * with the reason. The calibration does not run them: it names each and
- * counts its pins as not run. The harness's tests hold that every program
- * named here does stop under the present-tree runner, so an entry cannot
- * outlive its reason.
- */
-export const PRESENT_RUN_DIFFERS: Record<string, string> = {
-  "tests/proofs-proven-demo.alg":
-    "the suite passes it lib/proven.alg as an extension (src/test/proofs.ts); the program has no `use proven` and the file runner has no flag for an extension, so its run stops on a parse error",
-};
-
 // ── The new tree: the Allegretto programs ─────────────────────────────
 
 /** One Allegretto program as `--next` ran it. */
@@ -479,7 +401,7 @@ export function nextFailed(report: NextReport): boolean {
 
 function usage(msg: string): never {
   console.error(msg);
-  console.error("usage: npx tsx next/corpus/harness.ts --present|--next [--milestone N] [--file <program>] [--kernel <reference|machine>]");
+  console.error("usage: npx tsx next/corpus/harness.ts --next [--milestone N] [--file <program>] [--kernel <reference|machine>]");
   process.exit(2);
 }
 
@@ -502,8 +424,7 @@ async function nextMain(root: string, corpus: Corpus, upTo: number, only: string
 async function main(): Promise<void> {
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
   const argv = process.argv.slice(2);
-  const present = argv.includes("--present"), next = argv.includes("--next");
-  if (present === next) usage("the harness needs one runner: --present (the present tree) or --next (the Allegretto programs on the new kernel)");
+  if (!argv.includes("--next")) usage("the harness runs the Allegretto programs on the new kernel: --next");
   const value = (flag: string): string | undefined => {
     const i = argv.indexOf(flag);
     if (i < 0) return undefined;
@@ -514,34 +435,13 @@ async function main(): Promise<void> {
   const upTo = msArg === undefined ? 9 : Number(msArg);
   if (!Number.isInteger(upTo) || upTo < 1 || upTo > 9) usage(`--milestone takes 1 to 9, not ${msArg}`);
   const kernel = value("--kernel");
-  if (kernel !== undefined && present) usage("--kernel names a kernel variant of the new tree, and --present runs the present tree");
   const refused = kernel === undefined ? undefined : variantFinding(kernel);
   if (refused !== undefined) {
     console.error(refused);
     process.exit(1);
   }
   const corpus = JSON.parse(fs.readFileSync(path.join(root, CASES_PATH), "utf-8")) as Corpus;
-  if (next) return nextMain(root, corpus, upTo, value("--file"), msArg !== undefined, kernel ?? DEFAULT_KERNEL);
-  const byProgram = pinsByProgram(corpus);
-  let files = [...byProgram.keys()];
-  const only = value("--file");
-  if (only !== undefined) {
-    if (!byProgram.has(only)) usage(`${only} is no pinned program of ${CASES_PATH}`);
-    files = [only];
-  }
-  if (msArg !== undefined) files = files.filter((f) => byProgram.get(f)!.some((c) => c.milestone !== null && c.milestone <= upTo));
-  const skipped = only !== undefined ? [] : files.filter((f) => f in PRESENT_RUN_DIFFERS);
-  files = files.filter((f) => !skipped.includes(f));
-
-  const bound = Math.max(1, Math.min(8, os.availableParallelism()));
-  const started = Date.now();
-  const compared = await comparePrograms(root, corpus, presentTreeRunner(root), files, bound);
-  const report = buildReport(corpus, compared, upTo);
-  for (const f of report.findings) console.log(f);
-  for (const f of skipped) console.log(`not run: ${f}: ${PRESENT_RUN_DIFFERS[f]}`);
-  for (const r of formatRows(report)) console.log(r);
-  console.log(`${formatSummary(report, "present tree")} · ${((Date.now() - started) / 1000).toFixed(1)} s, ${bound} at a time`);
-  if (failed(report)) process.exit(1);
+  return nextMain(root, corpus, upTo, value("--file"), msArg !== undefined, kernel ?? DEFAULT_KERNEL);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) void main();

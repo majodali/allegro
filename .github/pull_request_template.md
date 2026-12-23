@@ -1,6 +1,4 @@
-<!-- PR template with verification checklist (methodology practice D2,
-     adopted at B-095 chunk 4). Verification section adapted to
-     Allegro's test ladder. -->
+<!-- PR template with verification checklist (methodology practice D2). -->
 
 ## Summary
 
@@ -15,12 +13,11 @@ docs/classification.md): a proposal with asks is written here.>
 
 ## Which tests cover this
 
-<Name the rungs exercised and any gaps:
-full suite (`npm test`, incl. `.alg` literate demos via `// expect:`,
-doc-ref lint, boundary battery) · typecheck (`scripts/typecheck.sh`) ·
-bench (`npm run bench`) when perf-relevant · website loop when the
-public surface changes.>
+<Name what was run and any gaps: the test files the change touches
+(`node --import ./next/tools/ts-run.mjs --test <files>`) · the typecheck
+(`npm run typecheck:next`) · the corpus and decision checks · the
+document lints. CI runs the whole of `npm run test:next`.>
 
 ## Notes
 
-<Deviations touched, decisions recorded (docs/decisions.md).>
+<Deviations touched, decisions built or changed (docs/ruled-decisions.md).>

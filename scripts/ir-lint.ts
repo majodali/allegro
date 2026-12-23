@@ -13,8 +13,8 @@
 //   npm run lint:ir              every tracked or untracked *.ir.md
 //   npx tsx scripts/ir-lint.ts docs/book/x.ir.md   named files only
 //
-// Also invoked as a test from src/test/tooling.ts, where the tool is
-// probed against a known-bad IR before being trusted (the B-128(a) lesson).
+// Its test (next/tools/doc-lints.test.ts) probes the tool against a
+// known-bad IR before trusting it.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import * as fs from "node:fs";

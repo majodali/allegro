@@ -30,13 +30,17 @@ git clone https://github.com/majodali/allegro
 cd allegro
 npm install
 
-npx tsx src/index.ts              # REPL
-npx tsx src/index.ts basics.alg   # run a file
-npm test                          # full suite
+npm run allegro -- run next/corpus/allegretto/m3/arithmetic.alg   # run a text
+npm run test:next                                                 # the tests
 ```
 
+The implementation is being rebuilt on a smaller kernel. The tree
+holds that kernel and Allegretto, the base notation; the standard
+language is being built on it. The earlier implementation ran the
+program below and the demos. It is at the tag `present-tree`.
+
 A taste — claims are part of the program, and breaking one halts the
-build with a concrete counterexample. Save it as `first.alg`:
+build with a concrete counterexample:
 
 ```allegro
 use contracts
@@ -52,30 +56,15 @@ double_pos(x: PositiveInt): PositiveInt =>
 theorem doubles: double_pos(PositiveInt(3)) == 6
 ```
 
-```bash
-npx tsx src/index.ts inspect first.alg   # types, predicates, contracts,
-                                         # effects, safety grade
-npx tsx src/index.ts verify first.alg    # theorems, law tiers, the
-                                         # assumption ledger
-```
-
 ## Guided tour
 
 - **[Getting started](docs/book/getting-started.md)** — install to first
   verified program.
-- **[`demos/rung1/`](demos/rung1/)** — four runnable scenes and a
-  walkthrough of the prover loop: proof discharge, counterexamples,
-  effects refusal, laws + the admitted tier, and the participant-neutral
-  loop (`allegro obligations` / `propose` / `prove`, where `allegro`
-  stands for `npx tsx src/index.ts`); three scenes carry a "break it"
-  block and a captured transcript.
-- **[`demos/rung2/`](demos/rung2/)** — a provable DSL: units of measure
-  as a pure Allegro library, dimensional soundness as refinement
-  discharge, physics theorems, the ledger over quantities.
-- **[`demos/rung3/`](demos/rung3/)** — a domain model the kernel checks
-  and searches: a project plan as a graph of outcomes, checked as it is
-  declared, refused in planning vocabulary, solved over its choices and
-  completed from a catalog.
+- **The demos** (`demos/` at the tag `present-tree`) — proof
+  discharge, counterexamples, effects refusal and laws; units of
+  measure as a pure Allegro library; a project plan the kernel checks
+  and searches. Their programs are kept, with the lines they print,
+  under [`next/corpus/programs/demos/`](next/corpus/programs/demos/).
 - **[allegrolang.org](https://allegrolang.org)** — live sandbox: every
   example editable and runnable in the browser.
 - **[Proving in Allegro](docs/book/proving-in-allegro.md)** — the proving

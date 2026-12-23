@@ -20,9 +20,9 @@
 // IN THE GATE since B-150 (the document lints join the gate): `--check`
 // exits 1 when anchors or order report anything, or when ids exceeds the
 // committed count in scripts/doc-lint-baseline.json — a ratchet that may
-// only fall (`--update-baseline` lowers it, never raises it). The suite
-// runs the same check through `lintDocs` (src/test/tooling.ts) and probes
-// each lint against a known-bad document in a temporary root. Report-only
+// only fall (`--update-baseline` lowers it, never raises it). Its test
+// (next/tools/doc-lints.test.ts) probes each lint against a known-bad
+// document in a temporary root. Report-only
 // without `--check` (exit 0); `--strict` is the older anchors-only gate.
 //
 // Lives outside tsconfig's rootDir like the other scripts; run via tsx.

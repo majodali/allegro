@@ -1,8 +1,7 @@
 // The speed tests of milestone 3 (B-196 (the rebuild's acceptance side),
 // chunk Q8 (the speed tests of milestone 3), docs/plans/rebuild-acceptance.md
 // §5): a toy parser engine and a typed extension written in Allegretto,
-// measured on the new kernel and against the present tree on the same
-// programs.
+// measured on the kernel.
 //
 //   npm run bench:next [-- --kernel <reference|machine>]
 //   npx tsx next/corpus/speed/bench.ts [--kernel <reference|machine>]
@@ -10,31 +9,20 @@
 // It gates nothing and runs in no suite: `npm run test:next` runs the
 // programs at their pinned size only (next/corpus/speed/speed.test.ts).
 //
-// What runs, for each test and each input size:
-//   new kernel      the Allegretto program, emitted once by
-//                   next/bootstrap/emit.ts and launched in process by
-//                   next/launch/launcher.ts on a kernel of the variant
-//                   `--kernel` names, else of the launcher's default,
-//                   `machine` (`DEFAULT_KERNEL` of
-//                   next/launch/kernel-variant.ts); the report names it.
-//                   It reads no environment. With the output
-//                   capability, the shipped primitives and no step budget. The time is the launch: kernel creation, loading
-//                   the record, evaluation. The emit time is the bootstrap's,
-//                   reported in its own column.
-//   present (same)  the twin under next/corpus/speed/present/, in the
-//                   present tree's base language, run in process by
-//                   `evalSource` of src/runtime.ts: the present parser reads
-//                   the text, then it is evaluated. Start-up is left out.
-//   present (native) what a user of the present tree gets today: for the
-//                   parser, `parse` of src/grammar2/engine.ts on the same
-//                   grammar (present/parser-native.ts); for the typed test,
-//                   present/typed-native.alg in the standard language, run by
-//                   `evalSource` with the type system created once.
+// What runs, for each test and each input size: the Allegretto program,
+// emitted once by next/bootstrap/emit.ts and launched in process by
+// next/launch/launcher.ts on a kernel of the variant `--kernel` names, else
+// of the launcher's default, `machine` (`DEFAULT_KERNEL` of
+// next/launch/kernel-variant.ts); the report names it. It reads no
+// environment. It runs with the output capability, the shipped primitives
+// and no step budget. The time is the launch: kernel creation, loading the
+// record, evaluation. The emit time is the bootstrap's, reported in its own
+// column.
+//
 // Each time is the median of five runs after one warm-up run. A size whose
-// warm-up run passes LONG_MS is run once, and its row says so. An
-// implementation stops at the first size that does not complete, that
-// prints a wrong answer, or that passes LONG_MS; larger sizes are not run
-// on it. The present tree is imported, read and run, never changed.
+// warm-up run passes LONG_MS is run once, and its row says so. A series
+// stops at the first size that does not complete, that prints a wrong
+// answer, or that passes LONG_MS; larger sizes are not run.
 //
 // The search for the largest size that completes doubles the size, then
 // halves the gap. It ends its doubling at 65,536, or at the first run
@@ -51,58 +39,17 @@ import {
   emitTimed, endWord, flatInput, lettersTo, nestedInput, read, ROOT, runNew, SPEED_DIR, squaresTo, typedLines, UNIT, withInput, withSizes,
 } from "./programs.js";
 
-/** A run longer than this ends an implementation's series, and is run once. */
+/** A run longer than this ends a series, and is run once. */
 export const LONG_MS = 10_000;
 /** A run in a fresh process is ended after this long, and counts as not completed. */
 export const FRESH_MS = 60_000;
 /** Timed runs after the warm-up. */
 export const RUNS = 5;
 
-/** The kernel variant the new kernel's runs are on: `--kernel`, else the launcher's default. Set once, by `main`. */
+/** The kernel variant the runs are on: `--kernel`, else the launcher's default. Set once, by `main`. */
 let variant: string = DEFAULT_KERNEL;
 /** A launch of a record on a kernel of `variant`. */
-const onNew = (program: Parameters<typeof runNew>[0]): ReturnType<typeof runNew> => runNew(program, kernelOf(variant));
-
-// ---- Running on the present tree -------------------------------------------
-
-/** The present tree, imported by path at run time, so the new tree's typecheck does not reach into it. */
-interface Present {
-  evalSource(source: string, base?: unknown, extensions?: unknown[], grammar?: unknown, typed?: boolean): unknown;
-  typeSystem: unknown;
-  nativeParse(text: string): string;
-}
-async function present(): Promise<Present> {
-  const at = (rel: string): string => path.join(ROOT, rel);
-  const runtime = await import(at("src/runtime.ts"));
-  const types = await import(at("src/types-std.ts"));
-  const native = await import(at(`${SPEED_DIR}/present/parser-native.ts`));
-  const grammar = native.arithmetic();
-  return { evalSource: runtime.evalSource, typeSystem: types.createTypeSystem(), nativeParse: (t: string) => native.run(t, grammar) };
-}
-
-export interface PresentRun {
-  readonly ms: number;
-  readonly lines: string[];
-  /** "completed", or the error it threw. */
-  readonly end: string;
-}
-
-/** Runs host code that prints through console.log, collecting the lines. */
-function capture(body: () => void): PresentRun {
-  const lines: string[] = [];
-  const log = console.log;
-  console.log = (...a: unknown[]) => { lines.push(a.map(String).join(" ")); };
-  const t0 = performance.now();
-  let end = "completed";
-  try {
-    body();
-  } catch (e) {
-    end = e instanceof RangeError ? `stack: ${e.message}` : `error: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`;
-  } finally {
-    console.log = log;
-  }
-  return { ms: performance.now() - t0, lines, end };
-}
+const onKernel = (program: Parameters<typeof runNew>[0]): ReturnType<typeof runNew> => runNew(program, kernelOf(variant));
 
 // ---- Measuring ----------------------------------------------------------------
 
@@ -133,14 +80,12 @@ async function timed<R extends { ms: number }>(run: () => Promise<R> | R, judge:
   return { ms: median(times), runs: RUNS, ...j };
 }
 
-const stops = (c: Cell | undefined): boolean => c === undefined || c.end !== "completed" || !c.right || c.ms > LONG_MS;
+const stops = (c: Cell): boolean => c.end !== "completed" || !c.right || c.ms > LONG_MS;
 
 interface Row {
   readonly size: number;
   readonly emitMs?: number;
-  readonly next?: Cell;
-  readonly same?: Cell;
-  readonly native?: Cell;
+  readonly cell: Cell;
 }
 
 // ---- Formatting -----------------------------------------------------------------
@@ -148,59 +93,49 @@ interface Row {
 const pad = (s: string, n: number): string => (s.length >= n ? s : s + " ".repeat(n - s.length));
 const lpad = (s: string, n: number): string => (s.length >= n ? s : " ".repeat(n - s.length) + s);
 const ms = (x: number): string => (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2));
-const cellText = (c: Cell | undefined): string => {
-  if (c === undefined) return "not run";
+const cellText = (c: Cell): string => {
   if (c.end !== "completed") return `${c.end.split(":")[0]} (${ms(c.ms)})`;
   if (!c.right) return `wrong (${ms(c.ms)})`;
   return `${ms(c.ms)}${c.runs === 1 ? " (1 run)" : ""}`;
 };
-const ratio = (a: Cell | undefined, b: Cell | undefined): string =>
-  a !== undefined && b !== undefined && a.end === "completed" && b.end === "completed" && a.right && b.right ? `${(a.ms / b.ms).toFixed(1)}x` : "-";
-
 function table(title: string, sizeName: string, rows: Row[]): string[] {
   const out = [title, ""];
-  const head = [pad(sizeName, 8), lpad("steps", 10), lpad("new ms", 16), lpad("us/step", 8), lpad("emit ms", 8), lpad("present ms", 16), lpad("native ms", 16), lpad("new/present", 12), lpad("new/native", 11)];
+  const head = [pad(sizeName, 8), lpad("steps", 10), lpad("ms", 16), lpad("us/step", 8), lpad("emit ms", 8)];
   out.push(head.join(" "));
   out.push("-".repeat(head.join(" ").length));
   for (const r of rows) {
-    const steps = r.next?.steps;
-    const perStep = r.next !== undefined && steps != null && steps > 0 && r.next.end === "completed" ? ((r.next.ms * 1000) / steps).toFixed(1) : "-";
+    const steps = r.cell.steps;
+    const perStep = steps != null && steps > 0 && r.cell.end === "completed" ? ((r.cell.ms * 1000) / steps).toFixed(1) : "-";
     out.push([
       pad(String(r.size), 8),
       lpad(steps == null ? "-" : String(steps), 10),
-      lpad(cellText(r.next), 16),
+      lpad(cellText(r.cell), 16),
       lpad(perStep, 8),
       lpad(r.emitMs === undefined ? "-" : ms(r.emitMs), 8),
-      lpad(cellText(r.same), 16),
-      lpad(cellText(r.native), 16),
-      lpad(ratio(r.next, r.same), 12),
-      lpad(ratio(r.next, r.native), 11),
     ].join(" "));
   }
   return out;
 }
 
-/** The largest size each completes, and what stopped it. */
-function reach(rows: Row[], which: keyof Pick<Row, "next" | "same" | "native">, name: string): string {
+/** The largest size a series completes, and what stopped it. */
+function reach(rows: Row[]): string {
   let largest: number | null = null;
   let stop = "it completed every size run";
   for (const r of rows) {
-    const c = r[which];
-    if (c === undefined) continue;
+    const c = r.cell;
     if (c.end === "completed" && c.right) largest = r.size;
     if (c.end !== "completed") { stop = `at ${r.size}: ${c.end}`; break; }
     if (!c.right) { stop = `at ${r.size}: a wrong answer${c.note ? ` (${c.note})` : ""}`; break; }
     if (c.ms > LONG_MS) { stop = `at ${r.size}: ${ms(c.ms)} ms, past ${LONG_MS} ms`; break; }
   }
-  return `  ${pad(name, 17)} largest completed ${largest ?? "none"}; stopped ${stop}`;
+  return `  largest completed ${largest ?? "none"}; stopped ${stop}`;
 }
 
 /** How time grows with size: the exponent k of time ~ size^k between successive sizes, and over the points above 50 ms. */
-function growth(rows: Row[], which: keyof Pick<Row, "next" | "same" | "native">, name: string, what: "ms" | "steps" = "ms"): string {
+function growth(rows: Row[], what: "ms" | "steps"): string {
   const pts = rows
-    .map((r) => ({ size: r.size, c: r[which] }))
-    .filter((p): p is { size: number; c: Cell } => p.c !== undefined && p.c.end === "completed" && p.c.right)
-    .map((p) => ({ size: p.size, y: what === "ms" ? p.c.ms : p.c.steps ?? NaN }))
+    .filter((r) => r.cell.end === "completed" && r.cell.right)
+    .map((r) => ({ size: r.size, y: what === "ms" ? r.cell.ms : r.cell.steps ?? NaN }))
     .filter((p) => Number.isFinite(p.y) && p.y > 0);
   const local: string[] = [];
   for (let i = 1; i < pts.length; i++) local.push((Math.log(pts[i].y / pts[i - 1].y) / Math.log(pts[i].size / pts[i - 1].size)).toFixed(2));
@@ -212,31 +147,23 @@ function growth(rows: Row[], which: keyof Pick<Row, "next" | "same" | "native">,
     const k = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0);
     fit = k.toFixed(2);
   }
-  return `  ${pad(`${name} ${what}`, 22)} exponent between successive sizes: ${local.join(" ") || "-"}; fitted${what === "ms" ? " over runs of 50 ms or more" : ""}: ${fit}`;
+  return `  ${pad(what, 6)} exponent between successive sizes: ${local.join(" ") || "-"}; fitted${what === "ms" ? " over runs of 50 ms or more" : ""}: ${fit}`;
 }
 
 // ---- The tests ----------------------------------------------------------------------
 
-/** Runs a series of sizes on the three implementations until the new kernel and the twin have both stopped. */
+/** Runs a series of sizes until the kernel stops. */
 async function series(
   sizes: number[],
-  next: (size: number) => Promise<{ emitMs: number; cell: Cell }>,
-  same: (size: number) => Promise<Cell>,
-  native: (size: number) => Promise<Cell>,
+  run: (size: number) => Promise<{ emitMs: number; cell: Cell }>,
   log: (line: string) => void,
 ): Promise<Row[]> {
   const rows: Row[] = [];
-  let nextOn = true, sameOn = true, nativeOn = true;
   for (const size of sizes) {
-    if (!nextOn && !sameOn) break;
-    const n = nextOn ? await next(size) : undefined;
-    const s = sameOn ? await same(size) : undefined;
-    const v = nativeOn ? await native(size) : undefined;
-    rows.push({ size, emitMs: n?.emitMs, next: n?.cell, same: s, native: v });
-    log(`  size ${size}: new ${cellText(n?.cell)}, present ${cellText(s)}, native ${cellText(v)}`);
-    if (n !== undefined && stops(n.cell)) nextOn = false;
-    if (s !== undefined && stops(s)) sameOn = false;
-    if (v !== undefined && stops(v)) nativeOn = false;
+    const r = await run(size);
+    rows.push({ size, emitMs: r.emitMs, cell: r.cell });
+    log(`  size ${size}: ${cellText(r.cell)}`);
+    if (stops(r.cell)) break;
   }
   return rows;
 }
@@ -247,14 +174,14 @@ const doubling = (from: number, factor: number, to: number): number[] => {
   return out;
 };
 
-async function parserTest(p: Present, log: (line: string) => void): Promise<Row[]> {
-  const nextText = read(`${SPEED_DIR}/parser.alg`), sameText = read(`${SPEED_DIR}/present/parser.alg`);
+async function parserTest(log: (line: string) => void): Promise<Row[]> {
+  const text = read(`${SPEED_DIR}/parser.alg`);
   return series(
     doubling(1, 2, 1024),
     async (n) => {
-      const { program, ms: emitMs } = emitTimed(withInput(nextText, flatInput(n)));
+      const { program, ms: emitMs } = emitTimed(withInput(text, flatInput(n)));
       const want = `value ${79 * n}, nodes `;
-      const cell = await timed(() => onNew(program), (r) => ({
+      const cell = await timed(() => onKernel(program), (r) => ({
         end: r.end.kind === "completed" ? "completed" : endWord(r.end),
         right: r.lines.length === 1 && r.lines[0].startsWith(want),
         steps: r.steps,
@@ -262,42 +189,24 @@ async function parserTest(p: Present, log: (line: string) => void): Promise<Row[
       }));
       return { emitMs, cell };
     },
-    async (n) => {
-      const text = withInput(sameText, flatInput(n));
-      return timed(() => capture(() => p.evalSource(text)), (r) => ({ end: r.end, right: r.lines[0] === "value" && r.lines[1] === String(79 * n), note: r.lines.join(" | ").slice(0, 80) }));
-    },
-    async (n) => {
-      const input = flatInput(n);
-      return timed(() => capture(() => console.log(p.nativeParse(input))), (r) => ({ end: r.end, right: (r.lines[0] ?? "").startsWith(`value ${79 * n},`) }));
-    },
     log,
   );
 }
 
-async function typedTest(p: Present, shape: "loop" | "halving", log: (line: string) => void): Promise<Row[]> {
-  const nextText = read(`${SPEED_DIR}/typed.alg`), sameText = read(`${SPEED_DIR}/present/typed.alg`), nativeText = read(`${SPEED_DIR}/present/typed-native.alg`);
+async function typedTest(shape: "loop" | "halving", log: (line: string) => void): Promise<Row[]> {
+  const text = read(`${SPEED_DIR}/typed.alg`);
   const sizesOf = (n: number) => (shape === "loop" ? { squares: n, letters: n, halving: 1 } : { squares: 1, letters: 1, halving: n });
   return series(
     shape === "loop" ? doubling(1, 2, 1024) : doubling(1, 4, 4 ** 9),
     async (n) => {
-      const { program, ms: emitMs } = emitTimed(withSizes(nextText, sizesOf(n)));
+      const { program, ms: emitMs } = emitTimed(withSizes(text, sizesOf(n)));
       const want = typedLines(sizesOf(n));
-      const cell = await timed(() => onNew(program), (r) => ({
+      const cell = await timed(() => onKernel(program), (r) => ({
         end: r.end.kind === "completed" ? "completed" : endWord(r.end),
         right: JSON.stringify(r.lines) === JSON.stringify(want),
         steps: r.steps,
       }));
       return { emitMs, cell };
-    },
-    async (n) => {
-      const text = withSizes(sameText, sizesOf(n));
-      const want = typedLines(sizesOf(n));
-      return timed(() => capture(() => p.evalSource(text)), (r) => ({ end: r.end, right: JSON.stringify(r.lines) === JSON.stringify(want) }));
-    },
-    async (n) => {
-      const text = withSizes(nativeText, sizesOf(n));
-      const want = typedLines(sizesOf(n));
-      return timed(() => capture(() => p.evalSource(text, undefined, [p.typeSystem], undefined, true)), (r) => ({ end: r.end, right: JSON.stringify(r.lines) === JSON.stringify(want) }));
     },
     log,
   );
@@ -353,68 +262,40 @@ export async function largest(
   return { n: lo, capped: false, long: false };
 }
 
-/** The plain recursion of the known limit, `sum(n)`, in each language. */
-const plainNext = (n: number): string => `capability output\nsum(n) => if n == 0 then 0 else n + sum(n - 1)\noutput.write(int.text(sum(${n})))\n`;
-const plainSame = (n: number): string => `sum(n) => if n == 0 then 0 else n + sum(n - 1)\nprint(0 + sum(${n}))\n`;
+/** The plain recursion of the known limit, `sum(n)`. */
+const plain = (n: number): string => `capability output\nsum(n) => if n == 0 then 0 else n + sum(n - 1)\noutput.write(int.text(sum(${n})))\n`;
 
-async function ceilings(p: Present, log: (line: string) => void): Promise<string[]> {
-  const nextText = read(`${SPEED_DIR}/parser.alg`), sameText = read(`${SPEED_DIR}/present/parser.alg`);
-  const typedNext = read(`${SPEED_DIR}/typed.alg`), typedSame = read(`${SPEED_DIR}/present/typed.alg`);
-  const onNext = async (text: string, want: (lines: string[]) => boolean): Promise<{ ok: boolean; end: string }> => {
-    const r = await onNew(emitTimed(text).program);
+async function ceilings(log: (line: string) => void): Promise<string[]> {
+  const parser = read(`${SPEED_DIR}/parser.alg`), typed = read(`${SPEED_DIR}/typed.alg`);
+  type Probe = { ok: boolean; end: string };
+  const inProcess = async (text: string, want: (lines: string[]) => boolean): Promise<Probe> => {
+    const r = await onKernel(emitTimed(text).program);
     return { ok: r.end.kind === "completed" && want(r.lines), end: endWord(r.end) };
   };
-  const onSame = (text: string, want: (lines: string[]) => boolean): { ok: boolean; end: string } => {
-    const r = capture(() => p.evalSource(text));
-    return { ok: r.end === "completed" && want(r.lines), end: r.end.split(":")[0] };
-  };
-  type Probe = { ok: boolean; end: string };
   // A fresh process for each run: the ceiling of a warm process differs from a cold one's.
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "speed-ceiling-"));
-  const fresh = (args: (file: string) => string[], text: string, want: string): Probe => {
+  const fresh = (text: string, want: string): Probe => {
     const file = path.join(dir, "probe.alg");
     fs.writeFileSync(file, text);
-    const r = spawnSync(process.execPath, ["--import", "tsx", ...args(file)], { cwd: ROOT, encoding: "utf8", timeout: FRESH_MS });
+    const r = spawnSync(process.execPath, ["--import", "tsx", "next/launch/allegretto.ts", file, "--kernel", variant], { cwd: ROOT, encoding: "utf8", timeout: FRESH_MS });
     const ok = r.status === 0 && r.stdout.trim() === want;
     if (!ok && r.status === null) return { ok, end: `no end within ${FRESH_MS} ms` };
     const why = /limit|stack/i.exec(`${r.stdout}\n${r.stderr}`);
     return { ok, end: ok ? "completed" : why === null ? `exit ${r.status}` : /stack/i.test(why[0]) ? "stack" : "kernel limit" };
   };
-  const cases: { name: string; next: (n: number) => Promise<Probe> | Probe; same: (n: number) => Promise<Probe> | Probe }[] = [
-    {
-      name: "plain sum(n), each run in a fresh process",
-      next: (n) => fresh((f) => ["next/launch/allegretto.ts", f, "--kernel", variant], plainNext(n), String((n * (n + 1)) / 2)),
-      same: (n) => fresh((f) => ["src/index.ts", "--base", f], plainSame(n), String((n * (n + 1)) / 2)),
-    },
-    {
-      name: "plain sum(n), in this process",
-      next: (n) => onNext(plainNext(n), (l) => l[0] === String((n * (n + 1)) / 2)),
-      same: (n) => onSame(plainSame(n), (l) => l[0] === String((n * (n + 1)) / 2)),
-    },
-    {
-      name: "parser, parentheses nested n deep",
-      next: (n) => onNext(withInput(nextText, nestedInput(n)), (l) => (l[0] ?? "").startsWith("value 7,")),
-      same: (n) => onSame(withInput(sameText, nestedInput(n)), (l) => l[0] === "value" && l[1] === "7"),
-    },
-    {
-      name: "typed squares, a loop of n",
-      next: (n) => onNext(withSizes(typedNext, { squares: n, letters: 1, halving: 1 }), (l) => l[0] === String(squaresTo(n))),
-      same: (n) => onSame(withSizes(typedSame, { squares: n, letters: 1, halving: 1 }), (l) => l[0] === String(squaresTo(n))),
-    },
-    {
-      name: "typed letters, a fold of n",
-      next: (n) => onNext(withSizes(typedNext, { squares: 1, letters: n, halving: 1 }), (l) => l[1] === lettersTo(n)),
-      same: (n) => onSame(withSizes(typedSame, { squares: 1, letters: n, halving: 1 }), (l) => l[1] === lettersTo(n)),
-    },
+  const cases: { name: string; run: (n: number) => Promise<Probe> | Probe }[] = [
+    { name: "plain sum(n), each run in a fresh process", run: (n) => fresh(plain(n), String((n * (n + 1)) / 2)) },
+    { name: "plain sum(n), in this process", run: (n) => inProcess(plain(n), (l) => l[0] === String((n * (n + 1)) / 2)) },
+    { name: "parser, parentheses nested n deep", run: (n) => inProcess(withInput(parser, nestedInput(n)), (l) => (l[0] ?? "").startsWith("value 7,")) },
+    { name: "typed squares, a loop of n", run: (n) => inProcess(withSizes(typed, { squares: n, letters: 1, halving: 1 }), (l) => l[0] === String(squaresTo(n))) },
+    { name: "typed letters, a fold of n", run: (n) => inProcess(withSizes(typed, { squares: 1, letters: n, halving: 1 }), (l) => l[1] === lettersTo(n)) },
   ];
   const out: string[] = [];
   for (const c of cases) {
-    let nextStop = "", sameStop = "";
-    const a = await largest(async (n) => { const r = await c.next(n); if (!r.ok) nextStop = r.end; return r.ok; });
-    const b = await largest(async (n) => { const r = await c.same(n); if (!r.ok) sameStop = r.end; return r.ok; });
-    const say = (x: Largest, stop: string): string =>
-      x.capped ? `${x.n} and beyond (not reached)` : x.long ? `${x.n} and beyond (not searched: that run passed ${LONG_MS} ms)` : `${x.n ?? "none"}, then ${stop}`;
-    const line = `  ${pad(c.name, 44)} new kernel ${say(a, nextStop)}; present ${say(b, sameStop)}`;
+    let stop = "";
+    const x = await largest(async (n) => { const r = await c.run(n); if (!r.ok) stop = r.end; return r.ok; });
+    const found = x.capped ? `${x.n} and beyond (not reached)` : x.long ? `${x.n} and beyond (not searched: that run passed ${LONG_MS} ms)` : `${x.n ?? "none"}, then ${stop}`;
+    const line = `  ${pad(c.name, 44)} ${found}`;
     log(line);
     out.push(line);
   }
@@ -422,7 +303,7 @@ async function ceilings(p: Present, log: (line: string) => void): Promise<string
   return out;
 }
 
-// ---- Where the new kernel's time goes -------------------------------------------------
+// ---- Where the time goes -------------------------------------------------
 
 /**
  * Each probe is a program at size n. A probe with `calls` is run at 6 and at
@@ -488,7 +369,7 @@ async function whereTimeGoes(log: (line: string) => void): Promise<string[]> {
   const out: string[] = [];
   const time = async (text: string): Promise<Cell> => {
     const { program } = emitTimed(text);
-    return timed(() => onNew(program), (r) => ({ end: r.end.kind === "completed" ? "completed" : endWord(r.end), right: true, steps: r.steps }));
+    return timed(() => onKernel(program), (r) => ({ end: r.end.kind === "completed" ? "completed" : endWord(r.end), right: true, steps: r.steps }));
   };
   for (const pr of probes) {
     const parts: string[] = [];
@@ -526,20 +407,6 @@ function machine(): string[] {
   ];
 }
 
-/** The present tree's file runner from start to exit, which the in-process times leave out. */
-function startUp(): string {
-  const once = (args: string[]): number => {
-    const t0 = performance.now();
-    const r = spawnSync(process.execPath, ["--import", "tsx", "src/index.ts", ...args], { cwd: ROOT, encoding: "utf8" });
-    if (r.status !== 0) throw new Error(`the file runner failed: ${r.stderr}`);
-    return performance.now() - t0;
-  };
-  const m = (args: string[]): number => median([0, 1, 2].map(() => once(args)));
-  const base = m(["--base", `${SPEED_DIR}/present/typed.alg`]);
-  const standard = m([`${SPEED_DIR}/present/typed-native.alg`]);
-  return `  the present tree's file runner, from start to exit, on the typed programs at size 10 (median of 3): base ${ms(base)} ms, standard ${ms(standard)} ms`;
-}
-
 async function main(argv: readonly string[]): Promise<void> {
   const usage = "usage: npm run bench:next [-- --kernel <reference|machine>]";
   for (let i = 0; i < argv.length; i++) {
@@ -559,51 +426,42 @@ async function main(argv: readonly string[]): Promise<void> {
   const progress = (l: string): void => { process.stderr.write(l + "\n"); };
   for (const l of machine()) say(l);
   say(`timing: median of ${RUNS} runs after a warm-up, in ms; a run past ${LONG_MS} ms is run once and ends its series`);
-  say(`new: the kernel variant "${variant}", in process, launch only; emit: the bootstrap's emit of the text; present: the twin in the present tree's base language, evalSource in process (its parse included, start-up left out); native: the present tree's own engine or typed language`);
+  say(`ms: the kernel variant "${variant}", in process, launch only; emit: the bootstrap's emit of the text`);
   say("");
-  const p = await present();
 
   progress("parser…");
-  const parser = await parserTest(p, progress);
+  const parser = await parserTest(progress);
   for (const l of table(`Test 1: the toy parser engine. Size: terms of "${UNIT}" joined by " + ".`, "terms", parser)) say(l);
   say("");
   progress("typed, counted loop…");
-  const loop = await typedTest(p, "loop", progress);
+  const loop = await typedTest("loop", progress);
   for (const l of table("Test 2a: the typed extension, counted loop and fold. Size: squares = letters = n.", "n", loop)) say(l);
   say("");
   progress("typed, halving…");
-  const halving = await typedTest(p, "halving", progress);
+  const halving = await typedTest("halving", progress);
   for (const l of table("Test 2b: the typed extension, the sum split in halves. Size: halving = n.", "n", halving)) say(l);
   say("");
 
-  say("The largest size each completes, and what stopped it:");
+  say("The largest size each test completes, and what stopped it:");
   for (const [name, rows] of [["parser", parser], ["typed loop", loop], ["typed halving", halving]] as const) {
     say(` ${name}`);
-    say(reach(rows, "next", "new kernel"));
-    say(reach(rows, "same", "present (same)"));
-    say(reach(rows, "native", "present (native)"));
+    say(reach(rows));
   }
   say("");
   say("How time grows with size (time ~ size^k):");
   for (const [name, rows] of [["parser", parser], ["typed loop", loop], ["typed halving", halving]] as const) {
     say(` ${name}`);
-    say(growth(rows, "next", "new kernel", "steps"));
-    say(growth(rows, "next", "new kernel"));
-    say(growth(rows, "same", "present (same)"));
-    say(growth(rows, "native", "present (native)"));
+    say(growth(rows, "steps"));
+    say(growth(rows, "ms"));
   }
   say("");
   progress("ceilings…");
   say(`The recursion ceiling: the largest n that completes, found by doubling then halving, one run each; the doubling ends at 65536 or at a run past ${LONG_MS} ms:`);
-  for (const l of await ceilings(p, progress)) say(l);
+  for (const l of await ceilings(progress)) say(l);
   say("");
   progress("where the time goes…");
-  say("Where the new kernel's time goes: the time of one call or one operation as a value grows (median of 5 after a warm-up):");
+  say("Where the time goes: the time of one call or one operation as a value grows (median of 5 after a warm-up):");
   for (const l of await whereTimeGoes(progress)) say(l);
-  say("");
-  progress("start-up…");
-  say("Left out of the tables:");
-  say(startUp());
   process.stdout.write(lines.join("\n") + "\n");
 }
 

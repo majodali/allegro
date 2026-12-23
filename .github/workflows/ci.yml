@@ -15,11 +15,6 @@
 #   next-checks    the new tree's typecheck, its tests on the reference
 #                  kernel, the decision map and the corpus
 #   test           the gate
-#
-# The present tree's gate (its typecheck, suite and lints) left CI on
-# 2026-12-14 by the maintainer's ruling: the present tree stays only as
-# the oracle the corpus runs beside and as the bootstrap's parser
-# (docs/plans/clean-up.md).
 name: CI
 
 on:

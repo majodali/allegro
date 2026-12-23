@@ -1075,8 +1075,57 @@ A surviving case holds its condition in one of three ways, and
 program against its pins; it holds a recorded program; its note
 restates the condition.
 
-Next: cut two.
+### 13.8 Cut two: built 2026-12-23
 
-### 13.8 Terms introduced
+The present tree is out of the repository. It is at the tag
+`present-tree`, on the last commit of `main` before this cut.
+
+What was done, by the items of §13.2:
+
+1. **The programs are under `next/corpus/programs/`**, at the paths
+   they had: the 71 pinned programs and the 18 others a recorded
+   program names by file, 89 in all. A pin's `file` is the path
+   under that directory.
+2. **A test case's body is at the tag**, at the case's `module`. The
+   case holds its condition (§13.6, §13.7).
+3. **The corpus is its own source.** The list of registered tests,
+   the listing of the suite, `--init` and `--sync` are gone. The
+   check derives each test case's id from its module, its name and
+   its place, and the corpus's test holds the count of cases, so a
+   case removed fails it.
+4. **The calibration and the census are gone**; the speed benchmark
+   times the kernel alone. The comparison of a pinned program's
+   lines with its pins stays in the harness, with its tests, for
+   the runner of the standard language.
+5. **The three files of the parser engine are under
+   `next/bootstrap/grammar2/`**, and pass the typecheck as they are.
+6. **Gone:** `src/`, `lib/`, `tests/`, `demos/`, `grammar/`,
+   `bench/`, `pcp/`, `web/`, `website/`, `basics.alg`, `deploy.sh`,
+   the root `tsconfig.json`, the present suite's commands and shard
+   script, the plane, unit, load and boundary lints with their four
+   baselines, and three packages nothing else used. `CLAUDE.md` is
+   rewritten.
+7. **Milestone 9's third clause is struck** in
+   `docs/plans/rebuild.md`.
+
+Three things beyond §13.2:
+
+- **The document lints' tests moved.** They were in the present
+  suite. The probes of each lint against a known-bad document are
+  now `next/tools/doc-lints.test.ts`.
+- **`README.md` changed.** Its quick start named commands that are
+  gone. It now gives the commands that run, says the implementation
+  is being rebuilt, and points to the tag for the earlier one. The
+  wording is for the maintainer to review.
+- **The website's source is gone with `website/`.** The deployed
+  site is not touched by this cut; nothing in the tree can deploy
+  it again. A new site is its own work.
+
+Not in this cut: the book's chapters on the present tree. Several
+cite files under `src/`. They wait for the survey of §3.4.
+
+Next: the survey of §3.4.
+
+### 13.9 Terms introduced
 
 No terms introduced.

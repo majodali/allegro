@@ -6,7 +6,8 @@
 //   npx tsx next/tools/typecheck.ts
 //
 // It calls `node node_modules/typescript/lib/tsc.js` by path, never
-// `npx tsc`, for the reason CLAUDE.md gives for scripts/typecheck.sh. It
+// `npx tsc`: npx resolves through node_modules/.bin, where any package
+// that ships a `tsc` bin shadows the gate's compiler. It
 // exits 1 when any project fails, after running them all, and when it
 // finds no project at all.
 

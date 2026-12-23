@@ -1,11 +1,8 @@
 // Tests of the comparison harness (next/corpus/harness.ts), run by Node's
 // test runner through tsx (`npm run test:next`). The comparison is probed
 // with stub runners that are wrong in known ways before one that is right;
-// the report is built over a small corpus in memory; the present-tree
-// runner runs three small programs of the present tree, one of which the
-// file runner cannot run as the suite does. The whole calibration is the
-// command `npm run harness:present`, not a test: it takes about half a
-// minute. The mode `--next` is tested on a report built from stub runs,
+// the report is built over a small corpus in memory. The mode `--next`
+// is tested on a report built from stub runs,
 // then over the committed Allegretto programs on the kernel `createKernel`
 // of next/launch/kernel-variant.ts gives: the machine, and the reference
 // where next/launch/reference-run.ts loads this file. The command's
@@ -17,7 +14,7 @@ import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import {
-  compareProgram, buildReport, formatRows, formatSummary, failed, runAll, comparePrograms, presentTreeRunner, pinsByProgram, PRESENT_RUN_DIFFERS,
+  compareProgram, buildReport, formatRows, formatSummary, failed, runAll, comparePrograms, pinsByProgram,
   buildNextReport, formatNextRows, formatNextSummary, nextFailed, runNextPrograms,
   type Runner, type RunResult, type Program, type NextProgram,
 } from "./harness.js";
@@ -144,33 +141,6 @@ test("the runs are bounded and keep their order; a runner that throws is a stopp
   const out = await runAll(runner, progs, 2);
   assert.equal(peak, 2);
   assert.deepEqual(out.map((r) => r.lines[0] ?? r.end), ["a", "b", { kind: "stopped", reason: "the runner threw: no kernel" }, "c", "d"]);
-});
-
-// ── The present-tree runner, on three small real programs ──
-
-test("the present-tree runner runs programs as a user would; one that the suite runs with an extension stops", async () => {
-  const corpus = JSON.parse(fs.readFileSync(path.join(ROOT, CASES_PATH), "utf-8")) as Corpus;
-  const files = ["tests/match-demo.alg", "tests/hygiene-demo.alg", "tests/proofs-proven-demo.alg"];
-  const compared = await comparePrograms(ROOT, corpus, presentTreeRunner(ROOT), files, 3);
-  for (const c of compared.slice(0, 2)) {
-    assert.deepEqual(c.end, { kind: "completed" });
-    assert.ok(c.verdicts.length > 0 && c.verdicts.every((v) => v.outcome === "passes"), `${c.file}: ${JSON.stringify(c.verdicts)}`);
-    assert.deepEqual(c.findings, []);
-  }
-  const proven = compared[2];
-  assert.equal(proven.end.kind, "stopped");
-  assert.match((proven.end as { reason: string }).reason, /^Error in tests\/proofs-proven-demo\.alg: Parse error .*\(exit 1\)$/);
-  assert.deepEqual(proven.verdicts.map((v) => v.outcome), ["fails", "fails", "fails"]);
-  // The calibration leaves out exactly the programs shown here to stop.
-  assert.deepEqual(Object.keys(PRESENT_RUN_DIFFERS), ["tests/proofs-proven-demo.alg"]);
-});
-
-test("the present-tree runner refuses a text that differs from the file on disk, and a path that is no file", async () => {
-  const runner = presentTreeRunner(ROOT);
-  assert.deepEqual(await runner({ path: "tests/match-demo.alg", text: "print(1)\n" }),
-    run([], { kind: "stopped", reason: "the present-tree runner runs the file on disk, and the text given differs from tests/match-demo.alg" }));
-  assert.deepEqual(await runner({ path: "tests/no-such.alg", text: "" }),
-    run([], { kind: "stopped", reason: "tests/no-such.alg is no file under the repository root" }));
 });
 
 // ── The new tree: the Allegretto programs (--next) ──

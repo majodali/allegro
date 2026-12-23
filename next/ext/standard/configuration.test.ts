@@ -44,13 +44,13 @@ test("the lines handed write no statement: a text is handed bindings and header 
 
 test("the types score: the five programs of the slice pin 96 lines, and tests/logical.alg runs whole as it is written", () => {
   assert.equal(PROGRAMS.reduce((n, f) => n + pinsOf(fs.readFileSync(f, "utf8")).length, 0), 96);
-  const s = scored("tests/logical.alg");
+  const s = scored("next/corpus/programs/tests/logical.alg");
   assert.deepEqual([s.held, s.pins, s.lines, s.ended], [19, 19, 19, undefined], JSON.stringify(s));
 });
 
 test("the types score counts a pin only where the line at its place is the line pinned", () => {
   // tests/types.alg is refuted at `+` on two texts until the trial builds it: the pins before it hold, none after.
-  const s = scored("tests/types.alg");
+  const s = scored("next/corpus/programs/tests/types.alg");
   assert.equal(s.pins, 12, JSON.stringify(s));
   assert.ok(s.held >= 3 && s.held <= 12, JSON.stringify(s));
 });

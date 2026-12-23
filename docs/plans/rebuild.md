@@ -39,9 +39,12 @@ decisions and refactoring."
 **Outcome.** The code realises the ruled decisions of the inventory.
 The program is done when milestone 9 of §5 is signed: every case of the
 [acceptance corpus](#def-acceptance-corpus) that must survive or changes
-by ruling passes on the [new tree](#def-new-tree), the parser engine
-written in Allegro has replaced the bootstrap parser, and the
-[present tree](#def-present-tree) is deleted.
+by ruling passes on the [new tree](#def-new-tree), and the parser engine
+written in Allegro has replaced the bootstrap parser. A third clause,
+that the [present tree](#def-present-tree) is deleted, was struck on
+2026-12-23: cut two of `docs/plans/clean-up.md` deleted it early. Three
+files of its parser engine remain under `next/bootstrap/grammar2/` and
+go at milestone 8.
 
 **Two streams, one program.** This plan is the program: the approach,
 the split, the milestones and the rules by which the streams meet. Each
@@ -116,7 +119,7 @@ kernel is an extension, and there is one way to extend" allows no
 interim stage with host code inside extensions. In a new tree the same
 order works: nothing above a chapter exists yet.
 
-**What the present tree is for, from now.** Three jobs: it parses the
+**What the present tree was for, until cut two of `docs/plans/clean-up.md` deleted it on 2026-12-23.** Three jobs: it parses the
 [first notation](#def-first-notation) for the bootstrap; it is the
 oracle the comparison harness runs beside the new kernel; and its
 suite, demos and pins are the raw material of the
@@ -225,7 +228,7 @@ the maintainer by a runnable command and signed in §7.
 | 6 | Rung 2 passes: grammar extension and units of measure | both |
 | 7 | Rungs 3 and 4 pass: planning and the loop over a plan | both |
 | 8 | The parser engine written in Allegro replaces the bootstrap parser | kernel stream |
-| 9 | The present tree is deleted | both |
+| 9 | Every due case of the corpus passes (the present tree was deleted early, by cut two of `docs/plans/clean-up.md`) | both |
 
 **This plan's chunks.**
 
