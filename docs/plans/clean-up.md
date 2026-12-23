@@ -997,6 +997,8 @@ Asks 2 to 5 of §13.3 stand. In place of ask 1:
    request lists them for the maintainer to sample, as the
    classing of the corpus was done.
 
+Ruled 2026-12-23: asks 1, 6 and 7 approved as recommended.
+
 ### 13.6 Terms introduced
 
 No terms introduced.
