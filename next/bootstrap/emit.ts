@@ -16,8 +16,7 @@
 // Each form becomes exactly what next/ext/allegretto/forms.md §2 says it
 // stands for, on the kernel as forms.md §4 lists it built. It never writes
 // an encoding of its own for a form. `emit` returns every finding of a
-// text, so the census (next/bootstrap/census.ts) counts what the emitter
-// refuses.
+// text.
 //
 // Part 4 brought it up to forms.md as it stood on 2026-11-19: statements
 // as a chain of `also`, `sync` blocks, a dropped statement as a claim,

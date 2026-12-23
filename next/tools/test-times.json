@@ -1,6 +1,5 @@
 {
   "next/bootstrap/allegretto-grammar.test.ts": 0.1,
-  "next/bootstrap/census.test.ts": 0.0,
   "next/bootstrap/driver.test.ts": 0.1,
   "next/bootstrap/emit.test.ts": 2.4,
   "next/bootstrap/literal.test.ts": 0.3,

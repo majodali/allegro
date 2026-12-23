@@ -9,10 +9,8 @@
 // (`docs/…`), and placeholders (`<layer>`) never match the path pattern,
 // so prose stays lintable.
 //
-// Untracked files are IN SCOPE deliberately, matching the boundary lint's
-// `productionSources()` (`src/boundary-tests.ts`), which made the same call
-// for the same reason: a brand-new file has to be visible to the check
-// BEFORE its first commit. Scanning tracked files only made a local run a
+// Untracked files are IN SCOPE deliberately: a brand-new file has to be
+// visible to the check BEFORE its first commit. Scanning tracked files only made a local run a
 // false negative for exactly the case the lint exists to catch — a new doc
 // citing a path that does not resolve — and pushed the failure to CI, one
 // commit too late to be useful. (Found that way, 2026-08.)
@@ -23,7 +21,6 @@
 // names only what is gone.
 //
 // Run standalone: npx tsx scripts/doc-ref-lint.ts
-// Also invoked as a test from src/test/tooling.ts.
 
 import { execSync } from "child_process";
 import * as fs from "fs";

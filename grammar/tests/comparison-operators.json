@@ -1,3 +1,0 @@
-{
-  "input": "a = x == y\nb = x != y\nc = x < y\nd = x > y\ne = x <= y\nf = x >= y\n"
-}

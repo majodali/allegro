@@ -17,7 +17,7 @@ import * as fs from "node:fs";
 import { runStandard } from "./standard/configuration.js";
 
 /** The programs of the slice, smallest need first. */
-export const PROGRAMS: readonly string[] = ["tests/logical.alg", "tests/types.alg", "tests/dot-access.alg", "tests/objects.alg", "tests/arrays.alg"];
+export const PROGRAMS: readonly string[] = ["next/corpus/programs/tests/logical.alg", "next/corpus/programs/tests/types.alg", "next/corpus/programs/tests/dot-access.alg", "next/corpus/programs/tests/objects.alg", "next/corpus/programs/tests/arrays.alg"];
 
 /** One program's score. */
 export interface Scored {

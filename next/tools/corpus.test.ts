@@ -1,17 +1,16 @@
 // Tests of the acceptance corpus's check (next/tools/corpus.ts), run by
-// Node's test runner through tsx (`npm run test:next`). The check is probed
-// against known-bad inventories built in memory before it is trusted, and
-// the committed inventory is checked against the present tree, with a fresh
-// dry listing of the suite's registrations.
+// Node's test runner (`npm run test:next`). The check is probed against
+// known-bad inventories built in memory before it is trusted, and the
+// committed corpus is checked against its programs and itself.
 
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
 import * as fs from "fs";
 import * as path from "path";
 import {
-  pinsOf, pinnedPrograms, deriveSource, initialCorpus, checkCorpus, compareRegistered, syncCorpus,
-  serializeCorpus, serializeRegistered, recordedFindings, holdsCondition, testCases, duplicateNames, moduleId, checkRepository, applyOverlay, casesByDecision, renameDecision,
-  type Corpus, type RegisteredTest, type RegisteredList, type Case,
+  pinsOf, pinnedPrograms, deriveSource, initialCorpus, checkCorpus,
+  serializeCorpus, recordedFindings, holdsCondition, testCases, duplicateNames, moduleId, checkRepository, applyOverlay, casesByDecision, renameDecision,
+  type Corpus, type RegisteredTest, type Case,
 } from "./corpus.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
@@ -43,7 +42,7 @@ test("the programs run against their pins are named by the runners' tests", () =
   const r = pinnedPrograms([{ module: "m", name: "file: a.alg" }, { module: "m", name: "file: gone.alg" }], ["tests/a.alg", "demos/r1/a.alg"]);
   assert.deepEqual(r.findings, [
     'test "file: a.alg" runs a.alg, which names 2 programs (tests/a.alg, demos/r1/a.alg)',
-    'test "file: gone.alg" runs gone.alg, which is no program of tests/, demos/ or the root',
+    'test "file: gone.alg" runs gone.alg, which is no program under next/corpus/programs',
   ]);
 });
 
@@ -79,21 +78,21 @@ test("a pin case duplicated fails", () => {
 test("a pin case's text altered fails, and so does its line", () => {
   const c = good(); set(c, 2, { expect: "two  words" }); set(c, 0, { line: 2 });
   assert.deepEqual(check(c).findings, [
-    'case 1 pin:demos/r1/b.alg#1: line is 2, the present tree says 1',
-    'case 3 pin:tests/a.alg#2: expect is "two  words", the present tree says "two words"',
+    'case 1 pin:demos/r1/b.alg#1: line is 2, its source says 1',
+    'case 3 pin:tests/a.alg#2: expect is "two  words", its source says "two words"',
   ]);
 });
 
 test("a pin case with no pin fails", () => {
   const c = good(); c.cases.splice(3, 0, { ...c.cases[2], id: "pin:tests/a.alg#3", line: 9 });
-  assert.deepEqual(check(c).findings, ["case 4 pin:tests/a.alg#3: no pin of the present tree has this id (its program, or the pin, is gone or not run against its pins)"]);
+  assert.deepEqual(check(c).findings, ["case 4 pin:tests/a.alg#3: no pin of a program under next/corpus/programs has this id (its program, or the pin, is gone or not run against its pins)"]);
 });
 
 test("a test case removed fails; a test case with no registration fails", () => {
   const c = good(); c.cases.splice(5, 1);
   assert.deepEqual(check(c).findings, ["test test:base:adds#2 has no case"]);
   const d = good(); d.cases.push({ ...d.cases[6], id: "test:zeta:gone", name: "gone" } as Case);
-  assert.deepEqual(check(d).findings, ["case 8 test:zeta:gone: no registered test has this id (run --sync if the suite changed)"]);
+  assert.deepEqual(check(d).findings, ["case 8 test:zeta:gone: its id does not follow from its module, its name and its place among the cases of that name"]);
 });
 
 test("cases out of the stable order fail", () => {
@@ -138,47 +137,13 @@ test("an inventory with no cases list fails, and every source is missing", () =>
   assert.equal(f.length, 8);
 });
 
-// ── The registered-tests list ──
+// ── Serialisation ──
 
-test("the committed list differing from the dry listing fails: added, removed, reordered", () => {
-  const listed = REGISTERED;
-  assert.deepEqual(compareRegistered(REGISTERED, listed), []);
-  assert.deepEqual(compareRegistered(REGISTERED.slice(0, 3), listed), [
-    "next/corpus/registered-tests.json lacks a test the suite registers: src/test/base.ts · adds (run --sync)",
-  ]);
-  assert.deepEqual(compareRegistered([...REGISTERED, { module: "src/test/zeta.ts", name: "x" }], listed), [
-    "next/corpus/registered-tests.json lists a test the suite does not register: src/test/zeta.ts · x (run --sync)",
-  ]);
-  assert.deepEqual(compareRegistered([REGISTERED[1], REGISTERED[0], ...REGISTERED.slice(2)], listed), [
-    "next/corpus/registered-tests.json lists the suite's tests in another order than they register (run --sync)",
-  ]);
-});
-
-// ── Serialisation and sync ──
-
-test("the serialisers write one entry per line and round-trip", () => {
+test("the serialiser writes one case per line and round-trips", () => {
   const c = good();
   const text = serializeCorpus(c);
   assert.equal(text.split("\n").filter((l) => l.startsWith('    {"id":')).length, 7);
   assert.deepEqual(JSON.parse(text), JSON.parse(JSON.stringify(c)));
-  const list: RegisteredList = { _: "n", tests: REGISTERED };
-  assert.deepEqual(JSON.parse(serializeRegistered(list)), list);
-});
-
-test("sync keeps hand-edited fields, renumbers pins around an inserted one, adds new tests and drops gone cases", () => {
-  const c = good();
-  set(c, 2, { class: "survives", milestone: 1, decisions: ["Beta"], note: "kept" });
-  set(c, 5, { class: "detail" });
-  const A2 = "print(0) // expect: zero\n" + A.replace("// expect: 1", "// expect: one");
-  const reg = [...REGISTERED.slice(0, 3), { module: "src/test/base.ts", name: "new" }];
-  const src = deriveSource([...pinsOf("tests/a.alg", A2), ...pinsOf("demos/r1/b.alg", B)], reg);
-  const r = syncCorpus(src, c);
-  assert.deepEqual(r.added, ["pin:tests/a.alg#1", "pin:tests/a.alg#2", "test:base:new"]);
-  assert.deepEqual(r.gone.map((x) => x.id), ["pin:tests/a.alg#1", "test:base:adds#2"]);
-  assert.deepEqual(checkCorpus(src, r.corpus, TITLES).findings, []);
-  const moved = r.corpus.cases.find((x) => x.id === "pin:tests/a.alg#3")!;
-  assert.deepEqual([moved.expect, moved.line, moved.class, moved.milestone, moved.decisions, moved.note], ["two words", 5, "survives", 1, ["Beta"], "kept"]);
-  assert.equal(r.gone[1].class, "detail");
 });
 
 // ── The committed files ──
@@ -300,15 +265,13 @@ test("a recorded field in any other form is a finding", () => {
   assert.match(check(c).findings.join(" | "), /programs is not a list of one program or more/);
 });
 
-test("the committed inventory is consistent with the present tree, by a fresh dry listing", () => {
+test("the committed corpus is consistent with its programs and itself, and holds its count of cases", () => {
   const r = checkRepository(ROOT);
   assert.deepEqual(r.findings, []);
   assert.match(r.summary, /^corpus: 1987 cases · pins 613 · tests 1374 · /);
 });
 
-test("the committed files are in the serialisers' form, one entry per line", () => {
+test("the committed corpus is in the serialiser's form, one case per line", () => {
   const cases = fs.readFileSync(path.join(ROOT, "next/corpus/cases.json"), "utf-8");
   assert.equal(serializeCorpus(JSON.parse(cases) as Corpus), cases);
-  const reg = fs.readFileSync(path.join(ROOT, "next/corpus/registered-tests.json"), "utf-8");
-  assert.equal(serializeRegistered(JSON.parse(reg) as RegisteredList), reg);
 });

@@ -4,34 +4,29 @@
 // grammar with the standard language's productions removed, and seven
 // added.
 //
-// The one file of the new tree that reaches the present tree. It uses the
-// present parser engine and nothing else of the present tree: no tree
-// builder, no evaluator. The exports it uses:
+// It reads with the earlier parser engine, whose three files are under
+// next/bootstrap/grammar2/ until the engine written in Allegro replaces
+// them (milestone 8). It uses no tree builder and no evaluator. The
+// exports it uses:
 //   - `buildLeftRecursiveBaseGrammar`, `ladderLevels`
-//                                 src/grammar2/base-grammar.ts
-//   - `getBaseGrammar`            src/grammar2/base-grammar.ts, read
-//                                 only, by the census
-//                                 (next/bootstrap/census.ts), to see what
-//                                 a present text uses
-//   - `parse`                     src/grammar2/engine.ts
+//                                 grammar2/base-grammar.ts
+//   - `parse`                     grammar2/engine.ts
 //   - `lit`, `regex`, `nonterm`, `seq`, `alt`, `rep`, `opt`
-//                                 src/grammar2/types.ts, the grammar
+//                                 grammar2/types.ts, the grammar
 //                                 constructors
-// The import is dynamic, by a computed path, so the new tree's typecheck
-// does not compile the present tree. The boundary is typed by the shapes
-// below, which are what this file reads and writes of a present grammar
-// value. The present tree is not changed.
+// The import is dynamic, by a computed path. The boundary is typed by the
+// shapes below, which are what this file reads and writes of a grammar
+// value.
 //
 // How the grammar is made. `buildLeftRecursiveBaseGrammar` returns a new
 // value on every call, in the specification form that the present
-// tree's own grammar extension edits (src/grammar2/fragments.ts). This
+// tree's own grammar extension edits (grammar2/fragments.ts at the tag present-tree). This
 // file edits that value: it removes productions and alternatives by name,
 // adds productions built with the engine's own constructors, and then has
-// `ladderLevels` rewrite the precedence levels, as the present tree does
-// after its edits. The shared value `getBaseGrammar` returns is never
-// touched. After the edits every production still referred to must exist,
+// `ladderLevels` rewrite the precedence levels, as the earlier tree did
+// after its edits. After the edits every production still referred to must exist,
 // and every removed one must be unreferenced; `allegrettoGrammar` checks
-// both and throws otherwise, so a change in the present base grammar
+// both and throws otherwise, so a change in the base grammar
 // shows here as an error and never as a silently different grammar.
 //
 // What it keeps of the base grammar: whitespace and comments, the
@@ -78,7 +73,7 @@
 
 // ── The present grammar value, as this file reads and writes it ────────
 
-/** A grammar rule (src/grammar2/types.ts `Rule`), as far as this file reads it. */
+/** A grammar rule (grammar2/types.ts `Rule`), as far as this file reads it. */
 export type Rule =
   | { readonly kind: "terminal"; readonly match: unknown; attrs?: RuleAttrs }
   | { readonly kind: "nonterm"; readonly name: string; attrs?: RuleAttrs }
@@ -98,14 +93,14 @@ interface Production {
   readonly attrs?: RuleAttrs;
 }
 
-/** A grammar value (src/grammar2/types.ts `Grammar`), as far as this file reads it. */
+/** A grammar value (grammar2/types.ts `Grammar`), as far as this file reads it. */
 export interface Grammar {
   readonly productions: Map<string, Production>;
   readonly start: string;
   readonly reserved: Map<string, Set<string>>;
 }
 
-/** The engine's parse tree (src/grammar2/types.ts `ParseTree`). */
+/** The engine's parse tree (grammar2/types.ts `ParseTree`). */
 export type ParseTree =
   | { readonly kind: "leaf"; readonly text: string; readonly range: SourceRange }
   | { readonly kind: "branch"; readonly tag?: string; readonly children: readonly ParseTree[]; readonly range: SourceRange }
@@ -123,7 +118,6 @@ export type ParseResult =
 
 interface Present {
   buildLeftRecursiveBaseGrammar(): Grammar;
-  getBaseGrammar(): Grammar;
   ladderLevels(g: Grammar): void;
   parse(g: Grammar, input: string): ParseResult;
   lit(text: string): Rule;
@@ -135,12 +129,11 @@ interface Present {
   opt(item: Rule): Rule;
 }
 
-const SRC = new URL("../../src/grammar2/", import.meta.url);
+const SRC = new URL("./grammar2/", import.meta.url);
 const load = async (file: string): Promise<Record<string, unknown>> => (await import(new URL(file, SRC).href)) as Record<string, unknown>;
 const [baseModule, engineModule, typesModule] = await Promise.all([load("base-grammar.js"), load("engine.js"), load("types.js")]);
 const present = {
   buildLeftRecursiveBaseGrammar: baseModule.buildLeftRecursiveBaseGrammar,
-  getBaseGrammar: baseModule.getBaseGrammar,
   ladderLevels: baseModule.ladderLevels,
   parse: engineModule.parse,
   lit: typesModule.lit,
@@ -382,30 +375,5 @@ export function parseAllegretto(text: string): ParseResult {
   return present.parse(cached, text);
 }
 
-const TYPED = new Set(["binding", "export_binding", "fn_decl", "export_fn_decl", "typed_param", "lambdaN"]);
-
-/**
- * The tags of the parse tree the present base grammar gives a text, or
- * undefined where it does not parse. For the census: which forms of the
- * present surface a text uses. A type annotation, which has no tag of its
- * own, is added as the tag "type annotation". The present grammar value is
- * read, never changed.
- */
-export function presentTags(text: string): Set<string> | undefined {
-  const r = present.parse(present.getBaseGrammar(), text);
-  if (!r.ok) return undefined;
-  const tags = new Set<string>();
-  const walk = (t: ParseTree): void => {
-    if (t.kind !== "branch") return;
-    if (t.tag !== undefined) tags.add(t.tag);
-    // A type annotation has no tag of its own: it is the `: T` part of one of these.
-    if (t.tag !== undefined && TYPED.has(t.tag) && t.children.some((c) => c.kind === "branch" && c.tag === undefined && c.children.some((d) => d.kind === "leaf" && d.text === ":")))
-      tags.add("type annotation");
-    t.children.forEach(walk);
-  };
-  walk(r.tree);
-  return tags;
-}
-
-/** The tag the ladder gives a level's node (src/grammar2/base-grammar.ts `LADDER_TAG`). */
+/** The tag the ladder gives a level's node (grammar2/base-grammar.ts `LADDER_TAG`). */
 export const LADDER_TAG: string = String(baseModule.LADDER_TAG);

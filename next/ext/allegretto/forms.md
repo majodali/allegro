@@ -487,7 +487,7 @@ and a private entry is a structure entry whose key is that parameter.
 
 ## 5. Against the present tree's base grammar
 
-`src/grammar2/base-grammar.ts` is the grammar the present tree calls
+`next/bootstrap/grammar2/base-grammar.ts` is the grammar the present tree calls
 Allegretto. It already has the literals, names, lambdas, function
 bindings, application, the pipe, `.` and `[ ]`, `if then else`, the
 logical and arithmetic operators at these precedences, object and array
@@ -523,7 +523,7 @@ The maintainer approved each proposal on 2026-11-16, with one change.
 5. **Milestone 3's programs** are Allegretto texts written for the
    purpose, with the kernel's tests among them. The present-surface
    cases that need types move to milestone 4. The acceptance stream
-   carries this out in its census.
+   carried this out.
 6. **Keys** (2026-11-17). A header line `key name` declares a key; a
    structure literal writes a private entry as `[name]: e`; `p[name]`
    reads it, with no form of its own. The maintainer asked for a form

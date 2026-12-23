@@ -648,7 +648,7 @@ const pinned = (file: string): { text: string; pins: string[] } => {
 };
 
 test("tests/mixins.alg, as it is written, prints what it pins: methods of a spec, a type drawn, a bundle of methods alone", () => {
-  const { text, pins } = pinned("tests/mixins.alg");
+  const { text, pins } = pinned("next/corpus/programs/tests/mixins.alg");
   const r = standard(text);
   assert.equal(pins.length, 8);
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, pins], told(r));
@@ -718,7 +718,7 @@ print(P(4).m())
 
 // ---- Interfaces: slice T4 ----
 
-for (const [file, count] of [["tests/typed-types.alg", 9], ["tests/interfaces.alg", 8]] as const) {
+for (const [file, count] of [["next/corpus/programs/tests/typed-types.alg", 9], ["next/corpus/programs/tests/interfaces.alg", 8]] as const) {
   test(`${file}, as it is written, prints what it pins`, () => {
     const { text, pins } = pinned(file);
     const r = standard(text);

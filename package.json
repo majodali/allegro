@@ -10,19 +10,7 @@
     "url": "https://github.com/majodali/allegro"
   },
   "type": "module",
-  "main": "src/index.ts",
   "scripts": {
-    "test": "tsx src/test/index.ts",
-    "test:shards": "node scripts/test-shards.mjs",
-    "bench": "tsx bench/run.ts",
-    "bench:load": "tsx bench/load.ts",
-    "check-deployed": "tsx scripts/check-deployed.ts",
-    "generate-parser": "tsx grammar/generate-parser.ts",
-    "build:web": "esbuild web/allegro-web.ts --bundle --outfile=web/dist/allegro.js --format=iife --global-name=AllegroBundle --platform=browser",
-    "start": "tsx src/index.ts",
-    "lint:planes": "tsx scripts/analyze/plane-lint.ts",
-    "lint:units": "tsx scripts/analyze/index.ts units --check",
-    "lint:load": "tsx bench/load.ts --check",
     "lint:docs": "tsx scripts/doc-lint.ts",
     "lint:docs:check": "tsx scripts/doc-lint.ts --check",
     "lint:ir": "tsx scripts/ir-lint.ts",
@@ -33,7 +21,6 @@
     "test:next:shard": "tsx next/tools/test-shard.ts",
     "build:next": "tsx next/tools/build-records.ts",
     "typecheck:next": "tsx next/tools/typecheck.ts",
-    "harness:present": "tsx next/corpus/harness.ts --present",
     "harness:next": "tsx next/corpus/harness.ts --next",
     "emit": "tsx next/bootstrap/emit.ts",
     "launch": "tsx next/launch/terminal.ts",
@@ -41,14 +28,9 @@
     "allegro": "tsx next/launch/allegro.ts",
     "bench:next": "tsx next/corpus/speed/bench.ts"
   },
-  "dependencies": {
-    "@anthropic-ai/sdk": "^0.100.0",
-    "parser-generator": "^0.1.0"
-  },
   "devDependencies": {
     "@types/node": "^25.5.0",
     "esbuild": "^0.28.0",
-    "ts-compiler": "npm:typescript@^5.9.3",
     "tsx": "^4.23.12",
     "typescript": "^7.0.2"
   }
