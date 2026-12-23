@@ -914,6 +914,89 @@ are documents, and belong to the survey of §3.4.
 5. **Cut two is one pull request, read by the maintainer before
    it merges.** Recommended: yes. It removes about 70,000 lines.
 
-### 13.4 Terms introduced
+### 13.4 The test cases by kind: measured 2026-12-23
+
+Ask 1 is withdrawn. The maintainer asked why a case is a record
+whose body is kept elsewhere. The answer is history: the corpus
+was an index over a suite that ran, and a gate held the two
+together. The gate is retired and the suite is to go, so each case
+has to hold its own condition before that. This section measures
+what that takes.
+
+A script read the body of every test case due at a milestone,
+1,235 of them, and sorted it by what the body calls. Fourteen
+bodies were then read by eye and agreed with their kind. The
+script is not kept.
+
+| Kind | Cases | With a note | What the body does |
+|---|---|---|---|
+| 1a. Runs a pinned program | 65 | 65 | compares a program's lines with its pins; the pins are already cases |
+| 1b. Observes a result | 515 | 165 | evaluates a program text and compares its value, or the message it stops with |
+| 2. Runs a program, then reads the host | 507 | 365 | evaluates or parses a text, then reads a report, a notification or a value's metadata through a host function |
+| 3. Runs no program | 111 | 77 | calls a host function directly |
+| Not judged | 37 | 23 | 30 are registered in a loop; 7 call nothing the script knows |
+
+Kind 2 by what is read: a value and its metadata, 301; provers,
+obligations and verdicts, 85; the parser engine's host interface,
+79; a process or the file system, 42.
+
+Kind 3 by module of the present suite: `pcp.ts`, 45;
+`types-battery.ts`, 26; `grammar2-engine.ts`, 11; `refinements.ts`,
+9; others, 20.
+
+By milestone:
+
+| Kind | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| 1a | | | | 12 | 28 | 12 | 13 | | |
+| 1b | 1 | 2 | 105 | 318 | 83 | 2 | | 4 | |
+| 2 | 23 | 6 | 18 | 105 | 220 | 47 | 25 | 61 | 2 |
+| 3 | 1 | 1 | 3 | 17 | 64 | 3 | 11 | 11 | |
+
+What the kinds mean for the work:
+
+- **Kind 1a, 65 cases**, needs nothing. Each repeats pins that the
+  corpus holds; the case can go once its program is copied.
+- **Kind 1b, 515 cases**, can be made whole by a script: the
+  program text is a literal in the body, and its answer is what
+  the present tree gives when run once. Each becomes a program
+  with its expected lines, the form a pin has. Sixty-five of them
+  build the text in code and may need a hand.
+- **Kind 2, 507 cases**, can have the program text taken out by
+  the same script. The condition cannot be recorded as output: it
+  is about something the present tree shows only through host
+  code. Each needs its condition stated in words. 365 have a note;
+  124 of the notes restate the condition; the others say only how
+  the test asserts. So about 380 conditions are still to be
+  written, by reading the body.
+- **Kind 3, 111 cases**, tests host code alone. Each is reviewed:
+  it is detail of the present tree and leaves the corpus, or it
+  states a rule and gets its condition in words.
+
+Not measured: whether the script for kind 1b records every case
+without a hand. That is known when it is written.
+
+### 13.5 The asks, revised
+
+Asks 2 to 5 of §13.3 stand. In place of ask 1:
+
+1. **Each test case holds its own condition before the present
+   tree goes.** Recommended: yes. Kind 1b becomes programs with
+   expected lines, recorded once from the present tree. Kind 2
+   keeps its program text and gets its condition in words. Kind 3
+   is reviewed case by case. Kind 1a goes.
+6. **The order.** Recommended: kind 1b and the program texts of
+   kind 2 first, by script, in one pull request. Then the
+   conditions of kind 2 and the review of kind 3, by milestone,
+   lowest first, a pull request for each milestone. Cut two
+   follows the last of them. The tag of ask 2 is still made: it
+   costs nothing and holds the bodies as they were.
+7. **Who writes the 380 conditions.** They are restatements of
+   what a test asserts, and a wrong one misstates an acceptance
+   condition. Recommended: the session writes them and each pull
+   request lists them for the maintainer to sample, as the
+   classing of the corpus was done.
+
+### 13.6 Terms introduced
 
 No terms introduced.
