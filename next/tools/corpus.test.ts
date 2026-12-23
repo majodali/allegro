@@ -10,7 +10,7 @@ import * as fs from "fs";
 import * as path from "path";
 import {
   pinsOf, pinnedPrograms, deriveSource, initialCorpus, checkCorpus, compareRegistered, syncCorpus,
-  serializeCorpus, serializeRegistered, recordedFindings, testCases, duplicateNames, moduleId, checkRepository, applyOverlay, casesByDecision, renameDecision,
+  serializeCorpus, serializeRegistered, recordedFindings, holdsCondition, testCases, duplicateNames, moduleId, checkRepository, applyOverlay, casesByDecision, renameDecision,
   type Corpus, type RegisteredTest, type RegisteredList, type Case,
 } from "./corpus.js";
 
@@ -246,6 +246,26 @@ test("a case on a decision's former title passes and is counted; a title that is
   assert.equal(check(c).findings.length, 2);
   const followed = renameDecision(c, "Old alpha", "Alpha").corpus;
   assert.doesNotMatch(checkCorpus(source(), followed, TITLES, former).summary, /former/);
+});
+
+test("a surviving test case holds its condition in one of three ways, and is a finding with none", () => {
+  assert.equal(holdsCondition({ name: "file: a.alg" }), true);
+  assert.equal(holdsCondition({ name: "grammar2/std: b.alg runs end-to-end" }), true);
+  assert.equal(holdsCondition({ name: "adds", programs: [{ text: "1 + 1", extensions: [], value: "2" }] }), true);
+  assert.equal(holdsCondition({ name: "adds", note: "asserted through a host call; restated: 1 + 1 is 2" }), true);
+  assert.equal(holdsCondition({ name: "adds", note: "Restated through the language: 1 + 1 is 2" }), true);
+  assert.equal(holdsCondition({ name: "adds" }), false);
+  assert.equal(holdsCondition({ name: "adds", note: "asserted through a host call" }), false);
+  assert.equal(holdsCondition({ name: "adds", programs: [] }), false);
+  assert.equal(holdsCondition({ name: "adds", asserts: [{ expected: 2 }] }), false);
+  const c = good();
+  const t = c.cases.find((x) => x.kind === "test" && x.name === "adds") as Record<string, unknown>;
+  t.class = "survives"; t.milestone = 3;
+  assert.match(check(c).findings.join(" | "), /class survives with no condition/);
+  t.note = "restated: 1 + 1 is 2";
+  assert.doesNotMatch(check(c).findings.join(" | "), /with no condition/);
+  t.class = "changes"; delete t.note; t.ruling = "Alpha"; t.becomes = "3";
+  assert.doesNotMatch(check(c).findings.join(" | "), /with no condition/);
 });
 
 test("a recorded program and a recorded assertion pass in each form they take", () => {

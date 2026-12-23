@@ -268,6 +268,7 @@ export const NOTE =
   "Pins come first by file then ordinal, tests by module then registration. id, kind, file, line, expect, module and name are derived and rewritten by next/tools/corpus.ts --sync; " +
   "class (null, survives, changes, detail), ruling and becomes (required when class is changes: a decision title of docs/ruled-decisions.md and the new result), " +
   "decisions (titles of docs/ruled-decisions.md) and milestone (1 to 9, required when class is survives or changes) are edited by hand and kept by --sync. " +
+  "A test case of class survives says what must hold without its test's body: it runs a program against its pins, or holds programs, or its note restates the condition after the word restated. " +
   "programs and asserts, on a test case, were recorded once from a run of the present tree's suite (2026-12-23) and nothing rewrites them: " +
   "programs lists each text the test had the present tree evaluate (text, or file when it is a program of the repository), the names of its extensions, typed when the standard language's literals were on, soft when failures did not stop it, " +
   "and either value (the line the present tree prints for the result, null for none) or stops (the message), with the notifications of the compilation; " +
@@ -440,6 +441,9 @@ export function checkCorpus(src: Source, corpus: unknown, decisionTitles: Set<st
     if (ms !== null && !(typeof ms === "number" && Number.isInteger(ms) && ms >= 1 && ms <= 9)) findings.push(`${label}: milestone ${JSON.stringify(ms)} is neither null nor 1 to 9`);
     if ((cls === "survives" || cls === "changes") && ms === null) findings.push(`${label}: class ${cls} with no milestone`);
     for (const f of recordedFindings(r)) findings.push(`${label}: ${f}`);
+    if (r.kind === "test" && cls === "survives" && typeof r.name === "string" && !holdsCondition(r)) {
+      findings.push(`${label}: class survives with no condition (a recorded program, or a note that restates what must hold)`);
+    }
   });
 
   for (const c of [...src.pins, ...src.tests]) {
@@ -455,6 +459,18 @@ export function checkCorpus(src: Source, corpus: unknown, decisionTitles: Set<st
     `(survives ${counts.survives}, changes ${counts.changes}, detail ${counts.detail}) · unclassed ${counts.unclassed}` +
     `${onFormer > 0 ? ` · ${onFormer} on a decision's former title (--follow-renames)` : ""} — ${verdict}`;
   return { findings, summary };
+}
+
+/**
+ * Whether a surviving test case says what must hold without the test's
+ * body: it runs a program against its pins (the pins are cases), or it
+ * holds a recorded program, or its note restates the condition (the word
+ * `restated` marks the restatement).
+ */
+export function holdsCondition(r: Record<string, unknown>): boolean {
+  if (typeof r.name === "string" && PIN_RUNNERS.some((p) => p.test(r.name as string))) return true;
+  if (Array.isArray(r.programs) && r.programs.length > 0) return true;
+  return typeof r.note === "string" && /\brestated\b/i.test(r.note);
 }
 
 /**
