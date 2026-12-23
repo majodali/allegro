@@ -1046,9 +1046,37 @@ the recorder watched evaluation only.
 `next/tools/corpus.test.ts` has a case for each form accepted and
 each refused.
 
-Next: the conditions of kind 2 and the review of kind 3, milestone
-1 first.
+### 13.7 The conditions: written 2026-12-23
 
-### 13.7 Terms introduced
+Every test case of class survives now says what must hold without
+its test's body. `npm run lint:corpus` refuses one that does not.
+
+§13.4 counted about 380 conditions to write. That count was wrong:
+141 were missing. Two things were miscounted. A case of class
+changes already holds its condition in `becomes`, the ruled new
+result; 198 of the cases of kinds 2 and 3 are of that class. And
+302 notes restate the condition, not 124: the first count took
+only notes that begin with the word.
+
+The 141 are written, each into its case's note after the word
+`restated`, the form the 302 already had. Each was written from
+the test's body and its recorded programs and assertions. Where
+the existing note said the case was unsure, the restatement says
+so too. By milestone: 4 at milestone 2, 8 at 3, 14 at 4, 61 at 5,
+11 at 6, 9 at 7, 33 at 8, 1 at 9.
+
+The review of kind 3 moved no case to detail. Each of its
+surviving cases states a rule that a ruled decision bears on, and
+its note now says which behaviour stays and which part is the
+present tool's.
+
+A surviving case holds its condition in one of three ways, and
+`holdsCondition` in `next/tools/corpus.ts` checks them: it runs a
+program against its pins; it holds a recorded program; its note
+restates the condition.
+
+Next: cut two.
+
+### 13.8 Terms introduced
 
 No terms introduced.
