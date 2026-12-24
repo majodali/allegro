@@ -11,7 +11,6 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { KERNEL_VARIANTS } from "../kernel/create.js";
 import { Refusal, type PrimitiveDeclaration } from "../kernel/interface.js";
 import { shipped } from "./index.js";
 import { argumentLists, checked, definitionOf, hostGives, readDefinitions, sampleOf, same, score, type Arg, BUDGET, DIR, SAMPLE, budgetOf, machineOnly, MACHINE_ONLY_FROM, STEPS_A_BYTE } from "./reference.js";
@@ -46,8 +45,7 @@ test("a definition that gives what the host gives, and refuses where it refuses,
 test("a definition that gives other bits does not agree, and the finding names the kernel, the arguments and both answers", () => {
   const c = checked(FIRST, "export definition(x) => bits.slice(x, 1, 1)\n", LISTS, none);
   assert.ok(!c.agrees);
-  // Both kernels are checked: a finding for each.
-  for (const variant of KERNEL_VARIANTS) assert.ok(c.findings.some((f) => f.startsWith(`on the ${variant} kernel, for (8:80): the host gives 1:01, the definition 1:00`)), c.findings.join("\n"));
+  assert.ok(c.findings.some((f) => f.startsWith("on the machine kernel, for (8:80): the host gives 1:01, the definition 1:00")), c.findings.join("\n"));
 });
 
 test("a definition that gives bits where the host refuses, or refuses where the host gives bits, does not agree", () => {
@@ -95,19 +93,15 @@ test("a text that is not read, and a module with no function named definition, d
 test("when many lists differ, a few are shown and the rest counted", () => {
   const many: Arg[][] = Array.from({ length: 9 }, (_, i) => [bits([0x80 | i])]);
   const c = checked(FIRST, "export definition(x) => bits.slice(x, 1, 1)\n", many, none, 2);
-  for (const variant of KERNEL_VARIANTS) {
-    assert.equal(c.findings.filter((f) => f.startsWith(`on the ${variant} kernel, for (`)).length, 2);
-    assert.ok(c.findings.includes(`on the ${variant} kernel, 7 more list(s) differ`), c.findings.join("\n"));
-  }
+  assert.equal(c.findings.filter((f) => f.startsWith("on the machine kernel, for (")).length, 2);
+  assert.ok(c.findings.includes("on the machine kernel, 7 more list(s) differ"), c.findings.join("\n"));
 });
 
 test("host code that faults gives neither an answer nor a refusal: a definition that refuses there does not agree", () => {
   const faulty: Pure = { ...FIRST, name: "fixture.faulty", run: () => { throw new Error("the host code is wrong"); } };
-  for (const variant of KERNEL_VARIANTS) {
-    const g = hostGives(variant, faulty, [bits([0x80])]);
-    assert.equal(g.kind, "other");
-    assert.match(g.kind === "other" ? g.what : "", /^a fault \(/);
-  }
+  const g = hostGives(faulty, [bits([0x80])]);
+  assert.equal(g.kind, "other");
+  assert.match(g.kind === "other" ? g.what : "", /^a fault \(/);
   const c = checked(faulty, "export definition(x) => bits.slice(x, 0, 99)\n", [[bits([0x80])]], none);
   assert.ok(!c.agrees);
   assert.ok(c.findings.some((f) => f.includes("the host gives a fault (") && f.includes("the definition a refusal")), c.findings.join("\n"));
@@ -124,7 +118,7 @@ test("two answers are the same where both are a refusal or both the same bits, a
   assert.ok(!same({ kind: "other", what: "x" }, { kind: "other", what: "x" }));
 });
 
-test("every shipped primitive has argument lists: the same at every call, of its arity, and each answered by the host with bits or a refusal on both kernels", () => {
+test("every shipped primitive has argument lists: the same at every call, of its arity, and each answered by the host with bits or a refusal", () => {
   for (const p of shipped) {
     const lists = argumentLists(p.name);
     assert.deepEqual(argumentLists(p.name), lists, `${p.name}: the lists change from call to call`);
@@ -132,9 +126,8 @@ test("every shipped primitive has argument lists: the same at every call, of its
     let [gave, refused] = [0, 0];
     for (const l of lists) {
       assert.equal(l.length, p.arity, `${p.name}: a list of ${l.length} argument(s)`);
-      const [m, r] = [hostGives("machine", p, l), hostGives("reference", p, l)];
+      const m = hostGives(p, l);
       assert.ok(m.kind === "bits" || m.kind === "refused", `${p.name}: the host gives ${m.kind}`);
-      assert.ok(same(m, r), `${p.name}: the two kernels differ on the host's own answer`);
       if (m.kind === "bits") gave++;
       else refused++;
     }
@@ -147,7 +140,7 @@ test("the suite's sample holds every list the host refuses, and some of the rest
   for (const p of shipped) {
     const lists = argumentLists(p.name);
     const sample = sampleOf(p, lists);
-    const refused = lists.filter((l) => hostGives("machine", p, l).kind === "refused");
+    const refused = lists.filter((l) => hostGives(p, l).kind === "refused");
     for (const l of refused) assert.ok(sample.includes(l), `${p.name}: a refused list is not in the sample`);
     assert.equal(sample.length, refused.length + SAMPLE, p.name);
   }
@@ -163,7 +156,7 @@ test("only a text of the definitions' directory is read", () => {
 
 // ---- The definitions written. This is the test the trial moves.
 
-test("every reference definition written agrees with its primitive on the suite's sample of lists, on both kernels", (t) => {
+test("every reference definition written agrees with its primitive on the suite's sample of lists", (t) => {
   const s = score(false);
   t.diagnostic(`reference definitions: ${s.agree.length} of ${s.total} agree on the sample · ${s.defined.length} written`);
   assert.deepEqual(s.findings, {});
@@ -172,10 +165,10 @@ test("every reference definition written agrees with its primitive on the suite'
   for (const name of s.defined) assert.ok(definitionOf(name) !== undefined);
 });
 
-// ---- A budget that grows with the list, and what the reference kernel does not see ----
+// ---- A budget that grows with the list, and the lists the suite's sample leaves out ----
 // Ruled 2026-12-03 (docs/plans/harness-decided-trials.md section 8).
 
-/** A list whose one argument has the bytes from which a list is checked on the machine kernel only. */
+/** A list whose one argument has the bytes from which the suite's sample leaves a list out. */
 const WIDE: Arg[] = [bits(Array.from({ length: MACHINE_ONLY_FROM }, () => 0x80))];
 
 test("a list's budget is never under the fewest steps, and grows with its bytes", () => {
@@ -187,19 +180,17 @@ test("a list's budget is never under the fewest steps, and grows with its bytes"
   assert.equal(budgetOf([...WIDE, ...WIDE]), 2 * budgetOf(WIDE));
 });
 
-test("a list with so many bytes is checked on the machine kernel only, and counted as not seen by the reference kernel", () => {
+test("a list with so many bytes is checked, and the suite's sample leaves it out", () => {
   assert.ok(machineOnly(WIDE) && !machineOnly(LISTS[0]));
   assert.ok(machineOnly([bits([0x80]), ...WIDE]), "whichever argument holds the bytes");
   const agreeing = checked(FIRST, "export definition(x) => bits.slice(x, 0, 1)\n", [...LISTS, WIDE], none);
   assert.ok(agreeing.agrees, agreeing.findings.join("\n"));
   assert.equal(agreeing.lists, LISTS.length + 1);
-  assert.equal(agreeing.unseen, 1);
-  assert.equal(checked(FIRST, "export definition(x) => bits.slice(x, 0, 1)\n", LISTS, none).unseen, 0);
-  // A definition wrong on that list alone is found, on the machine kernel and not on the other.
+  // A definition wrong on that list alone is found.
   const wrong = checked(FIRST, `export definition(x) => if bits.length(x) == ${MACHINE_ONLY_FROM * 8} then bits.slice(x, 1, 1) else bits.slice(x, 0, 1)\n`, [...LISTS, WIDE], none);
   assert.ok(!wrong.agrees);
   assert.ok(wrong.findings.every((f) => f.startsWith("on the machine kernel")), wrong.findings.join("\n"));
-  // The suite's sample holds none, so its score sees every list on both kernels.
+  // The suite's sample holds none.
   assert.ok(!sampleOf(FIRST, [...LISTS, WIDE]).includes(WIDE));
 });
 

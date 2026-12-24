@@ -3,8 +3,7 @@
 // `moduleLines`, `claimLines` and `untouchedLines` of
 // next/launch/present.ts, on results written by hand and on results the
 // launcher gives. Run by `npm run test:next`, on the kernel `createKernel`
-// of next/launch/kernel-variant.ts gives: the machine, and the reference
-// where next/launch/reference-run.ts loads this file. The entry end to end
+// of next/kernel/create.ts gives. The entry end to end
 // is tested in next/launch/allegro.test.ts. Each test asserts what must be
 // present, never a step count.
 
@@ -15,7 +14,7 @@ import * as path from "path";
 import type { Place } from "../kernel/interface.js";
 import { encode, type SavedProgram } from "../kernel/saved-program.js";
 import { drive } from "../bootstrap/driver.js";
-import { createKernel } from "./kernel-variant.js";
+import { createKernel } from "../kernel/create.js";
 import { launch, type ClaimResult, type LaunchResult, type UntouchedData } from "./launcher.js";
 import { output } from "./output.js";
 import { shippedChecks } from "./checks.js";

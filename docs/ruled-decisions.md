@@ -287,7 +287,7 @@ What exists in the kernel: one universe of values in seven kinds, bits the kerne
 - Type: capability
 - Significance: 4
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 
 #### The kernel's plain data is a sequence of bits, and it gives them no meaning but a count
 
@@ -436,7 +436,7 @@ Expressions and functions are ordinary values, so a program can be built, read a
 - Type: capability
 - Significance: 4
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 - Formerly: Functions are data: params plus body
 
 #### An answer is kept with the facts it used
@@ -472,7 +472,7 @@ The right to do what not all code may do is an unforgeable value that reading ne
 - Type: capability
 - Significance: 5
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 
 #### A description is plain data in a fixed set of forms
 
@@ -503,7 +503,7 @@ The right to do what not all code may do is an unforgeable value that reading ne
 - Type: capability
 - Significance: 4
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 
 #### A capability is granted, never acquired
 
@@ -663,7 +663,7 @@ How the one operation proceeds: calls, recursion, branches, missing values, arri
 - Type: capability
 - Significance: 5
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 
 #### Sequence is one kernel primitive
 
@@ -673,7 +673,7 @@ How the one operation proceeds: calls, recursion, branches, missing values, arri
 - Type: capability
 - Significance: 4
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 
 #### A statement does not wait for the one before it
 
@@ -716,7 +716,7 @@ How the one operation proceeds: calls, recursion, branches, missing values, arri
 - Type: capability
 - Significance: 4
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 
 #### A free name never gets a value
 
@@ -726,7 +726,7 @@ How the one operation proceeds: calls, recursion, branches, missing values, arri
 - Type: capability
 - Significance: 5
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 - Formerly: Transient reference symbols resolved by base name
 
 #### Need and `then` order effects, and nothing else does
@@ -748,7 +748,7 @@ How the one operation proceeds: calls, recursion, branches, missing values, arri
 - Type: capability
 - Significance: 4
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 - Formerly: A function may take an argument unevaluated
 
 #### A call is evaluated by evaluating the function's body
@@ -759,7 +759,7 @@ How the one operation proceeds: calls, recursion, branches, missing values, arri
 - Type: capability
 - Significance: 5
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 
 #### A function can be specialized with its parameters unknown
 
@@ -799,7 +799,7 @@ How the one operation proceeds: calls, recursion, branches, missing values, arri
 - Type: capability
 - Significance: 4
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 
 #### When information arrives, what waited on it is evaluated again
 
@@ -809,7 +809,7 @@ How the one operation proceeds: calls, recursion, branches, missing values, arri
 - Type: capability
 - Significance: 4
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 
 #### The same program and the same information give the same result
 
@@ -928,7 +928,7 @@ The kernel's record of a claim, refutation and how it spreads, failing paths, fa
 - Type: capability
 - Significance: 3
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 
 #### A failure a program can handle is plain data of one shape
 
@@ -1234,7 +1234,7 @@ Modules as extensions that arrive as files, running a program, and the one evalu
 - Type: capability
 - Significance: 4
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 - Use case: a library defines a type with a private member; a program saved on a build server and loaded on a laptop reaches the member with the same key, and no other library can make that key.
 
 #### The loader reaches files through a capability
@@ -2276,7 +2276,7 @@ A passive kernel, what its interface offers and never exposes, limits, and the h
 - Type: capability
 - Significance: 4
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 - Use case: a test harness creates a kernel, makes three calls and discards it; nothing else has happened.
 
 #### What the kernel's interface offers
@@ -2298,7 +2298,7 @@ A passive kernel, what its interface offers and never exposes, limits, and the h
 - Type: capability
 - Significance: 5
 - State: written
-- Unit: `next/kernel/kernel.ts`
+- Unit: `next/kernel/machine.ts`
 - Use case: a host-code extension tries to hand the kernel a value marked as proven; no call exists that would do it.
 
 #### Limits are step budgets

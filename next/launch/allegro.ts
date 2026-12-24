@@ -39,7 +39,7 @@
 // so the result names the command line as its source.
 //
 // The flags of `npm run allegretto` work as they did there: `--steps`,
-// `--ceiling`, `--phases`, `--check`, `--input`, `--later` and `--kernel`.
+// `--ceiling`, `--phases`, `--check`, `--input` and `--later`.
 // The project's file, `allegro.json` beside the text, is read as before
 // (`readProjectFile` of next/tools/configuration.ts).
 //
@@ -49,7 +49,7 @@
 // project's file's `"language"`, else the launcher's default, `standard`
 // (under `npm run allegretto`, `allegretto`).
 // The result's sources name it as they name the others. A name that is no
-// language is refused before anything is read, as `--kernel` refuses one.
+// language is refused before anything is read.
 //   allegretto  the text is read as Allegretto, by the bootstrap's driver
 //               (next/bootstrap/driver.ts), with the texts it imports, as
 //               before the setting existed;
@@ -59,8 +59,7 @@
 //               texts, and handed `capability output`, `import standard`,
 //               `print` and the types by name. The records it gives are
 //               launched as the driver's are. The reading is on a kernel of
-//               its own, the default variant; `--kernel` names the kernel of
-//               the launch, and `--steps` bounds the launch, not the
+//               its own, and `--steps` bounds the launch, not the
 //               reading. A refusal of the loader is written as
 //               `file: message`, one line for each finding, and exits 1.
 //
@@ -110,7 +109,7 @@
 // and next/launch/node-files.ts, the files of next/launch/ that touch
 // process and fs.
 //
-// Tested by next/launch/allegro.test.ts, on both kernel variants.
+// Tested by next/launch/allegro.test.ts.
 
 import * as fs from "fs";
 import * as path from "path";
@@ -119,7 +118,6 @@ import { readLiteral } from "../bootstrap/literal.js";
 import { encode } from "../kernel/saved-program.js";
 import { PROJECT_FILE, readProjectFile, type Settings } from "../tools/configuration.js";
 import type { Inputs, LaunchOutcome, Plain } from "./launcher.js";
-import { kernelOf } from "./kernel-variant.js";
 import { DEFAULT_LANGUAGE, type Language } from "./language.js";
 import { projectReader } from "./node-files.js";
 import { claimLines, moduleLines, untouchedLines } from "./present.js";
@@ -130,7 +128,7 @@ export const COMMANDS = ["run", "check", "test"] as const;
 export type Command = (typeof COMMANDS)[number];
 
 /** The flags every form takes, as the usage lists them. */
-const FLAGS = "[--steps <n>] [--ceiling <a,b>] [--check <name>=<value>]... [--input name=<literal>]... [--later name=<literal>]... [--kernel <reference|machine>] [--language <allegretto|standard>] [--claims] [--untouched] [--summary] [--result <file>]";
+const FLAGS = "[--steps <n>] [--ceiling <a,b>] [--check <name>=<value>]... [--input name=<literal>]... [--later name=<literal>]... [--language <allegretto|standard>] [--claims] [--untouched] [--summary] [--result <file>]";
 
 /** The usage of the entry, run as `name`, such as `npm run allegro`. */
 export function usage(name: string): string {
@@ -282,7 +280,7 @@ export async function main(argv: readonly string[], name: string, byDefault: Lan
     refuse([`cannot read ${file}: ${e instanceof Error ? e.message : String(e)}`]);
   }
   // The imported texts are read in the project's directory and nowhere else.
-  const records = resolved.language === "standard" ? await readStandard(file, refuse) : readAllegretto(text, file, resolved.kernel, refuse);
+  const records = resolved.language === "standard" ? await readStandard(file, refuse) : readAllegretto(text, file, refuse);
   const { outcome, code, endLine } = await launchOnTerminal(records[records.length - 1], resolved, records.slice(0, -1));
 
   // What the command shows of the result, made from the result alone.
@@ -312,8 +310,8 @@ export async function main(argv: readonly string[], name: string, byDefault: Lan
 }
 
 /** The records of an Allegretto text and the texts it imports, by the bootstrap's driver, as the saved programs' JSON, as `npm run launch` reads them. */
-function readAllegretto(text: string, file: string, kernel: string, refuse: (findings: readonly string[]) => never): unknown[] {
-  const r = drive(text, file, projectReader(file), kernelOf(kernel));
+function readAllegretto(text: string, file: string, refuse: (findings: readonly string[]) => never): unknown[] {
+  const r = drive(text, file, projectReader(file));
   if (!r.ok) refuse(r.findings.map(describeDriveFinding));
   return r.records.map((x) => JSON.parse(encode(x.program)) as unknown);
 }

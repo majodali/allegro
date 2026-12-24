@@ -3,17 +3,15 @@
 // §5): a toy parser engine and a typed extension written in Allegretto,
 // measured on the kernel.
 //
-//   npm run bench:next [-- --kernel <reference|machine>]
-//   npx tsx next/corpus/speed/bench.ts [--kernel <reference|machine>]
+//   npm run bench:next
+//   npx tsx next/corpus/speed/bench.ts
 //
 // It gates nothing and runs in no suite: `npm run test:next` runs the
 // programs at their pinned size only (next/corpus/speed/speed.test.ts).
 //
 // What runs, for each test and each input size: the Allegretto program,
 // emitted once by next/bootstrap/emit.ts and launched in process by
-// next/launch/launcher.ts on a kernel of the variant `--kernel` names, else
-// of the launcher's default, `machine` (`DEFAULT_KERNEL` of
-// next/launch/kernel-variant.ts); the report names it. It reads no
+// next/launch/launcher.ts on the kernel. It takes no argument and reads no
 // environment. It runs with the output capability, the shipped primitives
 // and no step budget. The time is the launch: kernel creation, loading the
 // record, evaluation. The emit time is the bootstrap's, reported in its own
@@ -34,7 +32,6 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { spawnSync } from "child_process";
-import { DEFAULT_KERNEL, kernelOf, variantFinding } from "../../launch/kernel-variant.js";
 import {
   emitTimed, endWord, flatInput, lettersTo, nestedInput, read, ROOT, runNew, SPEED_DIR, squaresTo, typedLines, UNIT, withInput, withSizes,
 } from "./programs.js";
@@ -45,11 +42,6 @@ export const LONG_MS = 10_000;
 export const FRESH_MS = 60_000;
 /** Timed runs after the warm-up. */
 export const RUNS = 5;
-
-/** The kernel variant the runs are on: `--kernel`, else the launcher's default. Set once, by `main`. */
-let variant: string = DEFAULT_KERNEL;
-/** A launch of a record on a kernel of `variant`. */
-const onKernel = (program: Parameters<typeof runNew>[0]): ReturnType<typeof runNew> => runNew(program, kernelOf(variant));
 
 // ---- Measuring ----------------------------------------------------------------
 
@@ -181,7 +173,7 @@ async function parserTest(log: (line: string) => void): Promise<Row[]> {
     async (n) => {
       const { program, ms: emitMs } = emitTimed(withInput(text, flatInput(n)));
       const want = `value ${79 * n}, nodes `;
-      const cell = await timed(() => onKernel(program), (r) => ({
+      const cell = await timed(() => runNew(program), (r) => ({
         end: r.end.kind === "completed" ? "completed" : endWord(r.end),
         right: r.lines.length === 1 && r.lines[0].startsWith(want),
         steps: r.steps,
@@ -201,7 +193,7 @@ async function typedTest(shape: "loop" | "halving", log: (line: string) => void)
     async (n) => {
       const { program, ms: emitMs } = emitTimed(withSizes(text, sizesOf(n)));
       const want = typedLines(sizesOf(n));
-      const cell = await timed(() => onKernel(program), (r) => ({
+      const cell = await timed(() => runNew(program), (r) => ({
         end: r.end.kind === "completed" ? "completed" : endWord(r.end),
         right: JSON.stringify(r.lines) === JSON.stringify(want),
         steps: r.steps,
@@ -269,7 +261,7 @@ async function ceilings(log: (line: string) => void): Promise<string[]> {
   const parser = read(`${SPEED_DIR}/parser.alg`), typed = read(`${SPEED_DIR}/typed.alg`);
   type Probe = { ok: boolean; end: string };
   const inProcess = async (text: string, want: (lines: string[]) => boolean): Promise<Probe> => {
-    const r = await onKernel(emitTimed(text).program);
+    const r = await runNew(emitTimed(text).program);
     return { ok: r.end.kind === "completed" && want(r.lines), end: endWord(r.end) };
   };
   // A fresh process for each run: the ceiling of a warm process differs from a cold one's.
@@ -277,7 +269,7 @@ async function ceilings(log: (line: string) => void): Promise<string[]> {
   const fresh = (text: string, want: string): Probe => {
     const file = path.join(dir, "probe.alg");
     fs.writeFileSync(file, text);
-    const r = spawnSync(process.execPath, ["--import", "tsx", "next/launch/allegretto.ts", file, "--kernel", variant], { cwd: ROOT, encoding: "utf8", timeout: FRESH_MS });
+    const r = spawnSync(process.execPath, ["--import", "tsx", "next/launch/allegretto.ts", file], { cwd: ROOT, encoding: "utf8", timeout: FRESH_MS });
     const ok = r.status === 0 && r.stdout.trim() === want;
     if (!ok && r.status === null) return { ok, end: `no end within ${FRESH_MS} ms` };
     const why = /limit|stack/i.exec(`${r.stdout}\n${r.stderr}`);
@@ -369,7 +361,7 @@ async function whereTimeGoes(log: (line: string) => void): Promise<string[]> {
   const out: string[] = [];
   const time = async (text: string): Promise<Cell> => {
     const { program } = emitTimed(text);
-    return timed(() => onKernel(program), (r) => ({ end: r.end.kind === "completed" ? "completed" : endWord(r.end), right: true, steps: r.steps }));
+    return timed(() => runNew(program), (r) => ({ end: r.end.kind === "completed" ? "completed" : endWord(r.end), right: true, steps: r.steps }));
   };
   for (const pr of probes) {
     const parts: string[] = [];
@@ -408,25 +400,16 @@ function machine(): string[] {
 }
 
 async function main(argv: readonly string[]): Promise<void> {
-  const usage = "usage: npm run bench:next [-- --kernel <reference|machine>]";
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i] !== "--kernel" || argv[i + 1] === undefined) {
-      process.stderr.write(`${usage}\n`);
-      process.exit(1);
-    }
-    const refused = variantFinding(argv[++i]);
-    if (refused !== undefined) {
-      process.stderr.write(`${refused}\n`);
-      process.exit(1);
-    }
-    variant = argv[i];
+  if (argv.length > 0) {
+    process.stderr.write("usage: npm run bench:next\n");
+    process.exit(1);
   }
   const lines: string[] = [];
   const say = (l: string): void => { lines.push(l); };
   const progress = (l: string): void => { process.stderr.write(l + "\n"); };
   for (const l of machine()) say(l);
   say(`timing: median of ${RUNS} runs after a warm-up, in ms; a run past ${LONG_MS} ms is run once and ends its series`);
-  say(`ms: the kernel variant "${variant}", in process, launch only; emit: the bootstrap's emit of the text`);
+  say("ms: the kernel, in process, launch only; emit: the bootstrap's emit of the text");
   say("");
 
   progress("parser…");

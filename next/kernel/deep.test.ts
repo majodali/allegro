@@ -4,7 +4,7 @@
 // iterative) of docs/backlog.md: "each walks with a stack of its own, on both
 // kernels, and a test nests an expression 100,000 deep through each."
 //
-// Both kernels take these walks from next/kernel/core.ts, so the tests call
+// The kernel takes these walks from next/kernel/core.ts, so the tests call
 // them there. A value is nested four ways: in an argument, in the place of
 // the function called, in a structure's entry, and as a function's body.
 // Before, each walk called itself once a level and failed on the host's

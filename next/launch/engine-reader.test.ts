@@ -3,9 +3,7 @@
 // `readByEngine` of next/launch/engine-reader.ts. Each text is read on the
 // reading kernel of this process, started from the shipped records, and
 // the records it gives are launched by the launcher on a kernel
-// `createKernel` of next/launch/kernel-variant.ts makes: the machine under
-// `npm run test:next`, and the reference where next/launch/reference-run.ts
-// loads this file. Each asserts what must be present, never a step count or
+// `createKernel` of next/kernel/create.ts makes. Each asserts what must be present, never a step count or
 // a duration.
 
 import { test } from "node:test";
@@ -15,7 +13,7 @@ import { encode, load, type SavedProgram } from "../kernel/saved-program.js";
 import type { Value } from "../kernel/interface.js";
 import { shippedByName } from "../prims/index.js";
 import { describeEngineFinding, readByEngine, type EngineReading } from "./engine-reader.js";
-import { createKernel } from "./kernel-variant.js";
+import { createKernel } from "../kernel/create.js";
 import { launch, type LaunchOutcome } from "./launcher.js";
 import { resolveOnTerminal, runTarget, terminalReport } from "./terminal.js";
 
@@ -28,7 +26,7 @@ function recordsOf(r: EngineReading): SavedProgram[] {
   return r.records.map((x) => JSON.parse(encode(x.program)) as SavedProgram);
 }
 
-/** Launches the records as `allegro` does, the text's last, on a kernel of the variant in use. */
+/** Launches the records as `allegro` does, the text's last. */
 function launched(records: readonly SavedProgram[], phases: readonly string[] = ["run"]): Promise<LaunchOutcome> {
   const resolved = resolveOnTerminal({ phases }, undefined, undefined, true);
   return launch({

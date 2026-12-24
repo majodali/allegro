@@ -12,8 +12,8 @@
 #   next (1 to 10) the new tree's tests, in ten shares
 #                  (npm run test:next:shard): together the files of
 #                  npm run test:next, each in exactly one share
-#   next-checks    the new tree's typecheck, its tests on the reference
-#                  kernel, the decision map and the corpus
+#   next-checks    the new tree's typecheck, the decision map and the
+#                  corpus
 #   test           the gate
 name: CI
 
@@ -166,10 +166,9 @@ jobs:
         with:
           name: next-built
           path: dist/next-built
-      - name: "New tree (B-196): typecheck, the reference kernel, the decision map and the corpus"
+      - name: "New tree (B-196): typecheck, the decision map and the corpus"
         run: |
           npm run typecheck:next
-          npm run test:next:reference
           npm run lint:decisions
           npm run lint:corpus
 

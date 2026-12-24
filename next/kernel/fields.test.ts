@@ -2,9 +2,6 @@
 //
 // Whose: the kernel stream (lane R). Chunk K17 of docs/plans/book-pass.md;
 // the design was ruled on 2026-12-12. Each test names the sentence of that design it holds.
-//
-// These tests run on both kernels: next/kernel/reference.test.ts loads this
-// file again on the reference kernel.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

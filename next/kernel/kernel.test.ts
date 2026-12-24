@@ -1,4 +1,4 @@
-// Tests of the reference kernel (next/kernel/kernel.ts), made only through
+// Tests of the kernel (next/kernel/machine.ts), made only through
 // the kernel's interface, as host code would. Milestone 1 of the rebuild:
 // the kernel evaluates expressions built through its interface. The last
 // tests are the kernel's half of milestone 2: a saved program is loaded
@@ -10,20 +10,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Untouched, Kernel, Place, PrimitiveDeclaration, Rest, Value } from "./interface.js";
-import { chosenVariant, createKernel } from "./create.js";
+import { createKernel } from "./create.js";
 import { InterfaceError, LimitFailure } from "./interface.js";
 import { Refusal } from "./interface.js";
 import { load, type SavedProgram } from "./saved-program.js";
 import { launch } from "../launch/launcher.js";
 import { output } from "../launch/output.js";
-
-/**
- * True where these tests run on the kernel variant that evaluates with a stack of its own
- * (docs/plans/book-pass.md section 9). The two variants answer alike, and every test here runs
- * on both. The few places where a ruled decision makes them differ test this, and say which
- * decision.
- */
-const MACHINE = chosenVariant() === "machine";
 
 const hash = (n: number) => "sha256:" + n.toString(16).padStart(64, "0");
 
@@ -232,10 +224,9 @@ test("a cell is filled once, and what waited on it is evaluated again by advance
   assert.equal(k.kind(r.value), "expression");
   assert.equal(k.waiting().length, 2);
   k.fill(c1, byte(k, 20), { hold: true });
-  // "Limits are step budgets" lets the count vary with the variant. The reference evaluates
-  // what is left again, one step for the application. The machine takes the computation up
-  // where it stopped: the application was counted when it began, and nothing is counted twice.
-  assert.equal(k.advance().steps, MACHINE ? 0 : 1);
+  // The kernel takes the computation up where it stopped: the application was counted when
+  // it began, and nothing is counted twice.
+  assert.equal(k.advance().steps, 0);
   assert.equal(k.waiting().length, 1, "still waits on the other cell");
   k.fill(c2, byte(k, 22), { hold: true });
   k.advance();
@@ -683,15 +674,11 @@ test("a recursion that never ends is ended by the budget, and is not a fault", (
   const n = k.param("n");
   const program = within(k, [[loop, k.composedFunction([n], call(loop, n))]], call(loop, byte(k, 1)));
   assert.equal(k.evaluate(program, { steps: 500 }).ended, "limit");
-  if (MACHINE) {
-    // "A loop written as a recursion runs in constant space": this one goes round as long as
-    // its budget lasts, and with no budget it would not end. A hundred thousand turns here.
-    const long = k.evaluate(program, { steps: 100_000 });
-    assert.equal(long.ended, "limit");
-    assert.equal(long.steps, 100_000, "every step of the budget was a turn of the loop");
-  } else {
-    assert.equal(k.evaluate(program).ended, "limit", "with no budget, the depth it can reach is the limit");
-  }
+  // "A loop written as a recursion runs in constant space": this one goes round as long as
+  // its budget lasts, and with no budget it would not end. A hundred thousand turns here.
+  const long = k.evaluate(program, { steps: 100_000 });
+  assert.equal(long.ended, "limit");
+  assert.equal(long.steps, 100_000, "every step of the budget was a turn of the loop");
 });
 
 test("an effect is performed once, when its arguments are known", () => {
@@ -1338,7 +1325,7 @@ test("what an evaluation leaves in place of a part keeps the part's mark", () =>
   assert.equal(body.form, "apply", "the module still sees its own part");
 });
 
-for (const slice of MACHINE ? [undefined, 1] : [undefined])
+for (const slice of [undefined, 1])
 test(`what a call leaves is the caller's, where the function called is nobody's${slice === undefined ? "" : ", and a pause at every step changes nothing"}`, () => {
   const { k: kernel, add, call, kp } = setup();
   // With a slice, every call is paused again and again, and gone on with until it is over.
@@ -1358,8 +1345,8 @@ test(`what a call leaves is the caller's, where the function called is nobody's$
     [null, call(k.composedFunction([a], k.composedFunction([], a)), call(g, c))],
     [null, k.composedFunction([f], call(kp("describe"), key, f))],
   ])), 1, [{ role: "input", name: "c" }, { role: "input", name: "g" }]);
-  // c is a parameter left unknown, not a cell: no answer will come for it, so on either
-  // variant what the call leaves is an expression.
+  // c is a parameter left unknown, not a cell: no answer will come for it, so what the
+  // call leaves is an expression.
   const made = k.evaluate(call(m, k.param("unknown"), plain)).value;
   const [closure, look] = [entry(made, 0), entry(made, 1)];
   // The call g(c) is the module's. While c is unknown what it leaves is add(add(c, 1), 1),
@@ -1471,40 +1458,29 @@ test("a step is a bounded amount of work: bits are charged by size, and a struct
   const double = k.composedFunction([twice], call(kp("join"), twice, twice));
   let grown: Value = kib;
   for (let i = 0; i < 20; i++) grown = call(double, grown);
-  if (MACHINE) {
-    // "The kernel shares what an operation does not change", and the steps it charges
-    // follow the work it does. Joining copies nothing, so it costs the call's own step:
-    // the two are kept as the two. The bytes are laid out when something reads them, and
-    // that is charged by their size. So a budget still bounds memory: a value of a
-    // thousand million bytes is twenty small things until it is read, and reading it
-    // under a budget ends at the budget.
-    assert.ok(joined.steps < 8, `${joined.steps} steps`);
-    const huge = k.evaluate(call(kp("attempt"), call(kp("length"), grown), steps(k, 5000)));
-    assert.equal(k.bitsOf(huge.value).bytes.reduce((n, b) => n * 256 + b, 0), 8192 * 2 ** 20, "its length is known, and nothing was laid out");
-    const reads = k.primitiveFunction({ purity: "pure", hash: hash(72), name: "reads", arity: 1, run: (a, c) => c.bits(Uint8Array.of(c.bitsOf(a[0]).bytes.length & 255)) });
-    const read = k.evaluate(call(kp("attempt"), call(reads, grown), steps(k, 5000)));
-    assert.equal(read.ended, "complete");
-    assert.equal(form(k, read.value).form, "limit", "handing it to host code lays it out, which the budget does not buy");
-    assert.equal(k.evaluate(call(reads, call(kp("join"), kib, kib)), { steps: 100 }).ended, "limit", "a small budget does not buy a large value laid out");
-    assert.ok(k.evaluate(call(reads, call(kp("join"), kib, kib))).steps >= 256);
-  } else {
-    // The reference copies at the join, and charges there.
-    assert.ok(joined.steps >= 256, `${joined.steps} steps`);
-    assert.equal(k.evaluate(call(kp("join"), kib, kib), { steps: 100 }).ended, "limit", "a small budget does not buy a large value");
-    // Doubling a value under an attempt ends at the attempt's budget, long before memory does.
-    const r = k.evaluate(call(kp("attempt"), grown, steps(k, 5000)));
-    assert.equal(r.ended, "complete");
-    assert.equal(form(k, r.value).form, "limit");
-  }
+  // "The kernel shares what an operation does not change", and the steps it charges
+  // follow the work it does. Joining copies nothing, so it costs the call's own step:
+  // the two are kept as the two. The bytes are laid out when something reads them, and
+  // that is charged by their size. So a budget still bounds memory: a value of a
+  // thousand million bytes is twenty small things until it is read, and reading it
+  // under a budget ends at the budget.
+  assert.ok(joined.steps < 8, `${joined.steps} steps`);
+  const huge = k.evaluate(call(kp("attempt"), call(kp("length"), grown), steps(k, 5000)));
+  assert.equal(k.bitsOf(huge.value).bytes.reduce((n, b) => n * 256 + b, 0), 8192 * 2 ** 20, "its length is known, and nothing was laid out");
+  const reads = k.primitiveFunction({ purity: "pure", hash: hash(72), name: "reads", arity: 1, run: (a, c) => c.bits(Uint8Array.of(c.bitsOf(a[0]).bytes.length & 255)) });
+  const read = k.evaluate(call(kp("attempt"), call(reads, grown), steps(k, 5000)));
+  assert.equal(read.ended, "complete");
+  assert.equal(form(k, read.value).form, "limit", "handing it to host code lays it out, which the budget does not buy");
+  assert.equal(k.evaluate(call(reads, call(kp("join"), kib, kib)), { steps: 100 }).ended, "limit", "a small budget does not buy a large value laid out");
+  assert.ok(k.evaluate(call(reads, call(kp("join"), kib, kib))).steps >= 256);
   // Comparing and slicing are charged too, and give what they gave.
   const same = k.evaluate(call(kp("same"), kib, k.bits(new Uint8Array(1024).fill(0x61))));
   assert.deepEqual(k.bitsOf(same.value), { bytes: Uint8Array.of(1), bitLength: 1 });
   assert.ok(same.steps >= 128);
   const part = k.evaluate(call(kp("slice"), kib, steps(k, 8), steps(k, 4096)));
   assert.equal(k.bitsOf(part.value).bitLength, 4096);
-  // On the machine a part of whole bytes is a view of the value: nothing is copied, whatever its size.
-  if (MACHINE) assert.ok(part.steps < 8, `${part.steps} steps`);
-  else assert.ok(part.steps >= 64 && part.steps < 128, "a slice of whole bytes is charged for what it takes");
+  // A part of whole bytes is a view of the value: nothing is copied, whatever its size.
+  assert.ok(part.steps < 8, `${part.steps} steps`);
   // A structure handed to a primitive function costs a step for each entry.
   const size = k.primitiveFunction({ purity: "pure", hash: hash(71), name: "size", arity: 1, run: (a, c) => c.bits(Uint8Array.of(c.entriesOf(a[0]).length)) });
   const few = k.evaluate(call(size, k.structure([[null, byte(k, 1)]]))).steps;
@@ -1517,13 +1493,12 @@ test("the kernel's own limit inside an attempt is the attempt's limit, not the e
   const [deep, n] = [k.symbol("t.deep"), k.param("n")];
   // deep(n) = add(1, deep(n)): it never ends, and each call sits inside the one before.
   const deepFn = k.composedFunction([n], call(add, byte(k, 1), call(deep, n)));
-  // "Limits are step budgets": on the variant with a stack of its own nothing but the budget
-  // and memory bounds the depth, so there the attempt is given a budget it can reach. On the
-  // reference the host's stack runs out long before fifty million steps.
-  const r = k.evaluate(call(kp("attempt"), within(k, [[deep, deepFn]], call(deep, byte(k, 1))), steps(k, MACHINE ? 60_000 : 50_000_000)));
+  // "Limits are step budgets": nothing but the budget and memory bounds the depth, so the
+  // attempt is given a budget it can reach.
+  const r = k.evaluate(call(kp("attempt"), within(k, [[deep, deepFn]], call(deep, byte(k, 1))), steps(k, 60_000)));
   assert.equal(r.ended, "complete", "the attempt answers; the evaluation goes on");
   assert.equal(form(k, r.value).form, "limit");
-  if (MACHINE) assert.ok(r.steps >= 60_000, "it went as deep as its budget, far past where the host's stack ends");
+  assert.ok(r.steps >= 60_000, "it went as deep as its budget, far past where the host's stack ends");
 });
 
 test("a structure is built an entry at a time: put adds or replaces, and never changes what it was given", () => {
@@ -1844,12 +1819,11 @@ test("answers are acted on in the order they arrive, and what waits on another c
   k.fill(c1, byte(k, 1), { hold: true });
   const both = k.advance();
   assert.deepEqual(said, [2, 1], "the order the answers arrived, not the order the evaluations were started");
-  // The count varies with the variant, as "Limits are step budgets" allows: the machine
-  // counted each application when it began, and takes it up where it stopped.
-  assert.equal(both.steps, MACHINE ? 0 : 2, "the third evaluation waits on neither cell and is not walked again");
+  // The kernel counted each application when it began, and takes it up where it stopped.
+  assert.equal(both.steps, 0, "the third evaluation waits on neither cell and is not walked again");
   assert.deepEqual(k.advance(), { ended: "complete", steps: 0, refuted: [], claims: [] }, "nothing new has arrived");
   k.fill(c3, byte(k, 5), { hold: true });
-  assert.equal(k.advance().steps, MACHINE ? 0 : 3);
+  assert.equal(k.advance().steps, 0);
   assert.equal(num(k, k.current(sum.value)), 16);
   assert.deepEqual(k.waiting(), []);
 });
@@ -2286,13 +2260,8 @@ test("a recursion is as deep as its budget and memory allow: twenty thousand cal
   // down(n) = if n == 0 then 0 else 1 + down(n - 1): no call is the value of the body.
   const downFn = k.composedFunction([n], call(kp("if"), call(none, n), n32(0), call(more, call(down, call(less, n)))));
   const r = k.evaluate(within(k, [[down, downFn]], call(down, n32(20_000))));
-  if (MACHINE) {
-    assert.equal(r.ended, "complete");
-    assert.equal(value(r.value), 20_000);
-  } else {
-    // The reference evaluates on the host's stack, which ends first.
-    assert.equal(r.ended, "limit");
-  }
+  assert.equal(r.ended, "complete");
+  assert.equal(value(r.value), 20_000);
 });
 
 test("a loop written as a recursion goes round as often as asked: a hundred thousand turns", () => {
@@ -2300,24 +2269,22 @@ test("a loop written as a recursion goes round as often as asked: a hundred thou
   const [loop, n, acc] = [k.symbol("t.loop"), k.param("n"), k.param("acc")];
   // loop(n, acc) = if n == 0 then acc else loop(n - 1, acc + 1): the call is the value of the body.
   const loopFn = k.composedFunction([n, acc], call(kp("if"), call(none, n), acc, call(loop, call(less, n), call(more, acc))));
-  const r = k.evaluate(within(k, [[loop, loopFn]], call(loop, n32(MACHINE ? 100_000 : 200), n32(0))));
+  const r = k.evaluate(within(k, [[loop, loopFn]], call(loop, n32(100_000), n32(0))));
   assert.equal(r.ended, "complete");
-  assert.equal(value(r.value), MACHINE ? 100_000 : 200);
-  assert.equal(r.steps, (MACHINE ? 100_000 : 200) * 5 + 4, "five steps a turn on either variant: the two count alike");
+  assert.equal(value(r.value), 100_000);
+  assert.equal(r.steps, 100_000 * 5 + 4, "five steps a turn");
 });
 
 // ---- Waiting (chunk K10) ---------------------------------------------------------
 //
-// The machine takes a computation up at the point where it stopped. The reference
-// evaluates what was left of it again. Where a ruled decision makes the two answer
-// differently, the test says so.
+// The kernel takes a computation up at the point where it stopped.
 
 test("a deep computation that waits at its bottom is taken up there, and its value is the same", () => {
   const { k, call, kp, n32, value, less, more, none } = counting();
   const [down, n, e] = [k.symbol("t.down"), k.param("n"), k.param("e")];
   // down(n, e) = if n == 0 then e else 1 + down(n - 1, e): every level waits for the one below it.
   const downFn = k.composedFunction([n, e], call(kp("if"), call(none, n), e, call(more, call(down, call(less, n), e))));
-  const depth = MACHINE ? 20_000 : 100;
+  const depth = 20_000;
   const c = k.cell();
   const r = k.evaluate(within(k, [[down, downFn]], call(down, n32(depth), c)));
   assert.equal(r.ended, "complete");
@@ -2326,10 +2293,9 @@ test("a deep computation that waits at its bottom is taken up there, and its val
   const a = k.advance();
   assert.equal(a.ended, "complete");
   assert.equal(value(k.current(r.value)), depth + 7);
-  // "When information arrives, what waited on it is evaluated again": the reference walks
-  // what was left, one step a level. The machine goes on where it stopped and counts nothing twice.
-  if (MACHINE) assert.equal(a.steps, 0);
-  else assert.equal(a.steps, depth);
+  // "When information arrives, what waited on it is evaluated again": the kernel goes on
+  // where it stopped and counts nothing twice.
+  assert.equal(a.steps, 0);
 });
 
 test("two arguments that wait go on in the order their answers arrive", () => {
@@ -2342,9 +2308,8 @@ test("two arguments that wait go on in the order their answers arrive", () => {
   k.advance();
   assert.equal(num(k, k.current(r.value)), 3);
   // "One task runs at a time, and a slice never changes what happens": answers are acted on
-  // in the order they arrive. The reference evaluates the whole of what was left again,
-  // in the order written, so there the first argument's effect comes first.
-  assert.deepEqual(said, MACHINE ? [2, 1] : [1, 2]);
+  // in the order they arrive.
+  assert.deepEqual(said, [2, 1]);
 });
 
 test("a refutation ends an evaluation: an answer that comes later to another part of it does nothing", () => {
@@ -2450,15 +2415,10 @@ test("an attempt that waits keeps the budget it has left", () => {
   k.fill(c, byte(k, 0), { hold: true });
   assert.equal(k.advance().ended, "complete");
   const now = k.current(r.value);
-  if (MACHINE) {
-    // "Limits are step budgets": a budget is never filled up again. Before it waited the
-    // attempt spent four of its six steps: the then, and the three additions looked at
-    // ahead. Two are left, and the three additions need three.
-    assert.equal(form(k, now).form, "limit");
-  } else {
-    // The reference attempts what is left again with the whole budget, so there it is enough.
-    assert.equal(num(k, now), 4);
-  }
+  // "Limits are step budgets": a budget is never filled up again. Before it waited the
+  // attempt spent four of its six steps: the then, and the three additions looked at
+  // ahead. Two are left, and the three additions need three.
+  assert.equal(form(k, now).form, "limit");
 });
 
 test("two evaluations refuted by answers that arrive together are both reported, and no effect is performed between them", () => {
@@ -2475,18 +2435,15 @@ test("two evaluations refuted by answers that arrive together are both reported,
   const second = k.advance();
   assert.deepEqual(said, [2], "a later call goes on");
   assert.equal(first.refuted.length + second.refuted.length, 2, "both refutations are reported");
-  // Where the two variants differ. The reference evaluates what is still in line ahead, with
-  // no effect, so the second refutation is reported by the call that met the first. The
-  // machine cannot look ahead into a computation it has suspended: it leaves what is in
+  // The kernel cannot look ahead into a computation it has suspended: it leaves what is in
   // line where it is, and the second refutation is reported by the call that takes it up.
-  assert.equal(first.refuted.length, MACHINE ? 1 : 2);
+  assert.equal(first.refuted.length, 1);
 });
 
 // ---- Budgets and slices (chunk K11) ------------------------------------------------
 //
 // "Limits are step budgets": a budget bounds the whole work of an evaluation and is never
-// filled up again; a slice bounds one call, and pauses. The reference kernel has no slices
-// and gives a budget to each call. Each test says what the reference does in its place.
+// filled up again; a slice bounds one call, and pauses.
 
 /** go(n) = if n == 0 then 0 else then(note(n), go(n - 1)): an effect at every turn. */
 function noting() {
@@ -2509,11 +2466,6 @@ test("a slice pauses a call and the next goes on: the effects, their order and t
 
   const { k, noted, program, down, value } = noting();
   const first = k.evaluate(program(40), { slice: 25 });
-  if (!MACHINE) {
-    // The reference has no slices: the call runs to its end.
-    assert.equal(first.ended, "complete");
-    return;
-  }
   assert.equal(first.ended, "paused");
   assert.equal(k.kind(first.value), "expression", "what is given stands for the value");
   assert.ok(noted.length > 0 && noted.length < 40, "some of the effects are performed, and not all");
@@ -2534,7 +2486,6 @@ test("a slice pauses a call and the next goes on: the effects, their order and t
 });
 
 test("a call counts at most a little more than its slice", () => {
-  if (!MACHINE) return; // The reference has no slices.
   const { k, program } = noting();
   const first = k.evaluate(program(200), { slice: 50 });
   assert.equal(first.ended, "paused");
@@ -2542,7 +2493,6 @@ test("a call counts at most a little more than its slice", () => {
 });
 
 test("a paused task is the first to go on, before one whose answer arrived meanwhile", () => {
-  if (!MACHINE) return; // The reference has no slices.
   const { k, call, noted, note, program, n32 } = noting();
   const c = k.cell();
   k.evaluate(call(note, c));
@@ -2558,7 +2508,6 @@ test("a paused task is the first to go on, before one whose answer arrived meanw
 });
 
 test("a recursion is paused at any depth and gone on with", () => {
-  if (!MACHINE) return; // The reference has no slices.
   const { k, call, kp, n32, value, less, more, none } = counting();
   const [down, n] = [k.symbol("t.down"), k.param("n")];
   const downFn = k.composedFunction([n], call(kp("if"), call(none, n), n32(0), call(more, call(down, call(less, n)))));
@@ -2571,7 +2520,6 @@ test("a recursion is paused at any depth and gone on with", () => {
 });
 
 test("an attempt's budget runs across pauses: its answer is the one a single call gives", () => {
-  if (!MACHINE) return; // The reference has no slices.
   const run = (budget: number, slice: number | undefined) => {
     const { k, call, kp, program } = noting();
     const r = k.evaluate(call(kp("attempt"), program(20), steps(k, budget)), slice === undefined ? undefined : { slice });
@@ -2594,8 +2542,6 @@ test("a budget is the evaluation's: work done for it later counts against what i
   assert.ok(r.steps < 30);
   k.fill(c, n32(0), { hold: true });
   const a = k.advance();
-  // Until the interface was made one (2026-11-20) the reference gave a budget to each call,
-  // and this test said so. The budget is the evaluation's on both variants now.
   assert.equal(a.ended, "complete", "the call itself had no limit");
   assert.deepEqual(a.limited, [r.value], "the evaluation is over, at its limit, and the call says which");
   assert.ok(noted.length > 0 && noted.length < 10, "it went as far as its budget");
@@ -2742,17 +2688,10 @@ test("two answers filled before one call: first takes the one that arrived first
   k.fill(c2, byte(k, 2), { hold: true });
   k.fill(c1, byte(k, 1), { hold: true });
   k.advance();
-  if (MACHINE) {
-    // "One task runs at a time, and a slice never changes what happens": what happens never
-    // follows from how many answers were filled before the kernel was called.
-    assert.equal(num(k, k.current(r.value)), 2);
-    assert.deepEqual(said, [2]);
-  } else {
-    // The reference evaluates what is left again, in the order written, and cannot tell
-    // which of two answers filled before one call arrived first: it takes the first written.
-    assert.equal(num(k, k.current(r.value)), 1);
-    assert.deepEqual(said, [1]);
-  }
+  // "One task runs at a time, and a slice never changes what happens": what happens never
+  // follows from how many answers were filled before the kernel was called.
+  assert.equal(num(k, k.current(r.value)), 2);
+  assert.deepEqual(said, [2]);
 });
 
 test("a value with a name goes on when it loses in first: something else may read it", () => {
@@ -2786,8 +2725,7 @@ test("a request written inside first is cancelled when it loses, and one bound t
   k.fill(other, byte(k, 0), { hold: false });
   assert.deepEqual(k.waiting(), [], "neither is waited for: the run is over when its value is known");
   // The request with a name is kept, so a launcher does not abort it: something may read the name.
-  // The reference keeps nothing of an argument that lost.
-  assert.deepEqual(k.kept(), MACHINE ? [cells[1]] : [], "the request written inside first is not kept");
+  assert.deepEqual(k.kept(), [cells[1]], "the request written inside first is not kept");
 });
 
 test("an argument of first that comes out refuted refutes it, and the other's effect is not performed", () => {
@@ -2843,14 +2781,13 @@ test("a named value whose own work was begun goes on with it after it loses in f
   // reads the value, and its answer is kept. This test first held the opposite of the first
   // half: that the work was finished when the answer came.
   assert.deepEqual(k.waiting(), [], "nothing waits for its answer");
-  assert.deepEqual(k.kept(), MACHINE ? [c1] : [], "the answer is kept; the reference keeps nothing");
+  assert.deepEqual(k.kept(), [c1], "the answer is kept");
   k.fill(c1, byte(k, 1), { hold: false });
   assert.deepEqual(said, [], "nothing read x, so its work is not done");
   assert.deepEqual(k.kept(), []);
 });
 
 test("a value two requests deep that loses in first: both its answers are kept", () => {
-  if (!MACHINE) return; // The reference keeps nothing of an argument that lost.
   const { k, add, call, kp } = sayer();
   const cells: Value[] = [];
   const ask = k.primitiveFunction({ purity: "effectful", capability: "net", part: "get", arity: 0, run: (_a, c) => (cells.push(c.cell()), cells[cells.length - 1]) });
@@ -2879,8 +2816,7 @@ test("a claim held back by a claim that waits is counted as waiting until it is 
 
 // ---- Sharing (chunk K14) --------------------------------------------------------------
 //
-// "The kernel shares what an operation does not change". The machine shares; the reference
-// copies, and gives the same values.
+// "The kernel shares what an operation does not change".
 
 /** build(n, out) = if n == 0 then out else build(n - 1, put(out, [], n)): a list of n entries, made by n puts. */
 function building() {
@@ -2900,17 +2836,11 @@ test("building a list entry by entry costs about its size", () => {
     assert.equal(k.bitsOf(r.value).bytes.reduce((a, b) => a * 256 + b, 0), size);
     return r.steps;
   };
-  if (MACHINE) {
-    const [small, large] = [stepsFor(5_000), stepsFor(40_000)];
-    assert.ok(large < small * 8.2, `eight times the entries cost ${(large / small).toFixed(2)} times the steps`);
-    assert.ok(large < 40_000 * 12, `${large} steps for 40,000 entries`);
-  } else {
-    // The reference copies the entries at every put. It cannot build a list long enough
-    // for that to show in its count of steps: its host's stack ends first. It gives the same list.
-    stepsFor(100);
-  }
+  const [small, large] = [stepsFor(5_000), stepsFor(40_000)];
+  assert.ok(large < small * 8.2, `eight times the entries cost ${(large / small).toFixed(2)} times the steps`);
+  assert.ok(large < 40_000 * 12, `${large} steps for 40,000 entries`);
   // The entries are in the order put, and each is read by its place.
-  const size = MACHINE ? 20_000 : 100;
+  const size = 20_000;
   const at = (place: number) => value(k.evaluate(call(kp("get"), list(size), n32(place))).value);
   assert.deepEqual([at(0), at(1), at(size - 1)], [size, size - 1, 1]);
 });
@@ -2997,17 +2927,15 @@ test("a text built by joining many pieces costs about its size, and is laid out 
   // grow(n, out) = if n == 0 then out else grow(n - 1, join(out, "ab"))
   const growFn = k.composedFunction([n, out], call(kp("if"), call(none, n), out, call(grow, call(less, n), call(kp("join"), out, piece))));
   const grown = (size: number) => k.evaluate(within(k, [[grow, growFn]], call(grow, n32(size), k.bits(new Uint8Array(0)))));
-  const size = MACHINE ? 50_000 : 100;
+  const size = 50_000;
   const r = grown(size);
   assert.equal(r.ended, "complete");
   const bytes = k.bitsOf(r.value).bytes;
   assert.equal(bytes.length, 2 * size);
   assert.ok(bytes.every((b, i) => b === (i % 2 === 0 ? 0x61 : 0x62)));
-  if (MACHINE) {
-    assert.ok(r.steps < size * 12, `${r.steps} steps for ${size} pieces`);
-    const [small, large] = [grown(5_000).steps, grown(40_000).steps];
-    assert.ok(large < small * 8.2, `eight times the pieces cost ${(large / small).toFixed(2)} times the steps`);
-  }
+  assert.ok(r.steps < size * 12, `${r.steps} steps for ${size} pieces`);
+  const [small, large] = [grown(5_000).steps, grown(40_000).steps];
+  assert.ok(large < small * 8.2, `eight times the pieces cost ${(large / small).toFixed(2)} times the steps`);
 });
 
 test("a claim rests on what its value came through: a name, an argument, and a call inside both", () => {
@@ -3025,7 +2953,6 @@ test("a claim rests on what its value came through: a name, an argument, and a c
 });
 
 test("a host that reads a result pays from the budget of the evaluation that made it, and is refused where that does not cover it", () => {
-  if (!MACHINE) return; // The reference lays a value out where it is joined, and charges there.
   const { k, call, kp } = setup();
   const kib = k.bits(new Uint8Array(1024).fill(0x61));
   const twice = k.param("x");
@@ -3050,7 +2977,6 @@ test("a host that reads a result pays from the budget of the evaluation that mad
 });
 
 test("a host's read is counted against the evaluation: work left for it then has less to go on", () => {
-  if (!MACHINE) return; // The reference charges at the join.
   const run = (read: boolean) => {
     const { k, call, kp, noted, program, n32 } = noting();
     const kib = k.bits(new Uint8Array(1024).fill(0x61));
@@ -3072,7 +2998,7 @@ test("a host's read is counted against the evaluation: work left for it then has
 // ---- Specialization and sampling (chunk K15) ---------------------------------------------
 //
 // "A function can be specialized with its parameters unknown", and the kernel's record
-// "sampled". Both variants evaluate these the same way: ahead of what is done, with no effect.
+// "sampled". The kernel evaluates these ahead of what is done, with no effect.
 
 test("specialize evaluates what it can of a function's body, and the function it gives answers as the original", () => {
   const { k, add, mul, isZero, call, kp } = setup();
@@ -3208,7 +3134,6 @@ test("a sample whose case waits for an answer is sampled when the answer comes",
 });
 
 test("a slice does not pause what is evaluated ahead: the next evaluation performs its effects", () => {
-  if (!MACHINE) return; // The reference has no slices.
   const { k, add, call, kp, said, say } = sayer();
   const fails = k.primitiveFunction({ ...pure("fails", 92, 1, (v) => v), run: () => { throw new Refusal("no"); } });
   // then(fails(0), g200(... g2(g1(0)))), each g a function of its own: after the refutation
@@ -3283,7 +3208,6 @@ test("a description may name its function's parameters: the names are what is re
   assert.equal(building(k.symbolData("two")).refuted, true, "neither a count nor names");
   assert.equal(building(k.structure(Array.from({ length: 256 }, (_x, i) => [null, text(`a${i}`)] as [null, Value]))).refuted, true, "more than 255 names");
   // At a pause inside a call of each, the machine reports the names: as written, or `p0`, `p1` for a count.
-  if (!MACHINE) return;
   const namesAt = (f: Value): string[] => {
     let calls = 0;
     k.observe((seen) => (seen.kind === "call" && ++calls === 2 ? "pause" : undefined));
@@ -3420,9 +3344,6 @@ test("the host is told what the specializer did: a specialization begun and ende
   did.length = 0;
   const made = k.evaluate(call(kp("specialize"), self.f as never, steps(k, 1_000)));
   assert.equal(k.kind(k.current(made.value)), "composed-function");
-  // Where the two variants differ. The reference specializes without instances and tells nothing of this kind:
-  // a trace is the machine's.
-  if (!MACHINE) return assert.deepEqual(did, []);
   // What is held is loose, as ruled on 2026-12-09 while the specializer is still being changed: the specialization
   // is told from its beginning to its end, with what the branch learnt, the call met, and where it went.
   assert.equal(did[0], "begun");
@@ -3879,11 +3800,9 @@ test("`made` gives the module this kernel made under an identity, and refutes wh
 
 // Chunk K16 of the book pass, the host's stack (2026-12-07). The machine keeps a function that
 // calls itself off the host's stack, and from this date an expression nested in its own
-// arguments too. A ruled difference: the reference kernel evaluates on the host's stack, by
-// design, and may answer "limit" here with its budget unspent (next/kernel/interface.ts,
-// `Advance.ended`). The walks over an expression that are not evaluation (tying its names,
-// putting arguments in place, describing) still stand on the host's stack on both kernels,
-// and fail some thousands of levels deep: B-207 (the walks over an expression made iterative).
+// arguments too. The walks over an expression that are not evaluation (tying its names,
+// putting arguments in place, describing) still stand on the host's stack, and fail some
+// thousands of levels deep: B-207 (the walks over an expression made iterative).
 test("an expression nested a thousand deep in its own arguments is evaluated", () => {
   const { k, add, call } = setup();
   const x = k.param("x");
@@ -3891,10 +3810,6 @@ test("an expression nested a thousand deep in its own arguments is evaluated", (
   for (let i = 0; i < 1000; i++) body = call(add, x, body);
   const f = k.composedFunction([x], body);
   const r = k.evaluate(call(f, byte(k, 1)), { steps: 100_000 });
-  if (/^reference-/.test(k.variant)) {
-    assert.ok(r.ended === "limit" || (r.ended === "complete" && num(k, r.value) === 1001 % 256));
-    return;
-  }
   assert.equal(r.ended, "complete");
   assert.equal(num(k, r.value), 1001 % 256);
   assert.equal(r.steps, 1001, "handing an evaluation to the run loop is no step");
@@ -3904,11 +3819,9 @@ test("an expression nested a thousand deep in its own arguments is evaluated", (
   assert.equal(num(k, k.evaluate(call(made.value, byte(k, 2)), { steps: 100_000 }).value), 2002 % 256);
 });
 
-// Chunk K16 of the book pass (2026-12-07). A fault of `specialize` on both kernels since
-// 2026-11-21: where what is left read a name of a block evaluated while specializing, the
-// function made gave no value, because the scope the name is read in holds the
-// specialization's own unknowns and no call fills them. Both kernels now give back the
-// function as written there. Writing the block out in what is left is the mend to come.
+// Chunk K16 of the book pass. Where what is left of a specialization reads a name of a block
+// evaluated while specializing, the scope the name is read in holds the specialization's own
+// unknowns and no call fills them. So the kernel writes the block out in what it makes.
 test("a function written in a block of the body, left in what is specialized: the answer is the original's", () => {
   const { k, dec, isZero, call, kp } = setup();
   const [t, n] = [k.param("t"), k.param("n")];
@@ -3922,15 +3835,12 @@ test("a function written in a block of the body, left in what is specialized: th
   const r = k.evaluate(call(made.value, byte(k, 3)), { steps: 100_000 });
   assert.equal(k.kind(r.value), "bits", "what is made gives a value");
   assert.equal(num(k, r.value), 3);
-  // From 2026-12-08 the machine writes the block out in what it makes, and makes a new
-  // function. A ruled difference: the reference kernel still gives back the function as written.
-  if (/^reference-/.test(k.variant)) assert.equal(made.value, f);
-  else assert.notEqual(made.value, f);
+  // The kernel writes the block out in what it makes, and makes a new function.
+  assert.notEqual(made.value, f);
 });
 
 // Chunk K16 of the book pass (2026-12-09): a second measure beside steps. The depth of an
-// evaluation is the most calls it kept waiting at once. A ruled difference: the reference
-// kernel gives none, since its calls wait on the host's stack.
+// evaluation is the most calls it kept waiting at once.
 test("the depth of an evaluation: a function that calls itself and then adds goes deep, a loop does not", () => {
   const { k, add, dec, isZero, call, kp } = setup();
   const [n, s] = [k.param("n"), k.param("s")];
@@ -3942,10 +3852,6 @@ test("the depth of an evaluation: a function that calls itself and then adds goe
   const [deep, flat] = [k.evaluate(both(call(sum, byte(k, 100)))), k.evaluate(both(call(loop, byte(k, 100), byte(k, 0))))];
   assert.equal(num(k, deep.value), 5050 % 256);
   assert.equal(num(k, flat.value), 5050 % 256);
-  if (/^reference-/.test(k.variant)) {
-    assert.equal(deep.depth, undefined);
-    return;
-  }
   assert.ok((deep.depth ?? 0) >= 100, `the sum's depth is ${deep.depth}`);
   assert.ok((flat.depth ?? 0) < 20, `the loop's depth is ${flat.depth}`);
 });
@@ -3970,7 +3876,6 @@ for (const filled of [1, 2]) {
     const f = k.composedFunction([t], call(kp("if"), isOne(), call(g, byte(k, 7), t), call(g, byte(k, 7), t)));
     const inBlock = (body: Value) => call(kp("block"), k.structure([[g, gFn]]), body);
     const made = k.evaluate(inBlock(call(kp("specialize"), f, k.bits(Uint8Array.of(0, 1, 0, 0)))), { steps: 100_000 });
-    if (/^reference-/.test(k.variant)) return; // the reference kernel's `specialize` learns nothing from a condition
     assert.equal(k.kind(k.current(made.value)), "composed-function");
     k.fill(c, byte(k, filled));
     const [plain, special] = [k.evaluate(inBlock(call(f, byte(k, 3)))), k.evaluate(call(k.current(made.value), byte(k, 3)))];
@@ -4126,7 +4031,6 @@ const countingUp = (s: ReturnType<typeof setup>) => {
 };
 
 test("an evaluation made while another is paused is its own: the paused one stays open, and advanced it ends as a plain run does", () => {
-  if (!MACHINE) return; // The reference kernel never pauses.
   const quiet = setup();
   const plain = quiet.k.evaluate(countingUp(quiet));
   const heard = setup();
@@ -4166,13 +4070,6 @@ test("an observer that answers pause stops the run as a slice does; advanced to 
     if (seen.kind === "call" && ++calls === 3) return "pause";
   });
   const first = k.evaluate(countingUp(heard));
-  // The reference kernel has no slices, and ignores the answer as it ignores a slice.
-  if (!MACHINE) {
-    assert.equal(first.ended, "complete");
-    assert.equal(first.toldSince, undefined);
-    assert.deepEqual(k.open(), { calls: [] });
-    return;
-  }
   assert.equal(first.ended, "paused");
   assert.equal(first.toldSince, after, "the result says how many things were told after the one that asked");
   assert.equal(first.toldSince, 0, "in a plain run the pause is before the next step");
@@ -4219,7 +4116,6 @@ test("inside a call of the observer, open gives the calls open at that thing tol
   const r = k.evaluate(countingUp(heard));
   k.observe(undefined);
   assert.equal(num(k, r.value), 5);
-  if (!MACHINE) return assert.deepEqual(seenOpen, seenOpen.map(() => []));
   // Each turn's conditional is decided with one call more open: the call at line 9, then one of line 3 for each turn.
   assert.deepEqual(seenOpen, [0, 1, 2, 3, 4, 5].map((n) => [...Array.from({ length: n }, () => 3), 9]));
   // The innermost call's names are its parameters and the name its body's block binds.
@@ -4239,7 +4135,6 @@ test("a pause asked inside a specialization takes effect when the specialization
   const quiet = setup();
   const plain = quiet.k.evaluate(program(quiet));
   assert.equal(num(quiet.k, plain.value), 0);
-  if (!MACHINE) return;
   const heard = setup();
   const { k } = heard;
   const told: string[] = [];
@@ -4277,7 +4172,6 @@ test("an expression evaluated in the scope of a pause reads the names of the ope
   // `within` is read only with `speculative`, and only at a pause.
   assert.throws(() => k.evaluate(x, { within: 0 }), /speculative/);
   assert.throws(() => k.evaluate(x, { speculative: true, within: 0 }), /only at a pause/);
-  if (!MACHINE) return;
   let calls = 0;
   k.observe((seen) => (seen.kind === "call" && ++calls === 3 ? "pause" : undefined));
   const first = k.evaluate(countingUp(heard));

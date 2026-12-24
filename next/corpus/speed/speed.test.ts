@@ -5,9 +5,8 @@
 // measured sizes are run by `npm run bench:next` (next/corpus/speed/bench.ts)
 // only, never here.
 // The bench's search for the largest size that completes (`largest`) is
-// tested here on a clock the test moves, with no real run. Its `--kernel`
-// is tested on a name that is no variant, which it refuses before it runs
-// anything.
+// tested here on a clock the test moves, with no real run. That it takes
+// no argument is tested by spawning it.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -78,13 +77,10 @@ test("the search ends at the first run that completes but takes too long, and as
   assert.deepEqual(asked, [1, 2, 4, 8, 16]);
 });
 
-test("the bench refuses a kernel variant's name that is no variant before it runs anything, exit 1, and takes no other argument", () => {
+test("the bench takes no argument: one given is refused before it runs anything, exit 1", () => {
   const bench = (...args: string[]) => spawnSync(process.execPath, ["--import", "tsx", `${SPEED_DIR}/bench.ts`, ...args], { cwd: ROOT, encoding: "utf8", timeout: 60000 });
-  const refused = bench("--kernel", "neither");
-  assert.equal(refused.stdout, "");
-  assert.equal(refused.stderr, 'the setting kernel is "neither", which names no kernel variant: the variants are reference and machine\n');
-  assert.equal(refused.status, 1);
   const other = bench("--fast");
-  assert.equal(other.stderr, "usage: npm run bench:next [-- --kernel <reference|machine>]\n");
+  assert.equal(other.stdout, "");
+  assert.equal(other.stderr, "usage: npm run bench:next\n");
   assert.equal(other.status, 1);
 });

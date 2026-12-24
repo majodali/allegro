@@ -17,7 +17,6 @@
     "lint:decisions": "tsx next/tools/decision-map.ts --check",
     "lint:corpus": "tsx next/tools/corpus.ts --check",
     "test:next": "node --import ./next/tools/ts-run.mjs --test \"next/**/*.test.ts\"",
-    "test:next:reference": "node --import ./next/tools/ts-run.mjs --test next/launch/reference-run.ts",
     "test:next:shard": "tsx next/tools/test-shard.ts",
     "build:next": "tsx next/tools/build-records.ts",
     "typecheck:next": "tsx next/tools/typecheck.ts",

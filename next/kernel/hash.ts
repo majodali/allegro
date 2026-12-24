@@ -1,4 +1,4 @@
-// SHA-256, for the kernel's content hashes (next/kernel/kernel.ts): the
+// SHA-256, for the kernel's content hashes (next/kernel/core.ts): the
 // identity of a module is a hash of its content.
 //
 // Written out here because the kernel must run wherever a launcher puts

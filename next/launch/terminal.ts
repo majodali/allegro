@@ -5,14 +5,14 @@
 // `--phases check` as the kernel's check and for `--phases check,run`;
 // chunk Q16 (the capabilities the launchers ship), part 3, for check
 // output and the exit code; chunk Q13, part 6, for `--phases test` and
-// `--phases check,test`; chunk Q13, for `--kernel`; chunk Q13, part 7,
+// `--phases check,test`; chunk Q13, part 7,
 // for `--check` and the check's findings; chunk Q14 (the commands),
 // part 1, for `launchOnTerminal`). With next/launch/allegro.ts and
 // next/launch/node-files.ts, the only files of next/launch/ that touch
 // process and fs.
 //
-//   npm run launch -- <saved-program.json> [--import <record.json>]... [--steps <n>] [--ceiling <a,b>] [--phases <run|check|check,run|test|check,test>] [--check <name>=<value>]... [--kernel <reference|machine>]
-//   npx tsx next/launch/terminal.ts <saved-program.json> [--import <record.json>]... [--steps <n>] [--ceiling <a,b>] [--phases <run|check|check,run|test|check,test>] [--check <name>=<value>]... [--kernel <reference|machine>]
+//   npm run launch -- <saved-program.json> [--import <record.json>]... [--steps <n>] [--ceiling <a,b>] [--phases <run|check|check,run|test|check,test>] [--check <name>=<value>]...
+//   npx tsx next/launch/terminal.ts <saved-program.json> [--import <record.json>]... [--steps <n>] [--ceiling <a,b>] [--phases <run|check|check,run|test|check,test>] [--check <name>=<value>]...
 //
 // Each `--import` names the saved program of a module the program
 // imports, directly or through another, in the order they are loaded: a
@@ -59,18 +59,14 @@
 //     `check,test` (the
 //     setting `phases` of next/tools/configuration.ts), and
 //     each `--check <name>=<value>` one setting of the shipped checks
-//     (the setting `check`), and `--kernel <name>` the kernel variant, one
-//     of `KERNEL_VARIANTS` of next/kernel/create.ts. A name the terminal
+//     (the setting `check`). A name the terminal
 //     does not supply, a list of phases that is not built, a check
-//     setting's name or value that is none, a `--check` under phases
-//     that include no check, and a name that is no kernel variant
-//     (`variantFinding` of next/launch/kernel-variant.ts) are findings. A
+//     setting's name or value that is none, and a `--check` under phases
+//     that include no check are findings. A
 //     `--check` with no `=`, or one that names a setting given before, is
 //     a usage error;
 //   - what is built into the launcher: the ceiling that grants every
-//     capability the terminal supplies (`TERMINAL_CEILING`), and the
-//     kernel variant `machine` (`DEFAULT_KERNEL` of
-//     next/launch/kernel-variant.ts). Nothing else.
+//     capability the terminal supplies (`TERMINAL_CEILING`). Nothing else.
 // No source sets a step budget by default: where none does, there is
 // none. `npm run allegretto` adds the project's file, `allegro.json`
 // beside its text. A finding of the sources is written to stderr, one
@@ -121,10 +117,9 @@
 // and is not built.
 //
 // The kernel. The kernel stream provides the factory at KERNEL_MODULE,
-// exporting `createKernelOf`, which makes a kernel of the variant named
-// (next/kernel/interface.ts gives its type, `CreateKernel`). The entry
-// makes its kernel by `createKernelOf` with the variant resolved, which
-// the result names (`restsOn.kernel`). Until that file exists the entry
+// exporting `createKernel` (next/kernel/interface.ts gives its type,
+// `CreateKernel`). The entry makes its kernel by it, and the result names
+// the kernel's variant (`restsOn.kernel`). Until that file exists the entry
 // prints one line saying so and exits 2. It never loads the stand-in
 // kernel of the launcher's tests.
 
@@ -135,7 +130,6 @@ import type { CreateKernel } from "../kernel/interface.js";
 import { shipped } from "../prims/index.js";
 import { resolve, type Settings } from "../tools/configuration.js";
 import type { CheckSettings } from "./checks.js";
-import { DEFAULT_KERNEL, variantFinding } from "./kernel-variant.js";
 import { DEFAULT_LANGUAGE, languageFinding, type Language } from "./language.js";
 import { describe, launch, type Configuration, type ConfigurationSource, type LaunchEnd, type LaunchOutcome, type Target } from "./launcher.js";
 import { output } from "./output.js";
@@ -158,29 +152,27 @@ function fail(message: string, code = 1): never {
   process.exit(code);
 }
 
-/** The kernel factory of the variant named: `createKernelOf` of KERNEL_MODULE, applied to it. */
-async function kernelFactory(variant: string): Promise<CreateKernel> {
+/** The kernel factory: `createKernel` of KERNEL_MODULE. */
+async function kernelFactory(): Promise<CreateKernel> {
   const file = path.join(root, KERNEL_MODULE);
   if (!fs.existsSync(file)) fail(`no kernel is built yet: ${KERNEL_MODULE} does not exist`, 2);
-  const mod = (await import(pathToFileURL(file).href)) as { createKernelOf?: unknown };
-  if (typeof mod.createKernelOf !== "function") fail(`${KERNEL_MODULE} does not export a function createKernelOf`);
-  const createKernelOf = mod.createKernelOf as (variant: string) => ReturnType<CreateKernel>;
-  return () => createKernelOf(variant);
+  const mod = (await import(pathToFileURL(file).href)) as { createKernel?: unknown };
+  if (typeof mod.createKernel !== "function") fail(`${KERNEL_MODULE} does not export a function createKernel`);
+  return mod.createKernel as CreateKernel;
 }
 
 /**
  * Reads the arguments every terminal entry takes: one file, `--steps <n>`,
- * `--ceiling a,b`, `--phases a,b`, each `--check name=value` and
- * `--kernel <name>`. Gives the file and what the command line sets. A
+ * `--ceiling a,b`, `--phases a,b` and each `--check name=value`. Gives
+ * the file and what the command line sets. A
  * `--check` with no `=`, or one that names a setting given before, is a
  * usage error.
  */
-export function terminalArguments(argv: readonly string[], usage: string): { file: string; commandLine: { steps?: number; ceiling?: readonly string[]; phases?: readonly string[]; kernel?: string; check?: Readonly<Record<string, string>> } } {
+export function terminalArguments(argv: readonly string[], usage: string): { file: string; commandLine: { steps?: number; ceiling?: readonly string[]; phases?: readonly string[]; check?: Readonly<Record<string, string>> } } {
   let file: string | undefined;
   let steps: number | undefined;
   let ceiling: string[] | undefined;
   let phases: string[] | undefined;
-  let kernel: string | undefined;
   let check: Record<string, string> | undefined;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--steps") {
@@ -202,16 +194,13 @@ export function terminalArguments(argv: readonly string[], usage: string): { fil
       const name = setting.slice(0, eq).trim();
       if (check !== undefined && Object.hasOwn(check, name)) fail(`--check ${name} is given twice`);
       (check ??= {})[name] = setting.slice(eq + 1).trim();
-    } else if (argv[i] === "--kernel") {
-      kernel = argv[++i];
-      if (kernel === undefined) fail(`--kernel takes the name of a kernel variant: reference or machine\n${usage}`);
     } else if (file === undefined) file = argv[i];
     else fail(`unexpected argument ${argv[i]}`);
   }
   if (file === undefined) fail(usage);
   return {
     file,
-    commandLine: { ...(steps === undefined ? {} : { steps }), ...(ceiling === undefined ? {} : { ceiling }), ...(phases === undefined ? {} : { phases }), ...(kernel === undefined ? {} : { kernel }), ...(check === undefined ? {} : { check }) },
+    commandLine: { ...(steps === undefined ? {} : { steps }), ...(ceiling === undefined ? {} : { ceiling }), ...(phases === undefined ? {} : { phases }), ...(check === undefined ? {} : { check }) },
   };
 }
 
@@ -224,12 +213,10 @@ export function failFindings(findings: readonly string[]): never {
 /** The ceiling of both terminal commands: every capability the terminal supplies. It is the launcher's own value, and the command line may narrow it. */
 export const TERMINAL_CEILING: readonly string[] = ["output", "timer", "http", "report"];
 
-/** A configuration resolved from its sources, the source of each value, and the kernel variant. */
+/** A configuration resolved from its sources, and the source of each value. */
 export interface TerminalConfiguration {
   readonly configuration: Configuration;
   readonly sources: readonly ConfigurationSource[];
-  /** The kernel variant's name: the command line's, else the launcher's default. */
-  readonly kernel: string;
   /** The settings of the shipped checks the sources set (`shippedChecks` of next/launch/checks.ts). */
   readonly check: CheckSettings;
   /**
@@ -243,9 +230,8 @@ export interface TerminalConfiguration {
 
 /**
  * Resolves the configuration from the command line, the project's file
- * where there is one, and the launcher's own values: the terminal's
- * ceiling and the default kernel variant. A kernel variant's name that is
- * no variant is a finding. On a finding hands them to `refuse`, which by
+ * where there is one, and the launcher's own value: the terminal's
+ * ceiling. On a finding hands them to `refuse`, which by
  * default writes each to stderr and exits 1, before anything is evaluated.
  * An entry that reads a text passes `readsText`: the launcher then also
  * gives the default language (`byDefault`: the launcher's, or the one the
@@ -257,16 +243,13 @@ export function resolveOnTerminal(commandLine: Settings, file?: Settings, refuse
   const r = resolve({
     "command line": commandLine,
     ...(file === undefined ? {} : { file }),
-    launcher: { ceiling: TERMINAL_CEILING, kernel: DEFAULT_KERNEL, ...(readsText ? { language: byDefault } : {}) },
+    launcher: { ceiling: TERMINAL_CEILING, ...(readsText ? { language: byDefault } : {}) },
   });
   if (!r.ok) refuse(r.findings);
-  const kernel = r.kernel ?? DEFAULT_KERNEL;
-  const finding = variantFinding(kernel);
-  if (finding !== undefined) refuse([finding]);
   const language = readsText ? (r.language ?? byDefault) : undefined;
   const unknown = language === undefined ? undefined : languageFinding(language);
   if (unknown !== undefined) refuse([unknown]);
-  return { configuration: r.configuration, sources: r.sources, kernel, check: r.check, ...(language === undefined ? {} : { language }) };
+  return { configuration: r.configuration, sources: r.sources, check: r.check, ...(language === undefined ? {} : { language }) };
 }
 
 /**
@@ -302,8 +285,8 @@ export function testTarget(sink: ReportSink): Target {
 }
 
 /**
- * Runs a saved program, as parsed JSON, on the kernel stream's kernel of
- * the variant resolved, with the configuration resolved and the source of
+ * Runs a saved program, as parsed JSON, on the kernel stream's kernel,
+ * with the configuration resolved and the source of
  * each value, and the terminal's target. Writes each line to stdout and each message of
  * `report` to stderr; on any end but completed, writes the reason to
  * stderr. Exits with `exitCode`.
@@ -336,7 +319,7 @@ export async function runOnTerminal(program: unknown, resolved: TerminalConfigur
  * entry may show more of the outcome after it (next/launch/allegro.ts).
  */
 export async function launchOnTerminal(program: unknown, resolved: TerminalConfiguration, imports: readonly unknown[] = []): Promise<{ readonly outcome: LaunchOutcome; readonly code: number; readonly endLine?: string }> {
-  const createKernel = await kernelFactory(resolved.kernel);
+  const createKernel = await kernelFactory();
   const reported = terminalReport();
   const testing = resolved.configuration.phases?.some((p) => p.test === true) === true;
   const print = (line: string): void => void process.stdout.write(line + "\n");
@@ -374,7 +357,7 @@ function readRecord(file: string): unknown {
 }
 
 async function main(argv: readonly string[]): Promise<void> {
-  const usage = "usage: npm run launch -- <saved-program.json> [--import <record.json>]... [--steps <n>] [--ceiling <a,b>] [--phases <run|check|check,run|test|check,test>] [--check <name>=<value>]... [--kernel <reference|machine>]";
+  const usage = "usage: npm run launch -- <saved-program.json> [--import <record.json>]... [--steps <n>] [--ceiling <a,b>] [--phases <run|check|check,run|test|check,test>] [--check <name>=<value>]...";
   const rest: string[] = [];
   const imported: string[] = [];
   for (let i = 0; i < argv.length; i++) {

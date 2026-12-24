@@ -65,7 +65,6 @@ npm run build:next                  # make the records the commands and tests st
 npm run test:next                   # every test under next/ (minutes; CI runs it
                                     #   in ten shares)
 node --import ./next/tools/ts-run.mjs --test <files>   # chosen test files
-npm run test:next:reference         # the tests on the reference kernel
 npm run typecheck:next              # the typecheck, one project per next/<dir>
 npm run lint:decisions              # docs/ruled-decisions.md is well formed and
                                     #   every unit it names exists
@@ -90,8 +89,8 @@ npm run lint:ir                     # every *.ir.md passes the methodology's IR
 ```
 
 CI is the gate (`.github/workflows/ci.yml`): the document lints, the
-records, the tests in ten shares, the typecheck, the reference kernel,
-the decision map and the corpus. Locally, run the test files a change
+records, the tests in ten shares, the typecheck, the decision map and
+the corpus. Locally, run the test files a change
 touches, the typecheck and the lints.
 
 ## What Allegro is
@@ -104,7 +103,7 @@ visible strength — `docs/book/vision.md` §1–§2.
 
 ## The tree
 
-- `next/kernel/` — the kernel: values, the walk, hashing, saved programs; a reference variant and a machine variant behind one interface
+- `next/kernel/` — the kernel: values, the walk, hashing, saved programs; the machine (`machine.ts`) behind the kernel's interface
 - `next/prims/` — the primitives
 - `next/bootstrap/` — the first notation's reader and emitter. `grammar2/` holds the three files of the earlier parser engine it reads with; they go at milestone 8, when the engine written in Allegro replaces them
 - `next/ext/` — the extensions, written in Allegro (`.alg`): the rules, the readers, the standard language; and the host code that loads and builds them

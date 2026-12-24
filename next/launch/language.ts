@@ -17,8 +17,7 @@
 // language, and reads Allegretto where no source names one
 // (`ALLEGRETTO`).
 // `languageFinding` is the refusal of a name that is no language, which
-// each command gives before anything is read, as `variantFinding` of
-// next/launch/kernel-variant.ts does for `--kernel`.
+// each command gives before anything is read.
 //
 // The setting's sources are those of every setting
 // (next/tools/configuration.ts): the command line's `--language <name>`,

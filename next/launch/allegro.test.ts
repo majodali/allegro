@@ -3,10 +3,7 @@
 // next/launch/allegro.ts, and `npm run allegretto`, another name for it
 // (next/launch/allegretto.ts). Each spawns the entry on small texts in a
 // temporary directory and reads its stdout, its stderr and its exit code.
-// Each passes `--kernel` with the variant in use
-// (next/launch/kernel-variant.ts), so the file runs on the machine under
-// `npm run test:next` and on the reference where
-// next/launch/reference-run.ts loads it. Each asserts what must be
+// Each asserts what must be
 // present, never a step count. The lines made from a result are tested in
 // next/launch/present.test.ts.
 
@@ -18,7 +15,7 @@ import * as os from "os";
 import * as path from "path";
 import { drive } from "../bootstrap/driver.js";
 import { encode } from "../kernel/saved-program.js";
-import { kernelOf, usedVariant } from "./kernel-variant.js";
+import { createKernel } from "../kernel/create.js";
 import { launch, type LaunchOutcome } from "./launcher.js";
 import { projectReader } from "./node-files.js";
 import { resolveOnTerminal, runTarget, terminalReport, testTarget } from "./terminal.js";
@@ -31,14 +28,13 @@ const ROOT = path.resolve(here, "../..");
 /** tsx, found from this file, so a command spawned in another directory finds it too. */
 const TSX = import.meta.resolve("tsx");
 
-/** Runs the entry with these arguments and then `--kernel` with the variant in use, from `cwd`. */
-function allegro(args: readonly string[], options: { entry?: "allegro.ts" | "allegretto.ts"; cwd?: string; kernelFirst?: boolean } = {}) {
+/** Runs the entry with these arguments, from `cwd`. */
+function allegro(args: readonly string[], options: { entry?: "allegro.ts" | "allegretto.ts"; cwd?: string; flagsFirst?: boolean } = {}) {
   // The texts of these tests are Allegretto. `npm run allegro` reads the standard language where no source
   // names one (the maintainer's ruling, built 2026-12-17), so each command here names Allegretto, as
   // `npm run allegretto` does of itself. A command with nothing after it is left as given.
   const named = (options.entry ?? "allegro.ts") === "allegro.ts" && args.length > 0 && !args.includes("--language") ? ["--language", "allegretto"] : [];
-  const kernel = [...named, "--kernel", usedVariant()];
-  const all = options.kernelFirst === true ? [...kernel, ...args] : [...args, ...kernel];
+  const all = options.flagsFirst === true ? [...named, ...args] : [...args, ...named];
   return spawnSync(process.execPath, ["--import", TSX, path.join(here, options.entry ?? "allegro.ts"), ...all], { cwd: options.cwd ?? ROOT, encoding: "utf8", timeout: 30000 });
 }
 /** stdout, stderr and the exit code, as one value to compare. */
@@ -129,7 +125,7 @@ test("with no argument it writes the usage and that the prompt is not built yet,
   assert.match(none.stderr, /\n {7}npm run allegro -- run\|check\|test <file\.alg> /);
   assert.ok(none.stderr.endsWith(`\n${NO_PROMPT}\n`), none.stderr);
   assert.equal(none.status, 2);
-  const flags = allegro([]);
+  const flags = allegro(["--steps", "5"]);
   assert.equal(flags.status, 1);
   assert.match(flags.stderr, /^usage: npm run allegro -- /);
 });
@@ -185,14 +181,14 @@ test("--untouched with no check in the phases is a finding: one line, exit 1, no
  */
 async function launchedHere(file: string, phases?: readonly string[]): Promise<LaunchOutcome> {
   // The entry reads a text, so its sources name the language (chunk Q11 (a text in the standard language, read by the engine)).
-  const resolved = resolveOnTerminal({ kernel: usedVariant(), ...(phases === undefined ? {} : { phases }), language: "allegretto" }, undefined, undefined, true);
-  const r = drive(fs.readFileSync(file, "utf8"), file, projectReader(file), kernelOf(resolved.kernel));
+  const resolved = resolveOnTerminal({ ...(phases === undefined ? {} : { phases }), language: "allegretto" }, undefined, undefined, true);
+  const r = drive(fs.readFileSync(file, "utf8"), file, projectReader(file), createKernel);
   assert.ok(r.ok);
   const records = r.records.map((x) => JSON.parse(encode(x.program)) as unknown);
   const reported = terminalReport(() => {});
   const testing = resolved.configuration.phases?.some((p) => p.test === true) === true;
   return launch({
-    createKernel: kernelOf(resolved.kernel),
+    createKernel,
     program: records[records.length - 1],
     imports: records.slice(0, -1),
     configuration: resolved.configuration,
@@ -237,10 +233,10 @@ test("--result where the launch is refused before it starts: the launcher's refu
     assert.equal(r.status, 1);
     const written = JSON.parse(fs.readFileSync(out, "utf8")) as LaunchOutcome;
     assert.equal(written.end.kind, "refused");
-    const resolved = resolveOnTerminal({ kernel: usedVariant(), phases: ["run"], ceiling: ["output"] });
-    const d = drive(fs.readFileSync(declares, "utf8"), declares, projectReader(declares), kernelOf(resolved.kernel));
+    const resolved = resolveOnTerminal({ phases: ["run"], ceiling: ["output"] });
+    const d = drive(fs.readFileSync(declares, "utf8"), declares, projectReader(declares), createKernel);
     assert.ok(d.ok);
-    const returned = await launch({ createKernel: kernelOf(resolved.kernel), program: JSON.parse(encode(d.records[0].program)), configuration: resolved.configuration, sources: resolved.sources, target: runTarget(terminalReport(() => {}).sink) });
+    const returned = await launch({ createKernel, program: JSON.parse(encode(d.records[0].program)), configuration: resolved.configuration, sources: resolved.sources, target: runTarget(terminalReport(() => {}).sink) });
     assert.deepEqual(written, returned);
     // A text the reader refuses: the driver's findings, as the entry writes them to stderr.
     const unread = path.join(dir, "unread.alg");
@@ -271,7 +267,7 @@ test("--result to a path that cannot be written: one message after the launch, a
     assert.match(r.stderr, new RegExp(`^cannot write the result to ${out.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}: `));
     assert.equal(r.stderr.split("\n").length, 2, "one message");
     assert.equal(r.status, 1);
-    const noFile = allegro([file("prints"), "--result"], { kernelFirst: true });
+    const noFile = allegro([file("prints"), "--result"], { flagsFirst: true });
     assert.equal(noFile.status, 1);
     assert.match(noFile.stderr, /^--result takes the file the outcome is written to\nusage: npm run allegro -- /);
   }));
@@ -296,9 +292,9 @@ test("npm run allegretto is another name for it: the same text runs alike under 
 // its reading kernel once, which takes seconds, so these spawns are given more time than the others. No
 // text here is named standard.alg: a text beside a program hides the shipped module of its name.
 
-/** Runs the entry with these arguments and then `--kernel` with the variant in use, from the repository's root. */
+/** Runs the entry with these arguments, from the repository's root. */
 const entry = (args: readonly string[]) =>
-  spawnSync(process.execPath, ["--import", TSX, path.join(here, "allegro.ts"), ...args, "--kernel", usedVariant()], { cwd: ROOT, encoding: "utf8", timeout: 180000 });
+  spawnSync(process.execPath, ["--import", TSX, path.join(here, "allegro.ts"), ...args], { cwd: ROOT, encoding: "utf8", timeout: 180000 });
 
 // The shipped records are made once, in this process, before a spawned command reads them: in a fresh
 // checkout the first `shipped()` builds them, which takes minutes, and a spawn's time limit would cut it.
@@ -358,7 +354,7 @@ test("the project's file sets the language and the command line overrides it; th
     assert.equal(sourceOf(), "launcher");
     // `npm run allegretto` is named after the other language, and reads it where no source names one:
     // a text of the standard language is refused by the driver, and a text of Allegretto runs.
-    const other = (args: readonly string[]) => spawnSync(process.execPath, ["--import", TSX, path.join(here, "allegretto.ts"), ...args, "--kernel", usedVariant()], { cwd: ROOT, encoding: "utf8", timeout: 180000 });
+    const other = (args: readonly string[]) => spawnSync(process.execPath, ["--import", TSX, path.join(here, "allegretto.ts"), ...args], { cwd: ROOT, encoding: "utf8", timeout: 180000 });
     assert.equal(other([file("program"), "--result", out]).status, 1);
     assert.deepEqual(seen(other([file("prints"), "--result", out])), ["hello\n", "", 0]);
     assert.equal(sourceOf(), "launcher");

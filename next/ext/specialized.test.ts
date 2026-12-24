@@ -16,9 +16,6 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import { readByBoth } from "./specialized.js";
 
-// This test runs on the machine alone, as next/ext/readers.test.ts does: the engine outgrows the host's stack
-// on the reference kernel.
-
 const PART = [
   "next/corpus/allegretto/m3/module-empty/empty.alg",
   "next/corpus/allegretto/m3/module-recursive/math.alg",

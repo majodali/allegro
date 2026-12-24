@@ -9,16 +9,14 @@
 // next/tools/configuration.ts, and the result's list
 // of sources from the launcher (next/launch/launcher.ts). Run by
 // `npm run test:next`, on the kernel `createKernel` of
-// next/launch/kernel-variant.ts gives: the variant that keeps its own
-// stack, and the reference where next/launch/reference-run.ts loads this
-// file. The two commands end to end are
+// next/kernel/create.ts gives. The two commands end to end are
 // tested in next/launch/launcher.test.ts.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "fs";
 import * as path from "path";
-import { createKernel } from "../launch/kernel-variant.js";
+import { createKernel } from "../kernel/create.js";
 import { encode, type SavedProgram } from "../kernel/saved-program.js";
 import { emit } from "../bootstrap/emit.js";
 import { readLiteral } from "../bootstrap/literal.js";
@@ -44,8 +42,6 @@ function valueOf(setting: Setting, source: SourceName): Settings[Setting] {
       return i === SOURCES.length - 1 ? ["output", "timer"] : ["output"];
     case "restore":
       return `builder-${i}`;
-    case "kernel":
-      return `variant-${i}`;
     case "phases":
       // Three values are built, one for each source.
       return [["check"], ["run"], ["check", "run"]][i];
@@ -76,8 +72,6 @@ function valueIn(r: Extract<Resolved, { ok: true }>, setting: Setting): unknown 
       return r.configuration.ceiling;
     case "restore":
       return r.configuration.restoreAs;
-    case "kernel":
-      return r.kernel;
     case "phases":
       return r.configuration.phases?.map((p) => p.name) ?? ["run"];
     case "check":
@@ -89,11 +83,11 @@ function valueIn(r: Extract<Resolved, { ok: true }>, setting: Setting): unknown 
 const sourceOf = (r: Extract<Resolved, { ok: true }>, setting: string) => r.sources.find((s) => s.setting === setting)?.source;
 const nameOf = (setting: Setting) => (setting === "inputs" ? "inputs.n" : setting === "check" ? "check.waiting" : setting);
 
-test("the table: steps, inputs, later, phases, check and language from any source; ceiling, restore and kernel from the command line and the launcher only", () => {
-  assert.deepEqual([...SETTINGS], ["steps", "inputs", "later", "ceiling", "restore", "kernel", "phases", "check", "language"]);
+test("the table: steps, inputs, later, phases, check and language from any source; ceiling and restore from the command line and the launcher only", () => {
+  assert.deepEqual([...SETTINGS], ["steps", "inputs", "later", "ceiling", "restore", "phases", "check", "language"]);
   assert.deepEqual([...SOURCES], ["command line", "file", "launcher"]);
   for (const s of ["steps", "inputs", "later", "phases", "check", "language"] as const) assert.deepEqual([...MAY_SET[s]], [...SOURCES]);
-  for (const s of ["ceiling", "restore", "kernel"] as const) assert.deepEqual([...MAY_SET[s]], ["command line", "launcher"]);
+  for (const s of ["ceiling", "restore"] as const) assert.deepEqual([...MAY_SET[s]], ["command line", "launcher"]);
 });
 
 test("each setting is taken from each source that may set it, alone, and the source is named", () => {
@@ -118,7 +112,7 @@ test("a higher source replaces a lower one, for every pair of sources that may b
         pairs++;
       }
   }
-  assert.equal(pairs, 6 * 3 + 3 * 1);
+  assert.equal(pairs, 6 * 3 + 2 * 1);
 });
 
 test("a value missing from one source is taken from the next below it", () => {
@@ -157,10 +151,10 @@ test("a setting from a source that may not set it is refused, naming the setting
       assert.deepEqual(r.ok ? [] : r.findings, [`the setting ${setting} is set by the project's file ${PROJECT_FILE}, which may not set it: only the command line and the launcher may`]);
       pairs++;
     }
-  assert.equal(pairs, 3);
+  assert.equal(pairs, 2);
   // Beside a source that may set it, the refusal still stands.
-  const both = resolve({ "command line": { kernel: "a" }, file: { kernel: "b" } });
-  assert.deepEqual(both.ok ? [] : both.findings, [`the setting kernel is set by the project's file ${PROJECT_FILE}, which may not set it: only the command line and the launcher may`]);
+  const both = resolve({ "command line": { restore: "a" }, file: { restore: "b" } });
+  assert.deepEqual(both.ok ? [] : both.findings, [`the setting restore is set by the project's file ${PROJECT_FILE}, which may not set it: only the command line and the launcher may`]);
 });
 
 test("the command line's ceiling narrows the launcher's, and a name the launcher's ceiling does not grant is refused", () => {
@@ -187,7 +181,7 @@ test("the environment is no source: the resolver names none, and the module expo
 });
 
 test("the project's file is read: each setting by its name, inputs and later as literals written as JSON strings", () => {
-  const r = readProjectFile("dir/allegro.json", JSON.stringify({ steps: 40, inputs: { a: '"one"', b: "-3" }, later: [{ c: "`sym" }, { d: "[1, 2]" }], ceiling: ["output"], restore: "builder-a", kernel: "machine" }));
+  const r = readProjectFile("dir/allegro.json", JSON.stringify({ steps: 40, inputs: { a: '"one"', b: "-3" }, later: [{ c: "`sym" }, { d: "[1, 2]" }], ceiling: ["output"], restore: "builder-a" }));
   assert.ok(r.ok, r.ok ? "" : r.findings.join("; "));
   const literal = (t: string): Plain => {
     const read = readLiteral(t);
@@ -199,10 +193,9 @@ test("the project's file is read: each setting by its name, inputs and later as 
   assert.deepEqual(r.settings.later, [{ c: { symbol: "sym" } }, { d: literal("[1, 2]") }]);
   assert.deepEqual(r.settings.ceiling, ["output"]);
   assert.equal(r.settings.restore, "builder-a");
-  assert.equal(r.settings.kernel, "machine");
-  // The ceiling, restore and kernel are read, and refused by the resolver.
+  // The ceiling and restore are read, and refused by the resolver.
   const refused = resolve({ file: r.settings });
-  assert.equal(refused.ok ? 0 : refused.findings.length, 3);
+  assert.equal(refused.ok ? 0 : refused.findings.length, 2);
 });
 
 test("the project file's findings: JSON that does not parse, not an object, an unknown key, a value of the wrong shape, a literal that does not read", () => {
@@ -213,7 +206,7 @@ test("the project file's findings: JSON that does not parse, not an object, an u
   };
   assert.match(findings("{ steps: 1 ")[0], /^dir\/allegro\.json: the file is not JSON: /);
   assert.deepEqual(findings("[1]"), ["dir/allegro.json: the file is not a JSON object whose keys are setting names"]);
-  assert.deepEqual(findings('{"budget": 3}'), ['dir/allegro.json: "budget" is not a setting; the settings are steps, inputs, later, ceiling, restore, kernel, phases, check, language']);
+  assert.deepEqual(findings('{"budget": 3}'), ['dir/allegro.json: "budget" is not a setting; the settings are steps, inputs, later, ceiling, restore, phases, check, language']);
   assert.deepEqual(findings('{"steps": "3"}'), ["dir/allegro.json: steps is not a whole number"]);
   assert.deepEqual(findings('{"steps": -1}'), ["dir/allegro.json: steps is not a whole number"]);
   assert.deepEqual(findings('{"inputs": ["1"]}'), ["dir/allegro.json: inputs is not an object from an input's name to a literal written as a JSON string"]);

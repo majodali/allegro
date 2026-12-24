@@ -146,8 +146,7 @@ export type PrimitiveDeclaration =
  * on, and the next call of `advance` goes on with it. A slice never
  * changes what happens, only when. The kernel pauses at the first point
  * it can after the slice is spent, so a call may count a few steps more
- * than its slice. The reference kernel has no slices and ignores this
- * field.
+ * than its slice.
  */
 /** What bounds one call of `advance` or `fill`: a slice, and nothing else. */
 export interface Slice {
@@ -182,7 +181,7 @@ export interface Limits {
    * pause: anywhere else the call is refused. A value the paused run
    * has not evaluated, and that the expression needs, is evaluated for
    * the expression and not kept, so the run goes on in the steps it
-   * would have taken. The reference kernel never pauses, and refuses it.
+   * would have taken.
    * Since 2026-12-11.
    */
   readonly within?: number;
@@ -291,8 +290,7 @@ export interface Result {
   /** The number of steps spent. */
   readonly steps: number;
   /**
-   * The depth of the evaluation: the most calls it kept waiting at once. The machine gives
-   * it. The reference kernel does not: its calls wait on the host's stack. It is a measure
+   * The depth of the evaluation: the most calls it kept waiting at once. It is a measure
    * for comparing two ways of writing one thing, and no limit is set on it.
    */
   readonly depth?: number;
@@ -374,12 +372,10 @@ export interface Advance {
   /**
    * "complete": everything that was ready has been evaluated again.
    * "limit": the kernel reached a limit of its own in the middle of the
-   * call: its host's stack. The reference kernel evaluates on it, and
-   * meets it where a function calls itself a thousand or so deep. The
-   * machine evaluates off it; it meets it only where an expression is
-   * nested some thousands deep in its own arguments, in the walks that
-   * are not evaluation. An evaluation whose budget is spent does not end
-   * the call: see `limited`.
+   * call: its host's stack. The kernel evaluates off it; it meets it
+   * only where an expression is nested some thousands deep in its own
+   * arguments, in the walks that are not evaluation. An evaluation
+   * whose budget is spent does not end the call: see `limited`.
    * "paused": the call's slice was spent, or the observer asked for a
    * pause; call `advance` again to go on.
    */
@@ -533,8 +529,7 @@ export interface Place {
  *             read. It is one entry of the result's `refutations`, told
  *             when it is found.
  *   "specializing" one thing the specializer did (`Specializing`). Added
- *             on 2026-12-09; it changes no call and no other kind. The
- *             machine tells it; the reference kernel tells none.
+ *             on 2026-12-09; it changes no call and no other kind.
  * `steps` on every kind, `arguments`, "result" and "bound" were added on
  * 2026-12-10. A run takes
  * the same steps with a host listening as without.
@@ -781,8 +776,7 @@ export interface Kernel {
    * nothing is waited for. A cell leaves this list when its answer comes,
    * when something comes to wait for it, or when nothing can reach the
    * value any more; when that last happens is the host's to say, and
-   * nothing a program does depends on it. The reference kernel keeps
-   * nothing of an argument that lost, and gives none.
+   * nothing a program does depends on it.
    */
   kept(): readonly Cell[];
 
@@ -814,14 +808,10 @@ export interface Kernel {
    * Once an evaluation comes out refuted, the call performs no further
    * effect: the evaluations still to be taken up stay for a later call. A
    * launcher that ends its phase at a refutation does not call again; one
-   * that goes on calls again, and what was held is done. The reference
-   * kernel also evaluates what is held ahead, and reports a refutation
-   * it finds there in the same call.
+   * that goes on calls again, and what was held is done.
    *
-   * The reference kernel takes up a whole evaluation, walked again from
-   * its top, so it counts again steps already counted. The variant that
-   * keeps its own stack takes a computation up at the point where it
-   * stopped.
+   * A computation is taken up at the point where it stopped: no step is
+   * counted twice.
    */
   advance(limits?: Slice): Advance;
   /**
@@ -878,7 +868,6 @@ export interface Kernel {
    * its own: it runs to its end and leaves the paused one as it was, open
    * and advanced by `advance` as before (a host reads a text at a pause
    * so, 2026-12-17). A second evaluation that pauses is not provided for.
-   * The reference kernel ignores the answer, as it ignores a slice.
    */
   observe(observer: ((seen: Observed) => void | "pause") | undefined): void;
   /**
@@ -888,7 +877,7 @@ export interface Kernel {
    * the machine keeps a call open only then. At a pause, the calls are
    * those of the evaluation that was paused, and `part` is the part
    * whose evaluation was begun last. With `all`, the names of the scopes
-   * around each call are given too. The reference kernel gives no calls.
+   * around each call are given too.
    */
   open(how?: { readonly all?: boolean }): Open;
   /**

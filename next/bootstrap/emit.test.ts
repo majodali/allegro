@@ -1,7 +1,6 @@
 // Tests of the emitter of Allegretto (next/bootstrap/emit.ts). Each form
 // is emitted, its record passes `check2`, and the record is loaded into
-// a kernel (`createKernel` of next/launch/kernel-variant.ts: the machine,
-// and the reference where next/launch/reference-run.ts loads this file), with the
+// a kernel (`createKernel` of next/kernel/create.ts), with the
 // shipped primitives its `needs` names, and evaluated through the kernel's
 // interface. What the emitter refuses gives its finding and no record.
 // Run by `npm run test:next`.
@@ -22,7 +21,7 @@ import * as os from "os";
 import * as path from "path";
 import { spawnSync } from "child_process";
 import type { Cell, Kernel, Value } from "../kernel/interface.js";
-import { createKernel } from "../launch/kernel-variant.js";
+import { createKernel } from "../kernel/create.js";
 import { check2, encode, load, type SavedProgram } from "../kernel/saved-program.js";
 import { launch } from "../launch/launcher.js";
 import { output } from "../launch/output.js";
@@ -75,7 +74,7 @@ function primitivesFor(k: Kernel, doc: SavedProgram): Map<string, Value> {
   return new Map(doc.needs.map((n) => [n.hash, k.primitiveFunction(byHash.get(n.hash)!)] as const));
 }
 
-/** Emits a text, loads its record into a new reference kernel, and instantiates the module with the test's inputs. */
+/** Emits a text, loads its record into a new kernel, and instantiates the module with the test's inputs. */
 function run(text: string): Run {
   const doc = emitted(text);
   const k = createKernel();
@@ -728,7 +727,7 @@ test("a module with no export yields all its bindings, keyed by the symbols of t
 
 /**
  * Emits each imported text in order, each with the ones before it to
- * import, loads each record into one reference kernel and takes its
+ * import, loads each record into one kernel and takes its
  * identity with `moduleOf`, as the driver does; then emits the text with
  * them and instantiates its module with `see` for its input of that name,
  * passing no argument for an import: the kernel supplies it.

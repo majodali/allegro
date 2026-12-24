@@ -1404,3 +1404,21 @@ Two things the figures show that §4 did not say:
 The casts need no work: the code holds three casts through
 `unknown` and none to `any`.
 
+
+**Built 2026-12-24, §4 item 1**: the reference kernel is retired.
+`next/kernel/kernel.ts`, `next/kernel/reference.test.ts`,
+`next/launch/kernel-variant.ts` and `next/launch/reference-run.ts`
+are removed, with `npm run test:next:reference` and its step in CI.
+`createKernel` of `next/kernel/create.ts` gives the machine. No
+command takes `--kernel`, and `kernel` is no setting. A kernel still
+names its variant, and a result still names the kernel it rests on.
+The description of the rules and of the kernel's primitives moved
+from the head of `kernel.ts` to the head of `machine.ts`. The change
+removes 2,351 lines and adds 633, in 64 files.
+
+`npm run measure` after it, the three files of the earlier parser
+engine apart: 24,337 lines of code, from 25,509 (the script's row
+`all` reads 27,073 with those three files), and 20,694 lines of
+tests, from 20,888. "Repeated blocks of 8 lines or more: 8, 87
+lines beyond the first of each", from 30 holding 367. Functions
+over 50 lines: 64, over 100: 24, over 200: 10.

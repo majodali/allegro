@@ -25,8 +25,8 @@
 // `file: message` where the loader names no place.
 //
 // One reading kernel serves a process, as `runFile`'s does in
-// next/ext/run.ts: starting it is most of the time of a short reading. It
-// is the kernel stream's default variant. The kernel a launch runs on is
+// next/ext/run.ts: starting it is most of the time of a short reading.
+// The kernel a launch runs on is
 // the launch's own: the records are loaded into it as any other records
 // are. The steps of a reading are the reading kernel's, and no budget of
 // the launch counts them.
@@ -39,7 +39,7 @@
 // Used by `npm run allegro` with `--language standard`
 // (next/launch/allegro.ts) and by the corpus's runner for a program with
 // the line `// language: standard` (next/corpus/allegretto.ts). Tested by
-// next/launch/engine-reader.test.ts, on both kernel variants.
+// next/launch/engine-reader.test.ts.
 
 import type { ReadText } from "../bootstrap/driver.js";
 import type { Made } from "../ext/capabilities.js";
