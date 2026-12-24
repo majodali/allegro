@@ -122,5 +122,3 @@ and in the project's records, such as its
 The project's process, measurements, file maps and studies live outside
 the book's narrative. That separation keeps the narrative on the design
 and its reasons.
-
-<!-- render map: C3→¶1 C1→¶1 C4→¶1 C5→¶1 C6→¶1 C78→¶2 C8→¶2 C71→¶2 C2→¶2 C10→¶3 C11→¶3 C12→¶3 C62→¶3 C16→¶4 C17→¶4 C18→¶4 C64→¶4 C19→¶5 C20→¶5 C21→¶5 C22→¶6 C23→¶6 C24→¶6 C25→¶6 C26→¶6 C27→¶6 C28→¶6 C30→¶7 C31→¶8 C32→¶8 C33→¶8 C34→¶9 C35→¶9 C36→¶9 C74→¶9 C75→¶9 C76→¶9 C37→¶9 C38→¶10 C39→¶10 C72→¶10 C40→¶10 C41→¶10 C43→¶11 C44→¶12 C45→¶12 C69→¶12 C46→¶12 C47→¶12 C48→¶13 C50→¶14 C51→¶14 C79→¶14 C52→¶14 C53→¶14 C54→¶14 C55→¶15 C59→¶16 C60→¶16 C67→¶16 C61→¶16 C58→¶17 C73→¶17 -->

@@ -45,7 +45,7 @@ produced the current set, and the rulings that measured the implementation
 choices, are history: they live verbatim in `docs/records/concepts-analyses.md` (the
 record) and are cited from here, never restated.
 
-*Revised 2026-10-20* (`docs/documentation-census.md`): Part 0 previously
+*Revised 2026-10-20*: Part 0 previously
 mixed the model with its own analyses, its foundations lacked the entry
 shape, and a reader could not tell which requirements were live.
 

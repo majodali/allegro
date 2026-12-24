@@ -36,7 +36,7 @@ A term has one definition site, a heading preceded by
 
 | Order | Document | What it holds |
 |---|---|---|
-| Preface | `preface.md` (*lookahead*, *organized*) | How this book is organized: decisions in dependency order after a tour, the seven blocks of a decision section, swappable and foundational decisions, open decisions as invitations, the code organized to match, the two forms of each chapter, what stays outside the book. Normative for every author of the book. Definition site of *decision section*, *swappable decision*, *foundational decision* and *open decision*. Beside it, `preface.ir.md` |
+| Preface | `preface.md` (*lookahead*, *organized*) | How this book is organized: decisions in dependency order after a tour, the seven blocks of a decision section, swappable and foundational decisions, open decisions as invitations, the code organized to match, the two forms of each chapter, what stays outside the book. Normative for every author of the book. Definition site of *decision section*, *swappable decision*, *foundational decision* and *open decision*. |
 
 ## Part I: foundations
 
@@ -90,15 +90,4 @@ Planned under L2, revalidation-gated (backlog register): `standard/proofs.md`,
 ## Appendices: registers and records
 
 Outside the order check. `../decisions.md` · `../backlog.md` ·
-`../CHANGELOG.md` · `../documentation-census.md` · `../audits.md` ·
-`../records/concepts-analyses.md` (record: the analysis
-passes and measured rulings behind Part 0 of the spine, moved out
-verbatim 2026-10-20; read for the argument, the outcomes are in
-`concepts.md` Part 0) · `../records/book-pass/f1-readme.md` (record: the
-book pass's review of the root `README.md`, chunk F1 of
-`../plans/book-pass.md`) · `../records/book-pass/p2-allegretto-metadata-and-capability.md`
-(record: the review of the pilot chapter, metadata and the capability to write it) ·
-`../records/book-pass/adversarial-review.md` (record: an adversarial review of
-phase 1's decisions) ·
-`../records/book-pass/adversarial-review-2.md` (record: the second adversarial
-review).
+`../book-changes.md` · `../audits.md`.
