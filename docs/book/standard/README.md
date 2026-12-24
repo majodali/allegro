@@ -50,4 +50,4 @@ Proof with zero hand-rolled residue is the exit criterion
   ratified)
 - Planned, **revalidation-gated** (BACKLOG register): `proofs.md`,
   `pcp.md`
-- Proving primer (consumable, top level): `../../proving-in-allegro.md`
+- Proving primer (consumable): `../proving-in-allegro.md`

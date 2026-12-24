@@ -1315,6 +1315,18 @@ overlay code of the corpus tool with its command and its one
 test, and the four dead exports. `initialCorpus` stays: the
 corpus tool's tests build their corpus with it.
 
+**Built 2026-12-24, proposals 2, 3 and 8, and ask 5**: the eight
+chapters of class A; `docs/book/standard/type-system.md`; the six
+stubs at the top of `docs/` and 22 more the classing had not
+counted, under `docs/design/`; the two closed plans; the book
+pass plan with its four records and the record of the evaluator
+chapter's review; four stale memory files. About 12,900 lines.
+The reading order and the table of contents lose their rows, and
+the four rows of records removed earlier. Faults 1, 2 and 6 of
+§14.2 are mended. The backlog item of the book pass is closed
+and gone. A document that still names a removed path names
+history: the paths are in `scripts/doc-ref-gone.json`.
+
 ### 14.5 Terms introduced
 
 No terms introduced.

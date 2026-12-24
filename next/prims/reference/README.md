@@ -7,8 +7,7 @@ texts of this directory.
 
 A definition uses kernel primitives and other definitions only. What
 is checked of it, and the argument lists it is checked on, are in
-`next/prims/reference.ts`. The plan is
-`docs/plans/reference-definitions-trial.md`.
+`next/prims/reference.ts`.
 
 A text whose name is no primitive's is shared code: `integer.alg`
 holds what the definitions of the integer primitives stand on,

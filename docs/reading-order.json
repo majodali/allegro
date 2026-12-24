@@ -20,7 +20,6 @@
         { "doc": "docs/book/architecture-vocabulary.md", "title": "Architecture vocabulary", "lookahead": true },
         { "doc": "docs/book/layers.md", "title": "Layers, tracks and milestones" },
         { "doc": "docs/book/units.md", "title": "Units: the implementation as a narrow DAG" },
-        { "doc": "docs/book/implementation-map.md", "title": "Implementation map" },
         { "doc": "docs/book/actors-and-activities.md", "title": "Actors and activities (study)" },
         { "doc": "docs/book/concepts.md", "title": "Concepts: requirements, specification and implementation choices, and the definitional spine" }
       ]
@@ -34,14 +33,12 @@
         { "doc": null, "title": "Value, the kinds and the assembly (units 1 to 9)", "status": "planned", "units": ["value", "bits", "symbol", "param", "primitive-function", "expression", "composed-function", "structure", "kinds"] },
         { "doc": "docs/book/allegretto/metadata-and-capability.md", "title": "Metadata and the capability to write it", "units": ["metadata", "capability"] },
         { "doc": null, "title": "Scope (unit 12)", "status": "planned", "units": ["scope"] },
-        { "doc": "docs/book/allegretto/evaluator.md", "title": "The evaluator (unit 13)", "units": ["evaluator"] },
         { "doc": null, "title": "Futures and the base primitives (units 14 and 15)", "status": "planned", "units": ["futures", "base-primitives"] },
         { "doc": "docs/book/extension/README.md", "title": "L1 extension substrate: boundary contract" },
         { "doc": "docs/book/grammar-formalism.md", "title": "The grammar formalism" },
         { "doc": "docs/book/extension/grammar.md", "title": "Grammar and parser" },
         { "doc": "docs/book/extension/modules.md", "title": "Module loading and module objects" },
         { "doc": "docs/book/standard/README.md", "title": "L2 Allegro Standard: boundary contract" },
-        { "doc": "docs/book/standard/type-system.md", "title": "The type system" },
         { "doc": "docs/book/standard/core-types.md", "title": "Core types" },
         { "doc": "docs/book/standard/effects.md", "title": "Effects" },
         { "doc": "docs/book/standard/pattern-matching.md", "title": "Pattern matching" },
@@ -51,18 +48,14 @@
         { "doc": "docs/book/kernel/specializer.md", "title": "The specializer, as built in the new tree" },
         { "doc": "docs/book/vivace/README.md", "title": "L3 Vivace: boundary contract" },
         { "doc": "docs/book/vivace/planning-dsl.md", "title": "The planning DSL: the first Vivace pilot" },
-        { "doc": "docs/book/platform/README.md", "title": "Capability tracks" },
-        { "doc": "docs/book/platform/build-pipeline.ir.md", "title": "The evaluation pipeline (unit 33)", "units": ["pipeline"] },
-        { "doc": "docs/book/platform/tooling.ir.md", "title": "Tooling (units 34 and 35)", "units": ["introspect", "cli"] },
-        { "doc": "docs/book/platform/host.ir.md", "title": "Host environments" }
+        { "doc": "docs/book/platform/README.md", "title": "Capability tracks" }
       ]
     },
     {
       "part": "III",
       "title": "The thesis test",
       "chapters": [
-        { "doc": "docs/book/proving-in-allegro.md", "title": "Proving in Allegro" },
-        { "doc": "docs/book/demo-ladder.ir.md", "title": "The demo ladder and the rung-3 pilot" }
+        { "doc": "docs/book/proving-in-allegro.md", "title": "Proving in Allegro" }
       ]
     },
     {
@@ -73,12 +66,7 @@
         { "doc": "docs/backlog.md", "title": "Backlog", "register": true },
         { "doc": "docs/documentation-census.md", "title": "Documentation census", "register": true },
         { "doc": "docs/book-changes.md", "title": "Book change log (non-monotonic structural changes)", "register": true },
-        { "doc": "docs/audits.md", "title": "Audit log", "register": true },
-        { "doc": "docs/records/concepts-analyses.md", "title": "Concept spine: the analysis record", "record": true },
-        { "doc": "docs/records/book-pass/f1-readme.md", "title": "Book pass, chapter review F1: the root README", "record": true },
-        { "doc": "docs/records/book-pass/p2-allegretto-metadata-and-capability.md", "title": "Book pass, chapter review P2: metadata and the capability to write it", "record": true },
-        { "doc": "docs/records/book-pass/adversarial-review.md", "title": "Book pass, an adversarial review of phase 1", "record": true },
-        { "doc": "docs/records/book-pass/adversarial-review-2.md", "title": "Book pass, the second adversarial review", "record": true }
+        { "doc": "docs/audits.md", "title": "Audit log", "register": true }
       ]
     }
   ]

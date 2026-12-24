@@ -6,8 +6,7 @@
 ## Provides
 
 The machinery that makes the platform programmable: the grammar formalism
-and engine (spec: `docs/book/grammar-formalism.md` — kept at `docs/` top level;
-it is referenced by Tier-0 PROCESS and by source code), runtime grammar
+and engine (spec: `docs/book/grammar-formalism.md`), runtime grammar
 extension (`grammar { … }` blocks, `use` activation, fragment merging,
 conflict validation), the **standard parser** (concrete syntax is an
 extension — maintainer ruling 2026-07; may eventually be re-hosted on
@@ -40,4 +39,4 @@ merely *transports* as extensions.
 
 - `grammar.md` — parser & grammar-extension design decisions
 - `modules.md` — loading contract + module objects (the L1/L2 split doc)
-- Formalism spec: `../../grammar-formalism.md` (top level, see above)
+- Formalism spec: `../grammar-formalism.md`

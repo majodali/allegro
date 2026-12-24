@@ -5,7 +5,7 @@ formalism: the scannerless engine (`engine.ts`: memoization, left recursion by
 Warth iteration, stateful indent terminals, farthest-advance errors), the
 static analyzer (`analyzer.ts`), the Allegro grammar as a value
 (`base-grammar.ts`), tree building, and fragment merging for runtime
-extension (`docs/book/implementation-map.md`). The former Pratt + Earley
+extension. The former Pratt + Earley
 hybrid is replaced; the generated Earley parser (`src/parser.ts`) is retained
 for the standalone `grammar_*` DSLs only. Gaps still open against this
 specification are listed in `docs/book/extension/grammar.md` §3 (design
