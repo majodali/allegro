@@ -27,20 +27,14 @@ in L1–L3 or any track.
 - **Environment capabilities** (`print`/`fetch`/`delay`) — host-provided
   (T-host), which is why they carry effect labels.
 
-## Invariants (boundary-tested)
+## Invariants
 
 - No upward dependencies; no `__*` meta-slot escapes the registered set.
 - Incompleteness never throws — unresolved means residual (structures.md
   §10).
 - Channel origination requires the writer capability; propagation is
   evaluator-performed and authority-free (structures.md §3).
-- Fact payloads and channel payloads are opaque to base ops. For facts
-  this is enforced since chunk C1 of B-112 (the four owed plane
-  interfaces): the scope carries facts as
-  `unknown` and merges layers only through an installed, writer-gated
-  merge (`installFactsMerge`, `src/scope.ts`).
-
-Enforced by `src/boundary-tests.ts` (structures-implementation Phase 0).
+- Fact payloads and channel payloads are opaque to base ops.
 
 ## Documents
 

@@ -1,18 +1,5 @@
 # Allegro Grammar Formalism — Design Spec (Phase 0)
 
-**Status:** Implemented. `src/grammar2/` is the Allegro parser built to this
-formalism: the scannerless engine (`engine.ts`: memoization, left recursion by
-Warth iteration, stateful indent terminals, farthest-advance errors), the
-static analyzer (`analyzer.ts`), the Allegro grammar as a value
-(`base-grammar.ts`), tree building, and fragment merging for runtime
-extension. The former Pratt + Earley
-hybrid is replaced; the generated Earley parser (`src/parser.ts`) is retained
-for the standalone `grammar_*` DSLs only. Gaps still open against this
-specification are listed in `docs/book/extension/grammar.md` §3 (design
-goals): `@error` productions with `@sync` panic recovery, the SAMELINE
-terminal, FIRST-set analysis completion, and full GLL where Warth iteration
-falls short. Status corrected 2026-10-19 from "Draft for review. Not
-implemented" (a K-010 finding in `docs/documentation-census.md`).
 **Scope:** Defines the grammar model: the formalism, extension semantics,
 static analysis requirements, parse semantics, and error handling. Does NOT
 cover the engine's implementation, which `docs/book/extension/grammar.md`
@@ -500,7 +487,7 @@ PrecedenceInsert = { name: String, before: Opt(String), after: Opt(String) }
   and the analyzer runs on `effective`, so conflicts are reported whatever
   the composition order. `Wrap` operations are applied in composition order.
 
-**Base-chain compatibility (shipped, Phase 7).** Every grammar value carries
+**Base-chain compatibility.** Every grammar value carries
 its base chain: `["allegro"]` for a plain `grammar { … }` block, `["empty"]`
 for `new grammar { … }`, and the parent's chain plus the parent for
 `grammar extends X { … }`. Two grammars may merge at `use` time iff one
@@ -510,7 +497,7 @@ each consumer activates its own via `use`.
 
 ### 6.2 `use` activation semantics
 
-The shipped activation surface (Phase 6/7; `use_grammar` was the Phase 1
+The activation surface (Phase 6/7; `use_grammar` was the Phase 1
 spelling) is a top-of-file header accepting `use NAME`, `use import NAME`,
 `use NAME.MEMBER` (selects one Grammar binding from a multi-grammar
 module), and `use grammar { … }` (hosting-file literal grammar). A file
@@ -532,17 +519,13 @@ into each other, into modules they import, or into the REPL session.
 
 Future (deferred): per-block or per-production activation via annotations.
 
-### 6.4 Shipped extension surface (the `grammar { … }` block)
+### 6.4 Extension surface (the `grammar { … }` block)
 
-Promoted from the session bootstrap at the K-002 slim (B-095 chunk 3)
-— the concrete clause syntax modules use to declare syntax additions,
-as shipped in runtime-extension Phases 6/6b/7 (decision record:
-`docs/book/extension/grammar.md` §4; demos: `lib/pow.alg`,
-`lib/match_expr.alg`, `lib/units.alg`).
+The concrete clause syntax modules use to declare syntax additions
+(decision record: `docs/book/extension/grammar.md` §4).
 
-- **Grammar 2 formalism (shipped)** — the scannerless formalism this document specifies, implemented in `src/grammar2/` and now the Allegro parser; Pratt + Earley is replaced. Rule union (Terminal/NonTerm/Seq/Alt/Rep/Opt/Guarded), named productions, symbolic precedence, stateful indent terminals, grammar-value extension via `Operation` deltas, the analyzer, and the Allegro primitives (`grammar2_*`) with tests covering the §10.3 regex DSL. Still open: user-defined `@error` productions with `@sync` panic recovery, the SAMELINE terminal, FIRST-set completion, and full GLL where Warth iteration falls short (`docs/book/extension/grammar.md` §3). This bullet said "Phase 1 in progress" until 2026-10-19.
 - **Runtime grammar extension** (Phase 6 + 6b): modules declare syntax additions in a `grammar { … }` block:
-  - **Operators** (Phase 6): `infix S prec(X) left/right/none => (l,r) => ast`, `prefix S at(X) => …`, `postfix S at(X) => …`, `expr_prefix KW => …`. Precedence clauses accept named levels (`prec(pow)`), positional constraints (`above(mul) below(unary)`, single or combined), and operator-symbol lookup (`at("*")`). Anonymous levels get gensym'd names. Level insertion in `src/grammar2/fragments.ts` splices new productions into the stratified stack via surgery on the base grammar (LEVELS array in `base-grammar.ts`). The stack is specified left-recursively, and that specification is what the surgery edits; the grammar the engine runs rewrites each left-recursive level as a repetition, `tighter (op tighter)*`, which the tree builder folds back to the left (B-157 P7 (the ladder without left recursion)). The engine still supports left recursion (§7.1's classification, Warth iteration); the base grammar no longer needs it.
+  - **Operators** (Phase 6): `infix S prec(X) left/right/none => (l,r) => ast`, `prefix S at(X) => …`, `postfix S at(X) => …`, `expr_prefix KW => …`. Precedence clauses accept named levels (`prec(pow)`), positional constraints (`above(mul) below(unary)`, single or combined), and operator-symbol lookup (`at("*")`). Anonymous levels get gensym'd names.
   - **User rules + multi-token forms** (Phase 6b): `rule NAME = ebnf_body => template` adds/replaces a production; `rule NAME += …` appends an alternative. `expr_form parts => template` adds a new multi-token expression alternative (e.g. `match x with p => e | …`); `stmt_form parts => template` adds a new statement alternative. EBNF inside rule bodies supports `"lit"`, `/regex/`, ident refs, `s:rule` labels, `a*`/`a+`/`a?` postfix, `a ** sep` sep-rep, `(a | b)` grouping. Labels bind positionally to the template's params; `substituteParams` injects matched sub-ASTs at parse time. Whitespace between seq items and around rep separators is auto-interleaved.
   - **Activation**: top-of-file `use NAME` / `use import NAME` header. The pre-scanner loads the named module and harvests any `grammar { … }` Grammar values from its bindings.
   - **Validation**: cross-fragment validator runs before merging and reports `E_OPERATOR_CONFLICT` / `E_KEYWORD_CONFLICT` / `E_PRECEDENCE_CYCLE` at `use` time with aggregated messages.
@@ -669,10 +652,9 @@ error: alternatives overlap and cannot be resolved by precedence [E_AMBIG_ALT]
   non-associative, or group under @longest if they never overlap.
 ```
 
-### 7.5 Shipped diagnostic codes (Phase 3 analyzer + Phase 6/7 extension)
+### 7.5 Diagnostic codes (Phase 3 analyzer + Phase 6/7 extension)
 
-The implemented analyzer (`src/grammar2/analyzer.ts`) and the `use`-time
-cross-fragment validator (`src/grammar2/fragments.ts`) emit these codes:
+The analyzer and the `use`-time cross-fragment validator emit these codes:
 
 **Analyzer — structural checks (per unique Grammar identity, cached):**
 
@@ -684,8 +666,7 @@ cross-fragment validator (`src/grammar2/fragments.ts`) emit these codes:
   `min: 0` (infinite parse).
 - `W_UNREACHABLE` — production not reachable from start (warning; may be an
   intentional extension hook).
-- `W_ALT_OVERLAP` — alternative-disjointness finding; **opt-in** via
-  `analyzeWithDisjointnessCheck` (the stratified base grammar intentionally
+- `W_ALT_OVERLAP` — alternative-disjointness finding; **opt-in** (the stratified base grammar intentionally
   uses ordered-alt semantics in places that would false-positive — see
   `docs/book/extension/grammar.md` §2 on alt-order significance).
 - Left-recursion classification is reported in the warnings list (allowed —
@@ -926,8 +907,7 @@ Grammar {
 }
 ```
 
-No indentation, no keywords — the simplest useful grammar. Directly replaces
-`tests/grammar-regex.alg`.
+No indentation, no keywords — the simplest useful grammar.
 
 ### 10.4 Hypothetical `match x with | ...` extension
 

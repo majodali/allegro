@@ -93,9 +93,7 @@ A unit is the smallest body of code that holds one decision, or a group
 of decisions that cannot be taken separately. A unit can be replaced by
 another unit that offers the replaced unit's interface. The replacement
 needs no edit to the units below the replaced unit. The code is divided
-into units today, each with the units it may depend on. A check in the
-project's test suite fails when a change adds an import that the order
-of the units forbids.
+into units today, each with the units it may depend on.
 
 Some source files still hold the decisions of several units.
 

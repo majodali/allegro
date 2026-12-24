@@ -1342,6 +1342,20 @@ is the IR its chapter was rendered from. Its evidence is line
 ranges of removed files, and the chapter's cut left its render
 map stale.
 
+**Built 2026-12-24, proposals 5, 6 and 7**: eleven design
+chapters lose their citations of removed files and their status
+stamps, 3,283 lines to 2,860; `structures.md` alone goes from
+1,369 to 1,004. `getting-started.md` is rewritten to commands that
+were run on the tree. `docs/messaging.md` is gone. The language
+reference and the proving guide each say the tree does not yet
+run all they show. Faults 4, 5 and 7 of §14.2 are mended; fault 3
+went with the two chapters.
+
+Open after it: `docs/book/preface.ir.md` still holds the claim of
+the removed check, which its chapter no longer renders.
+`docs/documentation-census.md`, a census taken on 2026-10-16,
+lists documents that are gone.
+
 ### 14.5 Terms introduced
 
 No terms introduced.

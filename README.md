@@ -58,8 +58,8 @@ theorem doubles: double_pos(PositiveInt(3)) == 6
 
 ## Guided tour
 
-- **[Getting started](docs/book/getting-started.md)** — install to first
-  verified program.
+- **[Getting started](docs/book/getting-started.md)** — install to a
+  running program, and what runs today.
 - **The demos** (`demos/` at the tag `present-tree`) — proof
   discharge, counterexamples, effects refusal and laws; units of
   measure as a pure Allegro library; a project plan the kernel checks
@@ -74,13 +74,11 @@ theorem doubles: double_pos(PositiveInt(3)) == 6
 
 ## Status, honestly
 
-Allegro is a research-stage platform: one implementation, an
-interpreter, APIs still moving. Static discharge is best-effort by
-design — what partial evaluation cannot fold becomes a runtime check
-or a pending obligation, visibly, never silently. Effect labels are
-module-granular; termination checking recognizes structural patterns
-and declared `decreases` metrics. No performance claims. What we do
-claim, with runnable receipts, is in [docs/messaging.md](docs/messaging.md).
+Allegro is a research-stage platform, and its implementation is
+being rebuilt on a smaller kernel: APIs are still moving. Static
+discharge is best-effort by design — what evaluation cannot decide
+becomes a runtime check or a pending obligation, visibly, never
+silently. No performance claims.
 
 ## License
 

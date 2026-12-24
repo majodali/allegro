@@ -25,15 +25,15 @@ ruling 2026-07: the module system is split; loading is L1, the typed
 interface is L2). The type system itself is L2 content that this layer
 merely *transports* as extensions.
 
-## Invariants (boundary-tested)
+## Invariants
 
 - Grammar extension is immutable layering — base grammars are never
   mutated (structural sharing only).
 - Extension merging validates before activation (`E_OPERATOR_CONFLICT`,
   `E_KEYWORD_CONFLICT`, `E_PRECEDENCE_CYCLE`, `E_INCOMPATIBLE_GRAMMARS`;
   see `grammar.md` §4).
-- The loader gives libs and top-level files the same pipeline (one
-  `evalSource` path; v1 lesson).
+- The loader gives libs and top-level files the same pipeline (v1
+  lesson).
 
 ## Documents
 

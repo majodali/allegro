@@ -1,11 +1,9 @@
 # Pattern matching — design decisions
 
 > Tier 1 design doc. Status tags per `docs/book/README.md`.
-> Syntax reference: `docs/book/language-reference.md`; implementation in
-> `src/grammar2/base-grammar.ts` (when/is/then), `src/primitives.ts`
-> (`eval_when`).
+> Syntax reference: `docs/book/language-reference.md`.
 
-## 1. Surface: `when/is/then` [implemented]
+## 1. Surface: `when/is/then`
 
 ```
 when shape
@@ -17,7 +15,7 @@ Chosen over ML-style, Rust-style, and arrow-style alternatives —
 stylistically matches the existing `if/then/else`; readable without being
 verbose.
 
-## 2. Shipped semantics [implemented]
+## 2. Semantics
 
 - Type destructuring (nominal): `is Circle(r)`, `is Object(x: a)` rename.
 - Structural destructuring: `is {x, y}`, `is {x: a}` rename.

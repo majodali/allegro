@@ -38,9 +38,8 @@ substrate (grammar, parsing, module loading), L2 Allegro Standard (types,
 effects, proofs and the rest of the typed language), and L3 Vivace (domain
 models). A layer may depend only on layers below it.
 
-Source: [`layers.md` §1 (the layer spine)](layers.md#def-layer). Enforced
-today by the boundary battery in `src/boundary-tests.ts` and, since
-D50 (units in a narrow DAG), by the unit order (§2.6).
+Source: [`layers.md` §1 (the layer spine)](layers.md#def-layer). Enforced,
+since D50 (units in a narrow DAG), by the unit order (§2.6).
 
 ### 2.2 Track
 
@@ -93,7 +92,7 @@ know**, such as how to check a value against a type. That route is a
 **hook**: the base declares a named slot, the layer registers an
 implementation when it loads, and the base calls it without importing
 the layer. B-112 owes four such hooks and the B-112 plan
-(`docs/plans/plane-interfaces.md`) defines them.
+defines them.
 
 In standard terms this is dependency inversion realised by registration:
 the lower module owns the interface, the higher module supplies the
@@ -128,8 +127,7 @@ Units form a narrow directed acyclic graph. `bits`, `scope`, `evaluator`
 and `type-core` are units.
 
 Source: [`units.md` §2 (what a unit is)](units.md#def-unit) and §4 (the
-DAG). Ratified as D50 (units in a narrow DAG). Measured by
-`scripts/analyze/index.ts units`.
+DAG). Ratified as D50 (units in a narrow DAG).
 
 ## 3. The word "capability" has three senses
 
@@ -174,9 +172,7 @@ misalignments of its §6.1). A
 | Need | Document |
 |---|---|
 | The four layers and their contents | `layers.md` §1 |
-| A file's layer | `implementation-map.md` |
-| A file's unit, and what it may import | `units.md` §4; `scripts/analyze/units.json` |
+| A file's unit, and what it may import | `units.md` §4 |
 | Where a kind of information goes on a value | `concepts.md` §18, the placement rule |
 | The sanctioned route to a plane | `concepts.md` §24, the interface table |
-| The hooks that are owed and how they land | `docs/plans/plane-interfaces.md` |
 | Who is responsible for a behaviour | `actors-and-activities.md` §3.8, the hierarchy |

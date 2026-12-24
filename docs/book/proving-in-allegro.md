@@ -6,9 +6,10 @@ suitable both for a human learning the F-arc and for an LLM prover
 that needs to produce candidate proof terms the kernel will accept.
 
 The primer is intentionally compact. For deeper background see
-`docs/book/vision.md` §2 (the bet behind the arc) and the
-Phase F1–F7 entries in `docs/CHANGELOG.md` §v1 era (each feature's
-full implementation contract).
+`docs/book/vision.md` §2 (the bet behind the arc).
+
+The tree does not yet run what this primer shows:
+`getting-started.md` says what runs today.
 
 ## The proof model in one sentence
 

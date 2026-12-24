@@ -16,8 +16,7 @@
 
 Four layers with **strict one-way dependencies** — each layer may depend
 only on layers below it, never above, never sideways into a track's
-internals. The boundary contracts are enforced by the boundary-test
-harness (`structures-implementation` Phase 0).
+internals.
 
 | Layer | Name | Contents (summary) | Depends on |
 |---|---|---|---|
@@ -66,11 +65,8 @@ dependency *of* a layer.
 
 <a id="def-precompile"></a>**Precompile** is the compilation stage that
 partially evaluates each function definition's body before the program's
-evaluation loop runs, inferring the definition's return type and effects
-(`precompileFunctions` in `src/runtime.ts`; the chapter for the `pipeline`
-unit, `platform/build-pipeline.ir.md`, describes the stage; the chapter for
-the `evaluator` unit, `allegretto/evaluator.md`, describes
-`precompileFunction`). It runs only in Allegro Standard, never in Allegretto.
+evaluation loop runs, inferring the definition's return type and effects.
+It runs only in Allegro Standard, never in Allegretto.
 
 ## 3. Milestones
 
