@@ -1,13 +1,6 @@
 # Contracts & invariants — design
 
 > Tier 1 design doc. Status tags per `docs/book/README.md`.
-> Implementation: `src/refinements.ts` (abstract domains, predicates,
-> predicate sets, the knowledge carrier), `src/primitives.ts`
-> (`assert_stmt`, `requires_stmt`, `ensures_decl`/`ensures_check`,
-> `assert_invariant`/`assume_invariant`), `src/grammar2/tree-builder.ts`
-> (the contract preprocessor), `src/types-std.ts` (the refinement mint and
-> its construction guard), `src/introspect.ts` (the safety summary),
-> `lib/invariants.alg` + `lib/contracts.alg` (surface forms).
 > Architectural ground in `docs/book/allegretto/structures.md`: the
 > facts plane (§4), shape/knowledge (§6, D36), D11/D32/D34 (§10),
 > D44/D45 (§8–§9).
@@ -23,39 +16,39 @@
 
 ## 1. Settled architectural commitments
 
-1. **A contract is a predicate that becomes knowledge** [implemented] —
+1. **A contract is a predicate that becomes knowledge** —
    the unifying claim of the v1 design survives intact. `assert`,
    `requires` and `ensures` do not merely *test*; on the success path
    each attaches its predicate to the value's set, so downstream code
    inherits the fact and a second check of the same property is free.
    Checking and knowing are the same act viewed from the two ends of
    discharge.
-2. **Partial evaluation is the discharge engine** [implemented] — there
+2. **Partial evaluation is the discharge engine** — there
    is no separate contract checker. `entailsPredicate` runs against the
    knowledge available at the point of the check; when it succeeds the
    runtime check does not exist, and when it fails the check is an
    ordinary residual. "Compile-time" versus "runtime" is a statement
    about when the inputs landed, not about two mechanisms (§6 of
    structures.md).
-3. **Predicates are knowledge, not identity** [implemented] — everything
+3. **Predicates are knowledge, not identity** — everything
    a contract establishes lands in the D36 knowledge lattice, which is
    excluded from equality and dispatch. Two values equal in shape and
    data stay equal however differently their facts accumulated (§7 of
    structures.md; the congruence property B-017 pinned).
-4. **Knowledge has two carriers and they meet** [implemented] —
+4. **Knowledge has two carriers and they meet** —
    INTRINSIC facts ride the value (the refinement certificate on
    `PositiveInt(5)`, predicates attached by a passing check); OCCURRENCE
    facts live in the scope facts plane and are flow-derived (branch
    entry, an earlier `assert` in the same scope). Effective knowledge at
    a check is the meet of the two (§3).
-5. **Fact payloads are opaque to the base** [implemented] — L0 stores and
+5. **Fact payloads are opaque to the base** — L0 stores and
    layers facts (`scope_assume`, D26); interpreting them — predicate
    lattices, entailment, implication — is Standard-layer work. This
    document owns the interpretation; structures.md §4 owns the layering.
-6. **Invariants are refinements** [implemented] — a lifecycle invariant
+6. **Invariants are refinements** — a lifecycle invariant
    is not a distinct mechanism. `T & pred` is the mint, chained per
    clause, and it covers scalars and records alike (D45/C6.1b; §5).
-7. **Nothing is checked that construction already proved** [implemented]
+7. **Nothing is checked that construction already proved**
    — the refinement constructor IS the validator. A value of a refined
    type carries its certificate, so contracts downstream of it discharge
    statically rather than re-testing (§8's guidance rests on this).
@@ -68,17 +61,17 @@
 
 ## 2. Surface forms and lowering
 
-| Form | Home | Lowers to | Status |
-|---|---|---|---|
-| `assert P` | `lib/invariants.alg` (`stmt_form`) | `assert_stmt(P)` — lazy; takes `P` unevaluated | [implemented] |
-| `requires P` | `lib/contracts.alg` (`stmt_form`) | `requires_stmt(P)` marker, hoisted to function entry | [implemented] |
-| `ensures P` | `lib/contracts.alg` (`stmt_form`) | `ensures_decl(P)` marker → `ensures_check(result, λ_)` | [implemented] |
-| `T & pred` | the refinement mint (`src/types-std.ts`) | predicate + abstract domain on the type; `__construct` wraps the parent's | [implemented] |
-| `assert_invariant(v, pred)` | primitive only — no grammar sugar | direct call | [implemented] |
-| `assume_invariant(v, pred)` | primitive only — no grammar sugar, **no caller in the tree** | direct call | see CT-R3 |
-| `assumes P` (trust boundary) | — | — | [designed] — B-057, CT-R3 |
+| Form | Home | Lowers to |
+|---|---|---|
+| `assert P` | `stmt_form` | `assert_stmt(P)` — lazy; takes `P` unevaluated |
+| `requires P` | `stmt_form` | `requires_stmt(P)` marker, hoisted to function entry |
+| `ensures P` | `stmt_form` | `ensures_decl(P)` marker → `ensures_check(result, λ_)` |
+| `T & pred` | the refinement mint | predicate + abstract domain on the type; `__construct` wraps the parent's |
+| `assert_invariant(v, pred)` | primitive only — no grammar sugar | direct call |
+| `assume_invariant(v, pred)` | primitive only — no grammar sugar | direct call — see CT-R3 |
+| `assumes P` (trust boundary) | — | [designed] — B-057, CT-R3 |
 
-**The contract preprocessor** (`src/grammar2/tree-builder.ts`). Body-form
+**The contract preprocessor.** Body-form
 clauses are recognised at parse time, not at runtime. The block builder
 walks the function's leading statements and rewrites the block:
 
@@ -145,14 +138,6 @@ meets all three. The occurrence carrier is the scope facts plane
 established by an earlier `assert` in the same scope discharges a later
 `requires` exactly as a construction certificate does.
 
-**Storage** [partial]. The set lives in a `predicates` component. The
-pre-Phase-C single-domain `domain` component is still read — `domainOf`
-prefers the set and falls back, and `predicatesOf` lifts a lone `domain`
-into a singleton set tagged `refinement-type`. This dual read is
-migration residue, not design: the v1 plan's own cleanup task never
-landed, and the physical move under the `knowledge` channel is still
-pending from C4. See CT-R5.
-
 **No deeper reasoning online.** Sets are kept available rather than
 canonical — dedup and trivial interval folding, nothing more. The
 principle is deliberate and stands: carry the facts, let the prover
@@ -181,10 +166,7 @@ region that justified it. `assert P` and `requires P` narrow for the
 machinery with a different extent.
 
 Architecturally this is structures.md §4's facts plane, whose stated
-target is `scope_assume` layering over immutable child scopes; the
-current implementation still narrows via in-place scope facts, which is
-observationally equivalent for the shipped extents but is the C2-era
-representation rather than the designed one.
+target is `scope_assume` layering over immutable child scopes.
 
 ## 5. Invariants are refinements
 
@@ -208,7 +190,7 @@ The v1 design proposed a fluent `Type.invariant(pred)` with an
   chain, which is a structural fact rather than a policy about
   inheritance. See CT-R4.
 
-**The construction guard** [implemented] (D32, B-028 F1/F4). The
+**The construction guard** (D32, B-028 F1/F4). The
 refinement constructor wraps the parent's and checks the predicate
 against the built value. Three behaviours matter to contracts:
 
@@ -251,7 +233,7 @@ not ship is *relocating the residual* — a codegen question about where a
 check that must exist should be emitted, not a question about what is
 proved. CT-R1 proposes ratifying that split.
 
-**Promotion suggestions** [implemented]. An in-body `assert` whose
+**Promotion suggestions**. An in-body `assert` whose
 predicate references only the function's parameters is flagged in the
 safety summary as an implicit precondition, with the suggested
 `requires` spelled out. Deliberately a suggestion: a function's contract
@@ -259,8 +241,7 @@ stays explicit, and refactoring a body never silently changes the
 published interface.
 
 **`--strict` was never built.** The v1 design had a global CLI flag
-turning unresolved-assert warnings into errors. Nothing in `src/`
-implements it, and the surface it was reaching for now belongs to the
+turning unresolved-assert warnings into errors. The surface it was reaching for now belongs to the
 per-project severity configuration (T-R2 / B-099) rather than to a
 process-wide flag. CT-R2 folds it there.
 
@@ -288,7 +269,7 @@ decision to be exercised through the project severity surface, never by
 code drift. CT-R2 keeps that ruling and names contracts as its second
 consumer.
 
-**Counterexamples** [implemented]. Every failure renders the violated
+**Counterexamples**. Every failure renders the violated
 constraint from its abstract domain and, when the value is a 64-bit Int,
 the actual value — `expected ≥ 1 (got x=0)`, `refinement check failed:
 expected ≤ 99 (got 200)`. The v1 design also wanted the call-site origin
@@ -296,7 +277,7 @@ and the binding's known facts in the message; neither ships. Since
 relocation to call sites is what would supply the origin, the two are
 the same follow-on (B-057).
 
-**A predicate can say why in its own words** [implemented, 2026-10-27].
+**A predicate can say why in its own words**.
 A refinement predicate that answers an **error value** instead of
 `false` has refused the value, and its text is the message at every
 refusal site: a binding annotation halts with "Type error: refinement
@@ -349,31 +330,6 @@ The v1 design principle behind this stands: formal work concentrates in
 libraries. A caller of a well-refined library inherits its guarantees
 without writing `requires` anywhere.
 
-## 9. Revalidation record (archive disposition)
-
-Per-chunk disposition of `docs/plans/archive/lucid-discharging-lambek.md`
-(the tactical plan) and `crystal-proving-curry.md` §Phase C (the
-strategy), against the shipped system:
-
-| v1 chunk / element | Disposition |
-|---|---|
-| Chunk 1 — predicate sets per binding | **shipped**, then absorbed: `Predicate`/`PredicateSet` are live with the full source roster, but they became one arm of the D36 knowledge lattice rather than a standalone component. The plan's own task 6 (drop the legacy `domain` component) never landed — CT-R5 |
-| Chunk 2 — branch-sensitive refinement | **shipped** as designed, with `when/is/then` arms included; conjunction-splitting and literal-comparison recognition as specified; relational conditions still don't narrow (B-057) |
-| Chunk 2 — `assert` as statement | **shipped**, strengthened: failure HALTS with a counterexample where the plan proposed a warning tier; the plan's `--strict` flag was never built (CT-R2) |
-| Chunk 3 — `requires`/`ensures` lowering | **shipped reshaped**: not `assert`-at-entry plus a let-binding wrapper, but marker primitives consumed by the tree-builder's contract preprocessor — `requires` sequenced ahead of the body, `ensures` wrapping the result through a parse-built one-param lambda over `_` |
-| Chunk 3 — sink-based check generation | **NOT shipped** as relocation; the *discharge* half is call-site-sensitive through PE, the *residual check* stays at the function boundary — CT-R1, B-057 |
-| Chunk 3 — promotion suggestion | **shipped** as specified (params-and-constants-only filter, rendered in the safety summary) |
-| Chunk 4 — `Type.invariant` fluent API | **discarded** (D45/C6.1b): invariants ARE refinements; `buildInvariantedType` deleted, `__invariantsList` writerless — CT-R4 |
-| Chunk 4 — constructor checking | **shipped**, strengthened well past the plan: the D32 tri-state guard residualizes construction under a pending predicate, propagates prior errors without re-tagging, and gates value-inspecting predicates on div-freedom (CE-R7) |
-| Chunk 4 — invariant inheritance via `extend` | **restated** (D44): the declared is-a edge retired; inheritance is refinement-layer composition over the `Type.refines` chain — CT-R4 |
-| Chunk 4 — transformation re-checking | **not shipped**, and no longer needed in the planned form: a transformation producing a value of the type goes through the type's constructor, which is the guard |
-| `assume P` deferred; constructor pattern as the answer | **superseded in fact** — `assume_invariant` exists as a primitive (unsurfaced, uncalled), and `assume` ships elsewhere as the ledger-visible admitted tier (`Law.assume` E-R4, `assume terminates` CE-R3). The constructor pattern remains the right DEFAULT, not a prohibition — CT-R3 |
-| Open decision: predicate-set encoding (opaque vs. user-visible) | **resolved as opaque**, as the plan predicted it would be; user-level introspection arrives through the safety summary, not through Allegro-level values |
-| Open decision: relational predicates | **deferred as planned** → B-057 |
-| Open decision: `_` substitution in `ensures` | **resolved**: parse-time rewrite into a one-param lambda, not an eval-time magic name |
-| Open decision: when to suggest promotion | **resolved conservatively**, as the plan recommended |
-| Counterexample content (call-site origin, known facts) | **partial**: constraint + actual value ship; origin and fact-set do not, and follow relocation (B-057) |
-
 ## 10. Decisions (CT-R1 … CT-R6 — ratified 2026-08)
 
 All six were maintainer-ratified as recommended. "Recommended" below is
@@ -405,12 +361,10 @@ design truth for the contracts area.
   the prohibition did not survive: `Law.assume` and `assume terminates`
   both ship as recorded, ledger-visible admissions under D34. The
   outlier is `assume_invariant`: registered and therefore callable by
-  name, but given no grammar sugar and called from nowhere in `src/`,
-  `lib/`, `tests/` or the web bundle — and it attaches a fact *without
+  name, but given no grammar sugar and called from nowhere — and it attaches a fact *without
   recording anything*. That is the one path in the system that trusts
   silently, which is precisely what D34 forbids.
-  **Recommended**: retire the primitive (a `src/`
-  change — lane D, not this lane), and mint B-057's `assumes`
+  **Recommended**: retire the primitive, and mint B-057's `assumes`
   trust-boundary form later against the admitted tier with mandatory
   ledger visibility.
 - **CT-R4 — Invariant inheritance is refinement layering; v1's

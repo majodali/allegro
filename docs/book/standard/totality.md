@@ -1,12 +1,8 @@
 # Totality & termination — design
 
 > Tier 1 design doc. Status tags per `docs/book/README.md`.
-> Implementation: `src/totality.ts` (exhaustiveness + the unified
-> divergence analysis), `src/runtime.ts` (compile-pipeline wiring, div
-> stamping, `total` enforcement), `lib/totality.alg` (surface forms),
-> `src/pcp.ts` (verdict/ledger/obligations surfaces), `src/introspect.ts`
-> (per-binding summary). Architectural ground: D31/D32/D34 in
-> `docs/book/allegretto/structures.md` §10 (EXECUTED 2026-08, B-028).
+> Architectural ground: D31/D32/D34 in
+> `docs/book/allegretto/structures.md` §10.
 >
 > This document is the B-018 revalidation of the v1 totality design
 > (`docs/plans/archive/phase-e-totality-plan.md`) against the shipped
@@ -18,41 +14,41 @@
 
 ## 1. Settled architectural commitments
 
-1. **Totality is an effect question** [implemented] — divergence is the
+1. **Totality is an effect question** — divergence is the
    computed effect `div` (D31, CE-R1): the termination analysis IS the
    inference, `div` rides the ordinary effect calculus (inferred sets,
    declaration checking, PE propagation), and there is no parallel
    totality machinery. Discharge-only: no runtime handler can exist.
-2. **Two sub-properties** [implemented] — the v1 thesis stands:
+2. **Two sub-properties** — the v1 thesis stands:
    *termination* (every call returns) is the `div` half;
    *exhaustiveness* (every input has a defined output) is analyzed per
    `when` chain and reported at notification tier (§4, §5).
 3. **Discharge is D34's four-tier spectrum, per binding,
-   verdict-visible** [implemented] — `auto` / `witnessed` / `admitted` /
-   `undischarged`, recorded in `compilationReport.divObligations`,
+   verdict-visible** — `auto` / `witnessed` / `admitted` /
+   `undischarged`,
    rendered in the verdict's completion block, exported by
    `obligations`, and folded into the assumption ledger. Nothing is
    silently trusted: an unrecognized `decreases` metric is a RECORDED
    admission (CE-R2).
-4. **A declaration is a contract** [implemented] — strictness lands
+4. **A declaration is a contract** — strictness lands
    exactly where the effect calculus puts it: `effects pure` (or any
    declared set without `div`) on a possibly-diverging function HALTS;
    an undeclared function carries `div` in its inferred, inspectable
    set at info severity. `total` is the per-function strict opt-in;
    `partial` the explicit undischarged marker.
-5. **Refinement integration** [implemented] — the v1 design's Q4,
+5. **Refinement integration** — the v1 design's Q4,
    executed: termination side-conditions discharge through abstract
    domains. A decreasing parameter needs a non-negative lower bound
    (`interval` with `lo >= 0`, or exact `eq >= 0`) read from the
    refined param type — `count(n: NonNeg) => … count(n - 1)` is
    auto-proven; the same recursion over bare `Int` is flagged with
    guidance to add the bound.
-6. **The mechanical gates demand div-freedom** [implemented] —
+6. **The mechanical gates demand div-freedom** —
    `eq`/coercion implementations (E-R5, CE-R7) and value-inspecting
    invariant predicates (D32: "total or the guard could hang") refuse
    undischarged `div`; the D34 spectrum discharges the gate like any
    other obligation.
-7. **Liveness is the other half of completion** [implemented] —
+7. **Liveness is the other half of completion** —
    completion = totality ∧ liveness (D31). External sources discharge
    liveness by declared AXIOM (delay: live by construction; fetch:
    admitted, ledger-visible), never by inference. Owned by the effects
@@ -64,21 +60,21 @@
 
 ## 2. Surface forms and the discharge spectrum
 
-All forms are body-form clauses in `lib/totality.alg`, lowered through
+All forms are body-form clauses, lowered through
 the sanctioned chain (marker prim → tree-builder attach →
 `collapseBodyMetadata` → function property).
 
-| Form | Tier | Semantics | Status |
-|---|---|---|---|
-| *(none, non-recursive)* | `auto` | total by construction, callees permitting | [implemented] |
-| *(none, provable recursion)* | `auto` | analyzer proves the decrease (§3) | [implemented] |
-| `decreases m` | `witnessed` | kernel-checked: `m` strictly decreases on every direct recursive call | [implemented] |
-| `decreases [m, n]` | `witnessed` | lexicographic: some component strictly decreases, all earlier ones stable | [implemented] |
-| `decreases <other shape>` | `admitted` | unverifiable shape — trusted as declared, RECORDED in the ledger | [implemented] |
-| `assume terminates` | `admitted` | declared liveness axiom for the WHOLE function | [implemented] |
-| `partial` | `undischarged` | explicit opt-out; `div` inferred, analyzer findings suppressed | [implemented] |
-| `total` | *(policy)* | strict opt-in: undischarged own or inherited `div` is a compile ERROR | [implemented] |
-| `effects <set>` | *(policy)* | the contract: inferred ⊆ declared, `div` included — mismatch halts | [implemented] |
+| Form | Tier | Semantics |
+|---|---|---|
+| *(none, non-recursive)* | `auto` | total by construction, callees permitting |
+| *(none, provable recursion)* | `auto` | analyzer proves the decrease (§3) |
+| `decreases m` | `witnessed` | kernel-checked: `m` strictly decreases on every direct recursive call |
+| `decreases [m, n]` | `witnessed` | lexicographic: some component strictly decreases, all earlier ones stable |
+| `decreases <other shape>` | `admitted` | unverifiable shape — trusted as declared, RECORDED in the ledger |
+| `assume terminates` | `admitted` | declared liveness axiom for the WHOLE function |
+| `partial` | `undischarged` | explicit opt-out; `div` inferred, analyzer findings suppressed |
+| `total` | *(policy)* | strict opt-in: undischarged own or inherited `div` is a compile ERROR |
+| `effects <set>` | *(policy)* | the contract: inferred ⊆ declared, `div` included — mismatch halts |
 
 Tier semantics under propagation (the closure, CE-R1): `admitted`
 blocks inherited `div` too — the axiom speaks for the whole function.
@@ -86,10 +82,10 @@ blocks inherited `div` too — the axiom speaks for the whole function.
 recursion, so a div-carrying callee still infects the caller (with the
 `totality-needs-annotation` notice naming the callee).
 
-## 3. The termination analyzer [implemented]
+## 3. The termination analyzer
 
-One pass (`analyzeDivergence`) computes findings, tiers, and the div
-closure; `checkTermination` is a compatibility wrapper over it.
+One pass computes findings, tiers, and the div
+closure.
 
 - **Call graph** — symbol-called bindings, plus stdlib-HOF callback
   edges (`arr.map(f)` contributes `f`; `map`/`filter`/`reduce`
@@ -134,7 +130,7 @@ closure; `checkTermination` is a compatibility wrapper over it.
 
 Analyzed per `when/is/then` chain in every non-`partial` function.
 
-Shipped tier [implemented]:
+Shipped tier:
 - An explicit `else`, a wildcard `is _`, or a bind-anything pattern
   (`is n`) covers the chain — no finding.
 - **Bool**: literal coverage checked; a missing case yields a finding
@@ -208,49 +204,19 @@ This work also owns B-018's rider: the severity of the two CE-R8
 weak spots (construction-path invariant failure, non-exhaustive match
 over a finite type) becomes configurable in the same pass.
 
-## 6. Revalidation record (archive disposition)
-
-Per-stage disposition of `docs/plans/archive/phase-e-totality-plan.md`
-(the reval source), against the shipped system:
-
-| v1 stage / question | Disposition |
-|---|---|
-| Stage 0 substrate (keywords, notification kinds) | **shipped**, then strengthened: `partial` real since Phase E; `total` became the REAL strict opt-in (F3) — no longer "reserved"; `assume terminates` added (D34, beyond the v1 plan); all three notification kinds live (needs-annotation fires since F3) |
-| Stage 1 exhaustiveness | **shipped narrower** than planned: Bool + wildcard/else tier (§4); closed sums / records / dead-case remain [designed], restated over refinements and unions instead of the retired `__extends` chain |
-| Stage 2 structural termination | **shipped** as planned, domain-integrated (Q4); plus the silence-on-untyped noise discipline the plan didn't specify |
-| Stage 3 `decreases` | **shipped**, strengthened by CE-R2: bare-param + lexicographic array verified; unrecognized shapes are RECORDED admissions where the plan (and pre-F3 code) silently trusted |
-| Stage 4 mutual recursion | **shipped reshaped** (T-R4): Tarjan SCCs + all-edges-decrease instead of a required common lexicographic measure; per-function `decreases` covers the remainder |
-| Stage 5 HOF totality polymorphism | **discarded as separate machinery** (T-R5): `div` rides the effect calculus (CE-R1), so totality polymorphism IS effect polymorphism — the planned `[t: Totality]` markers will never exist. The analyzer keeps the narrow stdlib-HOF structural check (§3) as a precision aid |
-| Stage 6 counterexamples | **shipped** (findings carry executable witnesses) |
-| Q1 default policy | **reconciled** — §5 (T-R1): v1 (c) for undeclared code, strict at the contract, config for the flip |
-| Q2 coverage policy | **absorbed** into §4's taxonomy: coverage-or-else, with statically-covered finite domains needing neither |
-| Q5 HOF totality | → Stage 5 disposition |
-| Q6 counterexample shape | **shipped** as specified |
-| Non-goals (proof certificates, Coq/Lean export, effectful-loop termination, sized types) | unchanged: certificates are the proof kernel's (Phase F, shipped separately); effectful loops await algebraic effects (B-048); sized types stay rejected in favor of abstract domains |
-
 ## 7. Deferred and open
 
 - **Project severity config + blanket axioms** — T-R2 [designed];
   owns the `total`-by-default flip and the CE-R8 severity knobs.
 - **Closed-sum / record / dead-case exhaustiveness** — §4 [designed].
-- **Recursion inlining cutoff** — EXECUTED 2026-08 (T-R6, broadened:
-  cycle membership rather than discharge tier; see §8). Suite 1015s →
-  324s sequential. **Soundness review pending — B-100**, covering the
+- **Recursion inlining cutoff** — T-R6, broadened:
+  cycle membership rather than discharge tier; see §8. **Soundness review pending — B-100**, covering the
   cutoff's reasoning and, separately, the fact that the checking
   algorithm could reach host stack overflow at all: PE's `MAX_DEPTH`
   can be outrun by recursion depth, and the failure surfaced as a
   user-facing `precompile-type-error` on correct code. The cutoff
   removes today's trigger; it does not give the analyzer a real
   termination discipline.
-  **Inert for typed functions from 2026-08-31 to 2026-11-01.**
-  B-121 (metadata on every kind) chunk C2 made a typed function a derived
-  copy of its literal. The cutoff tested identity against the literal, so
-  it missed every typed recursive call, and the symptoms above returned.
-  B-159 (precompile of recursive definitions) restored it in
-  R2 (one object per definition); §8 T-R6 records how and the numbers.
-- **B-087 totality-analysis performance** — closed 2026-11-01,
-  superseded by B-159: the termination analysis costs under 1 ms, and
-  the remaining cost was the cutoff's inert period above.
 - **Productive corecursion** — `div` is *unproductive* nontermination;
   the codata boundary is noted in structures.md §13.
 - **Termination of effectful loops** driven by external state — awaits
@@ -290,7 +256,7 @@ design truth for this layer.
   mechanism. Recommended.
 - **T-R6 — Inlining cutoff.** *Ratified as the divergence-aware form
   (undischarged/`partial` bindings are not PE-inlined); **amended and
-  BROADENED 2026-08** on measured evidence — see below. EXECUTED.*
+  BROADENED 2026-08** on measured evidence — see below.*
   The pathology is real but the original predicate was wrong.
   Termination discharge does not decide whether PE can usefully unfold
   a call: a recursive call with UNRESOLVED arguments cannot converge
@@ -304,7 +270,7 @@ design truth for this layer.
   code, while the same function over bare `Int` (undischarged, hence
   cut) took **0.1s** — a ~700× penalty for discharging. The shipped
   cutoff keys on **cycle membership** (the SCCs the analyzer already
-  computes, surfaced as `analyzeDivergence`'s `recursiveBindings`), and
+  computes), and
   fires only when an argument is unresolved: a fully-applied call to a
   `partial` function still executes and may legitimately diverge.
   It is installed BEFORE precompile, which is where the speculation
@@ -314,35 +280,3 @@ design truth for this layer.
   reasoning (partially-applied calls, mutual cycles, HOF edges) and the
   fact that the checking algorithm could hit host stack overflow at
   all, which is a symptom the cutoff hides rather than cures.
-  **Inert period, 2026-08-31 to 2026-11-01 (B-159 (precompile of
-  recursive definitions), chunk R2).** The cutoff tests object identity.
-  It held the function literals that `analyzeDivergence` peels. B-121
-  (metadata on every kind) chunk C2 made a typed function a derived copy
-  of its literal (`withType` derives a new object), so no typed recursive
-  call matched. Only untyped recursive functions were cut. Every typed
-  recursive definition outside a tail call unfolded to a stack overflow
-  and carried the spurious `precompile-type-error` again. No test asserted
-  that the cutoff fires for a typed function. R2 restores it:
-  - The precompile context binds each function definition once. Every
-    reference in the pass resolves to that one typed function object.
-  - The cutoff's set holds the objects the recursive bindings are bound
-    to. A second identity test matches a function that shares a bound
-    object's `body`. It catches the evaluation loop's copies, made when
-    `typed_function_impl` precompiles a pure literal again. Since chunk
-    R3 (the second precompile of a top-level literal is skipped), the
-    evaluation loop skips that precompile for a program's top-level
-    literal the pass covered. The copies remain only in a module's load
-    and after a failed precompile.
-  - A guard test pins the binding; regression tests pin zero inline
-    expansions, at least one cutoff residual and no
-    `precompile-type-error` per corpus source.
-
-  Restored numbers: `tests/totality-termination-demo.alg` 62.7 s and
-  84,065,836 `evaluate` calls before, 0.3 s and 694 after; the gate
-  (`npm run test:shards`) 361.6 s of wall clock before, 14.1 s after.
-  Every totality verdict is unchanged. At the stream's close (B-159
-  closed 2026-11-01, after R3) the gate's work was 41.5 s against
-  737.8 s before, down about 95%. The soundness review stays open in
-  B-100, which now also records that the checking algorithm can still
-  reach a host stack overflow through recursion the cutoff does not
-  see.
