@@ -14,11 +14,9 @@ accepted but not yet fully implemented, the parenthetical names the
 execution state and its backlog owner — acceptance and implementation
 are distinct facts.
 
-**Going forward**: new decisions continue the D-series here (next free
-number: D53), entered at ratification time with reasoning in a design
-note under `docs/book/`. Plan-scoped ruling families (the `X-R`
-pattern) may still be minted inside plans; they are indexed here when
-their plan's gate passes.
+**Going forward**: a new decision is entered in
+`docs/ruled-decisions.md`, the one home of what is decided. This
+register holds the D-series as it stood and takes no new entry.
 
 **Namespace warnings** (colliding labels that are NOT decision IDs):
 the differentiator map in `docs/plans/release-track.md` numbers its

@@ -115,8 +115,7 @@ configurations, and has no milestone of its own. M9 is dissolved into
 the rebuild: the engine reads its own text, and the type system is
 written as extensions at milestone 4. M7, M8 and M10 are not
 scheduled before milestone 9; M8 is restated as "a target platform is
-a model, and export is a transformation into it". The order and a
-guess of the time for each are in `docs/plans/book-pass.md` §11.
+a model, and export is a transformation into it". The order is in `docs/plans/rebuild.md` §5.
 
 ## 4. How the backlog uses this
 

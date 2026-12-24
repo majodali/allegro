@@ -5,7 +5,7 @@
 > chunk 3). Layer split per `docs/book/layers.md` ruling 2: module
 > LOADING is L1 (this doc's first half); typed module OBJECTS and
 > encapsulation are L2 (second half, shared with
-> `docs/book/standard/type-system.md` §3 access control).
+> the type system's access control).
 > Implementation: `src/modules.ts`, `src/use-scanner.ts`,
 > `src/scope.ts`.
 
@@ -101,8 +101,7 @@
   C5.1). The three routes together are the live forgery-E guarantee:
   a module-private binding — the ocap writer discipline — is
   unreachable through dot access, injection, and the wire alike.
-- **Type-member privacy** (B-097 V3) is a separate, finer tier: see
-  `docs/book/standard/type-system.md` §3 — `private(...)` members
+- **Type-member privacy** (B-097 V3) is a separate, finer tier: `private(...)` members
   are scoped to the TYPE's own member bodies, not to the module
   around the type.
 

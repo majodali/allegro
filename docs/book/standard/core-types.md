@@ -5,8 +5,8 @@
 > Promoted from the session bootstrap during the K-002 slim (B-095
 > chunk 3). Representation-level truth (carriers, flattened
 > structures, `dataOf`) is `docs/book/allegretto/structures.md` §2;
-> the type-system meta-protocol is
-> `docs/book/standard/type-system.md`.
+> the type system as built is
+> `docs/book/standard/types.md`.
 
 ## The roster
 

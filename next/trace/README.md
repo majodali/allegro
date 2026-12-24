@@ -1,9 +1,7 @@
 # The trace observer
 
 A web page that shows a run of an Allegro program on the new kernel
-against its text. Stream T; the plan is
-`docs/plans/trace-observer.md`. What is here is its chunks T1 to T3
-and T6: a recorded run on a page, stepped as a debugger steps, with
+against its text: a recorded run on a page, stepped as a debugger steps, with
 the calls open, their results and their bindings, and the program's
 view.
 

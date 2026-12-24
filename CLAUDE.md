@@ -53,7 +53,7 @@ cache — amend it upstream, never here.
 - **Reading order (the book):** `docs/reading-order.json` is the order; `docs/book/README.md` is the table of contents. A document may define a term using only terms defined earlier; a term's definition site carries a `def-` anchor and every other first use links to it
 - **Plans:** `docs/plans/` — read `README.md` (manifest) first. `rebuild.md` is the program and its nine milestones; `rebuild-acceptance.md` is the acceptance side; `clean-up.md` is the clean-up in progress
 - **What's next:** `docs/backlog.md`
-- **The book's chapters on the implementation** (`docs/book/implementation-map.md`, `units.md`, `layers.md` and the chapters that cite files under `src/`) describe the tree at the tag `present-tree`, not this one. They wait for the survey of `docs/plans/clean-up.md` §3.4
+- **The book's chapters on the new tree:** `docs/book/kernel/specializer.md`, `docs/book/standard/types.md`. Other chapters hold the design; where one still gives an account of the tree at the tag `present-tree`, `docs/plans/clean-up.md` §14 cuts it
 
 ## Build, run, test
 

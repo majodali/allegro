@@ -53,7 +53,6 @@ A term has one definition site, a heading preceded by
 | I.6 | `architecture-vocabulary.md` (*lookahead*) | The six abstractions (layer, track, plane with field and channel, plane interface, actor and activity, unit), which question each answers, how they relate, the three senses of "capability" |
 | I.7 | `layers.md` | Layer model, capability tracks, milestone register |
 | I.8 | `units.md` | The implementation as the smallest independent units in a narrow DAG (D50/D51): decisions per unit, today's files mapped, the `Value` contract/kinds/assembly split, actors↔units misalignments, the move ledger. Measured by `scripts/analyze/index.ts units` |
-| I.9 | `implementation-map.md` | Per-file map of `src/` and the other trees; the evalSource pipeline; the async runtime surface |
 | I.10 | `actors-and-activities.md` | **Study, not settled design**: actors, the activity inventory, four worked crossings. Adoption is an open ruling |
 | I.11 | `concepts.md` | **The definitional spine.** Part 0: requirements, specification choices, implementation choices, in the four-part entry shape. T0 to T5: every salient concept in dependency order (definition, rationale, as implemented, delta). Its analyses are the record `../records/concepts-analyses.md` |
 
@@ -66,13 +65,11 @@ A term has one definition site, a heading preceded by
 | II.3 | *planned* | The kinds and the assembly (units 1 to 9); written when the `Value` union splits (`units.md` §7); until then the spine's T0 and T1 entries are the text |
 | II.4 | `allegretto/metadata-and-capability.md` | Metadata and the capability to write it, the `metadata` and `capability` units, as eleven decision sections (a dry run, not yet approved): fields are independent; metadata on every value; a field is a name and one propagation rule; origination needs the writer while reads and propagation are free; the fixed propagation vocabulary; writers are closures; trust without a seal; metadata at construction and the slot's owner; one-shot registration; refusal aborts. A final section holds propagation, the base's fields and the installs until their chapters are written. Definition site of *metadata field*, *writer capability*, *integrity field*, *propagation*, *fabricating rule*, *attenuation*, *abort* and, for now, *channel*. Beside it, `metadata-and-capability.ir.md` |
 | II.5 | *planned* | Scope (unit 12), at B-136 (scope leaves `Value`). Futures and the base primitives (units 14 and 15), which follow II.6 in the reading order, are planned too. Until then the spine's T2 entries and its §28 (future cell and completion) are the text |
-| II.6 | `allegretto/evaluator.md` | The `evaluator` unit (13): evaluation, partial evaluation as implemented, application and substitution, tail calls, the scope carve-out, the install surface, the edges the unit still owes. Definition site of *tail call* |
 | II.7 | `extension/README.md` | L1 boundary contract |
 | II.8 | `grammar-formalism.md` | The grammar formalism (specification; implemented by `src/grammar2/`) |
 | II.9 | `extension/grammar.md` | Grammar and parser: design decisions and goals |
 | II.10 | `extension/modules.md` | Module loading and module objects |
 | II.11 | `standard/README.md` | L2 boundary contract |
-| II.12 | `standard/type-system.md` | The type system |
 | II.13 | `standard/core-types.md` | The ten core types |
 | II.14 | `standard/effects.md` | Effects |
 | II.15 | `standard/pattern-matching.md` | Pattern matching |
@@ -83,9 +80,6 @@ A term has one definition site, a heading preceded by
 | II.18 | `vivace/README.md` | L3 boundary contract |
 | II.19 | `vivace/planning-dsl.md` | The planning DSL, the first Vivace pilot (rung 3): the outcome-graph model, the twelve conventions, the rejections, the `SoftwareRelease` example, what Allegro provides today, the well-formedness checks. Definition site of *plan*, *plan node*, *wiring*, *failure handler*, *rung* and *demo ladder* |
 | II.20 | `platform/README.md` | Capability tracks; planned as designed: `build-pipeline.md`, `tooling.md`, `host.md`, `codegen.md` |
-| II.21 | `platform/build-pipeline.ir.md` | The `pipeline` unit (33): the stage order of `evalSource`, what each stage may assume, the post-passes that halt, precompile, the phases and futures, the three moves the unit still owes; the multi-phase build surface tagged undesigned. As-implemented home of *the evalSource pipeline* (definition site: the spine's §29) (IR-only; rendered and reviewed at a later stage) |
-| II.22 | `platform/tooling.ir.md` | The `introspect` and `cli` units (34 and 35): the file runner and the REPL, the subcommands `inspect`, `verify`, `obligations`, `propose` and `prove`, the safety grades, the four diagnostic variables; tracing and the IDE integration tagged not built. Definition site of *safety grade* (IR-only; rendered and reviewed at a later stage) |
-| II.23 | `platform/host.ir.md` | The T-host track, which has no unit: the Node CLI and the browser sandbox as host environments, the environment capabilities `print`, `delay` and `fetch` with the future manager, the browser-compatible core, the deployed site; the environment-capability contract cited from `allegretto/structures.md` §11; asynchronous I/O capabilities and browser packaging tagged not built (IR-only; rendered and reviewed at a later stage) |
 
 Planned under L2, revalidation-gated (backlog register): `standard/proofs.md`,
 `standard/pcp.md`.
@@ -95,7 +89,6 @@ Planned under L2, revalidation-gated (backlog register): `standard/proofs.md`,
 | Order | Document | What it holds |
 |---|---|---|
 | III.1 | `proving-in-allegro.md` | The participant-neutral proving primer; loaded at runtime by the PCP LLM worker |
-| III.2 | `demo-ladder.ir.md` | The demo ladder and the rung-3 pilot: the three delivered rungs under `demos/` as the thesis test, what each rung shows, inherits and does not show, the scenes' pins in the suite; rung 4 named as direction only (IR-only; rendered and reviewed at a later stage) |
 
 ## Appendices: registers and records
 

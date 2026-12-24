@@ -144,23 +144,6 @@
 
 ### Track M — methodology (2026-08)
 
-- [ ] **B-174** (the book's existing chapters retrofitted to IR) ·
-  T-docs · **Every existing chapter gains its IR.** A stream of its own
-  in lane A, after stream A (B-170 (the book, Part II and III chapters
-  writable now)) closes: each existing `docs/book/` chapter gets a
-  `<chapter>.ir.md` beside it under W-009 as adopted in
-  `docs/classification.md`, with the owner's designation per chapter
-  (normative and rendered, or IR-only): the stream's plan sets the
-  default and a chapter's review takes the exception (ruling R3 (the
-  designation of a chapter that has no IR) of the plan).
-  Filed 2026-10-30 at the maintainer's instruction when adopting W-009
-  for the five new chapters. **Blocked-by**: B-170. **Pointer**:
-  `docs/classification.md` §Rules adopted by declaration. Stream plan:
-  `docs/plans/book-pass.md`, active since its PR #154 merged on
-  2026-11-03; the stream widens this item to a one-chapter-at-a-time
-  pass with restructuring, per the maintainer's instruction of
-  2026-11-03.
-
 ### L3 — Vivace (M5)
 
 - [ ] **B-151** · L3 · **The planning pilot (rung 3): build the DSL,
