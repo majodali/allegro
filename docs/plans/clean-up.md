@@ -1363,3 +1363,44 @@ chapters stand as written.
 ### 14.5 Terms introduced
 
 No terms introduced.
+
+## 15. Part two: measured before, 2026-12-24
+
+The script of §5 is `next/tools/measure.ts`, run as
+`npm run measure`. It parses each TypeScript file under `next/`
+alone and checks no types, so an export counts as used where its
+name occurs as a word in another file. It is not a gate.
+
+What it measures on the tree before part two, the three files of
+the earlier parser engine apart:
+
+| Measure | Before |
+|---|---|
+| Lines of code, tests apart | 25,509, 19% of them comment |
+| Lines of tests | 20,888 |
+| Functions over 50 lines | 70 |
+| Functions over 100 lines | 27 |
+| Functions over 200 lines | 12 |
+| Longest function | `createMachine` of `next/kernel/machine.ts`, 4,678 lines |
+| Deepest nesting | `createCore` of `next/kernel/core.ts`, 16 |
+| Repeated blocks of 8 lines or more | 30, holding 367 lines beyond the first of each |
+| Exports named in no file | 0 |
+| Exports named in their own file only | 114 of 608 |
+| Exports named by tests only | 114 |
+| Casts to `any`, code and tests | 0 |
+| Casts through `unknown` | 3 in code, 12 in tests |
+| Annotations of `any` | 0 in code, 2 in tests |
+
+Two things the figures show that §4 did not say:
+
+- **`next/kernel/core.ts` is the second closure.** `createCore`
+  is 1,908 lines and holds the deepest nesting of the tree. §4
+  item 2 names only `machine.ts`.
+- **The repeats are the reference kernel.** Of the 30 repeated
+  blocks, 21 are between `next/kernel/kernel.ts` and
+  `next/kernel/machine.ts`: 272 of the 367 lines. Retiring the
+  reference kernel (§4 item 1) removes them.
+
+The casts need no work: the code holds three casts through
+`unknown` and none to `any`.
+
