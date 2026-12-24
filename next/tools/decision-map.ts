@@ -49,7 +49,6 @@ export const CASES_PATH = "next/corpus/cases.json";
 export const PARTS = ["I", "II", "III", "IV", "V", "VI"] as const;
 export type Part = (typeof PARTS)[number];
 export const TYPES = ["capability", "implementation"] as const;
-export type DecisionType = (typeof TYPES)[number];
 export const STATES = ["none", "carried", "adapted", "written", "proved", "not needed"] as const;
 export type State = (typeof STATES)[number];
 /**

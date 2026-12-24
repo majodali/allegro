@@ -9,7 +9,7 @@
 // it walks, with a value nested DEEP levels. Each was marked to do until
 // its walk was mended. Trial B mended them all by 2026-12-03, and the
 // review session took the marks off after it: the suite counts every test
-// here, and `npx tsx next/kernel/deep-walks-score.ts` reads 10 of 10.
+// here.
 //
 // The walks of next/kernel/core.ts are called there, as
 // next/kernel/deep.test.ts calls the others: both kernels take them from

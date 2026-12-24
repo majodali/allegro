@@ -4,8 +4,8 @@
 // Whose: the kernel stream (lane R). The oracle of the first of the
 // harness-decided trials, docs/plans/harness-decided-trials.md, chunk A0,
 // delivered under the book pass with the maintainer's gate. The trial's
-// working agents do not change this file or next/prims/mends-score.ts: both
-// are outside the trial's boundary.
+// working agents do not change this file: it
+// is outside the trial's boundary.
 //
 // Three mends are of a primitive's host code, ruled on 2026-12-02 from the
 // questions the reference-definitions trial parked: `bits.int` refuses a
@@ -15,10 +15,7 @@
 // told apart from one that runs out of steps; and the text primitives are
 // checked on a text of thirty thousand bytes.
 //
-// A test marked to-do fails today and the suite does not count it. The
-// score is how many of the five hold:
-//
-//   npx tsx next/prims/mends-score.ts
+// A test marked to-do fails today and the suite does not count it.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

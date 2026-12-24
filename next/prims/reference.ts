@@ -3,8 +3,8 @@
 // Whose: the kernel stream (lane R). Chunk T0 of
 // docs/plans/reference-definitions-trial.md, delivered under the book pass
 // with the maintainer's gate. The trial's working agents do not change this
-// file, next/prims/reference.test.ts or next/prims/reference-score.ts: all
-// three are outside the trial's boundary, next/prims/reference/**, and the
+// file or next/prims/reference.test.ts: both
+// are outside the trial's boundary, next/prims/reference/**, and the
 // lane lint refuses a pull request of the trial that touches them.
 //
 // Decision: "Every pure primitive the platform ships has a reference
@@ -33,8 +33,6 @@
 // The argument lists are fixed here: edges written out, and values drawn
 // from a seed, so two runs see the same lists. Each list is one the host
 // code answers with bits or with a refusal; a test holds that.
-//
-//   npx tsx next/prims/reference-score.ts    the score, every list
 //
 // The suite checks every definition on a sample of its lists
 // (`sampleOf`), which always holds the lists the host refuses; the

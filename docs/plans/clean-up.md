@@ -1310,6 +1310,11 @@ After these the book is about 12,000 lines where it is 21,000.
 **Ruled 2026-12-24**: all seven approved as recommended. Ask 6
 stays open in one respect: who amends `docs/book/process.md`.
 
+**Built 2026-12-24, proposal 1**: the three score commands, the
+overlay code of the corpus tool with its command and its one
+test, and the four dead exports. `initialCorpus` stays: the
+corpus tool's tests build their corpus with it.
+
 ### 14.5 Terms introduced
 
 No terms introduced.
