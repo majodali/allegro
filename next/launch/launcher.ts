@@ -249,8 +249,7 @@
 // `load` has the kernel make the keys, and `declares` lists only the
 // parameters after them.
 //
-// Tested by next/launch/launcher.test.ts, on both kernel variants
-// (next/launch/kernel-variant.ts).
+// Tested by next/launch/launcher.test.ts.
 
 import type { Advance, Cell, ClaimRecord, CreateKernel, Declaration, Kernel, Place, PrimitiveDeclaration, Rest, Result, Untouched, Value } from "../kernel/interface.js";
 import { INTERFACE_VERSION, InterfaceError, KernelFault } from "../kernel/interface.js";
@@ -489,8 +488,8 @@ export interface ClaimResult {
    * Which claim it is, for a reader: the key the kernel gives the claim in
    * the function of its module, resting on nothing (`claimKey`, with an
    * empty list of what it rests on). It is computed from the claim's
-   * content and its module's, so it is the same on every kernel variant
-   * and in every run of the same records. Two claims of the same content
+   * content and its module's, so it is the same
+   * in every run of the same records. Two claims of the same content
    * in the same function have the same key. Absent where the kernel names
    * no module for the claim, or does not give a key for it.
    */

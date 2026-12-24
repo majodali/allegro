@@ -18,9 +18,6 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import { bootstrapTree, compared, comparedAll, engineTree, firstDifference, texts } from "./readers.js";
 
-// These tests run on the machine alone. The reference kernel evaluates on the host's stack, which the engine
-// outgrows, and next/kernel/reference.test.ts, which runs the kernel's tests on it, does not load this file.
-
 const ALL = process.env.ALLEGRO_READERS === "all";
 const PART = [
   ...texts("next/corpus/allegretto/m1"),

@@ -42,9 +42,6 @@
 //   later    a list of such records, one for each later phase;
 //   ceiling  the names of the capabilities granted;
 //   restore  the builder whose stored outcomes are accepted;
-//   kernel   the kernel variant's name, one of `KERNEL_VARIANTS` of
-//            next/kernel/create.ts, which the commands check
-//            (`variantFinding` of next/launch/kernel-variant.ts);
 //   phases   the shipped phases to apply, in order (`PHASE_VALUES` and
 //            `TEST_PHASE_VALUES`): `run` alone, `check` alone, `check,
 //            run`, `test` alone, or `check, test`. Check is a check
@@ -78,7 +75,7 @@
 //            wait for the form in Allegro;
 //   language the language a text is read in, `allegretto` or `standard`
 //            (`LANGUAGES` of next/launch/language.ts), which the commands
-//            check (`languageFinding`), as they check `kernel`. The
+//            check (`languageFinding`). The
 //            launcher's default is `standard` (`DEFAULT_LANGUAGE`).
 //
 // The sources, highest first (`SOURCES`): the command line, the project's
@@ -114,7 +111,7 @@ import type { Configuration, ConfigurationSource, Inputs, Phase, Plain, SourceNa
 import { CHECK_NAMES, checkFinding, type CheckSettings } from "../launch/checks.js";
 
 /** The settings, in the order a result lists them. */
-export const SETTINGS = ["steps", "inputs", "later", "ceiling", "restore", "kernel", "phases", "check", "language"] as const;
+export const SETTINGS = ["steps", "inputs", "later", "ceiling", "restore", "phases", "check", "language"] as const;
 export type Setting = (typeof SETTINGS)[number];
 
 /** The sources, highest first. */
@@ -127,7 +124,6 @@ export const MAY_SET: Readonly<Record<Setting, readonly SourceName[]>> = {
   later: SOURCES,
   ceiling: ["command line", "launcher"],
   restore: ["command line", "launcher"],
-  kernel: ["command line", "launcher"],
   phases: SOURCES,
   check: SOURCES,
   language: SOURCES,
@@ -167,7 +163,6 @@ export interface Settings {
   readonly later?: readonly Inputs[];
   readonly ceiling?: readonly string[];
   readonly restore?: string;
-  readonly kernel?: string;
   /** The phases to apply, by name, in order. */
   readonly phases?: readonly string[];
   /** The settings of the shipped checks, by name, each value as written (`CHECK_SETTINGS` of next/launch/checks.ts). */
@@ -184,8 +179,6 @@ export type Resolved =
       readonly ok: true;
       /** The launcher's configuration. A ceiling no source sets grants nothing. */
       readonly configuration: Configuration;
-      /** The kernel variant's name, where a source sets it. The launcher's `Configuration` has no place for it. */
-      readonly kernel?: string;
       /** The language's name, where a source sets it. The launcher's `Configuration` has no place for it: a text is read before the launch. */
       readonly language?: string;
       /** The settings of the shipped checks that a source sets, each from the highest source that sets it. The launcher is handed the checks, not these. */
@@ -305,7 +298,6 @@ export function resolve(sources: Sources): Resolved {
   const later = from("later");
   const ceiling = from("ceiling");
   const restore = from("restore");
-  const kernel = from("kernel");
   const phases = from("phases");
   const language = from("language");
   const shape = shapeOf(phases?.value, inputSources.length === 0 ? undefined : inputs, later?.value, ceiling?.value ?? []);
@@ -338,7 +330,6 @@ export function resolve(sources: Sources): Resolved {
   return {
     ok: true,
     configuration,
-    ...(kernel === undefined ? {} : { kernel: kernel.value }),
     ...(language === undefined ? {} : { language: language.value }),
     check: check as CheckSettings,
     sources: [
@@ -347,7 +338,6 @@ export function resolve(sources: Sources): Resolved {
       ...entry("later", later),
       ...entry("ceiling", ceiling),
       ...entry("restore", restore),
-      ...entry("kernel", kernel),
       ...entry("phases", phases),
       ...checkSources,
       ...entry("language", language),
@@ -423,7 +413,6 @@ export function readProjectFile(file: string, text: string): SourceRead {
         else findings.push(`${file}: check is not an object from a check setting's name to its value, written as a JSON string`);
         break;
       case "restore":
-      case "kernel":
       case "language":
         if (typeof v === "string") settings[key] = v;
         else findings.push(`${file}: ${key} is not a name`);

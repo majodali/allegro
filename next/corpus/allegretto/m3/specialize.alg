@@ -1,6 +1,6 @@
 // The kernel's specialize, by its name: a function's body evaluated with
 // its parameters unknown, under a budget of steps, gives a function of the
-// same parameters that answers as the original (next/kernel/kernel.ts).
+// same parameters that answers as the original (next/kernel/machine.ts).
 // The emitter writes it as it writes the other kernel names, by the
 // maintainer's ruling of 2026-11-25.
 capability output

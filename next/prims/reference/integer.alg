@@ -30,9 +30,9 @@ export flipped(x) => changed(word(x))
 // sum's bits. So it is one bit longer than a. Where there is more than one
 // bit, `low` is the sum of the lower halves: its first bit is the carry into
 // the upper halves, and the rest are the lower bits of the answer.
-// `then` puts `low` first. Put off, the carries would be a chain 64 deep,
-// and the reference kernel, which evaluates by calling itself, gives no
-// answer for a chain that deep.
+// `then` puts `low` first. Put off, the carries would be a chain 64
+// deep, each waiting on the one below it. With `low` first the chain
+// is never built.
 sum_with_carry(a, b, carry) =>
   if bits.length(a) == 1 then (if a == b then a else carry) ++ ((a != b) != carry)
   else
@@ -79,8 +79,8 @@ export less(a, b) => if negative(a) == negative(b) then below(a, b) else negativ
 
 // The integer a less the integer b, wrapping. In two's complement, a - b is
 // a + (b with every bit changed) + 1. `then` puts the changed b first, so
-// that the sum does not find it put off at the bottom of its halving: found
-// there, it costs the reference kernel a third more of the host's stack.
+// that the sum does not find it put off at the bottom of its halving,
+// where it would be worked inside the sum.
 export difference(a, b) =>
   changed = flipped(b)
   then(changed, sum(a, changed, true))

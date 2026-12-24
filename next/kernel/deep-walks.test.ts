@@ -12,7 +12,7 @@
 // here.
 //
 // The walks of next/kernel/core.ts are called there, as
-// next/kernel/deep.test.ts calls the others: both kernels take them from
+// next/kernel/deep.test.ts calls the others: the kernel takes them from
 // the core. The walks of next/kernel/machine.ts are inside the machine and
 // are reached through `specialize`, on the machine kernel: one here, built
 // through the kernel's interface, and the others in

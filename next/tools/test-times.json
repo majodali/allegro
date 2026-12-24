@@ -37,7 +37,6 @@
   "next/kernel/fields.test.ts": 0.1,
   "next/kernel/hash.test.ts": 0.1,
   "next/kernel/kernel.test.ts": 5.3,
-  "next/kernel/reference.test.ts": 0.0,
   "next/kernel/saved-program.test.ts": 0.0,
   "next/kernel/walks.test.ts": 0.0,
   "next/launch/allegro.test.ts": 51.0,

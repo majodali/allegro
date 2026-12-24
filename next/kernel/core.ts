@@ -1,12 +1,11 @@
-// What a kernel does that is no evaluation, shared by both variants:
+// What the kernel does that is no evaluation:
 // symbols, handles, reading values, plain data, a module's content and
 // identity, marks, the key of a claim, building and describing, the
 // tally of claims, and the rewriting of expressions: tying names to a
 // scope, supplying values for names and putting arguments for parameters.
 //
-// Whose: the kernel stream (lane R). Taken out of next/kernel/kernel.ts on
-// 2026-11-20 with no change (docs/plans/book-pass.md section 9). The
-// reference kernel's evaluator is next/kernel/kernel.ts.
+// Whose: the kernel stream (lane R) (docs/plans/book-pass.md section 9).
+// The evaluator is next/kernel/machine.ts.
 
 import type { Cell, ClaimRecord, Declaration, Entry, Kernel, KeyDescription, Kind, Location, Observed, Outcome, Place, Rest, Specializing, Value } from "./interface.js";
 import { InterfaceError } from "./interface.js";
@@ -769,7 +768,7 @@ export const createCore = () => {
   let observer: ((seen: Observed) => void | "pause") | undefined;
   /** How many things were told after the one the observer answered "pause" to; undefined where it has not asked. */
   let toldSince: number | undefined;
-  /** What the kernel does when the observer asks for a pause. The reference kernel does nothing. */
+  /** What the kernel does when the observer asks for a pause: the evaluator says, by `pauseIs`. */
   let pauseAsked: () => void = () => {};
   const pauseIs = (asked: () => void): void => {
     pauseAsked = asked;
@@ -1707,9 +1706,8 @@ export const createCore = () => {
 
   /**
    * The part of the interface that evaluates nothing: constructing values, reading them,
-   * making a module, and the calls about keys, claims and outcomes. Both variants offer it
-   * as it is. What is left to a variant is evaluation: `scope`, `fill`, `waiting`,
-   * `evaluate`, `advance` and `current`.
+   * making a module, and the calls about keys, claims and outcomes. What is left to the
+   * evaluator is evaluation: `scope`, `fill`, `waiting`, `evaluate`, `advance` and `current`.
    */
   const shared: Omit<Kernel, "interfaceVersion" | "variant" | "fill" | "waiting" | "kept" | "evaluate" | "check" | "advance" | "current"> = {
 

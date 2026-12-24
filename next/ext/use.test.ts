@@ -15,9 +15,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { runTexts, type Ran } from "./run.js";
 
-// These tests run on the machine alone. The reference kernel evaluates on the host's stack, which the engine
-// outgrows, and next/kernel/reference.test.ts, which runs the kernel's tests on it, does not load this file.
-
 /** A module with two notations and the functions their parts read. */
 const RATIO = [
   "import change",

@@ -154,9 +154,9 @@
 // A program is emitted with the texts it imports by the bootstrap's driver
 // (next/bootstrap/driver.ts), or read with them by the engine where its
 // language is the standard language, and its records run by the launcher of
-// next/launch/launcher.ts on a kernel of the variant the caller gives,
-// by default the variant in use (`createKernel` of
-// next/launch/kernel-variant.ts), the imported ones loaded first, with the output capability, the timer capability, the
+// next/launch/launcher.ts on a kernel the caller's `createKernel` makes,
+// by default `createKernel` of
+// next/kernel/create.ts, the imported ones loaded first, with the output capability, the timer capability, the
 // HTTP capability, the check-output capability, the shipped primitives and
 // its inputs. It passes when its lines, its end, the lines printed before
 // each later phase and, where stated, its yielded keys, its summary, the
@@ -193,7 +193,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import type { Cell, CreateKernel } from "../kernel/interface.js";
-import { createKernel as variantInUse } from "../launch/kernel-variant.js";
+import { createKernel as theKernel } from "../kernel/create.js";
 import { encode, load, type SavedProgram } from "../kernel/saved-program.js";
 import { describeDriveFinding, drive, type ReadText } from "../bootstrap/driver.js";
 import { boundedReader } from "../launch/files.js";
@@ -612,7 +612,7 @@ export function endText(end: LaunchEnd): string {
  * the order they are loaded, as JSON round-trips them; or the driver's
  * findings, each as a person reads it and as its message alone.
  */
-export function emitted(text: string, file = "<text>", readText: ReadText = readUnder(ROOT), createKernel: CreateKernel = variantInUse): { program: SavedProgram; imports: SavedProgram[] } | { findings: string[]; messages: string[] } {
+export function emitted(text: string, file = "<text>", readText: ReadText = readUnder(ROOT), createKernel: CreateKernel = theKernel): { program: SavedProgram; imports: SavedProgram[] } | { findings: string[]; messages: string[] } {
   const r = drive(text, file, readText, createKernel);
   if (!r.ok) return { findings: r.findings.map(describeDriveFinding), messages: r.findings.map((f) => f.message) };
   const records = r.records.map((x) => JSON.parse(encode(x.program)) as SavedProgram);
@@ -631,7 +631,7 @@ export function yieldedKeys(
   program: SavedProgram,
   given: { inputs: Inputs; later: Inputs[] } = { inputs: {}, later: [] },
   imports: readonly SavedProgram[] = [],
-  createKernel: CreateKernel = variantInUse,
+  createKernel: CreateKernel = theKernel,
 ): { keys: (string | null)[] } | { problem: string } {
   const k = createKernel();
   const byHash = new Map([...shippedByName.values()].map((p) => [p.hash, p] as const));
@@ -703,7 +703,7 @@ export interface ProgramRun {
  * instead of the driver, on the engine reader's own kernel
  * (next/launch/engine-reader.ts); everything after the reading is the same.
  */
-export async function runProgram(text: string, file = "<text>", readText: ReadText = readUnder(ROOT), createKernel: CreateKernel = variantInUse): Promise<ProgramRun> {
+export async function runProgram(text: string, file = "<text>", readText: ReadText = readUnder(ROOT), createKernel: CreateKernel = theKernel): Promise<ProgramRun> {
   const pins = readPins(text);
   const problems: string[] = [];
   if (pins.end === undefined) problems.push("the program states no `// end:` line");

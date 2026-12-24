@@ -18,8 +18,8 @@ import floats
 // kept; rounding steps it to the next float or leaves it, by the last digit
 // kept, the first dropped, and whether any of the ten after it is a 1.
 // `then` puts `magnitude`, `shift` and `exponent_number` first: two of them
-// may hold a sum, and put off, one sum would be worked inside another, a chain
-// deeper than the reference kernel answers for on a small stack.
+// may hold a sum, and put off, one sum would be worked inside another: a
+// deep chain of sums that wait.
 nearest(negative, magnitude) =>
   shift = bits.slice(0, 0, 58) ++ integer.zeros_before(magnitude)
   digits = bits.slice(magnitude ++ 0, shift, 64)

@@ -2,7 +2,7 @@
 //
 // Whose: the kernel stream (lane R). Chunk K16 of docs/plans/book-pass.md
 // section 7, the remedy ruled on 2026-12-11. The function is `substitute` of
-// next/kernel/core.ts, which both kernels apply a function by.
+// next/kernel/core.ts, which the kernel applies a function by.
 //
 // What a call gives does not change, and neither do its steps, so the tests
 // here count how often a part is looked into: a structure whose entries say

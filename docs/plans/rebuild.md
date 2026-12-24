@@ -189,7 +189,7 @@ records it row by row.
 
 | Path | Holds | Lane |
 |---|---|---|
-| `next/kernel/**` | the reference kernel and its interface file | R |
+| `next/kernel/**` | the kernel and its interface file | R |
 | `next/prims/**` | the pure primitive functions that ship with the platform | R |
 | `next/ext/**` | extensions written in Allegro: the standard language, the parser engine, the module loader | R |
 | `next/decisions.json` | the decision map; each stream edits only its own rows | R and Q |

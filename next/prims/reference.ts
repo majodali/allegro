@@ -25,8 +25,7 @@
 //      other host code: an operator such as `+` stands for a shipped
 //      primitive and is found here.
 //   3. On every argument list of the primitive it agrees with the host
-//      code, on the machine kernel and on the reference kernel: both give
-//      the same bits, or both refuse. The reasons of two refusals are not
+//      code: both give the same bits, or both refuse. The reasons of two refusals are not
 //      compared (ruling R1 of the plan). A definition that does not end
 //      within BUDGET steps on a list does not agree on it (ruling R3).
 //
@@ -41,7 +40,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { emitted } from "../corpus/allegretto.js";
-import { createKernelOf, KERNEL_VARIANTS } from "../kernel/create.js";
+import { createKernel } from "../kernel/create.js";
 import type { Kernel, PrimitiveDeclaration, Value } from "../kernel/interface.js";
 import { load } from "../kernel/saved-program.js";
 import { shipped } from "./index.js";
@@ -60,9 +59,8 @@ export const BUDGET = 2_000_000;
  */
 export const STEPS_A_BYTE = 3_300;
 /**
- * The bytes of a text from which a list is checked on the machine kernel only (ruling S5 of that
- * plan): the reference kernel evaluates on the host's stack, which a definition that calls itself
- * once for each byte overruns. The texts written for that are of this length.
+ * The bytes of a text from which the suite's sample leaves a list out: the command that checks
+ * every list checks it. The long texts are of this length.
  */
 export const MACHINE_ONLY_FROM = 30_000;
 /** How many of a primitive's lists the suite checks, the refused ones besides. */
@@ -148,7 +146,7 @@ const places = (t: string): bigint[] => {
   return [...new Set([-1n, 0n, 1n, n - 1n, n, n + 1n])];
 };
 
-/** True for a list checked on the machine kernel only: one in which any text, whichever argument, has MACHINE_ONLY_FROM bytes or more. */
+/** True for a list the suite's sample leaves out: one in which any text, whichever argument, has MACHINE_ONLY_FROM bytes or more. */
 export const machineOnly = (args: readonly Arg[]): boolean => args.some((a) => "bytes" in a && a.bytes.length >= MACHINE_ONLY_FROM);
 /** The steps a definition is given for a list: STEPS_A_BYTE for each byte of its arguments, and never fewer than BUDGET. */
 export const budgetOf = (args: readonly Arg[]): number => Math.max(BUDGET, STEPS_A_BYTE * args.reduce((n, a) => n + ("bytes" in a ? a.bytes.length : 0), 0));
@@ -168,8 +166,8 @@ const nearlyUniform = text("a".repeat(MACHINE_ONLY_FROM - 1) + "b");
 
 /**
  * Lists with a text of MACHINE_ONLY_FROM bytes, for the primitives that read a text: (primitive,
- * the text, the place, the second text). A place of 0 is the start of the text. These are checked
- * on the machine kernel only, and the score says how many the reference kernel did not see.
+ * the text, the place, the second text). A place of 0 is the start of the text. The suite's sample
+ * leaves these out.
  * Not every list walks: no `text.byte` list does (669 to 2,807 steps, even at the last place), and
  * the `text.starts` lists with a long second text take about 11,500 steps. Those lists check that a
  * long text is accepted, not that a walk completes. The `text.span` and `text.until` lists walk.
@@ -311,7 +309,7 @@ function given(k: Kernel, fn: Value, args: readonly Arg[], steps: number): Given
   }
   // Both kinds of limit end as `limit`. A step limit spends the whole budget: a bulk charge() sets
   // spent = budget before it throws, so it never leaves steps over. A run that stopped with steps
-  // left was cut by the host: its stack, or another host range limit (the kernels turn every
+  // left was cut by the host: its stack, or another host range limit (the kernel turns every
   // RangeError into a limit, e.g. "Invalid array length" or "Invalid string length").
   if (r.ended !== "complete") return r.steps < steps ? { kind: "host" } : { kind: "limit" };
   if (r.refuted) return { kind: "refused" };
@@ -338,9 +336,9 @@ function shownGiven(g: Given, budget: number): string {
   }
 }
 
-/** What the host code of a primitive gives for an argument list, on one kernel. */
-export function hostGives(variant: string, primitive: Pure, args: readonly Arg[]): Given {
-  const k = createKernelOf(variant);
+/** What the host code of a primitive gives for an argument list. */
+export function hostGives(primitive: Pure, args: readonly Arg[]): Given {
+  const k = createKernel();
   return given(k, k.primitiveFunction(primitive), args, BUDGET);
 }
 
@@ -352,8 +350,6 @@ export interface Checked {
   readonly findings: string[];
   /** The lists checked. */
   readonly lists: number;
-  /** Of those, the lists the reference kernel did not see: they were checked on the machine kernel only. */
-  readonly unseen: number;
 }
 
 /**
@@ -363,42 +359,35 @@ export interface Checked {
 export function checked(primitive: Pure, definition: string, lists: readonly (readonly Arg[])[], read: (file: string) => string | undefined = readDefinitions, shown = 5): Checked {
   const file = `${DIR}/${primitive.name}.alg`;
   const e = emitted(definition, file, read);
-  if ("findings" in e) return { agrees: false, findings: e.findings.map((f) => `the text is refused: ${f}`), lists: 0, unseen: 0 };
+  if ("findings" in e) return { agrees: false, findings: e.findings.map((f) => `the text is refused: ${f}`), lists: 0 };
   const records = [...e.imports, e.program];
   const needed = [...new Set(records.flatMap((r) => r.needs.map((n) => n.name)))];
-  if (needed.length > 0) return { agrees: false, findings: [`a definition uses kernel primitives and other definitions only, and this one uses ${needed.join(", ")}`], lists: 0, unseen: 0 };
+  if (needed.length > 0) return { agrees: false, findings: [`a definition uses kernel primitives and other definitions only, and this one uses ${needed.join(", ")}`], lists: 0 };
   const findings: string[] = [];
-  for (const variant of KERNEL_VARIANTS) {
-    const k = createKernelOf(variant);
-    for (const r of e.imports) load(k, r, new Map());
-    const made = k.evaluate(k.expression(load(k, e.program, new Map()), []), { steps: BUDGET });
-    const entry = made.ended === "complete" && !made.refuted && k.kind(k.current(made.value)) === "structure" ? k.entriesOf(k.current(made.value)).find(([key]) => key !== null && k.kind(key) === "symbol" && k.symbolName(key) === "definition")?.[1] : undefined;
-    // An entry is evaluated when it is needed: it is needed here.
-    const fn = entry === undefined ? undefined : k.current(k.evaluate(entry, { steps: BUDGET }).value);
-    if (fn === undefined || k.kind(fn) !== "composed-function") {
-      findings.push(`on the ${variant} kernel the module exports no function named definition`);
-      continue;
-    }
-    const host = k.primitiveFunction(primitive);
-    let differ = 0;
-    for (const args of lists) {
-      // Such a list is checked on the machine kernel only (ruling S5), and counted below.
-      if (variant !== "machine" && machineOnly(args)) continue;
-      const budget = budgetOf(args);
-      const [wanted, got] = [given(k, host, args, budget), given(k, fn, args, budget)];
-      if (same(wanted, got)) continue;
-      if (++differ <= shown) findings.push(`on the ${variant} kernel, for (${args.map(shownArg).join(", ")}): the host gives ${shownGiven(wanted, budget)}, the definition ${shownGiven(got, budget)}`);
-    }
-    if (differ > shown) findings.push(`on the ${variant} kernel, ${differ - shown} more list(s) differ`);
+  const k = createKernel();
+  for (const r of e.imports) load(k, r, new Map());
+  const made = k.evaluate(k.expression(load(k, e.program, new Map()), []), { steps: BUDGET });
+  const entry = made.ended === "complete" && !made.refuted && k.kind(k.current(made.value)) === "structure" ? k.entriesOf(k.current(made.value)).find(([key]) => key !== null && k.kind(key) === "symbol" && k.symbolName(key) === "definition")?.[1] : undefined;
+  // An entry is evaluated when it is needed: it is needed here.
+  const fn = entry === undefined ? undefined : k.current(k.evaluate(entry, { steps: BUDGET }).value);
+  if (fn === undefined || k.kind(fn) !== "composed-function") return { agrees: false, findings: ["on the machine kernel the module exports no function named definition"], lists: lists.length };
+  const host = k.primitiveFunction(primitive);
+  let differ = 0;
+  for (const args of lists) {
+    const budget = budgetOf(args);
+    const [wanted, got] = [given(k, host, args, budget), given(k, fn, args, budget)];
+    if (same(wanted, got)) continue;
+    if (++differ <= shown) findings.push(`on the machine kernel, for (${args.map(shownArg).join(", ")}): the host gives ${shownGiven(wanted, budget)}, the definition ${shownGiven(got, budget)}`);
   }
-  return { agrees: findings.length === 0, findings, lists: lists.length, unseen: lists.filter(machineOnly).length };
+  if (differ > shown) findings.push(`on the machine kernel, ${differ - shown} more list(s) differ`);
+  return { agrees: findings.length === 0, findings, lists: lists.length };
 }
 
 /** The lists the suite checks: the ones the host refuses, and `SAMPLE` of the rest, spread over them. */
 export function sampleOf(primitive: Pure, lists: readonly (readonly Arg[])[]): (readonly Arg[])[] {
-  // The lists checked on the machine kernel only are for the command that checks every list.
+  // The long lists are for the command that checks every list.
   const short = lists.filter((l) => !machineOnly(l));
-  const refused = short.filter((l) => hostGives("machine", primitive, l).kind === "refused");
+  const refused = short.filter((l) => hostGives(primitive, l).kind === "refused");
   const rest = short.filter((l) => !refused.includes(l));
   const stride = Math.max(1, Math.floor(rest.length / SAMPLE));
   return [...rest.filter((_, i) => i % stride === 0).slice(0, SAMPLE), ...refused];
@@ -426,8 +415,6 @@ export interface Score {
   /** What was found of the others, by primitive. */
   readonly findings: Record<string, string[]>;
   readonly total: number;
-  /** The lists the reference kernel did not see, by primitive, where there are any. */
-  readonly unseen: Record<string, number>;
 }
 
 /** The score: of the shipped primitives, how many have a definition that agrees. `whole` checks every list; otherwise the suite's sample. */
@@ -435,16 +422,14 @@ export function score(whole: boolean): Score {
   const defined: string[] = [];
   const agree: string[] = [];
   const findings: Record<string, string[]> = {};
-  const unseen: Record<string, number> = {};
   for (const p of shipped) {
     const definition = definitionOf(p.name);
     if (definition === undefined) continue;
     defined.push(p.name);
     const lists = argumentLists(p.name);
     const c = checked(p, definition, whole ? lists : sampleOf(p, lists));
-    if (c.unseen > 0) unseen[p.name] = c.unseen;
     if (c.agrees) agree.push(p.name);
     else findings[p.name] = c.findings;
   }
-  return { defined, agree, findings, total: shipped.length, unseen };
+  return { defined, agree, findings, total: shipped.length };
 }

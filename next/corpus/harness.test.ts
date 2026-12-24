@@ -4,9 +4,8 @@
 // the report is built over a small corpus in memory. The mode `--next`
 // is tested on a report built from stub runs,
 // then over the committed Allegretto programs on the kernel `createKernel`
-// of next/launch/kernel-variant.ts gives: the machine, and the reference
-// where next/launch/reference-run.ts loads this file. The command's
-// `--kernel` is tested by spawning it.
+// of next/kernel/create.ts gives. The command's `--file` is tested by
+// spawning it.
 
 import { test } from "node:test";
 import * as assert from "node:assert/strict";
@@ -194,15 +193,9 @@ test("--next over the committed programs: no program fails, and every id a progr
   assert.deepEqual(report.findings, []);
 });
 
-test("--next takes --kernel: the programs run on the variant named, and a name that is no variant is refused before any program runs, exit 1", () => {
+test("--next takes --file: the one program named is run", () => {
   const harness = (...args: string[]) => spawnSync(process.execPath, ["--import", "tsx", "next/corpus/harness.ts", "--next", ...args], { cwd: ROOT, encoding: "utf-8", timeout: 60000 });
-  for (const variant of ["reference", "machine"]) {
-    const r = harness("--file", "next/corpus/allegretto/m3/sample.alg", "--kernel", variant);
-    assert.equal(r.status, 0, `${variant}: ${r.stdout}${r.stderr}`);
-    assert.match(r.stdout, /programs 1 run \(passing 1, failing 0\)/);
-  }
-  const refused = harness("--kernel", "neither");
-  assert.equal(refused.stdout, "");
-  assert.equal(refused.stderr, 'the setting kernel is "neither", which names no kernel variant: the variants are reference and machine\n');
-  assert.equal(refused.status, 1);
+  const r = harness("--file", "next/corpus/allegretto/m3/sample.alg");
+  assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+  assert.match(r.stdout, /programs 1 run \(passing 1, failing 0\)/);
 });

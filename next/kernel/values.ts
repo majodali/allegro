@@ -1,8 +1,7 @@
-// The representation both kernel variants share: the classes a value of
-// the kernel is an instance of, and the records an evaluation keeps.
+// The kernel's representation: the classes a value of the kernel is an
+// instance of, and the records an evaluation keeps.
 //
-// Whose: the kernel stream (lane R). Taken out of next/kernel/kernel.ts on
-// 2026-11-20 with no change (docs/plans/book-pass.md section 9).
+// Whose: the kernel stream (lane R) (docs/plans/book-pass.md section 9).
 
 import type { Declaration, Place, PrimitiveDeclaration, Rest } from "./interface.js";
 

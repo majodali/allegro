@@ -29,10 +29,6 @@ import type { Kernel, Value } from "../kernel/interface.js";
 
 const ROOT = "next/ext";
 
-// These modules are run on the machine. The reference kernel evaluates on the host's own stack, and a
-// map of fifty entries is already deeper than that stack allows: it ends such a run as out of budget.
-// So next/kernel/reference.test.ts, which runs the kernel's tests on the reference, does not load this file.
-
 /** Every `*.test.alg` under next/ext/, in name order. */
 function testFiles(dir: string): string[] {
   return fs

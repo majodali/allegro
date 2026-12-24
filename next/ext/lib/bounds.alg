@@ -36,8 +36,8 @@ within_in(right, made, allowed) => if kind(made) == `function then all_among(fou
 found(d, out) => if kind(d) != `structure then out else entries(d, 0, if is_part(d) then added(out, d) else out)
 entries(d, i, out) => if i == count(d) then out else onward(d, i, found(d[i], out))
 // What one entry added is counted before the next is read, so no entry
-// waits on all the entries before it: the reference kernel evaluates on
-// the host's stack, and a long description would outrun it.
+// waits on all the entries before it. A long description then makes
+// no long chain of entries that wait.
 onward(d, i, got) => if count(got) < 0 then got else entries(d, i + 1, got)
 is_part(d) => count(d) > 0 && named(key(d, 0), `form) && d.form == `capability
 // An entry with no key has [] for its key, which is told apart from no symbol.
