@@ -100,12 +100,6 @@ function readingKernel(): { readonly started: Started; readonly byIdentity: Read
   return { started: reading, byIdentity: shippedByIdentity };
 }
 
-/** Starts the reading kernel of this process where it is not started yet. Gives the steps starting took, 0 where it was started. */
-export function startReading(): number {
-  if (reading !== undefined) return 0;
-  return readingKernel().started.steps();
-}
-
 const nameOfPrimitive = (hash: string): string | undefined => [...shippedByName.values()].find((p) => p.hash === hash)?.name;
 
 /**

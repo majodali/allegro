@@ -10,8 +10,6 @@ is checked of it, and the argument lists it is checked on, are in
 `next/prims/reference.ts`. The plan is
 `docs/plans/reference-definitions-trial.md`.
 
-    npx tsx next/prims/reference-score.ts
-
 A text whose name is no primitive's is shared code: `integer.alg`
 holds what the definitions of the integer primitives stand on,
 `bytes.alg` what those of the text primitives stand on,

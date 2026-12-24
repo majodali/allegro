@@ -1925,4 +1925,3 @@ export const createCore = () => {
   };
 };
 
-export type Core = ReturnType<typeof createCore>;

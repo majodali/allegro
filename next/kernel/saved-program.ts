@@ -46,7 +46,6 @@
 import type { Declaration, Kernel, Place, Rest, Value } from "./interface.js";
 
 export const SAVED_PROGRAM_FORMAT = "allegro-saved-program";
-export const SAVED_PROGRAM_VERSION = 1;
 /** The version of a record with key slots or outcomes. `check2` accepts this and the first. */
 export const SAVED_PROGRAM_VERSION_2 = 2;
 
