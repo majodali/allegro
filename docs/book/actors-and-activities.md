@@ -116,8 +116,7 @@ evidence the parser just supplied:
 - from L1 — **Parser** (confirmed above), **Module loader** (the loading
   mechanism is L1 by ruling while typed module objects are L2, so the role is
   already stated separately from its collaborator), **Grammar registry**
-- from L2 — **Type system** (T2(a) confirmed: it initiates into the evaluator at
-  `types-std.ts:1122`, `1469`, `1636`), **Effect system**, **Totality
+- from L2 — **Type system** (T2(a) confirmed: it initiates into the evaluator), **Effect system**, **Totality
   analyzer**, **Proof kernel** (`pcp.ts` already names it *the Allegro
   verification kernel*, distinct from the authority Kernel)
 
@@ -240,10 +239,7 @@ the cached index (state), it chooses scan-versus-map at a measured threshold
 Included in the hierarchy per the maintainer's direction, at level 2.
 
 **`slots.ts` is a pure interface actor of the Engine** — not, as §3.6 said, a
-failure of T1. (The file is three since chunk C1 of B-112 (the four owed
-plane interfaces): `slot-accessors.ts`, `metadata.ts` and `capability.ts`,
-one per unit the interface served; `units.md` misalignment M5 (`slots.ts`
-was three units). The analysis below reads unchanged with that substitution.) It holds nothing and passes messages to internal activities,
+failure of T1. It holds nothing and passes messages to internal activities,
 which is exactly the second kind of boundary thing. The earlier reasoning
 ("its role cannot be stated without naming the Engine's representation")
 described a pure interface actor correctly and then concluded it was not an
@@ -412,8 +408,8 @@ than a generality the model happens to allow.
 
 ## 5. The exercise — four crossings we already understand
 
-Each is written the same way: the actors, the question, the interface as it
-exists, the gap, and the functional test that would cover it. Choosing four we
+Each is written the same way: the actors, the question, the gap, and the
+functional test that would cover it. Choosing four we
 already know the answers to is the point — it tests the model, not the code.
 
 ---
@@ -426,17 +422,8 @@ the subject and the calling Scope as evidence.
 **Question**: given a member key, an owning type, and the calling scope, does
 this access resolve — and to what?
 
-**Interface today**, and it is nearly right:
-
-```
-assertMemberReachable(type, fieldName, ctx, desc?) : void | throws
-typePrivilegedCtx(type, ctx)                       : StructureValue
-typeMemberDescriptor(type, name)                   : StructureValue | null
-getFallbackMember(ctx)                             : Value | undefined
-```
-
-This is the maintainer's original design intent — *`get_member` called with
-the member key, the owner and the calling scope* — already built. The scope
+The maintainer's original design intent is *`get_member` called with
+the member key, the owner and the calling scope*. The scope
 travels implicitly down the evaluation chain rather than as an argument, which
 V-R2 requires: the mediation context is a minted capsule, never the raw scope.
 
@@ -445,12 +432,6 @@ In §4.2's terms the activity does all three reference operations at once:
 reference** to it, and the evaluation **stores** that reference in the scope
 chain, where `scopeHoldsPrivilege` later walks for it. The evidence tested is
 possession of a reference, which is D42 restated.
-
-**Gap**: the interface is four functions with no name for the activity, so its
-supporting state leaked. `hasPrivateMembers`, `ownerShape`, `memberNameIndex`
-and `localMemberScope` are all host properties read through `as any` — 22
-accesses that exist because the activity has no surface to hold them. Naming
-the activity gives them one home instead of four expandos.
 
 **Functional test**: a private member resolves inside the declaring type's own
 member body and denies outside it, with denial static under PE when scope and
@@ -465,13 +446,6 @@ evidence that this activity is real.
 (responder).
 
 **Question**: is this user-supplied value the shape I require?
-
-**Interface today**: none. `grammar2/builder.ts` asks L0:
-
-```
-const lengthV = getSlotCount(ctx);
-if (!lengthV) throw `${primName}: value is not an Array (no length slot)`;
-```
 
 **Gap**: this is the model's clearest finding. L1 sits *below* the type
 system, so it cannot ask "is this an Array" of the only actor that knows —
@@ -506,15 +480,8 @@ the Engine reading its own representation, which §3.7 places one level down.
 
 **Question**: what does the engine privately know about this value?
 
-**Interface today**: `src/slots.ts` is the accessor layer and holds the
-registry, but only six of the ~31 host properties have accessors, all typed
-`any`, and 81 accesses bypass them entirely.
-
-**Gap**: the activity exists, has a home, and is not used. That is the most
-useful shape a finding can take, because it means the fix is population rather
-than design. The host-plane declaration plan (drafted 2026-09, not yet on
-main) is this activity's interface being generated from its registry — and
-that plan's own open question
+**Gap**: the host-plane declaration plan is this activity's interface being
+generated from its registry — and that plan's own open question
 (declare on the value interfaces, or on a separate host-plane interface
 reachable only through the accessor layer) **is exactly the actor-model
 question**: is host state part of the value's public surface, or is it a
@@ -534,9 +501,7 @@ revises.
   where `slots.ts` is the pure interface actor and `SlotView` an encapsulated
   one.
 - **Type system, Parser, Effect system and Totality analyzer reading Engine
-  state is a genuine crossing** at the Engine's boundary. Most of the 81
-  accesses are these — `types-std.ts`, `totality.ts`, `effects.ts`,
-  `grammar2/` — and their behaviour *is* observable through the caller: a
+  state is a genuine crossing** at the Engine's boundary. Their behaviour *is* observable through the caller: a
   refinement checked against the wrong abstract domain fails a refinement
   test.
 
@@ -615,144 +580,6 @@ test the other does not. *Mint capability* and *Attenuate capability* likewise
 differ: attenuation has a test (an attenuated writer refuses an out-of-scope
 field) that minting does not.
 
-### 5a.2 The remaining 27, with verdicts
-
-Vocabulary: **sound** (interface exists and is named) · **implicit**
-(behaviour right, interface unnamed) · **gap** (interface missing or wrong) ·
-**not built**.
-
-**Admission**
-
-- **Admit program** — UserCode → Parser → Engine. `evalSource` is the one
-  entry point. **Implicit**: the text path and the DAG path are not stated as
-  one activity with two source forms, and B-132 is the symptom — the parser
-  mints a *third* context representation that is neither `Structure` nor
-  Scope.
-- **Load module** — UserCode → Module loader → Type system. `ModuleConfig`,
-  `ModuleLoaderOptions`, `buildModuleObject`. **Gap, and a specific one**:
-  `layers.md` *rules* that the loading mechanism is L1 while typed module
-  objects and encapsulation are L2 — and `buildModuleObject` sits in
-  `src/modules.ts`, the L1 file, doing the L2 half. A ruled boundary with no
-  interface is a ruling that only review enforces.
-- **Register extension** — UserModule → Grammar registry. The `register_*`
-  primitives. **Sound**: the primitive set is the interface, and each has a
-  functional test.
-
-**Evaluation**
-
-- **Evaluate expression** — Engine, self-initiated and from Parser and Type
-  system. `EvalFn = (value, ctx) => Value`. **Sound in shape**, and its one
-  defect is already owned: `ctx` is typed `StructureValue`, which D49 and
-  its owner B-136 (Scope leaves `Value`)
-  corrects.
-- **Resolve symbol** — Engine → Scope. `scopeLookup`. **Sound.**
-- **Extend scope** — Engine, Type system → Scope. `scopeExtend`,
-  `scopeAssume`, `scopePrivilegeExtend`. **Sound**: three creation verbs,
-  each with its own test, each returning a reference to a new Scope actor
-  (§4.2).
-- **Construct value** — Type system → Kernel. The `__construct` slot,
-  `resolveDataSlots`, the invariant check. **Gap**: CE-R8 rules that a
-  construction-path invariant failure yields an error *value* while a contract
-  failure *halts*, and the split is deliberate — but the interface does not
-  express it. One path throws and one returns, through a surface whose
-  signature says neither.
-- **Resolve future** — Environment → Engine, as an event. `FutureManager`,
-  `resolveCell`, the dependency registry. **Sound**, and the system's clearest
-  non-request/response interaction (§4.2.4).
-
-**Policy**
-
-- **Declare type** — UserCode → Type system → Kernel. The kind recipe and the
-  meta-protocol registry. **Implicit**: the registry is the nearest thing to
-  an interface, and B-135 (what may live on the host plane) is what its
-  absence costs.
-- **Check declared constraint** — Type system → UserCode's value. Four code
-  paths sharing a severity model (a failed check halts, per CE-R1 (a
-  declaration is a contract)) and no surface.
-  **Gap**: the parameterization §4.1 predicted is not expressed anywhere.
-- **Infer effects** — Effect system → Engine. **Gap**, and see below.
-- **Check totality** — Totality analyzer → Engine. **Gap**, and see below.
-- **Check exhaustiveness** — Totality analyzer → Engine. **Implicit**, and
-  notable for its interaction pattern: CE-R8 makes the outcome an info
-  *notification*, so this activity's result is an event rather than a return.
-- **Register law** — Type system → Law registry. `lawObligationRecords()`.
-  **Sound**, with one property worth naming: the registry is process-global
-  and scoped per compilation by `boundTypeFilter`. In §4.2's terms a global
-  actor is handed a filter rather than being asked a scoped question.
-
-**Authority**
-
-- **Mint capability** — Kernel. `registerMetaField(spec, minted)` returns a
-  writer. **Sound**, and among the best-formed surfaces in the system; the
-  forgery battery is its test suite.
-- **Attenuate capability** — holder → Kernel. `channel_attenuate`,
-  brand-checked against `channelWriterFor`. **Sound** (D24).
-
-**Proof**
-
-- **Emit obligations** — Proof kernel → ExternalAgent. `extractObligations`,
-  `makeObligation`, `serializeObligation`. **Sound.**
-- **Check candidate** — ExternalAgent → Proof kernel. `parseVerdict`,
-  `buildVerdict`. **Sound.**
-- **Record authorship** — Proof kernel → ledger. `makeAuthorship`. **Sound.**
-
-All three share the property that makes them the exercise's **second
-calibration point**: PCP is the only interface in the system that is
-*serialized and versioned* (`pcp/1`, with a stated forward-compatibility
-rule). An interface that must survive a process boundary cannot be implicit,
-which is why these three are the best-specified activities Allegro has — and
-an argument that the model's value rises with the cost of getting the
-interface wrong.
-
-**Environment**
-
-- **Perform effect** — Engine → Environment. The effect-labelled primitives
-  (`print`, `delay`, `fetch`) plus the declared label set. **Implicit**: the
-  label names the capability, but there is no Environment interface object.
-  Swapping Node for the browser sandbox substitutes primitives rather than
-  supplying a different implementation of a stated interface — T1 holds in
-  spirit and nothing states it.
-- **Acquire host capability** — **Gap**: the current mechanism is
-  `futureManager` planted as a host expando on the root scope and read by a
-  chain walk, which is §5.3's crossing wearing a different hat.
-
-**Introspection**
-
-- **Inspect value** — ExternalAgent → Engine. `summarizeValue`,
-  `summarizeModule`, `renderModuleSummary`. **Implicit**, and it reads
-  `grammarValue` and `abstractDomain` through `as any` — §5.3's crossing
-  again.
-- **Report compilation** — Engine → ExternalAgent. `CompilationReport`,
-  `Notification`, `safetyGradeFor`. **Sound.**
-
-**Build** — Configure build · Run build phase · Generate target code ·
-Package. **All four not built.** There is no codegen, emit or package source
-in `src/`; T-build and T-backend are tracks with design and no
-implementation. The model can name the actors and has nothing to check.
-
-### 5a.3 The pattern the pass found
-
-Four entries came back marked separately — three **gap**, one **implicit** —
-for what looks like four reasons and is one. *Infer effects*, *Check
-totality*, *Acquire host capability* and *Inspect value* all store or read
-their result as **host state on the analysed value** instead of returning it
-across an interface: `inferredEffects` (9 accesses), `partial` and
-`decreasesMetric`, `futureManager`, `abstractDomain` (14).
-
-That is §5.3's crossing, so with it the cause covers **five of the
-thirty-one**. **An analyzer that writes its conclusion onto its subject has no
-interface, because there is no message.** The host-plane plan's Option B is
-the fix for all five at once, which is a stronger argument for it than §5.3
-alone made.
-
-The complementary observation is where the well-formed activities cluster.
-The metadata plane (§5.4), capability minting and attenuation, and all three
-proof activities are **sound** — and every one of them either crosses a trust
-boundary or crosses a process boundary. **Allegro's interfaces are well
-specified exactly where getting them wrong would be visibly unsafe, and
-implicit everywhere else.** That is not a criticism of the code; it is a
-statement of where the model has something to add.
-
 ## 6. What the exercise found
 
 1. **The model needed a definition of *actor* before it could be trusted**
@@ -815,7 +642,7 @@ statement of where the model has something to add.
    The four Check activities were the single largest redundancy, as §4.1
    predicted; two apparent redundancies were deliberately *not* collapsed
    because CE-R8 gives them different severities.
-14. **Four separately-marked entries turn out to have one cause** (§5a.3).
+14. **Four separately-marked entries turn out to have one cause**.
    *Infer effects*, *Check totality*, *Acquire host capability* and *Inspect
    value* all write or read their result as host state on the analysed value
    rather than returning it across an interface. **An analyzer that writes its
@@ -831,11 +658,6 @@ statement of where the model has something to add.
    and implicit everywhere else** — which is where the model has something to
    add.
 
-Tally over all 31 activities: **13 sound, 6 implicit, 8 gap, 4 not built**
-(the build track). `Read host state` counts as a gap at the Engine's boundary
-per §5.3's split; the four worked crossings contribute one sound (§5.4), one
-implicit (§5.1) and two gaps (§5.2, §5.3).
-
 So: **three of the four worked crossings are real, one is not, and one carries
 a design question the model resolves.** The more useful results are 1, 2 and
 14 — the model was asked three questions about its own boundaries and answered
@@ -846,7 +668,7 @@ proposed. That is the evidence for adopting it.
 
 1. **Adopt, extend, or drop.** No longer a sample: all 31 activities are
    worked (§5, §5a). The evidence is a tally, one structural finding that
-   explains a third of the register (§5a.3), and three self-corrections.
+   explains a third of the register, and three self-corrections.
 2. **Relationship to `concept-spine.md`.** That plan is active and defines
    concepts in dependency order. Actors and activities are structure rather
    than definitions, so this document cites the spine rather than duplicating
@@ -859,8 +681,8 @@ proposed. That is the evidence for adopting it.
 4. **Where the interfaces would live** if adopted — per-actor modules, or
    declarations checked by the boundary battery the way the plane invariants
    are. **Partly answered by D50 (2026-10)**: `units.md` §6 maps each actor
-   to the units that implement it and records thirteen misalignments
-   (the thirteen misalignments of its §6.1); an actor's interface is the
+   to the units that implement it and records the misalignments
+   of its §6.1; an actor's interface is the
    union of its units' exports, and
    the unit DAG is what the binder checks.
 5. ~~How fine the grain goes.~~ **SETTLED 2026-09** (§3.7): unlimited in
@@ -870,7 +692,7 @@ proposed. That is the evidence for adopting it.
    the code's shape; only four are placed by this document's evidence, and
    the rest owe the same check the parser got.
 7. ~~Whether the eight gaps become backlog items now.~~ **SETTLED 2026-09**:
-   all eight are filed. §5a.3's cluster is **B-135**/**B-137**, *Validate
+   all eight are filed. The host-state cluster is **B-135**/**B-137**, *Validate
    argument shape* is **B-133**, and the four the exercise found are
    **B-138** (the unenforced L1/L2 module ruling), **B-139** (*Construct
    value*'s two outcomes under one signature), **B-140** (*Check declared

@@ -1,7 +1,7 @@
 # Core types — the Allegro Standard roster
 
 > Tier 1 design doc. The ten core types shipped by the standard
-> extension (`src/types-std.ts`), with their method inventories.
+> extension, with their method inventories.
 > Promoted from the session bootstrap during the K-002 slim (B-095
 > chunk 3). Representation-level truth (carriers, flattened
 > structures, `dataOf`) is `docs/book/allegretto/structures.md` §2;
@@ -15,7 +15,7 @@
 - **Float** — IEEE 754 double. Arithmetic, comparison, toString, sqrt, pow, abs, floor, ceil, round, sin, cos, tan, log, log2, log10, exp.
 - **String** — UTF-8 encoded Bits. Concat (+), length, slice, indexOf, trim, startsWith, endsWith, includes, split, replace (all by default, optional count), toUpperCase, toLowerCase, charAt, repeat, toCharCodes, toString.
 - **Bool** — Int(0/1) with Bool type. Provided as `true`/`false` context bindings.
-- **Array** — Generic type `Array[T]`. Numeric-keyed structure — an array IS the Structure's entry sequence with every key null (B-120 E4, D48(a); the dense region and its lazily-materialized string-key view are both deleted). Element access via slots.ts `indexGet`; length via `getSlotCount`. length, get, map, filter, reduce, concat, slice. Element type inferred from contents. map/filter/reduce are Allegro ComposedFunctions (recursive, built via AST construction); length/get/concat/slice are primitives.
+- **Array** — Generic type `Array[T]`. Numeric-keyed structure — an array IS the Structure's entry sequence with every key null (B-120 E4, D48(a)). length, get, map, filter, reduce, concat, slice. Element type inferred from contents. map/filter/reduce are Allegro ComposedFunctions (recursive, built via AST construction); length/get/concat/slice are primitives.
 - **Object** — Typed Context. Field access via dot, keys, values, get.
 - **Function** — Generic type `Function[ParamTypes, ReturnType]`. Attached to typed function definitions. Supports type variable unification at call sites.
 - **UntypedFunction** — Wraps base language primitives entering standard context. Every value in standard mode has a type.
@@ -26,7 +26,7 @@
 ## Notes
 
 - Method dispatch: every method above resolves through `__members`
-  descriptors via `typeMethod` (see `type-system.md` §Meta-protocol);
+  descriptors (see `type-system.md` §Meta-protocol);
   operators route through the evaluator's `PRIM_TO_METHOD` mapping on
   the operand's shape.
 - `Array.map`/`filter`/`reduce` being Allegro ComposedFunctions (not

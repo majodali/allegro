@@ -1327,6 +1327,21 @@ the four rows of records removed earlier. Faults 1, 2 and 6 of
 and gone. A document that still names a removed path names
 history: the paths are in `scripts/doc-ref-gone.json`.
 
+**Built 2026-12-24, proposal 4**: the twelve mixed chapters cut
+to their design, in two pull requests. 7,515 lines before,
+5,583 after: 1,932 lines went, where §14.2 estimated 3,600. The
+estimate counted whole sections as the present tree's; read
+closely, many hold a ruling or a rule beside the account, and a
+passage whose class was unsure was kept. No `def-` anchor went.
+Three numbered sections went whole: the revalidation records of
+`contracts.md` (§9) and `totality.md` (§6), and "Measuring it"
+of `units.md` (§8).
+
+Open after it: `docs/book/allegretto/metadata-and-capability.ir.md`
+is the IR its chapter was rendered from. Its evidence is line
+ranges of removed files, and the chapter's cut left its render
+map stale.
+
 ### 14.5 Terms introduced
 
 No terms introduced.

@@ -12,7 +12,7 @@
 > [effect](../concepts.md#def-effect), the layer model in `../layers.md`
 > and the L3 contract in `README.md`.
 >
-> <a id="def-rung"></a>**Rung**: a demo package under `demos/`,
+> <a id="def-rung"></a>**Rung**: a demo package,
 > numbered from 1: a README naming what each scene shows, runnable
 > scenes the suite runs against their `// expect:` lines, transcripts of
 > halted builds.
@@ -23,15 +23,13 @@
 >
 > **Authority.** Tier 1. This chapter is the revalidation (B-079) of the
 > archived v1 design `docs/plans/archive/project-1-planning-dsl-design.md`
-> against `docs/book/allegretto/structures.md` and the code as of
-> 2026-10-25. Every pinned decision below was re-checked; where the code
-> has moved since the archive was written, the chapter says so. The
+> against `docs/book/allegretto/structures.md`.
+> Every pinned decision below was re-checked. The
 > rung it serves is rung 3 of the [demo ladder](#def-demo-ladder)
 > (`docs/plans/release-track.md` §5); the work plan is
-> `docs/plans/planning-pilot.md`. Each section carries the status tag
-> `../README.md` defines.
+> `docs/plans/planning-pilot.md`.
 
-## 1. What the pilot is for [designed]
+## 1. What the pilot is for
 
 Vision §4 states the Vivace hypothesis: application developers work in
 the highest-abstraction model that expresses their problem, the models
@@ -61,7 +59,7 @@ separable concern. Shape 1 is enough to drive the roadmap: everything
 the hypothesis claims about review artifacts, counterexamples and
 verification is testable without execution.
 
-## 2. The model [designed]
+## 2. The model
 
 <a id="def-plan"></a>
 ### 2.1 Plan
@@ -186,7 +184,7 @@ completed; a gap inside a composite stays a finding, because the
 composite is the author's unit of design. Ruled 2026-10-27 at stage D2.
 
 **The open plan and the plan obligation.** An *open plan* is declared
-with `plan NAME from CATALOG:` (`lib/planning_loop.alg`, chunk L1 of
+with `plan NAME from CATALOG:` (chunk L1 of
 B-187 (the planning loop, the next validating demo)): the `plan` form's
 body, bound without the `WellFormedPlan` annotation, so a gap does not
 halt the file. Its record holds the plan, the catalog's value and the
@@ -236,9 +234,7 @@ well-formedness, its bound and decisions, each catalog entry it uses and
 who proposed it, and its fixtures as admitted
 [promises](../../plans/planning-loop.md#def-promise). With `--transcript
 T.json`, `verify` puts a transcript's accepted entries back into the
-catalog with the loop's own splice and names their proposers. Rung 4
-scene 1, `demos/rung4/01-loop.alg` with its walkthrough `01-loop.md`,
-shows it end to end. Deferred: obligations beyond a gap (a budget miss,
+catalog with the loop's own splice and names their proposers. Deferred: obligations beyond a gap (a budget miss,
 another finding of `check_plan`), which the plan's ruling R1 (what a
 plan obligation is) kept for later evidence; a second model composed with this one, which the plan stages
 as SY1; and execution (Shape 2), which would let a promise be checked.
@@ -293,7 +289,7 @@ next attempt gets it:
   within the worker's time box, as when an estimate is an expression
   that never returns.
 
-## 3. The conventions [designed]
+## 3. The conventions
 
 Twelve decisions, settled iteratively in the archived design and
 re-checked here. Each is stated as pinned; the revalidation note says
@@ -305,10 +301,7 @@ what today's code has to say about it.
    `:` and an indented block is a node. `node`, `step`, `action` and
    `sub-plan` were tried and each had a downside; the empty keyword
    won. *Revalidation:* this makes the surface offside-rule syntax. The
-   grammar formalism carries the stateful terminals for it (§6); the
-   surface was staged after the library (plan, stage B) and built at
-   stage B1 (the surface) as the first offside-rule fragment in `lib/`
-   (`planning_grammar` in `lib/planning.alg`).
+   grammar formalism carries the stateful terminals for it.
 3. **Bracket form for constraints.** `[predicate]` after an identifier
    in an `inputs:` or `outcomes:` block constrains the value.
    *Revalidation:* a bracket constraint is a refinement over the
@@ -342,8 +335,7 @@ what today's code has to say about it.
     files it is the module system's `import` (`../extension/modules.md`):
     `Build: uses build_pipeline.BuildPipeline` borrows a plan declared
     in `lib/build_pipeline.alg` beside the using file, which the module
-    system resolves local-first. Confirmed at B2 (cross-file `uses`;
-    `tests/planning-split-demo.alg`): a module carries its `use` headers
+    system resolves local-first. Confirmed at B2 (cross-file `uses`): a module carries its `use` headers
     and its `plan` statements, the borrowed plan arrives checked, and
     its handler and estimates come with it. The archived item 4 closes.
 11. **Predicate fixtures are snake_case identifiers.** `[all_tests_pass]`,
@@ -367,7 +359,7 @@ what today's code has to say about it.
     and plans, built in the library; a surface form for it waits for a
     plan that needs one, as the `plan` form waited for stage A.
 
-## 4. What was tried and rejected [designed]
+## 4. What was tried and rejected
 
 - **Explicit dependency edges.** Rejected in favour of derived wiring;
   explicit edges duplicate what the types already say and drift from
@@ -381,7 +373,7 @@ what today's code has to say about it.
 - **Universal fan-in shorthand.** Deferred, not designed; the explicit
   aggregator is the current answer.
 
-## 5. The worked example [designed]
+## 5. The worked example
 
 `SoftwareRelease` is the canonical example and the design target for
 the library. It goes three deep in the `Deploy` branch, references a
@@ -518,8 +510,7 @@ plan SoftwareRelease:
 ```
 
 The two `fails:` lines were added at stage A4 (convention 4): the
-handlers are checked against them. `tests/planning-release-demo.alg` is
-this text, verbatim, built and checked through the surface. What a
+handlers are checked against them. What a
 reader should be able to check by eye, and the kernel will check
 mechanically (§7): every input of every node is produced by an
 earlier outcome or by the plan's inputs; `Validate` is the explicit
@@ -527,26 +518,10 @@ fan-in; `Build`'s outcomes are `BuildPipeline`'s; the `HealthCheck`
 retry contributes five times its estimate to the budget rollup; both
 handlers produce the outcome of the composite they sit in.
 
-## 6. What Allegro provides today, checked [implemented]
+## 6. What Allegro provides today, checked
 
 The archived design listed what the pilot would and would not push on.
-Re-checked against the code at 2026-10-25:
-
-| The pilot needs | Today | Where |
-|---|---|---|
-| Record types with methods and laws | `Type.define({...}, Interface)`; the units DSL's `Quantity` is the model; the planning types (`Plan`, `PlanNode`, `Port`, `Fixture`, `Estimate`, `Retry`, `Handler`) exist since stage A1 | `lib/planning.alg`, `lib/units.alg`, `../standard/type-system.md` §3 |
-| Constraints on values | refinement types (`Int & p`), `Refinement.define`, guarded construction (`Type.define({...}) & _.field >= 0`, D32) | `../standard/core-types.md`, `../standard/contracts.md` |
-| Grammar extension from a library | `grammar { rule … expr_form … stmt_form … }`, activated by `use NAME`; libraries and top-level files share one pipeline | `../extension/grammar.md` §4, `lib/units.alg`, `lib/proven.alg` |
-| Offside-rule blocks | the formalism's `NEWLINE`/`INDENT`/`DEDENT` terminals exist in the engine and, since stage B1, are reachable from a library's `grammar { }` by name; `planning_grammar` is the first fragment to use them (`SAMELINE` is still unimplemented and unneeded) | `../grammar-formalism.md` §5, `../extension/grammar.md` §4 |
-| Custom analyzers in Allegro | the planning checks are one (`check_plan`, stage A2), a pure library over the plan value in the manner of `lib/grammar-analyzer.alg`; failures are error values with domain text (`validate`), or halts through the `WellFormedPlan` annotation. A refinement predicate's callees must be total: every walk over the node tree is `assume terminates`, because no verified `decreases` metric describes a walk into a child list | `lib/planning.alg`, `lib/grammar-analyzer.alg`; `../process.md` §6 on CE-R8; `../standard/totality.md` |
-| Quantities for estimates and budgets | durations are the units DSL's `Duration` (R2: `30 min` with `use units`); effort and money are the planning library's `Effort` (`person_hours(n)`) and `Money` (`money(n, currency)`) (R1), records with their own arithmetic in the manner of `Quantity`, so a mismatch is an error in planning vocabulary; the rollup and the budget check exist since stage A3 | `lib/units.alg` (rung 2, B-092), `lib/planning.alg` |
-| Compile-time checks inside libraries | proofs, effects, exhaustiveness and termination fire in libraries as in user code | `../extension/modules.md` |
-| Cross-file references | `import NAME` with local-then-system resolution; `use NAME.MEMBER` | `../extension/modules.md` |
-| Domain-specific failure rendering | **present since stage C1**: a refinement predicate that answers an error value explains the refusal in its own words at every refusal site, and `well_formed` does, so a `plan` statement that does not check halts with the findings in planning vocabulary | `../standard/contracts.md` §7 ("A predicate can say why"); B-081 (counterexample legibility) for what remains |
-| Solution finding | **not present** | plan, stage D |
-
-Six findings from the check, the last three made by stages A2 and A3
-while building the checks:
+Two findings from the check:
 
 - **Estimates are quantities, and two of the three measures are not
   SI.** Wall-clock duration is the units DSL's time dimension. Effort
@@ -559,50 +534,10 @@ while building the checks:
   question and not a planning one; durations reuse the units DSL, which
   is the bridge from rung 2. `est(3 m, …)` is refused as "a duration is a
   time quantity such as 30 min, not a length quantity (3 m)".
-- **The surface syntax is the first offside-rule fragment.** The
-  engine had the terminals; no `grammar { … }` block in `lib/` used
-  them. Built at stage B1; it surfaced three engine gaps, each closed
-  in the chunk: the EBNF mini-grammar had no way to name a layout
-  terminal (now `INDENT`, `NEWLINE`, `DEDENT` by name, treated as
-  explicit whitespace by the interleave); a statement form could not
-  declare a binding (now `binding_decl(name, value, type)`, the
-  expansion `plan NAME:` uses); and a label's matched text was a bare
-  Bits, typed by its length, so an eight-byte node name read as an
-  integer (now a string literal). One more, a template's `none` arriving
-  pre-typed in the consumer's tree, is in the changelog.
 - **Well-formedness has two enforcement shapes available**, and the
   pilot uses both (§7).
-- **Short-circuit `&&` and `||` were wrong when the right operand was a
-  call.** `p && f(x)` was true whatever `f` answered and `p || f(x)` was
-  false whatever `f` answered, because the operators unwrapped the
-  right-hand thunk by evaluating its body, which hands back the tail-call
-  sentinel for a call in tail position. Fixed in stage A2 (they apply the
-  thunk); pinned in `tests/logical.alg`.
-- **A kernel fault on one shape of call.** A function that binds the
-  result of an inline filter-then-map chain locally and then uses the
-  binding more than once, under a method call, an index and a lambda,
-  failed with "`type_dispatch` has unresolved stub". Filed as
-  **B-152** (the kernel fault on one call shape) with the pair and fixed
-  in a bounded chunk after stage A3: the parser leaves primitive stubs
-  that `resolvePrimitives` replaces, and it skipped a stub it had already
-  seen under another parent, although a local binding substituted into
-  several use sites puts one stub under several expressions. The stub is
-  resolved before the seen check now; pinned in `tests/functions.alg`;
-  the library's workarounds are gone.
-- **A local binding of an `if` or `when` whose chosen branch was a call
-  held a pending call, not a value.** `y = if c then f(x) else 0` bound
-  the evaluator's tail-call sentinel as `y`, and every later use of `y`
-  crashed the evaluator. The tail-call marking marks every branch thunk's
-  body as a tail position, and `if` and `when` evaluate that body in
-  place, so a branching expression that was not itself in tail position
-  passed the sentinel on as its value. Fixed at stage A3 in the evaluator
-  (`src/evaluator.ts`): a sentinel may leave an expression only when that
-  expression is in tail position, and the marking descends through the
-  body wrappers so a typed function's `if` keeps its tail-call
-  optimisation. Pinned in `tests/functions.alg`. Distinct from B-152,
-  which reproduces with the fix in place.
 
-## 7. Well-formedness: what is checked and how [designed]
+## 7. Well-formedness: what is checked and how
 
 The checks, each a property of the graph:
 
@@ -629,8 +564,7 @@ readings were settled on the way, both by the worked example:
   requirement: its producer must carry the same fixture, or the edge is
   incompatible. Since chunk L5 of B-187 (the planning loop, the next
   validating demo), `allegro verify` names each fixture of a plan value
-  in the assumption ledger as an admitted promise, never discharged
-  (`plan_ledger` in `lib/planning_loop.alg`).
+  in the assumption ledger as an admitted promise, never discharged.
 - **Every node outcome is consumed or declared.** An outcome a sibling
   does not consume and the scope does not declare is reported; the
   example has none, and a plan that wants a side outcome declares it.
@@ -721,9 +655,7 @@ checks of every scope above a choice read the same for every resolution:
 they run once, over the template, and each option's own graph is checked
 once and charged to the resolutions that pick it. A candidate re-checks
 only the budgets and the handlers of the scopes above its picks. The
-semantics are D1's exactly; the cost per resolution halved at the sizes
-measured, and the library's load time, not the search, is what a demo
-spends its seconds on. `solve_from(plan, catalog)` completes, then
+semantics are D1's exactly. `solve_from(plan, catalog)` completes, then
 resolves: every completion that closes the gaps becomes a template, every
 resolution of every template a candidate, and the best well-formed one
 is the `Solution`, whose record now opens with the completion steps
@@ -741,7 +673,7 @@ a candidate that fails, not a plan the search quietly drops.
 The kernel's residuals and interval domains were weighed at D2 and not
 taken. Leaving the choices unresolved and reading an interval off the
 residual rollup would need interval arithmetic over quantities (today's
-`IntervalDomain` in `src/refinements.ts` is over `Int` predicates on one
+`IntervalDomain` is over `Int` predicates on one
 parameter), predicate propagation onto residuals (B-098), and a surface
 that reads the knowledge back; and it would give a bound, not a
 selection: it can refute a template but cannot pick a resolution. The
@@ -784,7 +716,7 @@ together when its type is imported. What B-081 (counterexample
 legibility) still holds: the `inspect` channel, the call-site origin
 (B-057), and rendering the refused value itself.
 
-## 8. Open questions [designed]
+## 8. Open questions
 
 Carried from the archived design, with two added by the revalidation:
 
@@ -813,98 +745,11 @@ Carried from the archived design, with two added by the revalidation:
   resolutions, when a template outgrows enumeration; a surface form for
   catalogs; completion inside a composite.
 
-## 9. Status and pointers [partial]
+## 9. Status and pointers
 
-Stage A, the library, is built (A1 to A4), and B1, the surface:
-`planning_grammar` in `lib/planning.alg` is the `plan NAME:` form of §5,
-and `tests/planning-release-demo.alg` is the worked example verbatim
-through it. `lib/planning.alg` holds the
-types as records, the constructors (`leaf`, `composite`, `uses`, `plan`,
-the `with_*` builders including `with_failure`, `handler`, `retry`, `est`,
-`budget`, `port`, `port_where`, `fixture`), the measures (`person_hours`,
-`money`; durations from `lib/units.alg`), the queries (`node_count`,
-`leaf_count`, `node_names`, `find_node`, `handler_count`, `rollup`,
-`rollup_bound`, `unhandled_failures`, `escalations`), the one-line
-renderings, and the checks: wiring derivation (`producers_of`,
-`scope_edges`), the four graph checks, the budget check (`check_budget`),
-handler validity (`check_handlers`), `check_plan`, `plan_errors`,
-`well_formed`, `validate` and the `WellFormedPlan` type.
-`tests/planning-core-demo.alg` builds the `BuildPipeline` sub-plan of §5
-by hand; `tests/planning-checks-demo.alg` builds the whole worked example,
-checks it clean through both enforcement shapes, and refuses five plans
-each broken in one way; `tests/planning-budget-demo.alg` builds it with
-every estimate and retry, discharges its budget, and refuses it under a
-tighter one, a composite under a duration budget, a plan over a money
-budget, and wrong measures at the point they are written;
-`tests/planning-handlers-demo.alg` checks both handlers as graphs,
-renders every failure's escalation, shows the bound with handlers, and
-refuses three handlers each wrong in one way. Plans are values: two plans
-built the same way are equal, and `instanceof` names their types. The
-stages surfaced four substrate findings (§6): `Array.length` untyped
-(fixed, A1), short-circuit operators wrong with a call on the right
-(fixed, A2), a kernel fault on one call shape (B-152, fixed in its own
-chunk after A3), and a local binding of a branching expression holding a
-pending call (fixed, A3). Stage B is complete:
-`tests/planning-split-demo.alg` borrows `BuildPipeline` from
-`tests/lib/build_pipeline.alg` through `import`. Stage D1 built choices
-and `solve` (§2.7, §7): `tests/planning-solve-demo.alg` solves the
-worked example with `Test` and `Deploy` as choices under three budgets
-and refuses unsound choices. Two more substrate findings, both fixed in
-that chunk: a library's `when` pattern variable was looked up in the
-calling file's scope, and a local binding's expression was shared
-between its use sites so a tail mark at one leaked a pending call at
-another. Stage D2 built completion from a catalog (§2.8, §7):
-`tests/planning-complete-demo.alg` completes an order with its last step
-missing from a catalog of leaves, a choice and a borrowed plan, solves it
-under a deadline, and refuses it at a dead end, at the depth, over the
-budget and for an unsound completion; the enumeration now checks the
-template once. Stage C1 made the refusals explain themselves:
-`well_formed` answers an error value with every finding, and the `plan`
-statement's halt carries it (§7; the halt test in
-`src/test/language.ts`). Stage E1 packaged the rung: `demos/rung3/`
-holds two suite-validated scenes with their break-it halts, and the
-public story is `docs/messaging.md`'s rung-3 section. Not yet built: the rest of B-081
-(counterexample legibility) beyond the refusal sites, branch-and-bound
-when a template outgrows enumeration.
-The planning loop (B-187 (the planning loop, the next validating demo),
-plan `docs/plans/planning-loop.md`) began at its chunk L1:
-`lib/planning_loop.alg` declares the open plan and builds its plan
-obligations (§2.8), `src/pcp.ts` lists them through `allegro
-obligations`, and `tests/planning-loop-obligations.alg` pins an open
-plan, its obligation, the depth stop and the plan closed by a
-hand-written catalog entry. Chunk L2 added the catalog's surface form,
-`catalog NAME:`, and the kernel's answer in the open plan (§2.8);
-`src/pcp.ts` splices a proposal into the catalog and judges it, and
-`allegro verify --obligation` judges a plan obligation;
-`tests/planning-loop-proposals.alg` pins three proposals and their
-answers; §2.9 is the proposer's output contract. Chunk L3 made the
-worker in `pcp/llm-worker.ts` one loop for theorems and plan
-obligations: it sends §2.9 as the system prompt for a plan obligation,
-splices each reply into the catalog and asks again with the kernel's
-refusal, and `allegro prove --proposals FILE.md` runs it from prepared
-proposals without a key. Chunk L4 gave each turn a time box: a turn
-whose check does not finish in time (30 s by default) is refused as a
-timeout and the loop goes on; `allegro prove --transcript FILE.md`
-records a run turn by turn, and `demos/rung4/transcripts/` holds the
-first, the scripted loop on `tests/planning-loop-proposals.alg`;
-`allegro prove --proposer claude-code` runs the loop through Claude
-Code's scripted mode on a Claude subscription. Chunk L5 brought the
-plan values to the verdict: `plan_ledger` in `lib/planning_loop.alg`
-answers, for a plan, a solution or a solved open plan, its
-well-formedness check, its fixtures as promises, and a solution's bound,
-decisions and catalog entries with their authors; `allegro verify` lists
-the fixtures in the assumption ledger as admitted promises ("rests on 6
-admitted" on `demos/rung3/02-solve.alg`) and the records under `plan
-ledger:`, and `allegro inspect` prints each record's lines under its
-binding. Chunk L7 packaged the loop as rung 4 scene 1 (§2.8):
-`demos/rung4/01-loop.alg` (suite-pinned, with a break-it halt), its
-walkthrough `01-loop.md` (`obligations`, `propose`, the scripted loop
-and the maintainer's run with a language model, each refused once and
-accepted once), and the transcripts, which a test reproduces;
-`allegro prove` skips a theorem the file does not declare (a library's
-law) before any request, and `allegro verify --transcript T.json` names
-the loop's proposers in the plan ledger. L6 (the rest of B-081) was
-dropped: both loops converged from the refusal text alone.
+Plans are values: two plans
+built the same way are equal, and `instanceof` names their types.
+
 The work plan, its stages, the rulings it asks for and its chunk log are
 `docs/plans/planning-pilot.md`. The backlog items are B-079 (this
 revalidation), B-151 (the pilot's stages), B-081 (legibility, deferred),

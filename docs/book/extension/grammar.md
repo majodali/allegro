@@ -6,9 +6,9 @@
 > decisions, goals, and known corrections that aren't part of the formalism
 > spec itself.
 
-## 1. Current architecture [implemented]
+## 1. Current architecture
 
-Allegro source is parsed by the grammar2 engine (`src/grammar2/`): a
+Allegro source is parsed by the grammar2 engine: a
 scannerless recursive parser with memoization, Warth-style left recursion,
 and stateful indent terminals, over a base grammar expressed as data with
 stratified precedence levels. Runtime grammar extension merges user
@@ -16,8 +16,7 @@ fragments (`grammar { … }` blocks activated by `use`) into the base via
 level insertion and rule surgery, with cross-fragment conflict validation.
 
 The precedence levels are specified left-recursively but do not run that
-way (B-157 P7 (the ladder without left recursion)). `LEVELS` in
-`src/grammar2/base-grammar.ts` writes each binary level as `self OP
+way (B-157 P7 (the ladder without left recursion)). `LEVELS` writes each binary level as `self OP
 tighter | … | tighter`, and fragment merging edits that specification.
 `ladderLevels` then rewrites each left-recursive level into a repetition,
 `tighter (OP tighter)*`, and the postfix level into `atom (call | dot |
@@ -33,8 +32,7 @@ Left recursion grows a seed: when a rule re-enters itself at the same
 position P, the engine re-runs it with the last result as the seed until
 the match stops getting longer. Before each growth step an invalidation
 round removes the memo entries at P that could be stale, and only those
-(B-157 P5 (dependency-tracked invalidation), `invalidateAtPos` in
-`src/grammar2/engine.ts`). An entry is marked *dependent* when its
+(B-157 P5 (dependency-tracked invalidation)). An entry is marked *dependent* when its
 evaluation read a seed at P, or hit an entry at P that is marked; the
 engine counts those two events per position and compares the count
 before and after each attempt. Failed attempts carry the mark too. The
@@ -55,10 +53,6 @@ left-recursion algorithm ("Packrat Parsers Can Support Left Recursion",
 stack. It still over-approximates: a settled inner head at P and its
 readers are removed too, so the growth iterations are unchanged.
 
-The Earley parser (`src/parser.ts`, `src/grammar-ext.ts`) remains only for
-standalone user-defined grammars via the `grammar_*` combinator primitives;
-its retirement in favor of `grammar2_*` is a tracked backlog item.
-
 ## 2. Known corrections (accreted behavior ≠ intended design)
 
 These record maintainer rulings from the 2026-06 review; the redesign
@@ -76,8 +70,7 @@ itself is the subject of a dedicated parser design discussion.
   `@prec`/`@assoc` operative, precedence-cycle checking over the merged
   constraint set — is design-discussion scope.
 - **Tree-builder child access should be label-directed, not positional
-  search.** [under revision] The positional `find`-style heuristics in
-  `src/grammar2/tree-builder.ts` have produced real bugs; labeled-child
+  search.** [under revision] The positional `find`-style heuristics have produced real bugs; labeled-child
   extraction (already used for user rules) is the target model.
 
 ## 3. Design goals [designed]
@@ -98,7 +91,7 @@ itself is the subject of a dedicated parser design discussion.
   exists outside the repo and is explicitly deferred until Allegro feature
   work is done.
 
-## 4. Runtime grammar extension — recorded decisions [implemented]
+## 4. Runtime grammar extension — recorded decisions
 
 Decisions from the Phase 6/7 extension work that shipped but weren't part
 of the formalism spec (recovered from the archived Phase 6 plan in the
@@ -147,8 +140,7 @@ is tracked in the BACKLOG revalidation register.
   (`grammar-formalism.md` §5), not productions. The whitespace
   interleave treats them as explicit, so no `ws_any` is inserted beside
   them; write `hws` before one when horizontal whitespace or a comment
-  may precede the newline (`"inputs:" hws INDENT …`). The planning DSL's
-  `plan NAME:` is the first offside-rule fragment in `lib/`.
+  may precede the newline (`"inputs:" hws INDENT …`).
 - **A statement form may declare a binding (B-151 B1).** A `stmt_form`
   whose expansion is `binding_decl(name, value[, type])` becomes a
   binding of `name` (an identifier part, or the matched text of a regex
