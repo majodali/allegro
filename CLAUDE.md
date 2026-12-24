@@ -76,6 +76,8 @@ npm run allegro -- run|check|test <file.alg>           # run a text
 npm run launch                      # run a saved program
 npm run emit                        # the bootstrap's emitter
 npm run bench:next                  # time the kernel on the speed programs
+npm run measure                     # what the code under next/ measures: lines, long
+                                    #   functions, repeats, spare exports, casts (not a gate)
 npx tsx next/ext/reading-score.ts --keep               # regenerate the kept
                                     #   readings after a change to a library text
 npm run lint:docs:check             # anchored links resolve, no forward reference

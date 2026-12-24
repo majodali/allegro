@@ -1,7 +1,7 @@
 {
   "name": "allegro",
   "version": "0.1.0",
-  "description": "A programmable language platform where every claim about your code resolves to a visible proof strength \u2014 humans and AI agents verify through the same kernel.",
+  "description": "A programmable language platform where every claim about your code resolves to a visible proof strength — humans and AI agents verify through the same kernel.",
   "private": true,
   "license": "CC0-1.0",
   "author": "",
@@ -26,11 +26,13 @@
     "launch": "tsx next/launch/terminal.ts",
     "allegretto": "tsx next/launch/allegretto.ts",
     "allegro": "tsx next/launch/allegro.ts",
-    "bench:next": "tsx next/corpus/speed/bench.ts"
+    "bench:next": "tsx next/corpus/speed/bench.ts",
+    "measure": "tsx next/tools/measure.ts"
   },
   "devDependencies": {
     "@types/node": "^25.5.0",
     "esbuild": "^0.28.0",
+    "ts-compiler": "npm:typescript@^5.9.3",
     "tsx": "^4.23.12",
     "typescript": "^7.0.2"
   }
