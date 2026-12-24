@@ -14,10 +14,7 @@ enforce.
 
 ## Status convention
 
-`concepts.md` uses its own per-entry **Delta** row instead of a status tag:
-an entry states what the concept is and what the code does, and the delta
-between them is either empty or owned by a backlog item. Everywhere else,
-every section is tagged with its implementation status:
+Where a section is tagged, the tag is its implementation status:
 
 - **[implemented]** — shipped and tested; the doc describes current behavior
 - **[partial]** — partly shipped; the doc says which parts
@@ -54,7 +51,7 @@ A term has one definition site, a heading preceded by
 | I.7 | `layers.md` | Layer model, capability tracks, milestone register |
 | I.8 | `units.md` | The implementation as the smallest independent units in a narrow DAG (D50/D51): decisions per unit, today's files mapped, the `Value` contract/kinds/assembly split, actors↔units misalignments, the move ledger. Measured by `scripts/analyze/index.ts units` |
 | I.10 | `actors-and-activities.md` | **Study, not settled design**: actors, the activity inventory, four worked crossings. Adoption is an open ruling |
-| I.11 | `concepts.md` | **The definitional spine.** Part 0: requirements, specification choices, implementation choices, in the four-part entry shape. T0 to T5: every salient concept in dependency order (definition, rationale, as implemented, delta). Its analyses are the record `../records/concepts-analyses.md` |
+| I.11 | `concepts.md` | **The definitional spine.** Part 0: requirements, specification choices, implementation choices, each with its level, definition and rationale. T0 to T5: every salient concept in dependency order |
 
 ## Part II: the units, in dependency order
 
