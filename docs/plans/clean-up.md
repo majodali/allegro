@@ -1307,6 +1307,9 @@ After these the book is about 12,000 lines where it is 21,000.
 7. **Comments across `next/`**, item 5 of §14.1: fold into
    item 3 of §4, in part two. Recommended: approve.
 
+**Ruled 2026-12-24**: all seven approved as recommended. Ask 6
+stays open in one respect: who amends `docs/book/process.md`.
+
 ### 14.5 Terms introduced
 
 No terms introduced.
