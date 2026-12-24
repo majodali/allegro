@@ -1356,6 +1356,10 @@ the removed check, which its chapter no longer renders.
 `docs/documentation-census.md`, a census taken on 2026-10-16,
 lists documents that are gone.
 
+**Ruled and built 2026-12-24**: the two IR files, the preface's
+review record and the documentation census are removed. The
+chapters stand as written.
+
 ### 14.5 Terms introduced
 
 No terms introduced.
