@@ -22,7 +22,7 @@ extension — no host back-doors. The kind recipe re-deriving Effect and
 Proof with zero hand-rolled residue is the exit criterion
 (structures-implementation Phase 6).
 
-## Invariants (boundary-tested)
+## Invariants
 
 - Every value in Standard mode has a type; no implicit fallback in typed
   operators.
@@ -38,8 +38,6 @@ Proof with zero hand-rolled residue is the exit criterion
 
 ## Documents
 
-- `type-system.md` — meta-types, definition mechanisms, meta-property
-  registry
 - `effects.md` — effect system schema, lattice, inference, subversion
 - `pattern-matching.md` — `when/is/then`, destructuring, guards
 - `totality.md` — discharge spectrum (D34), the divergence analyzer,

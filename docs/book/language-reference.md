@@ -1,14 +1,12 @@
 # Allegro language reference — syntax by example
 
 > Tier 2 consumable (like `getting-started.md`). The complete surface
-> syntax of the base language and Allegro Standard, by example. Lifted
-> from the session bootstrap when it was slimmed to a pointer under
-> methodology rule K-002 (the bootstrap is a pointer), during
-> B-095 (methodology adoption);
-> semantics and design rationale live in `docs/book/` — this file is
-> the syntax quick-reference. Every construct here is exercised by the
-> literate demos in `tests/*.alg` (validated via `// expect:` comments)
-> and most are runnable in the sandbox at allegrolang.org.
+> syntax of the base language and Allegro Standard, by example.
+> Semantics and design rationale live in `docs/book/`; this file is
+> the syntax quick-reference.
+>
+> The tree does not yet run all of what this file shows:
+> `getting-started.md` says what runs today.
 
 ## Base Parser Syntax
 

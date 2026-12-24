@@ -1,25 +1,22 @@
 # Effect system — design
 
 > Tier 1 design doc. Status tags per `docs/book/README.md`.
-> Implementation: `src/effects.ts`, `src/types-std.ts` (Effect meta-type),
-> evaluator propagation in `src/evaluator.ts`; surface in `lib/effects.alg`.
 
 ## 1. Settled architectural commitments
 
-1. **Effects are values of type `Effect`** [implemented] — not a parallel
+1. **Effects are values of type `Effect`** — not a parallel
    namespace, not flat string labels (the Phase D1 flat-label representation
    is the degenerate case: an Effect with no members and no parameters). The
    existing value/type/generic/member-dispatch machinery does the rest.
-2. **`pure` and `opaque` are core absolutes** [implemented] — lattice bottom
+2. **`pure` and `opaque` are core absolutes** — lattice bottom
    and top, fixed in the language core like `None` and `Any`. Everything
    else lives in libraries.
 3. **Effects flow through the same engine as every other predicate**
-   [implemented] — inference is PE-driven (the standalone walker was deleted
-   once PE propagation covered every shape); declared bounds discharge
+   — inference is PE-driven; declared bounds discharge
    through the same entailment path refinements use. This is the thesis's
    falsifiable constraint applied to effects.
 4. **Effects describe computations; refinements describe data**
-   [implemented] — effects ride the `effects` MultiValue component on
+   — effects ride the `effects` MultiValue component on
    function values and residuals; refinement predicate sets stay separate.
    Param-level effect bounds use the dedicated `Param.effectBound` slot.
 5. **Redefining primitives or core types is banned at the language level**
@@ -31,15 +28,15 @@
 
 ## 2. Schema
 
-### Effect values [partial]
+### Effect values
 
 ```
-Effect : Type                       // meta-type            [implemented]
-pure : Effect                       // lattice bottom        [implemented]
-opaque : Effect                     // lattice top           [implemented]
-io, net, time : Effect              // library-defined labels [implemented as flat labels]
-sched : Effect                      // scheduling detection (`is_resolved`) [implemented, B-028 F2/D33]
-div : Effect                        // divergence — COMPUTED, discharge-only [implemented, B-028 F3/D31/D34]
+Effect : Type                       // meta-type
+pure : Effect                       // lattice bottom
+opaque : Effect                     // lattice top
+io, net, time : Effect              // library-defined labels
+sched : Effect                      // scheduling detection (`is_resolved`) [B-028 F2/D33]
+div : Effect                        // divergence — COMPUTED, discharge-only [B-028 F3/D31/D34]
 files.read : Effect                 // member access          [designed]
 files.read_from : Effect            // parameterized          [designed]
 files.read_from "./config.json"     // specialized            [designed]
@@ -56,7 +53,7 @@ declaring `effects files.read_from p` carries `p` symbolically; calling with
 predicates take. [designed — this is the Phase D2 "parametric capabilities"
 work]
 
-### Composition and the lattice [partial]
+### Composition and the lattice
 
 Two Effects compose by conjunction into a single Effect: `io & time` is one
 Effect meaning "does both." There is no separate effect-set data type —
@@ -71,7 +68,7 @@ compound effects are conjunctions; `pure` is the empty conjunction
 > historical.
 
 Lattice operations are typed methods on Effect (`subset_of`, `implies`,
-`intersect`, `union`) [implemented]. Implication rules [partial — prefix
+`intersect`, `union`). Implication rules [partial — prefix
 paths and arg specialization await the member/parameter schema]:
 
 - same qualified path with arg implication → implies
@@ -81,10 +78,9 @@ paths and arg specialization await the member/parameter schema]:
   some atom of `c`
 
 Anonymous-conjunction representation is not yet built; until it lands,
-non-trivial unions coerce to `opaque` (sound over-approximation)
-[implemented, interim].
+non-trivial unions coerce to `opaque` (sound over-approximation).
 
-### Declaration surfaces [implemented]
+### Declaration surfaces
 
 - `effects <labels>` body-form clause — declared set verified ⊇ inferred at
   definition time; under-promising halts compilation.
@@ -109,7 +105,7 @@ non-trivial unions coerce to `opaque` (sound over-approximation)
 - Inference is automatic for all functions; declaration is optional and
   verified — never trusted.
 
-## 3. Where effects live [partial]
+## 3. Where effects live
 
 - **Core:** `pure`, `opaque`; plus the two completion labels (B-028):
   `sched` (scheduling detection — `is_resolved` and future non-blocking
@@ -180,8 +176,7 @@ practical cases arise.
 
 - **Declaration surface for new effects** — value bindings vs an
   `effect files { read; read_from }` keyword form. Deferred until the
-  broader declaration-syntax pattern crystallizes (`type-system.md` §3,
-  fluent-API-first); the corpus-driven redo will settle it.
+  broader declaration-syntax pattern crystallizes (fluent-API-first); the corpus-driven redo will settle it.
 - **Module-init effect surface** — propagation mechanics deferred to the
   module-system overhaul.
 - **Per-binding notification suppression** — project config only, unless a
@@ -205,5 +200,4 @@ practical cases arise.
 
 *Sources: `design_effects_as_values` (memory) and the
 `harmonic-grounding-tarski` / `polyphonic-tracing-plotkin` plan docs,
-promoted and reconciled 2026-06 (notably the `&` operator supersession).
-Implementation history: CHANGELOG (Phase D1 and Slice 2 entries).*
+promoted and reconciled 2026-06 (notably the `&` operator supersession).*
