@@ -1129,3 +1129,187 @@ Next: the survey of §3.4.
 ### 13.9 Terms introduced
 
 No terms introduced.
+
+## 14. The survey of §3.4: measured and proposed 2026-12-23
+
+The code under `next/` outside the kernel is in use, and the
+survey finds little of it to cut: about 300 lines. The size is
+in the documents. The book still describes the tree that is
+gone, in about 8,000 of its lines.
+
+### 14.1 The code, measured
+
+Lines of TypeScript under `next/`, tests apart, with the texts
+in Allegro beside them:
+
+| Directory | Code | Tests | `.alg` | Markdown |
+|---|---|---|---|---|
+| `kernel` | 10,129 | 5,727 | 0 | 0 |
+| `launch` | 3,722 | 4,226 | 2 | 0 |
+| `trace` | 2,690 | 839 | 0 | 255 |
+| `ext` | 2,649 | 5,503 | 7,319 | 636 |
+| `bootstrap` | 2,293 | 1,677 | 0 | 0 |
+| `bootstrap/grammar2` | 2,736 | 0 | 0 | 0 |
+| `corpus` | 1,886 | 1,286 | 234 | 1,592 |
+| `corpus/allegretto` | 0 | 0 | 2,614 | 466 |
+| `corpus/programs` | 0 | 0 | 4,630 | 0 |
+| `tools` | 1,485 | 1,106 | 0 | 0 |
+| `prims` | 795 | 550 | 1,243 | 23 |
+| `models` | 0 | 0 | 0 | 1,404 |
+
+How it was measured: every module's imports were followed, and
+every exported name was searched for in every other file. The
+search is by name in text, not by the compiler, so it can miss
+a name used only through a re-export. It cannot report a used
+name as unused.
+
+What it found:
+
+1. **Three commands nothing imports and no script names**, 76
+   lines: `next/kernel/deep-walks-score.ts`,
+   `next/prims/mends-score.ts`, `next/prims/reference-score.ts`.
+   Each printed the score of a trial that has ended. The tests
+   they counted are in the suite.
+2. **The corpus tool's code for making and classing the
+   corpus**, about 80 lines with its tests: `initialCorpus`,
+   `applyOverlay` and the command `--apply`. Every case is
+   classed, and the corpus is its own source, so neither has a
+   use left.
+3. **Four exports used nowhere, their own file included**:
+   `Core` of `next/kernel/core.ts`, `SAVED_PROGRAM_VERSION` of
+   `next/kernel/saved-program.ts`, `startReading` of
+   `next/launch/engine-reader.ts`, `DecisionType` of
+   `next/tools/decision-map.ts`.
+4. **177 more exports are named in no other file.** They are
+   used inside their own file, so the code is live and only the
+   word `export` is spare. Not worth a pull request on its own;
+   the measuring script of §5 can hold the count.
+5. **Comments that name the lanes and the streams.** 94 files
+   carry a line "Whose: the kernel stream (lane R)" or its
+   like; 69 files name a chunk of a plan. Item 3 of §4 already
+   takes history out of the kernel's comments. The same pass
+   can cover all of `next/`.
+6. **Used, and staying:** the commands that print an experiment
+   or a trace (`show-experiment.ts`, `show-trace.ts`,
+   `next/trace/show.ts`), the scores two tests import
+   (`reading-score.ts`, `types-score.ts`), the scenarios and the
+   model specifications.
+
+### 14.2 The documents, measured
+
+54 documents were read and classed: the 42 under `docs/book/`
+and 12 beside it. 20,999 lines.
+
+| Class | Files | Lines |
+|---|---|---|
+| A. Describes the present tree's code; its subject is gone | 8 | 4,254 |
+| B. Design that stands; cites the present tree as evidence | 14 | 4,268 |
+| C. For a user: commands and behaviour the tree cannot run | 4 | 920 |
+| D. Mixed: design, and an account of the present tree | 13 | 7,794 |
+| E. About the new tree, or a register | 9 | 3,737 |
+| F. A stub of a few lines that points elsewhere | 6 | 26 |
+
+**Class A**: `docs/book/implementation-map.md`,
+`docs/book/allegretto/evaluator.md` with its IR and its review
+record, `docs/book/demo-ladder.ir.md`, and the three IR files of
+`docs/book/platform/` (build pipeline, tooling, host).
+
+**Class C**: `docs/book/getting-started.md`,
+`docs/book/language-reference.md`,
+`docs/book/proving-in-allegro.md`, `docs/messaging.md`.
+
+**Class D**, with the share that is the present tree's:
+`docs/book/concepts.md` (45% of 2,689 lines: the "As
+implemented" and "Delta" of every entry), `docs/book/units.md`
+(60%), `docs/book/allegretto/metadata-and-capability.md` and
+its IR (40%), `docs/book/actors-and-activities.md` (40%),
+`docs/book/vivace/planning-dsl.md` (25%),
+`docs/book/standard/contracts.md` (45%), `totality.md` (50%),
+`type-system.md` (50%), `core-types.md`, the two chapters of
+`docs/book/extension/`, and `docs/book/platform/README.md`.
+About 3,600 of the 7,794 lines are the present tree's.
+
+Seven faults found on the way:
+
+1. `docs/reading-order.json` names four records that were
+   removed.
+2. `docs/decisions.md` says new decisions continue its series
+   at D53. `docs/ruled-decisions.md` is the one home.
+3. Two chapters describe the type system in the present tense,
+   one for each tree. `docs/book/standard/types.md` says of
+   `type-system.md` that it "goes with" the present tree.
+   The same holds of `evaluator.md` beside
+   `docs/book/kernel/specializer.md`.
+4. `docs/book/preface.md` states that a check of the suite
+   forbids an import against the unit order. The check is gone.
+5. Several chapters name the changelog as the home of what
+   landed. It was removed on 2026-12-14.
+6. `docs/book/extension/README.md` and
+   `docs/book/standard/README.md` link to stubs of class F.
+7. `docs/book/getting-started.md` lists a fourth rung as
+   delivered; the demo ladder says three.
+
+Two plans are closed and still in `docs/plans/`:
+`reference-definitions-trial.md` (565 lines) and
+`trace-observer.md` (757). The book pass, `book-pass.md` (5,504
+lines), is marked active. Its subject is the present chapters.
+
+### 14.3 What is proposed
+
+1. **The small cut in the code**: items 1 to 3 of §14.1, about
+   160 lines, and the tests of the removed corpus code. One
+   pull request, merged on green.
+2. **Class A goes**: eight files, 4,254 lines, with their rows
+   in the reading order and the table of contents.
+3. **Class F goes**: six stubs, and the links to them repointed.
+4. **Class D is cut to its design**: the sections and blocks
+   that give an account of the present tree are removed, about
+   3,600 lines, and nothing is rewritten. `type-system.md` goes
+   whole: `types.md` replaced it. One pull request per chapter
+   or small group, each read against the chapter's headings so
+   that no design is lost.
+5. **Class B loses its citations** of removed files and its
+   status stamps. Small edits.
+6. **Class C**: `getting-started.md` is rewritten to the
+   commands that run, a page long. `messaging.md` goes: its
+   receipts are programs and commands that are gone. The
+   language reference and the proving guide stay, each with one
+   opening sentence that says the tree does not yet run what
+   they show. They state the surface the corpus pins.
+7. **The seven faults** are mended in the pull requests above.
+8. **The two closed plans go**, as the closed plans went on
+   2026-12-14.
+
+After these the book is about 12,000 lines where it is 21,000.
+
+### 14.4 Asks
+
+1. **The small cut in the code**, proposal 1. Recommended:
+   approve.
+2. **Classes A and F go**, proposals 2 and 3. Recommended:
+   approve. A chapter of class A can be written again from the
+   new tree when its area is built, as the specializer's and
+   the type system's were.
+3. **Class D cut to its design, nothing rewritten**, proposal 4.
+   Recommended: approve. The other choice is to leave these
+   chapters until each is rewritten for the new tree, which
+   keeps 3,600 lines that describe nothing in the repository.
+4. **Class C**, proposal 6. Recommended: as proposed. The
+   choice that is yours: whether the language reference and the
+   proving guide stay while the tree cannot run them.
+5. **The book pass**: close `docs/plans/book-pass.md` and
+   remove it with its records? Its phase 1 gave the ruled
+   decisions; its later phases edit chapters this section
+   removes or cuts. Recommended: close and remove.
+6. **`docs/book/process.md`** is Tier 0 and names the removed
+   commands, the changelog and the website in §5, §6, §9 and
+   §10. Yours to amend, or to hand me with your word.
+7. **Comments across `next/`**, item 5 of §14.1: fold into
+   item 3 of §4, in part two. Recommended: approve.
+
+**Ruled 2026-12-24**: all seven approved as recommended. Ask 6
+stays open in one respect: who amends `docs/book/process.md`.
+
+### 14.5 Terms introduced
+
+No terms introduced.
