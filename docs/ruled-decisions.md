@@ -2622,7 +2622,7 @@ Saved programs, restoring outcomes, target platforms, when a kernel is needed, r
 
 ### Trust
 
-What is trusted, what a result names, policies, builders, the reference kernel, purity.
+What is trusted, what a result names, policies, builders, the kernel's identity, purity.
 
 #### Three things are trusted: the kernel, the launcher and primitive functions
 
@@ -2668,16 +2668,16 @@ What is trusted, what a result names, policies, builders, the reference kernel, 
 - Unit: none
 - Use case: a user who trusts no builder rebuilds a library from its text and finds the same hash.
 
-#### One reference kernel is the root of trust
+#### A kernel is identified by hash, and there is one
 
-- Decides: a kernel variant is identified by hash. One variant, small and slow, is the reference. Any other is trusted as far as it agrees with the reference, which deciding again can check. A kernel produced by partial evaluation from the reference is trusted as an export mapping is.
+- Decides: a kernel is identified by hash, and there is one. A result names the kernel it rests on by that hash.
 - Depends on: Three things are trusted: the kernel, the launcher and primitive functions; A result names everything it rests on
-- Options recorded: every variant trusted alike
+- Options recorded: every variant trusted alike; one variant, small and slow, as the reference, with any other trusted as far as it agrees with it (the ruling "One reference kernel is the root of trust", reversed 2026-12-13: the reference had fallen behind the kernel in use, and keeping it ran the tests twice)
 - Type: capability
 - Significance: 3
 - State: none
 - Unit: none
-- Use case: a fast kernel runs in production; a nightly job decides a sample of its results again on the reference.
+- Use case: a result decided last month names the kernel that decided it; a reader compares that hash with the kernel they run.
 
 #### A primitive's purity is assumed and named unless something stronger is shown
 
