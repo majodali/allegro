@@ -376,8 +376,87 @@ export const createMachine: CreateKernel = () => {
    * arrives, so answers are acted on in the order they arrive.
    */
   const ready: Task[] = [];
-  /** Where in `ready` a task woken by the one now running is put: straight after it. */
-  let cursor = 1;
+  /**
+   * What the machine holds that changes as it runs. One record, so that every part of the machine
+   * reads and writes the same state.
+   */
+  const m = {
+    /** Where in `ready` a task woken by the one now running is put: straight after it. */
+    cursor: 1,
+    /**
+     * Cells that are kept: no task waits for them, and a value with a name or an entry of
+     * a structure still holds their answer. Each goes when its answer comes, when a task
+     * comes to wait for it, or when nothing can reach the value any more.
+     */
+    keptCells: [] as { readonly cell: WeakRef<CellV>; readonly holder: WeakRef<Lazy> }[],
+    /** The roots that came out refuted in the call of `advance` now running. */
+    refutedNow: [] as V[],
+    /** The evaluation whose work is being done now. */
+    account: { left: Infinity, dead: false, handle: undefined } as Account,
+    /** The count of steps at which the call now running pauses: its slice. */
+    pauseAt: Infinity,
+    /** True once the call now running has paused a task. */
+    pausedNow: false,
+    /**
+     * While an expression is evaluated in the scope of a pause: what to put back when it is over. A value of the
+     * paused run that the expression needed is evaluated for the expression and not kept, so the run goes on in
+     * the steps it would have taken.
+     */
+    scratch: undefined as { readonly from: number; readonly undo: (() => void)[] } | undefined,
+    /** While a host listens: the expression whose evaluation was begun last, and its scope. */
+    nowPart: undefined as V | undefined,
+    nowScope: undefined as ScopeV | undefined,
+    spent: 0,
+    budget: Infinity,
+    /** What the evaluations now under way rest on: one collector for each claim or binding being evaluated. */
+    collectors: [] as Map<string, Rest>[],
+    /** The capability part now running, so a cell it makes knows where its answer comes from. */
+    running: undefined as Rest | undefined,
+    /** True while evaluating what follows something not yet done: no effect is performed there. */
+    ahead: false,
+    /** True where this call met a refutation and ran out of steps while looking for more. */
+    cut: false,
+    /** True while a function is specialized: both branches of a conditional whose condition is unknown are evaluated. */
+    speculative: false,
+    /**
+     * How many evaluations stand one inside another on the host's stack. An expression nested
+     * in its own arguments is evaluated so. Past NESTED, the evaluation is handed to `run`,
+     * which starts it from its own place on the host's stack, and the count begins again.
+     */
+    nesting: 0,
+    /**
+     * The frames kept waiting now in this piece of evaluation, and the most there were at once
+     * with the evaluations standing inside one another: the evaluation's depth. A measure
+     * beside steps: a function that calls itself and then goes on keeps a frame for each call,
+     * where a loop keeps none. Frames set aside to wait on a cell are not followed.
+     */
+    standing: 0,
+    deepest: 0,
+    /** What every `specialize` of the evaluation took together: `Result.specializing` says each. */
+    specializing: { calls: 0, steps: 0, instances: 0, parts: 0, written: 0 },
+    /**
+     * While a function is specialized: the values evaluated ahead that came to something not
+     * known. Each is final for that specialization: what is left of it is not evaluated again.
+     * A call it left as a call would otherwise be opened one level further at every use.
+     */
+    finals: undefined as Set<Lazy> | undefined,
+    programs: undefined as { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Specialized | undefined; readonly n: number; readonly facts: readonly Fact[] }>; current: Specialized | undefined; facts: Fact[]; readonly standsFor: Map<Param, V>; readonly asking: Specialized[]; readonly using: Set<Fact>[]; readonly answers: WeakMap<Lazy, { facts: readonly Fact[]; value: Lazy }[]>; readonly keys: WeakMap<Expr, number>; readonly unkeyed: WeakSet<Expr>; readonly said: WeakMap<object, WeakMap<object, Said>>; readonly instancesMade: Map<Fn, Specialized[]>; readonly made: Specialized[]; readonly finals: Set<Lazy> } | undefined,
+    /** True while a value left unevaluated is evaluated ahead at the end of a specialization, outside any specialized instance's body. */
+    forcing: false,
+    /** How many scopes have been numbered for writing out: a number is never used twice, so a function made and specialized again keeps its names apart. */
+    scopesNumbered: 0,
+    /** In a speculative evaluation: how many conditions it could not decide enclose what is being evaluated. */
+    unsure: 0,
+    reaching: undefined as Reaching | undefined,
+    opened: undefined as Opened | undefined,
+    /** The sequences whose first part is being evaluated now, outermost first. */
+    groups: [] as MGroup[],
+    /** True while a call into the kernel is running: only then is laying out a joined value charged. */
+    evaluating: false,
+    /** The unfilled cells met while evaluating ahead: what is held will come to wait for them. */
+    seenAhead: undefined as Set<CellV> | undefined,
+    numbers: 0,
+  };
   /** The task whose value each value being worked out will be. */
   const taskOf = new WeakMap<Lazy, Task>();
   /** What waits for each cell, value and sequence, in the order it came to wait. */
@@ -392,67 +471,10 @@ export const createMachine: CreateKernel = () => {
     waitedFor.add(c);
     waitedCells.push(new WeakRef(c));
   };
-  /**
-   * Cells that are kept: no task waits for them, and a value with a name or an entry of
-   * a structure still holds their answer. Each goes when its answer comes, when a task
-   * comes to wait for it, or when nothing can reach the value any more.
-   */
-  let keptCells: { readonly cell: WeakRef<CellV>; readonly holder: WeakRef<Lazy> }[] = [];
-  /** The roots that came out refuted in the call of `advance` now running. */
-  let refutedNow: V[] = [];
-  /** The evaluation whose work is being done now. */
-  let account: Account = { left: Infinity, dead: false, handle: undefined };
-  /** The count of steps at which the call now running pauses: its slice. */
-  let pauseAt = Infinity;
-  /** True once the call now running has paused a task. */
-  let pausedNow = false;
-  /**
-   * While an expression is evaluated in the scope of a pause: what to put back when it is over. A value of the
-   * paused run that the expression needed is evaluated for the expression and not kept, so the run goes on in
-   * the steps it would have taken.
-   */
-  let scratch: { readonly from: number; readonly undo: (() => void)[] } | undefined;
-  /** While a host listens: the expression whose evaluation was begun last, and its scope. */
-  let nowPart: V | undefined;
-  let nowScope: ScopeV | undefined;
   /** While a host listens: the stacks being run, outermost first. */
   const stacksRun: Stack[] = [];
-  let spent = 0;
-  let budget = Infinity;
-  /** What the evaluations now under way rest on: one collector for each claim or binding being evaluated. */
-  let collectors: Map<string, Rest>[] = [];
-  /** The capability part now running, so a cell it makes knows where its answer comes from. */
-  let running: Rest | undefined;
-  /** True while evaluating what follows something not yet done: no effect is performed there. */
-  let ahead = false;
-  /** True where this call met a refutation and ran out of steps while looking for more. */
-  let cut = false;
-  /** True while a function is specialized: both branches of a conditional whose condition is unknown are evaluated. */
-  let speculative = false;
-  /**
-   * How many evaluations stand one inside another on the host's stack. An expression nested
-   * in its own arguments is evaluated so. Past NESTED, the evaluation is handed to `run`,
-   * which starts it from its own place on the host's stack, and the count begins again.
-   */
-  let nesting = 0;
-  /**
-   * The frames kept waiting now in this piece of evaluation, and the most there were at once
-   * with the evaluations standing inside one another: the evaluation's depth. A measure
-   * beside steps: a function that calls itself and then goes on keeps a frame for each call,
-   * where a loop keeps none. Frames set aside to wait on a cell are not followed.
-   */
-  let standing = 0;
-  let deepest = 0;
-  /** What every `specialize` of the evaluation took together: `Result.specializing` says each. */
-  let specializing = { calls: 0, steps: 0, instances: 0, parts: 0, written: 0 };
-  const specializingSaid = (): { specializing?: { calls: number; steps: number; instances: number; parts: number; written: number } } => (specializing.calls === 0 ? {} : { specializing: { ...specializing } });
+  const specializingSaid = (): { specializing?: { calls: number; steps: number; instances: number; parts: number; written: number } } => (m.specializing.calls === 0 ? {} : { specializing: { ...m.specializing } });
   const NESTED = 64;
-  /**
-   * While a function is specialized: the values evaluated ahead that came to something not
-   * known. Each is final for that specialization: what is left of it is not evaluated again.
-   * A call it left as a call would otherwise be opened one level further at every use.
-   */
-  let finals: Set<Lazy> | undefined;
   /** What was said of expressions under one set of places and one set of own parameters: the sayings, and the expressions whose saying is empty for good. */
   type Said = { readonly sayings: WeakMap<Expr, string[]>; readonly empty: WeakSet<Expr> };
   /**
@@ -463,8 +485,7 @@ export const createMachine: CreateKernel = () => {
    * specialization began; `ranges` are the counts between which a value of the program was
    * worked out, in order and apart; `within` is how many such stand one inside another now.
    */
-  type Programs = NonNullable<typeof programs>;
-  let programs: { readonly before: number; readonly ranges: [number, number][]; within: number; readonly anew: WeakSet<object>; readonly scopes: Map<ScopeV, { readonly owner: Specialized | undefined; readonly n: number; readonly facts: readonly Fact[] }>; current: Specialized | undefined; facts: Fact[]; readonly standsFor: Map<Param, V>; readonly asking: Specialized[]; readonly using: Set<Fact>[]; readonly answers: WeakMap<Lazy, { facts: readonly Fact[]; value: Lazy }[]>; readonly keys: WeakMap<Expr, number>; readonly unkeyed: WeakSet<Expr>; readonly said: WeakMap<object, WeakMap<object, Said>>; readonly instancesMade: Map<Fn, Specialized[]>; readonly made: Specialized[]; readonly finals: Set<Lazy> } | undefined;
+  type Programs = NonNullable<typeof m.programs>;
   /**
    * A specialized instance: the function the specializer makes for one function as written and the arguments
    * of it that are known. `args` holds a value where the argument is known and nothing where
@@ -539,10 +560,6 @@ export const createMachine: CreateKernel = () => {
     const found = name instanceof Param ? instancesNamed.get(name) : undefined;
     return found !== undefined && found.within === p ? found.instance : undefined;
   };
-  /** True while a value left unevaluated is evaluated ahead at the end of a specialization, outside any specialized instance's body. */
-  let forcing = false;
-  /** How many scopes have been numbered for writing out: a number is never used twice, so a function made and specialized again keeps its names apart. */
-  let scopesNumbered = 0;
   /**
    * Notes that the values made between two counts are the program's: they were made while a value of the
    * program was worked out. It is noted for the specialization at hand and for each one around it: a value
@@ -551,7 +568,7 @@ export const createMachine: CreateKernel = () => {
    * one written in it. The ranges are kept apart
    * and in order: one inside another is not kept beside it.
    */
-  const notedOfProgram = (p: NonNullable<typeof programs>, from: number, to: number): void => {
+  const notedOfProgram = (p: NonNullable<typeof m.programs>, from: number, to: number): void => {
     const r = p.ranges;
     if (r.some(([a, b]) => a <= from && to <= b)) return;
     let i = r.length;
@@ -560,7 +577,7 @@ export const createMachine: CreateKernel = () => {
     while (i + n < r.length && r[i + n][1] <= to) n++;
     r.splice(i, n, [from, to]);
   };
-  const ofProgram = (p: NonNullable<typeof programs>, v: Lazy): boolean => {
+  const ofProgram = (p: NonNullable<typeof m.programs>, v: Lazy): boolean => {
     if (v.serial < p.before) return true;
     let [lo, hi] = [0, p.ranges.length - 1];
     while (lo <= hi) {
@@ -573,20 +590,17 @@ export const createMachine: CreateKernel = () => {
   };
   /** Whose a value is, while a function is specialized: the specialization's, where it was made in its body, or `undefined` for a value of the program. */
   const ownerOf = (p: Programs, v: Lazy): Programs | undefined => (v.serial >= p.before && !ofProgram(p, v) ? p : undefined);
-  /** In a speculative evaluation: how many conditions it could not decide enclose what is being evaluated. */
-  let unsure = 0;
   /**
    * Set during a speculative evaluation: what it made and has not needed, the functions it
    * met, and the refutations found in parts that do not refute the whole.
    */
   interface Reaching { readonly lazies: Lazy[]; readonly why: Map<Lazy, Untouched["kind"]>; readonly instances: { fn: Fn; instance: { args: readonly V[]; value: Lazy } }[]; readonly fns: Fn[]; readonly opened: Set<Fn>; readonly found: { reason: string; at?: Place }[]; readonly noted: Set<Refuted> }
-  let reaching: Reaching | undefined;
   /** A part came out refuted that the whole is not refuted by. A refuted claim is in the claims' records already. */
   const found = (r: V, part: V): void => {
-    if (reaching === undefined || !(r instanceof Refuted) || counted.has(r) || reaching.noted.has(r)) return;
-    reaching.noted.add(r);
+    if (m.reaching === undefined || !(r instanceof Refuted) || counted.has(r) || m.reaching.noted.has(r)) return;
+    m.reaching.noted.add(r);
     const at = part instanceof Expr || part instanceof Fn || part instanceof Struct ? part.at : undefined;
-    reaching.found.push({ reason: r.reason, ...(at === undefined ? {} : { at }) });
+    m.reaching.found.push({ reason: r.reason, ...(at === undefined ? {} : { at }) });
     tell(part, { kind: "refutation", reason: r.reason });
   };
   /** The functions being opened while evaluating ahead. */
@@ -604,7 +618,6 @@ export const createMachine: CreateKernel = () => {
     readonly within: object | undefined;
     readonly body: object | undefined;
   }
-  let opened: Opened | undefined;
   // ---- Functions that call each other in a ring, read from what is written.
   //
   // `isOpening` tells a call of the function itself only when the ring closes: when a function is met that
@@ -655,7 +668,7 @@ export const createMachine: CreateKernel = () => {
     return round;
   };
   const isOpening = (fn: Fn): boolean => {
-    for (let o = opened; o !== undefined; o = o.up) if (o.fn === fn) return true;
+    for (let o = m.opened; o !== undefined; o = o.up) if (o.fn === fn) return true;
     return false;
   };
   /**
@@ -667,8 +680,8 @@ export const createMachine: CreateKernel = () => {
    */
   const unsureWhenOpened = (fn: Fn): number => {
     // Outside a specialization, and in a value left unevaluated, a function being opened is never opened again.
-    if (programs === undefined || forcing) return -1;
-    for (let o = opened; o !== undefined; o = o.up) if (o.fn === fn) return o.within === programs && o.body === programs.current ? o.unsure : -1;
+    if (m.programs === undefined || m.forcing) return -1;
+    for (let o = m.opened; o !== undefined; o = o.up) if (o.fn === fn) return o.within === m.programs && o.body === m.programs.current ? o.unsure : -1;
     return -1;
   };
   /**
@@ -679,11 +692,9 @@ export const createMachine: CreateKernel = () => {
    */
   const openWhere = new WeakMap<Lazy, { readonly opened: Opened | undefined }>();
   const putOff = <T extends V>(l: T): T => {
-    if (l instanceof Lazy && programs !== undefined && ahead) openWhere.set(l, { opened });
+    if (l instanceof Lazy && m.programs !== undefined && m.ahead) openWhere.set(l, { opened: m.opened });
     return l;
   };
-  /** The sequences whose first part is being evaluated now, outermost first. */
-  let groups: MGroup[] = [];
   const groupOf = thenGroups as unknown as WeakMap<Expr, MGroup>;
   /** What stands in a value being worked out by a task until the task writes it. */
   const PENDING = new Expr(new Param("pending"), []);
@@ -692,27 +703,27 @@ export const createMachine: CreateKernel = () => {
    * is written: each collector hands what it holds to the one around it when its
    * evaluation ends, so a deep evaluation does not pay for its depth at every record.
    */
-  aheadIs(() => ahead);
-  stepsAre(() => spent);
+  aheadIs(() => m.ahead);
+  stepsAre(() => m.spent);
   /** What a call of a primitive rests on, one record for each declaration: a call notes it and makes nothing. */
   const restOfPrimitive = new WeakMap<object, Rest>();
   const rest = (r: Rest): void => {
-    if (collectors.length > 0) collectors[collectors.length - 1].set(localKey(r), r);
+    if (m.collectors.length > 0) m.collectors[m.collectors.length - 1].set(localKey(r), r);
   };
 
   const step = (): void => {
-    if (spent >= budget) throw new LimitReached();
-    spent++;
+    if (m.spent >= m.budget) throw new LimitReached();
+    m.spent++;
   };
   /** Charges work on bits: one step for each 64 bits handled, beyond the step of the call itself. */
   const charge = (bits: number): void => {
     const steps = Math.floor(bits / 64);
     if (steps === 0) return;
-    if (spent + steps > budget) {
-      spent = budget;
+    if (m.spent + steps > m.budget) {
+      m.spent = m.budget;
       throw new LimitReached();
     }
-    spent += steps;
+    m.spent += steps;
   };
 
   // ---- Sharing --------------------------------------------------------------
@@ -756,8 +767,6 @@ export const createMachine: CreateKernel = () => {
     const open = items.slice(0, length).filter(([k]) => !hidden(k));
     return { count: open.length, at: (place) => open[place] };
   };
-  /** True while a call into the kernel is running: only then is laying out a joined value charged. */
-  let evaluating = false;
   /**
    * The charge for laying out a value joined in an evaluation. The evaluation running
    * when the bytes are read pays. With none running, a host is reading a result: the
@@ -771,7 +780,7 @@ export const createMachine: CreateKernel = () => {
       layingOut.set(
         maker,
         (f = (bits) => {
-          if (evaluating) return charge(bits);
+          if (m.evaluating) return charge(bits);
           const steps = Math.floor(bits / 64);
           if (steps > maker.left) {
             const left = maker.left;
@@ -793,7 +802,7 @@ export const createMachine: CreateKernel = () => {
     bitsOf: (v) => bitsOf(into(v, "the value")),
     symbolName: (v) => symbolName(into(v, "the value")),
     entriesOf: (v) => entriesOf(into(v, "the value"), true),
-    cell: () => out(new CellV(running)) as Cell,
+    cell: () => out(new CellV(m.running)) as Cell,
   };
 
   // ---- Frames ---------------------------------------------------------------
@@ -849,7 +858,7 @@ export const createMachine: CreateKernel = () => {
   const enqueue = (t: Task, front: boolean): void => {
     if (t.queued || t.done || t.orphan || t.account.dead) return;
     t.queued = true;
-    if (front) ready.splice(Math.min(cursor++, ready.length), 0, t);
+    if (front) ready.splice(Math.min(m.cursor++, ready.length), 0, t);
     else ready.push(t);
   };
   /** Records what a suspended task waits for, and which values its frames are working out. */
@@ -928,7 +937,7 @@ export const createMachine: CreateKernel = () => {
     for (const [t, named] of under) {
       // The cell it waits for, and those its frames will come to wait for.
       const cells = [t.on, ...t.frames.flatMap((f) => f.ctl?.cells ?? [])].filter((c): c is CellV => c instanceof CellV && !c.filled);
-      for (const cell of cells) keptCells.push({ cell: new WeakRef(cell), holder: new WeakRef(named) });
+      for (const cell of cells) m.keptCells.push({ cell: new WeakRef(cell), holder: new WeakRef(named) });
     }
   };
   /** Nothing will read these values: the tasks working them out are orphans, and so is what those hold. */
@@ -968,18 +977,18 @@ export const createMachine: CreateKernel = () => {
 
   const pushBinds = (c: Call): Frame => {
     const f: Frame = { gen: c.gen as Gen, marks: undefined, collector: c.collector, group: c.group, capped: c.cap !== undefined, cap: 0, saved: 0, remaining: 0, ctl: c.ctl };
-    if (f.collector !== undefined) collectors.push(f.collector);
-    if (f.group !== undefined) groups.push(f.group);
+    if (f.collector !== undefined) m.collectors.push(f.collector);
+    if (f.group !== undefined) m.groups.push(f.group);
     if (c.cap !== undefined) {
-      f.saved = budget;
-      f.cap = budget = Math.min(budget, spent + c.cap);
+      f.saved = m.budget;
+      f.cap = m.budget = Math.min(m.budget, m.spent + c.cap);
     }
     return f;
   };
   const popBinds = (f: Frame): void => {
-    if (f.collector !== undefined) collectors.pop();
-    if (f.group !== undefined) groups.pop();
-    if (f.capped) budget = f.saved;
+    if (f.collector !== undefined) m.collectors.pop();
+    if (f.group !== undefined) m.groups.pop();
+    if (f.capped) m.budget = f.saved;
     if (f.ctl !== undefined) release(f);
   };
   /** Moves the frames from a place up into a task that waits. */
@@ -992,13 +1001,13 @@ export const createMachine: CreateKernel = () => {
       if (f.collector !== undefined) nCollectors++;
       if (f.group !== undefined) nGroups++;
       if (f.capped) {
-        f.remaining = f.cap - spent;
-        budget = f.saved;
+        f.remaining = f.cap - m.spent;
+        m.budget = f.saved;
       }
     }
-    collectors.length -= nCollectors;
-    groups.length -= nGroups;
-    t.inherited = [...groups];
+    m.collectors.length -= nCollectors;
+    m.groups.length -= nGroups;
+    t.inherited = [...m.groups];
     t.frames = moved;
     t.on = on;
     t.deliver = deliver;
@@ -1011,17 +1020,17 @@ export const createMachine: CreateKernel = () => {
       if (frames[j].collector !== undefined) nCollectors++;
       if (frames[j].group !== undefined) nGroups++;
     }
-    const [heldCollectors, heldGroups] = [collectors.splice(collectors.length - nCollectors), groups.splice(groups.length - nGroups)];
+    const [heldCollectors, heldGroups] = [m.collectors.splice(m.collectors.length - nCollectors), m.groups.splice(m.groups.length - nGroups)];
     try {
       return hook();
     } finally {
-      collectors.push(...heldCollectors);
-      groups.push(...heldGroups);
+      m.collectors.push(...heldCollectors);
+      m.groups.push(...heldGroups);
     }
   };
   /** Frames whose value nothing will read are kept as an orphan: a value one of them is working out may yet be wanted. */
   const shelve = (frames: Frame[], from: number, on: Waitable, deliver: Task | undefined): void => {
-    const t = new Task(undefined, false, account);
+    const t = new Task(undefined, false, m.account);
     t.orphan = true;
     park(t, frames, from, on, deliver);
     orphan(abandoned(t));
@@ -1047,7 +1056,7 @@ export const createMachine: CreateKernel = () => {
         const slot = new Lazy(PENDING, c.scope as ScopeV);
         slot.busy = true;
         (c.holds ??= []).push(slot);
-        park(new Task(slot, true, account), frames, i + 1, on, undefined);
+        park(new Task(slot, true, m.account), frames, i + 1, on, undefined);
         return { value: slot };
       }
     }
@@ -1055,7 +1064,7 @@ export const createMachine: CreateKernel = () => {
     let t = S.task;
     if (t === undefined) {
       // The top of an evaluation: a root.
-      t = S.task = new Task(undefined, true, account);
+      t = S.task = new Task(undefined, true, m.account);
       t.root = true;
     } else t.frames = frames;
     park(t, frames, 0, on, undefined);
@@ -1068,15 +1077,15 @@ export const createMachine: CreateKernel = () => {
   const pause = (S: Stack, item: Step, marks: Marks | undefined): void => {
     let t = S.task;
     if (t === undefined) {
-      t = S.task = new Task(undefined, true, account);
+      t = S.task = new Task(undefined, true, m.account);
       t.root = true;
     } else t.frames = S.frames;
-    t.paused = { item, marks, part: nowPart, scope: nowScope };
+    t.paused = { item, marks, part: m.nowPart, scope: m.nowScope };
     park(t, S.frames, 0, undefined, undefined);
     if (t.queued) ready.splice(ready.indexOf(t), 1);
     t.queued = true;
     ready.unshift(t);
-    pausedNow = true;
+    m.pausedNow = true;
   };
 
   /**
@@ -1105,7 +1114,7 @@ export const createMachine: CreateKernel = () => {
         // A slice that is spent pauses here, before the next thing is run. An evaluation
         // made from inside another is not paused: it is over soon.
         // Nor is anything paused while it is evaluated ahead of what is done: that is short too.
-        if (spent >= pauseAt && !S.nested && !ahead && call.wait === undefined) {
+        if (m.spent >= m.pauseAt && !S.nested && !m.ahead && call.wait === undefined) {
           pause(S, call, marks);
           return SUSPENDED;
         }
@@ -1128,15 +1137,15 @@ export const createMachine: CreateKernel = () => {
         }
         marks = merge(call.marks, marks);
         if (call.thunk !== undefined) {
-          const was = nesting;
-          nesting = 0;
+          const was = m.nesting;
+          m.nesting = 0;
           try {
             item = call.thunk();
           } catch (e) {
             failed = true;
             error = e;
           } finally {
-            nesting = was;
+            m.nesting = was;
           }
           continue;
         }
@@ -1147,7 +1156,7 @@ export const createMachine: CreateKernel = () => {
           if (!res.done) {
             f.marks = marks;
             frames.push(f);
-            if (++standing + nesting > deepest) deepest = standing + nesting;
+            if (++m.standing + m.nesting > m.deepest) m.deepest = m.standing + m.nesting;
             marks = undefined;
           } else popBinds(f);
         } catch (e) {
@@ -1169,13 +1178,13 @@ export const createMachine: CreateKernel = () => {
         item = res.value;
         if (res.done) {
           frames.pop();
-          standing--;
+          m.standing--;
           popBinds(f);
           marks = f.marks;
         }
       } catch (e) {
         frames.pop();
-        standing--;
+        m.standing--;
         popBinds(f);
         failed = true;
         error = e;
@@ -1201,7 +1210,7 @@ export const createMachine: CreateKernel = () => {
       woke(slot, x);
     }
     if (!t.root) return;
-    if (x instanceof Refuted) refutedNow.push(x);
+    if (x instanceof Refuted) m.refutedNow.push(x);
     for (const g of t.memberOf) {
       g.pending.delete(t);
       if (x instanceof Refuted && g.refuted === undefined) g.refuted = x;
@@ -1232,7 +1241,7 @@ export const createMachine: CreateKernel = () => {
   const detach = (t: Task): void => {
     if (t.done || t.root) return;
     t.root = true;
-    t.memberOf = [...groups];
+    t.memberOf = [...m.groups];
     for (const g of t.memberOf) g.pending.add(t);
   };
   /** Takes a task up at the point where it stopped. */
@@ -1248,15 +1257,15 @@ export const createMachine: CreateKernel = () => {
     t.paused = undefined;
     t.deliver = undefined;
     t.on = undefined;
-    const [outerCollectors, outerGroups, outerBudget] = [collectors, groups, budget];
-    collectors = [t.base];
-    groups = [...t.inherited];
+    const [outerCollectors, outerGroups, outerBudget] = [m.collectors, m.groups, m.budget];
+    m.collectors = [t.base];
+    m.groups = [...t.inherited];
     for (const f of t.frames) {
-      if (f.collector !== undefined) collectors.push(f.collector);
-      if (f.group !== undefined) groups.push(f.group);
+      if (f.collector !== undefined) m.collectors.push(f.collector);
+      if (f.group !== undefined) m.groups.push(f.group);
       if (f.capped) {
-        f.saved = budget;
-        f.cap = budget = Math.min(budget, spent + f.remaining);
+        f.saved = m.budget;
+        f.cap = m.budget = Math.min(m.budget, m.spent + f.remaining);
       }
       if (f.ctl?.lazy !== undefined) taskOf.delete(f.ctl.lazy);
     }
@@ -1277,7 +1286,7 @@ export const createMachine: CreateKernel = () => {
       if (t.slot !== undefined) taskOf.set(t.slot, t);
       throw e;
     } finally {
-      [collectors, groups, budget] = [outerCollectors, outerGroups, outerBudget];
+      [m.collectors, m.groups, m.budget] = [outerCollectors, outerGroups, outerBudget];
     }
   };
 
@@ -1352,14 +1361,14 @@ export const createMachine: CreateKernel = () => {
   };
   /** What is to be done with a value that is needed. Ahead of what is done nothing waits. */
   const needed = (s: Step, scope: ScopeV, k: (x: V) => Step): Step =>
-    after(s, (x) => (ahead || awaited(x) === undefined ? k(x) : after(framed(needGen(x, scope, evaluate), { pass: true }), k)));
+    after(s, (x) => (m.ahead || awaited(x) === undefined ? k(x) : after(framed(needGen(x, scope, evaluate), { pass: true }), k)));
   /** The value of an evaluation, once it waits for nothing that will come. */
   const needStep = (s: Step, scope: ScopeV): Step =>
-    s instanceof Call ? framed(needFromGen(s, scope), { pass: true }) : ahead || awaited(s) === undefined ? s : framed(needGen(s, scope, evaluate), { pass: true });
+    s instanceof Call ? framed(needFromGen(s, scope), { pass: true }) : m.ahead || awaited(s) === undefined ? s : framed(needGen(s, scope, evaluate), { pass: true });
   const needFromGen = function* (s: Call, scope: ScopeV): Gen {
     let x: V = yield s;
     for (;;) {
-      const w = ahead ? undefined : awaited(x);
+      const w = m.ahead ? undefined : awaited(x);
       if (w === undefined) return x;
       yield waitFor(w);
       const again = evaluate(x, scope);
@@ -1370,11 +1379,11 @@ export const createMachine: CreateKernel = () => {
   const spawn = (x: V, scope: ScopeV): Lazy => {
     const slot = new Lazy(PENDING, scope);
     slot.busy = true;
-    const t = new Task(slot, true, account);
+    const t = new Task(slot, true, m.account);
     const gen = needGen(x, scope, evaluate);
     const w = gen.next(undefined as never).value as Call;
     t.frames = [{ gen, marks: undefined, collector: undefined, group: undefined, capped: false, cap: 0, saved: 0, remaining: 0, ctl: { pass: true } }];
-    t.inherited = [...groups];
+    t.inherited = [...m.groups];
     t.on = w.wait as Waitable;
     register(t);
     return slot;
@@ -1395,22 +1404,20 @@ export const createMachine: CreateKernel = () => {
     }
     return false;
   };
-  /** The unfilled cells met while evaluating ahead: what is held will come to wait for them. */
-  let seenAhead: Set<CellV> | undefined;
   /**
    * Evaluates ahead of what is done, at once: no effect is performed, and nothing waits.
    * The cells it meets are noted for the frame that holds what was evaluated.
    */
   const aheadOf = (e: V, scope: ScopeV, ctl: Ctl): V => {
-    const [before, seenBefore] = [ahead, seenAhead];
-    ahead = true;
-    const met = (seenAhead = new Set<CellV>());
+    const [before, seenBefore] = [m.ahead, m.seenAhead];
+    m.ahead = true;
+    const met = (m.seenAhead = new Set<CellV>());
     const waitingBefore = new Map(waitingAt);
     try {
       return run(evaluate(e, scope));
     } finally {
-      ahead = before;
-      seenAhead = seenBefore;
+      m.ahead = before;
+      m.seenAhead = seenBefore;
       ctl.cells = [...met];
       // A claim in what is held waits, and is counted so. The count is taken back when
       // what is held is evaluated in earnest, where the claim is counted as it comes out.
@@ -1468,7 +1475,7 @@ export const createMachine: CreateKernel = () => {
     return all(args, scope, one, k, holds);
   };
   const all = (args: V[], scope: ScopeV, one: (a: V, scope: ScopeV) => Step, k: (args: V[]) => Step, holds?: Lazy[]): Step => {
-    if (ahead || !args.some(behind)) return k(args);
+    if (m.ahead || !args.some(behind)) return k(args);
     const ctl: Ctl = { holds };
     return framed(allGen(args, scope, one, k, ctl), ctl);
   };
@@ -1506,15 +1513,15 @@ export const createMachine: CreateKernel = () => {
   /** The scope a value keeps once it is known: it no longer needs the one it was written in, nor what that scope holds. */
   const NO_SCOPE = new ScopeV(undefined);
   const evaluate = (v: V, scope: ScopeV): Step => {
-    if (v instanceof Expr && observed()) [nowPart, nowScope] = [v, scope];
+    if (v instanceof Expr && observed()) [m.nowPart, m.nowScope] = [v, scope];
     // A parameter of the call being evaluated is what the call was given.
     if (v instanceof Param) v = scope.params?.get(v) ?? v;
     // Ahead of a run, and specializing, what is evaluated is looked into as well: it has the arguments put in first.
-    else if (scope.params !== undefined && (ahead || programs !== undefined) && (v instanceof Expr || v instanceof Struct)) v = substitute(v, scope.params, new Map());
+    else if (scope.params !== undefined && (m.ahead || m.programs !== undefined) && (v instanceof Expr || v instanceof Struct)) v = substitute(v, scope.params, new Map());
     // A structure already built is not built again: it is read as it stands, so the arguments are put into it.
     else if (scope.params !== undefined && v instanceof Struct && built.has(v)) v = substitute(v, scope.params, new Map());
-    if (nesting >= NESTED && v instanceof Expr) return bounce(() => evaluate(v, scope));
-    if (++nesting + standing > deepest) deepest = standing + nesting;
+    if (m.nesting >= NESTED && v instanceof Expr) return bounce(() => evaluate(v, scope));
+    if (++m.nesting + m.standing > m.deepest) m.deepest = m.standing + m.nesting;
     try {
       const r = evaluated(v, scope);
       if (r instanceof Call) {
@@ -1523,7 +1530,7 @@ export const createMachine: CreateKernel = () => {
       }
       return keep(v, r);
     } finally {
-      nesting--;
+      m.nesting--;
     }
   };
   const evaluated = (v: V, scope: ScopeV): Step => {
@@ -1538,7 +1545,7 @@ export const createMachine: CreateKernel = () => {
       // While a function is specialized, a value known only by what a branch knows is not
       // remembered on the binding: the binding is read from other branches too.
       const used = new Set<Fact>();
-      const p = programs;
+      const p = m.programs;
       return new Call(
         collectingGen(
           () => {
@@ -1557,9 +1564,9 @@ export const createMachine: CreateKernel = () => {
             if (p !== undefined) p.using.splice(p.using.lastIndexOf(used), 1);
             rests.forEach(rest);
             if (known(r) && used.size === 0) {
-              if (scratch !== undefined) {
+              if (m.scratch !== undefined) {
                 const [b, wasMemo, wasRests] = [found.binding, found.binding.memo, found.binding.rests];
-                scratch.undo.push(() => {
+                m.scratch.undo.push(() => {
                   [b.memo, b.rests] = [wasMemo, wasRests];
                 });
               }
@@ -1576,7 +1583,7 @@ export const createMachine: CreateKernel = () => {
     }
     if (v instanceof CellV) {
       if (!v.filled) {
-        seenAhead?.add(v);
+        m.seenAhead?.add(v);
         return v;
       }
       if (v.source !== undefined) rest(v.source);
@@ -1584,7 +1591,7 @@ export const createMachine: CreateKernel = () => {
     }
     if (v instanceof Fn) {
       const made = close(v, scope);
-      reaching?.fns.push(made);
+      m.reaching?.fns.push(made);
       // A function written in a body that is being specialized holds an argument or an unknown
       // of that body. A function of the program holds neither. (One that reads the body only
       // through the names of a block evaluated there is met when the function is put together.)
@@ -1592,9 +1599,9 @@ export const createMachine: CreateKernel = () => {
       // one in what is left, evaluated again. Only a function written here is made here.
       const before = met.has(made);
       met.add(made);
-      if (programs === undefined || programs.within !== 0) return made;
+      if (m.programs === undefined || m.programs.within !== 0) return made;
       if (isWrittenInstance(v)) return made;
-      if (captures(v, [])) programs.anew.add(made);
+      if (captures(v, [])) m.programs.anew.add(made);
       // A function made is not specialized where it is made (ruled 2026-12-09):
       // it stays as written. Where a call of it is met
       // in the specialization, the call is opened there or goes to an instance, knowing all the body knows.
@@ -1609,15 +1616,15 @@ export const createMachine: CreateKernel = () => {
       // A value that needs itself has no value: `n = n + 1`, read, would never end.
       // Unless a task that waits is working it out: then it is that task's to give, and still waits.
       if (v.busy) return taskOf.has(v) ? v : new Refuted("a value that needs itself to be known", undefined);
-      if (finals?.has(v)) {
+      if (m.finals?.has(v)) {
         // What is left of it may be something a branch around this use knows the value of.
         const told = consulted(v);
         return told;
       }
       // An answer kept with the facts it used serves where those facts hold.
-      const answers = programs?.answers.get(v);
-      if (programs !== undefined && answers !== undefined) {
-        const p = programs;
+      const answers = m.programs?.answers.get(v);
+      if (m.programs !== undefined && answers !== undefined) {
+        const p = m.programs;
         const fit = answers.find((a) => a.facts.every((f) => holds(p, f)));
         if (fit !== undefined) {
           for (const used of p.using) fit.facts.forEach((f) => used.add(f));
@@ -1633,7 +1640,7 @@ export const createMachine: CreateKernel = () => {
       const r = new Struct(v.entries.map(([k, e]) => [k, later(e, scope, "entry")] as const));
       built.add(r);
       writtenOut.add(r);
-      if (programs !== undefined && programs.within === 0) programs.anew.add(r);
+      if (m.programs !== undefined && m.programs.within === 0) m.programs.anew.add(r);
       return r;
     }
     if (!(v instanceof Expr)) {
@@ -1652,7 +1659,7 @@ export const createMachine: CreateKernel = () => {
     return needed(evaluate(v.fn, scope), scope, (fn) => {
       const s = applied(v, fn, scope);
       // While a function is specialized, what a primitive works out is a value made anew. What `get` gives is a part.
-      const p = programs;
+      const p = m.programs;
       if (p === undefined) return s;
       // What is left of an application may be something a branch around it knows the value of.
       const told = after(p.facts.length === 0 && p.asking.length === 0 ? s : after(s, (r) => (r instanceof Expr ? consulted(r) : r)), (r) => (r instanceof Expr ? after(carriedIn(r, fn, scope), (c) => (c instanceof Expr ? joinedAs(c, scope) : c)) : r));
@@ -1683,32 +1690,32 @@ export const createMachine: CreateKernel = () => {
     const mine = new Map<string, Rest>();
     let r: V;
     // A value of the program, worked out while a function is specialized: what is made meanwhile is the program's.
-    const p = programs;
+    const p = m.programs;
     const outermost = p !== undefined && p.within === 0 && ofProgram(p, v);
     const from = Lazy.made;
     if (p !== undefined && (outermost || p.within > 0)) p.within++;
     // It is worked out as it would have been before the specialization began: the conditions
     // not decided around the place that first needs it are none of its own. Counted in, they
     // left a call it makes to a function being opened as a call, and the value was not known.
-    const unsureAround = unsure;
-    if (outermost) unsure = 0;
+    const unsureAround = m.unsure;
+    if (outermost) m.unsure = 0;
     const counted = p !== undefined && p.within > 0;
     // The facts this evaluation uses are noted: its answer is kept with them.
     const used = new Set<Fact>();
     const [written, untied] = [v.written, v.untied];
     p?.using.push(used);
     const where = p !== undefined ? openWhere.get(v) : undefined;
-    const wasOpened = opened;
-    if (where !== undefined) opened = where.opened;
+    const wasOpened = m.opened;
+    if (where !== undefined) m.opened = where.opened;
     try {
       const c = framed(passGen(() => evaluate(v.written, v.scope)), { pass: true });
       c.collector = mine;
       r = yield c;
     } finally {
-      opened = wasOpened;
+      m.opened = wasOpened;
       v.busy = false;
       if (counted) p.within--;
-      if (outermost) unsure = unsureAround;
+      if (outermost) m.unsure = unsureAround;
       if (outermost && Lazy.made > from) notedOfProgram(p, from, Lazy.made);
       if (p !== undefined) p.using.splice(p.using.lastIndexOf(used), 1);
     }
@@ -1742,11 +1749,11 @@ export const createMachine: CreateKernel = () => {
     }
     const rests = [...mine.values()];
     rests.forEach(rest);
-    if (scratch !== undefined && v.serial < scratch.from) {
+    if (m.scratch !== undefined && v.serial < m.scratch.from) {
       const [wasRests, wasScope] = [v.rests, v.scope];
-      scratch.undo.push(() => {
+      m.scratch.undo.push(() => {
         [v.value, v.rests, v.scope, v.done] = [written, wasRests, wasScope, false];
-        finals?.delete(v);
+        m.finals?.delete(v);
       });
     }
     v.rests = [...v.rests, ...rests];
@@ -1756,9 +1763,9 @@ export const createMachine: CreateKernel = () => {
       v.done = true;
       // In a run, a value that is known lets go of the scope of the call it was written in: a loop of a
       // million turns would otherwise keep a million scopes, each held by the argument of the next.
-      if (p === undefined && !ahead && v.scope.params !== undefined) v.scope = NO_SCOPE;
+      if (p === undefined && !m.ahead && v.scope.params !== undefined) v.scope = NO_SCOPE;
     }
-    else finals?.add(v);
+    else m.finals?.add(v);
     // What waited for this value in other tasks goes on.
     if (waitersOf.has(v)) woke(v, r);
     return v.done ? r : v; // Not done, it still waits. It stays one thing, so whatever is left in it is done once.
@@ -1771,25 +1778,25 @@ export const createMachine: CreateKernel = () => {
     if (fn instanceof KernelPrim) {
       if (v.args.length !== fn.arity) return new Refuted(`"${fn.name}" takes ${fn.arity} argument(s) and was given ${v.args.length}`, undefined);
       // A field's writer: the value given, carrying the field. The value is needed; what the field holds is kept as it is.
-      if (fn instanceof Writer) return after(evaluate(v.args[0], scope), (value) => (value instanceof Refuted ? value : known(value) ? written(fn, value, later(v.args[1], scope)) : programs !== undefined ? after(evaluate(v.args[1], scope), (held) => new Expr(fn, [value, held])) : new Expr(fn, [value, later(v.args[1], scope)])));
+      if (fn instanceof Writer) return after(evaluate(v.args[0], scope), (value) => (value instanceof Refuted ? value : known(value) ? written(fn, value, later(v.args[1], scope)) : m.programs !== undefined ? after(evaluate(v.args[1], scope), (held) => new Expr(fn, [value, held])) : new Expr(fn, [value, later(v.args[1], scope)])));
       if (fn.name === "carried") {
         // The value and the field's name are needed. What is given where the field is not carried is evaluated only then.
         return each([v.args[0], v.args[1]], scope, evaluate, ([value, name]) => {
           // While a function is specialized, a value not known that a writer of this field was applied to
           // carries what the writer wrote: it is known in that field, whatever the value comes to.
-          if (programs !== undefined && known(name)) {
+          if (m.programs !== undefined && known(name)) {
             // Or a field fact is in force of it: an argument that carried the field where the instance now evaluated
             // was called. Either way the one place says, and what it says is evaluated: a writer's is as written.
             const field = seen(name);
-            const said = field instanceof Sym ? asked(programs, { of: value, field }) : undefined;
+            const said = field instanceof Sym ? asked(m.programs, { of: value, field }) : undefined;
             if (said !== undefined) return evaluate(said.value, scope);
             // The field is one of a set of values, and which is not known here: the value handed over is noted,
             // so that the call it was handed to is carried into the branches that tell the values apart.
-            if (field instanceof Sym && programs.within === 0 && typeof v.args[0] === "object" && v.args[0] !== null && (possible(programs, value, field)?.length ?? 0) > 1) metASet.add(v.args[0]);
+            if (field instanceof Sym && m.programs.within === 0 && typeof v.args[0] === "object" && v.args[0] !== null && (possible(m.programs, value, field)?.length ?? 0) > 1) metASet.add(v.args[0]);
           }
           // What is left names what is given where the field is not carried. While a function is specialized that is
           // evaluated now, ahead: left unevaluated, two readings of one field of one value would not be seen to be one.
-          if ((!known(value) || !known(name)) && programs !== undefined) return after(evaluate(v.args[2], scope), (otherwise) => new Expr(fn, [value, name, otherwise]));
+          if ((!known(value) || !known(name)) && m.programs !== undefined) return after(evaluate(v.args[2], scope), (otherwise) => new Expr(fn, [value, name, otherwise]));
           if (!known(value) || !known(name)) return new Expr(fn, [value, name, later(v.args[2], scope)]);
           const field = seen(name);
           if (!(field instanceof Sym)) return new Refuted("a field is named by a symbol", name);
@@ -1813,18 +1820,18 @@ export const createMachine: CreateKernel = () => {
           // (A condition a branch around it knows the outcome of comes here already decided:
           // it is looked up where what is left of it is made.)
           const truth = truthOf(condition);
-          if (observed() && (truth !== undefined || !known(condition))) tell(v, { kind: "branch", taken: truth === true ? "then" : truth === false ? "else" : speculative ? "both" : "neither" });
+          if (observed() && (truth !== undefined || !known(condition))) tell(v, { kind: "branch", taken: truth === true ? "then" : truth === false ? "else" : m.speculative ? "both" : "neither" });
           if (truth === true) return evaluate(v.args[1], scope);
           if (truth === false) return evaluate(v.args[2], scope);
           if (known(condition)) return new Refuted("a condition that is neither true nor false", condition);
           // Specializing, both branches are evaluated though the condition is unknown. A
           // refutation inside a branch stays in that branch.
-          if (speculative) {
+          if (m.speculative) {
             // Counted until both branches are evaluated. A branch that is left waiting leaves the
             // count up, and what is evaluated after it is then held to the stricter rule.
-            unsure++;
+            m.unsure++;
             // Each branch is evaluated knowing how the condition came out.
-            const p = programs;
+            const p = m.programs;
             const before = p?.facts;
             // How many facts the side being evaluated put in force: told again when they lapse.
             let inForce = 0;
@@ -1850,7 +1857,7 @@ export const createMachine: CreateKernel = () => {
                   lapses(condition, false, inForce);
                   p.facts = before;
                 }
-                unsure--;
+                m.unsure--;
                 if (p !== undefined) {
                   refutedAs(yes, v.args[1], scope);
                   refutedAs(no, v.args[2], scope);
@@ -1864,9 +1871,9 @@ export const createMachine: CreateKernel = () => {
                 // A choice between two known values may have its uses carried into its branches, each use then
                 // a choice on this condition: the condition is held as one value, worked out once for them all.
                 let held = on;
-                if (finals !== undefined && on instanceof Expr && known(yes) && known(no) && !(yes instanceof Refuted) && !(no instanceof Refuted)) {
+                if (m.finals !== undefined && on instanceof Expr && known(yes) && known(no) && !(yes instanceof Refuted) && !(no instanceof Refuted)) {
                   held = putOff(new Lazy(on, scope));
-                  finals.add(held as Lazy);
+                  m.finals.add(held as Lazy);
                   heldLeft.add(held as Lazy);
                 }
                 return new Expr(fn, flipped ? [held, no, yes] : [held, yes, no]);
@@ -1888,21 +1895,21 @@ export const createMachine: CreateKernel = () => {
         // whichever body evaluates the block: a call of one that stays a call may be read from another body.
         // One that holds an unknown of a body around it (an instance of a function made there) is that body's still.
         const ofInstances = bindings.entries.length > 0 && bindings.entries.every(([, e]) => e instanceof Fn && isWrittenInstance(e) && !captures(e, []));
-        if (programs !== undefined && programs.within === 0) programs.scopes.set(inner, { owner: ofInstances ? undefined : programs.current, n: ++scopesNumbered, facts: programs.facts });
+        if (m.programs !== undefined && m.programs.within === 0) m.programs.scopes.set(inner, { owner: ofInstances ? undefined : m.programs.current, n: ++m.scopesNumbered, facts: m.programs.facts });
         for (const [k, e] of bindings.entries) {
           const name = k === null ? undefined : seen(k);
           if (!(name instanceof Sym)) return new Refuted("each binding of a block is keyed by a symbol", undefined);
           if (inner.bindings.has(name)) return new Refuted(`the name ${name.fqn} is bound twice in one block`, undefined);
           const bound = e instanceof Fn || !(e instanceof Expr || e instanceof Sym || e instanceof Struct) ? e : putOff(new Lazy(e, inner));
-          if (bound instanceof Lazy && reaching !== undefined) {
-            reaching.lazies.push(bound);
-            reaching.why.set(bound, "binding");
+          if (bound instanceof Lazy && m.reaching !== undefined) {
+            m.reaching.lazies.push(bound);
+            m.reaching.why.set(bound, "binding");
           }
           // A function bound by a block is a function met, whether or not anything reads the name.
-          else if (bound instanceof Fn && reaching !== undefined) {
+          else if (bound instanceof Fn && m.reaching !== undefined) {
             const met = putOff(new Lazy(new NameRef(inner, name), inner));
-            reaching.lazies.push(met);
-            reaching.why.set(met, "function");
+            m.reaching.lazies.push(met);
+            m.reaching.why.set(met, "function");
           }
           inner.bindings.set(name, { value: bound, memo: undefined, rests: [] });
         }
@@ -2045,10 +2052,10 @@ export const createMachine: CreateKernel = () => {
           instance = { args, value: new Lazy(substitute(fn.body, new Map(fn.params.map((p, i) => [p, args[i]] as const)), new Map()), scope) };
           instancesOf.set(fn, [...all, instance]);
           // An instance made ahead of what is done is not one a run may find: it is dropped when that evaluation ends.
-          reaching?.instances.push({ fn, instance });
+          m.reaching?.instances.push({ fn, instance });
         }
         // A module's function is a function called.
-        reaching?.opened.add(fn);
+        m.reaching?.opened.add(fn);
         return evaluate(instance.value, scope);
       }
       if (fn.params.length !== v.args.length)
@@ -2060,11 +2067,11 @@ export const createMachine: CreateKernel = () => {
         // effect, and a refutation it comes to is held until something needs the argument.
         // The test reads the expression as written: a name is not a known value, tied or not.
         if (l instanceof Lazy && oneStep(l.written, scope.params)) {
-          collectors.push(new Map());
+          m.collectors.push(new Map());
           try {
             run(evaluate(l, scope));
           } finally {
-            collectors.pop();
+            m.collectors.pop();
           }
         }
         return l;
@@ -2082,7 +2089,7 @@ export const createMachine: CreateKernel = () => {
       // whether or not the function is being opened: nothing there decides a condition, and opening
       // each function of the ring until it closes follows every way round it. A function in no ring
       // is opened there as anywhere.
-      const leftAsCall = ahead && ((reaching === undefined && finals === undefined) || unsure > 0) && ((isOpening(fn) && unsure > unsureWhenOpened(fn)) || isWrittenInstance(fn) || (forcing && programs !== undefined && programs.within === 0 && inRingOfCalls(fn)));
+      const leftAsCall = m.ahead && ((m.reaching === undefined && m.finals === undefined) || m.unsure > 0) && ((isOpening(fn) && m.unsure > unsureWhenOpened(fn)) || isWrittenInstance(fn) || (m.forcing && m.programs !== undefined && m.programs.within === 0 && inRingOfCalls(fn)));
       // While a host listens, the end of the call is told too, with the value its body gave: the call is kept
       // open until then, where otherwise a call that is the value of its caller's body keeps nothing
       //. A call refuted on the way has no end told.
@@ -2097,26 +2104,26 @@ export const createMachine: CreateKernel = () => {
         // The frame that waits for the body says which call it keeps open, for a host that asks what is open.
         return body instanceof Call ? framed(afterGen(body, end), { open: { fn, call: v, given, inner, site: scope } }) : end(body);
       };
-      if (!leftAsCall) reaching?.opened.add(fn);
+      if (!leftAsCall) m.reaching?.opened.add(fn);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
       // as the value of its body goes round with no frame kept for each turn.
       // In a run the arguments are put in nowhere: a parameter is looked up when it is evaluated.
       // Ahead of a run, and specializing, what is evaluated is looked into as well, and the arguments are put in at once.
-      if (!ahead) {
+      if (!m.ahead) {
         // The body is evaluated as written, in a scope that holds what its parameters were given. The scope's parent
         // is the parent of the caller's own call: a chain of calls does not keep a chain of scopes.
         const home = scope.call === undefined ? scope : scope.call.parent;
         const inner = new ScopeV(home, env);
         return ended(bounce(() => evaluate(fn.body, inner)), inner);
       }
-      if (leftAsCall) return programs !== undefined && programs.within === 0 ? specializedFor(programs, fn, given, scope, v.fn, v) : new Expr(fn, given);
+      if (leftAsCall) return m.programs !== undefined && m.programs.within === 0 ? specializedFor(m.programs, fn, given, scope, v.fn, v) : new Expr(fn, given);
       const opening = ended(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined));
       // A call handed a conditional not decided, whose branches carry different values of a field the body read
       //. The body could not know which, so the
       // call is evaluated once more as the conditional of the two calls, on the conditional's own condition:
       // each is then met in its branch, handed what that branch gives. Only the call the argument was written
       // at is carried: a call inside it that hands the argument on is evaluated again with it.
-      if (programs === undefined || programs.within !== 0 || !fieldsExist()) return opening;
+      if (m.programs === undefined || m.programs.within !== 0 || !fieldsExist()) return opening;
       return after(opening, (value) => {
         if (value instanceof Refuted) return value;
         for (let i = 0; i < given.length; i++) {
@@ -2136,7 +2143,7 @@ export const createMachine: CreateKernel = () => {
       // While a function is specialized, a call of a conditional not decided is the conditional of the two calls:
       // the condition is evaluated once and first either way, and an argument is evaluated when needed. Each
       // call is then met in its branch, knowing the condition.
-      const chosen = programs !== undefined && programs.within === 0 ? leftOf(fn) : undefined;
+      const chosen = m.programs !== undefined && m.programs.within === 0 ? leftOf(fn) : undefined;
       const head = chosen instanceof Expr ? leftOf(chosen.fn) : undefined;
       if (chosen instanceof Expr && head instanceof KernelPrim && head.name === "if" && chosen.args.length === 3)
         return evaluate(new Expr(head, [chosen.args[0], new Expr(chosen.args[1], given), new Expr(chosen.args[2], given)]), scope);
@@ -2154,13 +2161,13 @@ export const createMachine: CreateKernel = () => {
         return new Refuted(`a primitive of ${fn.declaration.arity} parameter(s) was given ${args.length} argument(s)`, undefined);
       if (!args.every(knownInFull)) return new Expr(fn, args);
       const d = fn.declaration;
-      if (ahead && d.purity === "effectful") return new Expr(fn, args);
+      if (m.ahead && d.purity === "effectful") return new Expr(fn, args);
       let what = restOfPrimitive.get(d);
       if (what === undefined) restOfPrimitive.set(d, (what = d.purity === "pure" ? { kind: "primitive", hash: d.hash, name: d.name } : { kind: "capability", capability: d.capability, part: d.part }));
       rest(what);
       if (d.purity === "effectful" && observed()) tell(v, { kind: "effect", capability: d.capability, operation: d.part });
-      const before = running;
-      running = d.purity === "effectful" ? what : undefined;
+      const before = m.running;
+      m.running = d.purity === "effectful" ? what : undefined;
       let r: V;
       try {
         r = into(d.run(args.map(out), context), "what a primitive returned");
@@ -2168,7 +2175,7 @@ export const createMachine: CreateKernel = () => {
         if (e instanceof Refusal) return new Refuted(e.reason, undefined);
         throw e;
       } finally {
-        running = before;
+        m.running = before;
       }
       return r instanceof CellV ? r : fielded(fn, args, asData(r, "what a primitive returned"), scope);
     });
@@ -2184,11 +2191,11 @@ export const createMachine: CreateKernel = () => {
       ? s
       : after(s, (given) =>
           ruled(fn, args, given, (e) => {
-            collectors.push(new Map());
+            m.collectors.push(new Map());
             try {
               return run(evaluate(e, scope));
             } finally {
-              collectors.pop();
+              m.collectors.pop();
             }
           }),
         );
@@ -2253,7 +2260,7 @@ export const createMachine: CreateKernel = () => {
           unheld(ctl);
           return new Call(lookAheadGen(v.args[1], scope, wrong), undefined);
         }
-        if (ahead) break;
+        if (m.ahead) break;
         if (awaited(first) !== undefined) first = yield framed(needGen(first, scope, evaluate), { pass: true });
         else if (group.pending.size > 0) yield waitFor(group);
         else break;
@@ -2271,11 +2278,11 @@ export const createMachine: CreateKernel = () => {
     let second: V;
     if (looked !== undefined) second = looked;
     else {
-      const before = ahead;
-      ahead = true;
+      const before = m.ahead;
+      m.ahead = true;
       // While a function is specialized, what follows a claim is evaluated knowing the claim,
       // as a branch knows its condition: it is reached only where the claim held.
-      const p = programs;
+      const p = m.programs;
       const known_before = p?.facts;
       const claim = leftOf(first);
       const claimed = p !== undefined && known_before !== undefined && claim instanceof Expr && leftOf(claim.fn) === CLAIM ? claim.args[0] : undefined;
@@ -2284,7 +2291,7 @@ export const createMachine: CreateKernel = () => {
         const s = evaluate(v.args[1], scope);
         second = s instanceof Call ? yield s : s;
       } finally {
-        ahead = before;
+        m.ahead = before;
         if (p !== undefined && known_before !== undefined) {
           if (claimed !== undefined) lapses(claimed, true, p.facts.length - known_before.length);
           p.facts = known_before;
@@ -2303,7 +2310,7 @@ export const createMachine: CreateKernel = () => {
     ctl.boundary = false;
     if (first instanceof Refuted) return new Call(lookAheadGen(v.args[1], scope, first), undefined);
     if (known(first)) return evaluate(v.args[1], scope);
-    if (!ahead) {
+    if (!m.ahead) {
       // The first waits for an answer that will come: it is a task.
       const slot = first instanceof Lazy && taskOf.get(first)?.slot === first ? first : awaited(first) !== undefined ? spawn(first, scope) : undefined;
       ctl.holds = slot === undefined ? undefined : [slot];
@@ -2344,17 +2351,17 @@ export const createMachine: CreateKernel = () => {
     // The first rests on something no answer will come for. A claim that waits holds what
     // is written after it.
     const held = heldByClaim(first);
-    const before = ahead;
-    if (held) ahead = true;
+    const before = m.ahead;
+    if (held) m.ahead = true;
     let second: V;
     try {
       const s = evaluate(v.args[1], scope);
       second = s instanceof Call ? yield s : s;
     } finally {
-      ahead = before;
+      m.ahead = before;
     }
     if (second instanceof Refuted) return second;
-    if (!held && !ahead && known(second)) return second;
+    if (!held && !m.ahead && known(second)) return second;
     return new Expr(fn, [first, second instanceof Lazy || !(second instanceof Expr || second instanceof NameRef) ? second : later(second, scope, "kept")]);
   };
   // ---- What a branch learns from its condition -------------------------------------------
@@ -2377,15 +2384,14 @@ export const createMachine: CreateKernel = () => {
   /** A number for each object, and one for each shape: two expressions of one content have one key. */
   const numbered = new WeakMap<object, number>();
   const shapes = new Map<string, number>();
-  let numbers = 0;
   const numberOfObject = (o: object): number => {
     let n = numbered.get(o);
-    if (n === undefined) numbered.set(o, (n = ++numbers));
+    if (n === undefined) numbered.set(o, (n = ++m.numbers));
     return n;
   };
   const numberOfShape = (text: string): number => {
     let n = shapes.get(text);
-    if (n === undefined) shapes.set(text, (n = ++numbers));
+    if (n === undefined) shapes.set(text, (n = ++m.numbers));
     return n;
   };
   /** The kernel's primitives that compute and do nothing else, for this purpose: those of one step, and reading a part and choosing. */
@@ -2409,7 +2415,7 @@ export const createMachine: CreateKernel = () => {
   const leftOf = (v: V): V | undefined => {
     let x = v;
     while (x instanceof Lazy) {
-      if (!x.done && !finals?.has(x) && !heldLeft.has(x)) return undefined;
+      if (!x.done && !m.finals?.has(x) && !heldLeft.has(x)) return undefined;
       x = x.value;
     }
     return x instanceof Decided ? leftOf(x.inner) : x;
@@ -2429,7 +2435,7 @@ export const createMachine: CreateKernel = () => {
    * choice, grow in step with the depth. A memo that is right would hold the part it waits for and
    * lapse when that part is evaluated (`done`, or in `finals`).
    */
-  const keyOf = (p: NonNullable<typeof programs>, v: V): number | undefined => {
+  const keyOf = (p: NonNullable<typeof m.programs>, v: V): number | undefined => {
     const x = leftOf(v);
     if (x instanceof Expr) {
       const kept = p.keys.get(x);
@@ -2437,16 +2443,16 @@ export const createMachine: CreateKernel = () => {
     }
     return walked(keyOfWalk(p, v));
   };
-  const keyOfWalk = function* (p: NonNullable<typeof programs>, v: V): Walk<number | undefined> {
+  const keyOfWalk = function* (p: NonNullable<typeof m.programs>, v: V): Walk<number | undefined> {
     const content = yield* answer(contentKeyOfWalk(p, v));
     if (content !== undefined) return content;
     // What is left of a value may be something with no content to compare: a call left as a
     // call, say. The value is still one value, evaluated once: it is itself wherever it is read.
     let [x, innermost]: [V, Lazy | undefined] = [v, undefined];
-    while (x instanceof Lazy && (x.done || finals?.has(x) || heldLeft.has(x))) [innermost, x] = [x, x.value];
+    while (x instanceof Lazy && (x.done || m.finals?.has(x) || heldLeft.has(x))) [innermost, x] = [x, x.value];
     return innermost !== undefined && !(x instanceof Lazy) ? numberOfObject(innermost) : undefined;
   };
-  const contentKeyOfWalk = function* (p: NonNullable<typeof programs>, v: V): Walk<number | undefined> {
+  const contentKeyOfWalk = function* (p: NonNullable<typeof m.programs>, v: V): Walk<number | undefined> {
     const x = leftOf(v);
     if (x === undefined) return undefined;
     // A value that carries a field is not the value that carries none: now that reading a field can be learned about, the two are told apart.
@@ -2492,7 +2498,7 @@ export const createMachine: CreateKernel = () => {
   const did = (part: V, what: Specializing): void => tell(part, { kind: "specializing", did: what });
   const factTold = (f: Fact): FactTold => ({ about: out(f.about), value: out(f.value), values: [out(f.value)], ...(f.field === undefined ? {} : { field: f.field.fqn }) });
   /** What a branch or a claim learns, told to a host that listens. */
-  const learns = (p: NonNullable<typeof programs>, condition: V, held: boolean): Fact[] => {
+  const learns = (p: NonNullable<typeof m.programs>, condition: V, held: boolean): Fact[] => {
     const facts = learnt(p, condition, held);
     if (observed()) did(condition, { what: "learnt", condition: out(leftOf(condition) ?? condition), held, facts: facts.length });
     return facts;
@@ -2502,7 +2508,7 @@ export const createMachine: CreateKernel = () => {
     if (observed()) did(condition, { what: "lapsed", condition: out(leftOf(condition) ?? condition), held, facts });
   };
   /** What a branch learns: from the condition as it was left, and how it came out. */
-  const learnt = (p: NonNullable<typeof programs>, condition: V, held: boolean): Fact[] => {
+  const learnt = (p: NonNullable<typeof m.programs>, condition: V, held: boolean): Fact[] => {
     const c = leftOf(condition);
     if (!(c instanceof Expr)) return [];
     const facts: Fact[] = [];
@@ -2572,8 +2578,8 @@ export const createMachine: CreateKernel = () => {
    * is run. Only an expression that performs nothing has a content to compare.
    */
   const joinedAs = (r: Expr, scope: ScopeV): V => {
-    const p = programs;
-    if (p === undefined || p.within > 0 || finals === undefined) return r;
+    const p = m.programs;
+    if (p === undefined || p.within > 0 || m.finals === undefined) return r;
     // An expression over plain parts costs no more worked out twice than held and read twice.
     if (!r.args.some((a) => leftOf(a) instanceof Expr)) return r;
     const key = walked(contentKeyOfWalk(p, r));
@@ -2589,7 +2595,7 @@ export const createMachine: CreateKernel = () => {
     const before = had.get(key);
     if (before !== undefined && before.facts.every((f, i) => p.facts[i] === f)) return before.one;
     const one = new Lazy(r, scope);
-    finals.add(one);
+    m.finals.add(one);
     heldLeft.add(one);
     if (before === undefined) had.set(key, { one, facts: p.facts });
     return one;
@@ -2609,7 +2615,7 @@ export const createMachine: CreateKernel = () => {
     if (!((fn instanceof KernelPrim && CARRIED.has(fn.name)) || (fn instanceof Prim && fn.declaration.purity === "pure")) || leftOf(r.fn) !== fn) return r;
     // An argument that is a choice on a condition decided here is the side the condition chooses: where a use
     // was carried into the sides of a choice, the choice met again in a side is that side.
-    if (programs !== undefined && programs.facts.length > 0) {
+    if (m.programs !== undefined && m.programs.facts.length > 0) {
       for (let i = 0; i < r.args.length; i++) {
         const x = leftOf(r.args[i]);
         if (!(x instanceof Expr) || leftOf(x.fn) !== IF || x.args.length !== 3) continue;
@@ -2638,7 +2644,7 @@ export const createMachine: CreateKernel = () => {
     const reads = fn instanceof KernelPrim && (fn.name === "get" || fn.name === "count") && at === 0 && readable(yes, 0) && readable(no, 0);
     if (!reads && (!known(yes) || !known(no))) return r;
     // What comes of a branch is a value made anew, as what any primitive works out is: which branch it came of is not the program's to know.
-    const p = programs;
+    const p = m.programs;
     const anew = (x: V): V => {
       if (p === undefined || p.within > 0) return x;
       const made = x instanceof Bits && !p.anew.has(x) ? keep(x, new Bits(x.bytes, x.bitLength)) : x;
@@ -2695,13 +2701,13 @@ export const createMachine: CreateKernel = () => {
     readonly name: string;
     /** What the rule concludes, in a sentence. */
     readonly says: string;
-    readonly answers: (p: NonNullable<typeof programs>, q: Question) => Answer | undefined;
+    readonly answers: (p: NonNullable<typeof m.programs>, q: Question) => Answer | undefined;
     /** The fields of a value the rule can answer for, where it can list them: what a call asks of each thing it hands over. */
-    readonly fields?: (p: NonNullable<typeof programs>, of: V) => readonly Sym[];
+    readonly fields?: (p: NonNullable<typeof m.programs>, of: V) => readonly Sym[];
   }
   const NOTHING_GIVEN: Given = new Map();
   /** True of a value that cannot grow without end: known, and there before the specialization. What a fact or an answer may hold. */
-  const settledBefore = (p: NonNullable<typeof programs>, x: V): boolean =>
+  const settledBefore = (p: NonNullable<typeof m.programs>, x: V): boolean =>
     !(x instanceof Refuted || x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV) && known(x) && !(typeof x === "object" && x !== null && p.anew.has(x));
   /** How many values a set of a field's values holds at most: over this the field is not known (conforming-type.md, sections 5 and 19). */
   const SET_BOUND = 4;
@@ -2733,7 +2739,7 @@ export const createMachine: CreateKernel = () => {
    * `undefined` is a part that gives no answer: it is refuted. A shape not read here gives nothing,
    * which is always right. The reading follows conditionals and nothing else that nests, and stops at a depth.
    */
-  const givesOf = (p: NonNullable<typeof programs>, v: V, of: Specialized, facts: readonly Fact[], depth = 0): Given | undefined => {
+  const givesOf = (p: NonNullable<typeof m.programs>, v: V, of: Specialized, facts: readonly Fact[], depth = 0): Given | undefined => {
     const x = leftOf(v);
     if (x === undefined || depth > 64) return NOTHING_GIVEN;
     if (x instanceof Refuted) return undefined;
@@ -2812,7 +2818,7 @@ export const createMachine: CreateKernel = () => {
     return left instanceof Refuted || (head instanceof KernelPrim && head.name === "refuse");
   };
   /** A question asked in the body being specialized: by the rules, with what the answer rests on kept. */
-  const askedHere = (p: NonNullable<typeof programs>, of: V, field: Sym, rests: Fact[]): V | undefined => {
+  const askedHere = (p: NonNullable<typeof m.programs>, of: V, field: Sym, rests: Fact[]): V | undefined => {
     const a = asked(p, { of, field });
     if (a === undefined) return undefined;
     const value = seen(a.value);
@@ -2820,12 +2826,12 @@ export const createMachine: CreateKernel = () => {
     rests.push(...a.rests);
     return value;
   };
-  const eachAt = (p: NonNullable<typeof programs>, v: V, field: Sym, within: Within | undefined, rests: Fact[], depth: number): V | undefined =>
+  const eachAt = (p: NonNullable<typeof m.programs>, v: V, field: Sym, within: Within | undefined, rests: Fact[], depth: number): V | undefined =>
     within === undefined ? askedHere(p, v, eachOf(field), rests) : entriesCarry(p, v, field, within, rests, depth);
-  const fieldAt = (p: NonNullable<typeof programs>, v: V, field: Sym, within: Within | undefined, rests: Fact[], depth: number): V | undefined =>
+  const fieldAt = (p: NonNullable<typeof m.programs>, v: V, field: Sym, within: Within | undefined, rests: Fact[], depth: number): V | undefined =>
     within === undefined ? askedHere(p, v, field, rests) : entryCarries(p, v, field, within, rests, depth);
   /** What every entry of `v` carries in the field, by the head of `v`: nothing where the head is not one of the table's. */
-  const entriesCarry = (p: NonNullable<typeof programs>, v: V, field: Sym, within: Within | undefined, rests: Fact[], depth: number): V | undefined => {
+  const entriesCarry = (p: NonNullable<typeof m.programs>, v: V, field: Sym, within: Within | undefined, rests: Fact[], depth: number): V | undefined => {
     if (depth > EACH_DEPTH) return undefined;
     const x = leftOf(v);
     if (x === undefined) return undefined;
@@ -2900,7 +2906,7 @@ export const createMachine: CreateKernel = () => {
     return undefined;
   };
   /** What `v` carries in the field, read in the body of an instance for a call of it: by its head, and of an unknown by what the call hands over. */
-  const entryCarries = (p: NonNullable<typeof programs>, v: V, field: Sym, within: Within, rests: Fact[], depth: number): V | undefined => {
+  const entryCarries = (p: NonNullable<typeof m.programs>, v: V, field: Sym, within: Within, rests: Fact[], depth: number): V | undefined => {
     if (depth > EACH_DEPTH) return undefined;
     const x = leftOf(v);
     if (x === undefined) return undefined;
@@ -2995,12 +3001,12 @@ export const createMachine: CreateKernel = () => {
         // What the field holds may not have been needed yet: a list written out carries a type nothing has read.
         // It is evaluated ahead, as an argument is: it performs nothing, and a refutation it comes to is held.
         const e = held[1];
-        if (e instanceof Lazy && !e.done && !e.busy && !finals?.has(e)) {
-          collectors.push(new Map());
+        if (e instanceof Lazy && !e.done && !e.busy && !m.finals?.has(e)) {
+          m.collectors.push(new Map());
           try {
             run(evaluate(e, e.scope));
           } finally {
-            collectors.pop();
+            m.collectors.pop();
           }
         }
         const value = seen(e);
@@ -3075,7 +3081,7 @@ export const createMachine: CreateKernel = () => {
    * nothing and noting nothing. A conditional not decided may hold what either branch may; a call of an instance,
    * what the instance was found to give. Nothing where any path is not known, or the set is over the bound.
    */
-  const possible = (p: NonNullable<typeof programs>, of: V, field: Sym, depth = 0): readonly V[] | undefined => {
+  const possible = (p: NonNullable<typeof m.programs>, of: V, field: Sym, depth = 0): readonly V[] | undefined => {
     const w = leftOf(of);
     if (w === undefined || depth > 64) return undefined;
     if (w instanceof Expr) {
@@ -3100,7 +3106,7 @@ export const createMachine: CreateKernel = () => {
    * instance that knows nothing, while its body is evaluated, notes what is asked, in its own terms: only of
    * that can knowledge apply to the function. What an answer rests on is noted as used.
    */
-  const asked = (p: NonNullable<typeof programs>, q: Question): Answer | undefined => {
+  const asked = (p: NonNullable<typeof m.programs>, q: Question): Answer | undefined => {
     let [answer, by]: [Answer | undefined, Rule | undefined] = [undefined, undefined];
     for (const rule of RULES) {
       answer = rule.answers(p, q);
@@ -3131,12 +3137,12 @@ export const createMachine: CreateKernel = () => {
   };
   /** What is known of an expression left: its value, where the one place says. Otherwise the expression. */
   const consulted = (r: V): V => {
-    const p = programs;
+    const p = m.programs;
     if (p === undefined || (p.facts.length === 0 && p.asking.length === 0) || r instanceof Refuted) return r;
     return asked(p, { of: r })?.value ?? r;
   };
   /** The key of what a value carries in a field: of the value's key and the field's name together. */
-  const fieldKey = (p: NonNullable<typeof programs>, value: V, field: Sym): number | undefined => {
+  const fieldKey = (p: NonNullable<typeof m.programs>, value: V, field: Sym): number | undefined => {
     const k = keyOf(p, value);
     return k === undefined ? undefined : numberOfShape(`field ${field.fqn} ${k}`);
   };
@@ -3164,10 +3170,10 @@ export const createMachine: CreateKernel = () => {
    */
   const NO_PLACES: readonly (number | undefined)[] = [];
   const NO_OWN: readonly Param[] = [];
-  const saidIn = (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], v: V, own?: readonly Param[]): string[] =>
+  const saidIn = (p: NonNullable<typeof m.programs>, places: readonly (number | undefined)[], v: V, own?: readonly Param[]): string[] =>
     // In an instance's own body the places are not read, so they are one set whatever the caller passes: what is said there is kept for all.
     walked(saidWalk(p, own === undefined ? places : NO_PLACES, v, own));
-  const saidWalk = function* (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], v: V, own: readonly Param[] | undefined): Walk<string[]> {
+  const saidWalk = function* (p: NonNullable<typeof m.programs>, places: readonly (number | undefined)[], v: V, own: readonly Param[] | undefined): Walk<string[]> {
     const x = leftOf(v);
     // In an instance's own body, its unknowns are said by their own places, whatever they stand for.
     if (own !== undefined && x instanceof Param && own.includes(x)) return [`p${own.indexOf(x)}`];
@@ -3222,7 +3228,7 @@ export const createMachine: CreateKernel = () => {
    * each place it has passed. With the facts goes which arguments are one and the same
    * expression, since what is known of one is then known of the other.
    */
-  const knowing = (p: NonNullable<typeof programs>, places: readonly (number | undefined)[], asks: ReadonlySet<string>, carried: readonly Fact[] = []): { text: string; facts: Fact[]; about: string[] } => {
+  const knowing = (p: NonNullable<typeof m.programs>, places: readonly (number | undefined)[], asks: ReadonlySet<string>, carried: readonly Fact[] = []): { text: string; facts: Fact[]; about: string[] } => {
     const lines = new Set<string>();
     const facts: Fact[] = [];
     const about: string[] = [];
@@ -3239,7 +3245,7 @@ export const createMachine: CreateKernel = () => {
     const alike = places.map((k, i) => (k === undefined ? i : places.indexOf(k))).join(",");
     return { text: `${[...lines].sort().join(";")}|${alike}`, facts, about };
   };
-  const holds = (p: NonNullable<typeof programs>, fact: Fact): boolean => p.facts.some((f) => f === fact || (f.key === fact.key && sameInformation(f.value, fact.value)));
+  const holds = (p: NonNullable<typeof m.programs>, fact: Fact): boolean => p.facts.some((f) => f === fact || (f.key === fact.key && sameInformation(f.value, fact.value)));
 
   const THEN = kernelPrims.get("then");
   const SAME = kernelPrims.get("same");
@@ -3252,13 +3258,13 @@ export const createMachine: CreateKernel = () => {
    * `fixed` is false where the part holds something that cannot be written in another body: a value not
    * evaluated, a decision, a name or a function of the body, or a part too deep.
    */
-  const heldIn = (p: NonNullable<typeof programs>, of: Specialized, root: V, tree: V | undefined): { self: "none" | "argument" | "function"; read: Set<Param>; tree: boolean; fixed: boolean } => {
+  const heldIn = (p: NonNullable<typeof m.programs>, of: Specialized, root: V, tree: V | undefined): { self: "none" | "argument" | "function"; read: Set<Param>; tree: boolean; fixed: boolean } => {
     const found = { self: "none" as "none" | "argument" | "function", read: new Set<Param>(), tree: false, fixed: true };
     const seenParts = new Set<V>();
     const walk = (v0: V, depth: number, inFn: boolean): void => {
       let v = v0;
       while (v instanceof Lazy) {
-        if (!v.done && !finals?.has(v) && !heldLeft.has(v)) {
+        if (!v.done && !m.finals?.has(v) && !heldLeft.has(v)) {
           // One made before the specialization is a value of the program around: it holds nothing of this body.
           if (v.serial >= p.before) found.fixed = false;
           return;
@@ -3314,7 +3320,7 @@ export const createMachine: CreateKernel = () => {
    * answer built from the call's, and the function reached through others. One inside a function written in the
    * body, and a claim around the call that reads an unknown, are forms not met: they are faults, said at once.
    */
-  const splitOf = (p: NonNullable<typeof programs>, of: Specialized, left: V): { split: Split; loop: () => V; fixed: boolean } | undefined => {
+  const splitOf = (p: NonNullable<typeof m.programs>, of: Specialized, left: V): { split: Split; loop: () => V; fixed: boolean } | undefined => {
     if (of.calledElsewhere === true || left instanceof Refuted) return undefined;
     const isIf = (x: V | undefined): x is Expr => x instanceof Expr && leftOf(x.fn) === IF && x.args.length === 3;
     const isCall = (x: V | undefined): x is Expr => x instanceof Expr && x.fn === of.ref;
@@ -3386,12 +3392,12 @@ export const createMachine: CreateKernel = () => {
    * each unknown the paths read taken from what the loop gave back. The loop is called once and its structure
    * held. What is left is a choice between the paths, so a call handed it is carried into each (`metASet`).
    */
-  const finished = (p: NonNullable<typeof programs>, to: Specialized, call: Expr, scope: ScopeV): V => {
+  const finished = (p: NonNullable<typeof m.programs>, to: Specialized, call: Expr, scope: ScopeV): V => {
     const s = to.split as Split;
     const held = (e: Expr): V => {
       const one = new Lazy(e, scope);
-      if (finals === undefined) throw new KernelFault("specializing, a loop was split where nothing is held for later");
-      finals.add(one);
+      if (m.finals === undefined) throw new KernelFault("specializing, a loop was split where nothing is held for later");
+      m.finals.add(one);
       heldLeft.add(one);
       return one;
     };
@@ -3445,7 +3451,7 @@ export const createMachine: CreateKernel = () => {
    * With no argument left known, the specialized instance is the function as written, and the call stays a
    * call to it.
    */
-  const specializedFor = (p: NonNullable<typeof programs>, fn: Fn, given: readonly V[], scope: ScopeV, callee?: V, site: V = fn): Step => {
+  const specializedFor = (p: NonNullable<typeof m.programs>, fn: Fn, given: readonly V[], scope: ScopeV, callee?: V, site: V = fn): Step => {
     const numberOfInstance = (c: Specialized): number => p.made.indexOf(c) + 1;
     // A call that stays a call of the function as written goes by the function's name, where the name
     // is of a block made during the specialization: the name is written out bound to the function
@@ -3470,16 +3476,16 @@ export const createMachine: CreateKernel = () => {
     // Each argument is evaluated ahead, to learn whether it is known. It has no effect, and a
     // refutation it comes to is held until something needs the argument.
     for (const l of given) {
-      if (!(l instanceof Lazy) || l.done || l.busy || finals?.has(l)) continue;
-      collectors.push(new Map());
+      if (!(l instanceof Lazy) || l.done || l.busy || m.finals?.has(l)) continue;
+      m.collectors.push(new Map());
       try {
         run(evaluate(l, scope));
       } finally {
-        collectors.pop();
+        m.collectors.pop();
       }
     }
     let open: readonly V[] | undefined;
-    for (let o = opened; o !== undefined && open === undefined; o = o.up) if (o.fn === fn) open = o.given;
+    for (let o = m.opened; o !== undefined && open === undefined; o = o.up) if (o.fn === fn) open = o.given;
     // A function written as an argument is handed over tied to its scope and not put off: nothing has
     // evaluated it, so it has not been asked whether it holds an unknown of the body it is written in (see
     // `evaluate` of a function). It is evaluated here, as an argument put off is above. Before, it counted as known, and a
@@ -3567,12 +3573,12 @@ export const createMachine: CreateKernel = () => {
       // True where the data the structure holds is handed over as not known (below).
       let forgetting = false;
       const read = (): (readonly [V | null, V])[] => x.entries.map(([key, e], j) => {
-        if (e instanceof Lazy && !e.done && !e.busy && !finals?.has(e)) {
-          collectors.push(new Map());
+        if (e instanceof Lazy && !e.done && !e.busy && !m.finals?.has(e)) {
+          m.collectors.push(new Map());
           try {
             run(evaluate(e, scope));
           } finally {
-            collectors.pop();
+            m.collectors.pop();
           }
         }
         const y = seen(e);
@@ -3653,7 +3659,7 @@ export const createMachine: CreateKernel = () => {
         const handed = args[i] === undefined ? [l] : (partsGiven.get(i) ?? []);
         return { known: args[i] === undefined ? "none" : partsGiven.has(i) ? "part" : "all", unknowns: handed.length, fields: handed.flatMap((h) => fieldsOf(h).map((f) => f.field.fqn)) };
       });
-      did(site, { what: "met", function: out(fn), conditions: unsure, arguments: told });
+      did(site, { what: "met", function: out(fn), conditions: m.unsure, arguments: told });
     }
     if (p.facts.length === 0 && carried.length === 0 && args.every((a) => a === undefined)) {
       if (observed()) did(site, { what: "left", function: out(fn), why: "nothing known" });
@@ -3752,10 +3758,10 @@ export const createMachine: CreateKernel = () => {
       // conditions that enclose this call do not enclose it. And it knows what it was made
       // to know and nothing else of the branch that reached it: it is called from elsewhere.
       const body = (again: boolean): Step => {
-        const [was, wasCurrent, wasForcing, wasFacts] = [unsure, p.current, forcing, p.facts];
-        unsure = 0;
+        const [was, wasCurrent, wasForcing, wasFacts] = [m.unsure, p.current, m.forcing, p.facts];
+        m.unsure = 0;
         p.current = instance;
-        forcing = false;
+        m.forcing = false;
         p.facts = facts;
         if (general) p.asking.push(instance);
         return after(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), fn.params.map((_, i) => args[i] ?? UNKNOWN_ARGUMENT)), undefined), (left) => {
@@ -3783,22 +3789,22 @@ export const createMachine: CreateKernel = () => {
             }
           }
           for (const e of ahead) {
-            if (!(e instanceof Lazy) || e.done || e.busy || finals?.has(e)) continue;
-            const wasUnsure = unsure;
-            unsure = 1;
-            forcing = true;
-            collectors.push(new Map());
+            if (!(e instanceof Lazy) || e.done || e.busy || m.finals?.has(e)) continue;
+            const wasUnsure = m.unsure;
+            m.unsure = 1;
+            m.forcing = true;
+            m.collectors.push(new Map());
             try {
               run(evaluate(e, e.scope));
             } finally {
-              collectors.pop();
-              unsure = wasUnsure;
-              forcing = false;
+              m.collectors.pop();
+              m.unsure = wasUnsure;
+              m.forcing = false;
             }
           }
-          unsure = was;
+          m.unsure = was;
           p.current = wasCurrent;
-          forcing = wasForcing;
+          m.forcing = wasForcing;
           p.facts = wasFacts;
           if (general) p.asking.splice(p.asking.lastIndexOf(instance), 1);
           const gives = givesOf(p, left, instance, facts) ?? NOTHING_GIVEN;
@@ -3886,7 +3892,7 @@ export const createMachine: CreateKernel = () => {
    * must not hold what only one place knows: an unknown of the specialized instance in whose body it was
    * made, or a function written there, which may read one.
    */
-  const containedWalk = function* (p: NonNullable<typeof programs>, v: V, visiting: Set<V>): Walk<boolean> {
+  const containedWalk = function* (p: NonNullable<typeof m.programs>, v: V, visiting: Set<V>): Walk<boolean> {
     const x = seen(v);
     if (x instanceof Bits || x instanceof Prim || x instanceof KernelPrim || x instanceof Quoted || x instanceof Key) return true;
     if (x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV || x instanceof Refuted || x instanceof Decided) return false;
@@ -3897,7 +3903,7 @@ export const createMachine: CreateKernel = () => {
     for (const [, e] of x.entries) if (!(yield* answer(containedWalk(p, e, visiting)))) return false;
     return true;
   };
-  const contained = (p: NonNullable<typeof programs>, v: V, visiting: Set<V>): boolean => walked(containedWalk(p, v, visiting));
+  const contained = (p: NonNullable<typeof m.programs>, v: V, visiting: Set<V>): boolean => walked(containedWalk(p, v, visiting));
   /** True of a function as written that holds something put into it: an argument, or a parameter that is not its own. */
   const capturing = new WeakMap<Fn, boolean>();
   /**
@@ -3979,22 +3985,22 @@ export const createMachine: CreateKernel = () => {
     return n;
   };
   const specialized = (f: Fn, allowed: number, scope: ScopeV): Step => {
-    const [outer, wasAhead, wasSpeculative, wasFinals, wasUnsure, wasForcing] = [budget, ahead, speculative, finals, unsure, forcing];
-    unsure = 0;
-    forcing = false;
-    budget = Math.min(outer, spent + allowed);
-    ahead = true;
-    speculative = true;
-    const mineFinals = (finals = new Set());
-    const spentBefore = spent;
-    const wasPrograms = programs;
-    const mine: Programs = (programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, facts: [], standsFor: new Map(), asking: [], using: [], answers: new WeakMap(), keys: new WeakMap(), unkeyed: new WeakSet(), said: new WeakMap(), instancesMade: new Map(), made: [], finals: mineFinals });
+    const [outer, wasAhead, wasSpeculative, wasFinals, wasUnsure, wasForcing] = [m.budget, m.ahead, m.speculative, m.finals, m.unsure, m.forcing];
+    m.unsure = 0;
+    m.forcing = false;
+    m.budget = Math.min(outer, m.spent + allowed);
+    m.ahead = true;
+    m.speculative = true;
+    const mineFinals = (m.finals = new Set());
+    const spentBefore = m.spent;
+    const wasPrograms = m.programs;
+    const mine: Programs = (m.programs = { before: Lazy.made, ranges: [], within: 0, anew: new WeakSet(), scopes: new Map(), current: undefined, facts: [], standsFor: new Map(), asking: [], using: [], answers: new WeakMap(), keys: new WeakMap(), unkeyed: new WeakSet(), said: new WeakMap(), instancesMade: new Map(), made: [], finals: mineFinals });
     // The body is evaluated with parameters of its own. What is left may hold the original
     // function, as a call to itself that was not opened, and the two must not share theirs.
     const params = f.params.map((p) => new Param(p.name));
     const body = substitute(f.body, new Map(f.params.map((p, i) => [p, params[i]] as const)), new Map());
-    const openedBefore = opened;
-    opened = { fn: f, given: undefined, up: openedBefore, unsure, within: programs, body: programs?.current };
+    const openedBefore = m.opened;
+    m.opened = { fn: f, given: undefined, up: openedBefore, unsure: m.unsure, within: m.programs, body: m.programs?.current };
     if (observed()) did(f, { what: "begun", function: out(f), allowed });
     let outcome: "made" | "limit" | "as written" | "refuted" | undefined;
     /** The steps the specialization took, as its end tells them. */
@@ -4021,7 +4027,7 @@ export const createMachine: CreateKernel = () => {
         if (!(v instanceof Lazy || v instanceof Expr || v instanceof Struct || v instanceof Fn)) return;
         if (v instanceof Lazy) {
           if (ownerOf(mine, v) !== mine) return;
-          if (!v.done && !v.busy && !finals?.has(v)) {
+          if (!v.done && !v.busy && !m.finals?.has(v)) {
             if (!taken.has(v)) found.push(v);
             return;
           }
@@ -4049,16 +4055,16 @@ export const createMachine: CreateKernel = () => {
             if (taken.has(l)) continue;
             taken.add(l);
             any = true;
-            const wasUnsureHere = unsure;
-            unsure = 1;
-            forcing = true;
-            collectors.push(new Map());
+            const wasUnsureHere = m.unsure;
+            m.unsure = 1;
+            m.forcing = true;
+            m.collectors.push(new Map());
             try {
               run(evaluate(l, l.scope));
             } finally {
-              collectors.pop();
-              unsure = wasUnsureHere;
-              forcing = false;
+              m.collectors.pop();
+              m.unsure = wasUnsureHere;
+              m.forcing = false;
             }
           }
         }
@@ -4067,29 +4073,29 @@ export const createMachine: CreateKernel = () => {
       outcome = !(left instanceof Refuted) ? "made" : "refuted";
     } catch (e) {
       // The budget of the specialization ran out: the answer is "limit", as an attempt's is.
-      if ((e instanceof LimitReached && spent < outer) || e instanceof RangeError) {
+      if ((e instanceof LimitReached && m.spent < outer) || e instanceof RangeError) {
         outcome = "limit";
         rest({ kind: "limit" });
         return failure("limit");
       }
       throw e;
     } finally {
-      budget = outer;
-      ahead = wasAhead;
-      speculative = wasSpeculative;
-      finals = wasFinals;
-      unsure = wasUnsure;
-      programs = wasPrograms;
-      forcing = wasForcing;
-      opened = openedBefore;
+      m.budget = outer;
+      m.ahead = wasAhead;
+      m.speculative = wasSpeculative;
+      m.finals = wasFinals;
+      m.unsure = wasUnsure;
+      m.programs = wasPrograms;
+      m.forcing = wasForcing;
+      m.opened = openedBefore;
       // Counted whether it ended or not: a specialization that ran out of budget spent its steps too.
-      specializing.instances += mine.made.length;
-      took = spent - spentBefore;
+      m.specializing.instances += mine.made.length;
+      took = m.spent - spentBefore;
       // Where a function is made, the end is told once it is written, with it (below).
       if (outcome !== undefined && outcome !== "made" && observed()) did(f, { what: "ended", function: out(f), outcome, spent: took, instances: mine.made.length });
       if (wasPrograms === undefined) {
-        specializing.calls += 1;
-        specializing.steps += spent - spentBefore;
+        m.specializing.calls += 1;
+        m.specializing.steps += m.spent - spentBefore;
       }
     }
     // A body refuted whatever its parameters is a refutation of the whole.
@@ -4123,7 +4129,7 @@ export const createMachine: CreateKernel = () => {
         return { id: found.binding, name: intern(`kernel.scope.${made.n}.${ref.sym.fqn}`), value: closed ?? value };
       },
     });
-    specializing.parts += partsLeft([left, ...mine.made.filter((c) => c.left !== undefined).map((c) => c.left as V)]);
+    m.specializing.parts += partsLeft([left, ...mine.made.filter((c) => c.left !== undefined).map((c) => c.left as V)]);
     let whole = asBody(left, around, writtenIn(undefined));
     if (mine.made.length > 0) {
       // The specialized instances are bound in a block around the body, each to a name, and each call to a
@@ -4143,7 +4149,7 @@ export const createMachine: CreateKernel = () => {
       whole = bound.length === 0 ? top : new Expr(kernelPrims.get("block") as V, [new Struct(bound), substitute(top, names, memo)]);
     }
     // What is written out is counted beside what was left: an instance put in place of its call, or dropped, is not written.
-    specializing.written += partsLeft([whole]);
+    m.specializing.written += partsLeft([whole]);
     const made = new Fn(params, whole);
     made.owner = f.owner;
     const closed = close(made, scope);
@@ -4426,7 +4432,7 @@ export const createMachine: CreateKernel = () => {
       }
       // It waits for an answer that will come: it is a task. One that rests on something no
       // answer will come for is left as it is.
-      const slot = ahead ? undefined : x instanceof Lazy && taskOf.get(x)?.slot === x ? x : awaited(x) !== undefined ? spawn(x, scope) : undefined;
+      const slot = m.ahead ? undefined : x instanceof Lazy && taskOf.get(x)?.slot === x ? x : awaited(x) !== undefined ? spawn(x, scope) : undefined;
       if (slot !== undefined) slots.push(slot);
       if (slot !== undefined && slot !== x && x instanceof Lazy) named.set(slot, x);
       values.push(slot ?? x);
@@ -4461,7 +4467,7 @@ export const createMachine: CreateKernel = () => {
     } catch (e) {
       // The attempt's own budget ran out, or the host's own limit was reached inside it:
       // either way the answer is "limit", and what goes on from it rests on a limit.
-      if ((e instanceof LimitReached && spent < budget) || e instanceof RangeError) {
+      if ((e instanceof LimitReached && m.spent < m.budget) || e instanceof RangeError) {
         rest({ kind: "limit" });
         return failure("limit");
       }
@@ -4473,13 +4479,13 @@ export const createMachine: CreateKernel = () => {
     return new Expr(fn, [r, steps]);
   };
   const openingGen = function* (fn: Fn, body: () => Step, given?: readonly V[]): Gen {
-    const openedBefore = opened;
-    opened = { fn, given, up: openedBefore, unsure, within: programs, body: programs?.current };
+    const openedBefore = m.opened;
+    m.opened = { fn, given, up: openedBefore, unsure: m.unsure, within: m.programs, body: m.programs?.current };
     try {
       const s = body();
       return s instanceof Call ? yield s : s;
     } finally {
-      opened = openedBefore;
+      m.opened = openedBefore;
     }
   };
 
@@ -4515,7 +4521,7 @@ export const createMachine: CreateKernel = () => {
       if (!(a instanceof Bits && b instanceof Bits)) return new Refuted("only two bits values can be joined", undefined);
       // Two values of whole bytes are kept as the two: nothing is copied here. They are
       // laid out once, when something reads the bytes, and the work is charged then.
-      if (whole(a) && whole(b)) return a.bitLength === 0 ? b : b.bitLength === 0 ? a : Bits.joined(a, b, laidOutFor(account));
+      if (whole(a) && whole(b)) return a.bitLength === 0 ? b : b.bitLength === 0 ? a : Bits.joined(a, b, laidOutFor(m.account));
       charge(a.bitLength + b.bitLength);
       return packed([...bitList(a), ...bitList(b)]);
     }
@@ -4646,7 +4652,7 @@ export const createMachine: CreateKernel = () => {
         const st = inFull(open[i][1], scope);
         const x: V = st instanceof Call ? yield st : st;
         if (x instanceof Refuted) return x;
-        if (!ahead && behind(x)) waits.push(x);
+        if (!m.ahead && behind(x)) waits.push(x);
       }
     } catch (e) {
       if (e instanceof Signal) return e.value;
@@ -4665,16 +4671,16 @@ export const createMachine: CreateKernel = () => {
    * where the steps run out while looking, the looking stops and the refutation stands.
    */
   const lookAheadGen = function* (rest: V, scope: ScopeV, refutation: V): Gen {
-    const before = ahead;
-    ahead = true;
+    const before = m.ahead;
+    m.ahead = true;
     try {
       const s = evaluate(rest, scope);
       if (s instanceof Call) yield s;
     } catch (e) {
       if (!(e instanceof LimitReached || e instanceof RangeError)) throw e;
-      cut = true;
+      m.cut = true;
     } finally {
-      ahead = before;
+      m.ahead = before;
     }
     return refutation;
   };
@@ -4689,49 +4695,49 @@ export const createMachine: CreateKernel = () => {
       if (given !== undefined) return given;
     }
     if (a instanceof Fn) a = capturedIn(a, scope);
-    else if (scope.params !== undefined && (ahead || programs !== undefined) && (a instanceof Expr || a instanceof Struct)) a = substitute(a, scope.params, new Map());
+    else if (scope.params !== undefined && (m.ahead || m.programs !== undefined) && (a instanceof Expr || a instanceof Struct)) a = substitute(a, scope.params, new Map());
     else if (scope.params !== undefined && a instanceof Struct && built.has(a)) a = substitute(a, scope.params, new Map());
     // An expression put off is held as written: evaluated in this scope it needs no tying, and
     // whoever reads it unevaluated gets it tied (`Lazy.untied`).
     const tied = a instanceof Expr ? a : tie(a, scope, new Map());
     if (!(tied instanceof Expr || tied instanceof NameRef || (tied instanceof Struct && !settled.has(tied) && !built.has(tied)))) {
       // A function written as an argument or an entry is a function met, though nothing may call it or read it.
-      if (tied instanceof Fn && reaching !== undefined) {
+      if (tied instanceof Fn && m.reaching !== undefined) {
         const met = putOff(new Lazy(tied, scope));
-        reaching.lazies.push(met);
-        reaching.why.set(met, "function");
+        m.reaching.lazies.push(met);
+        m.reaching.why.set(met, "function");
       }
       // Written while a function is specialized, it is a function made there: see `evaluated` of a function.
-      if (tied instanceof Fn && a instanceof Fn && programs !== undefined && programs.within === 0) return evaluated(a, scope) as V;
+      if (tied instanceof Fn && a instanceof Fn && m.programs !== undefined && m.programs.within === 0) return evaluated(a, scope) as V;
       if (tied instanceof Fn) met.add(tied);
       return tied;
     }
     const made = putOff(new Lazy(tied, scope));
     if (tied === a && a instanceof Expr) made.untied = tying;
-    if (programs !== undefined && programs.facts.length > 0) madeKnowing.set(made, programs.facts);
-    if (reaching !== undefined) {
-      reaching.lazies.push(made);
-      if (why !== "kept") reaching.why.set(made, why);
+    if (m.programs !== undefined && m.programs.facts.length > 0) madeKnowing.set(made, m.programs.facts);
+    if (m.reaching !== undefined) {
+      m.reaching.lazies.push(made);
+      if (why !== "kept") m.reaching.why.set(made, why);
     }
     return made;
   };
 
   /** Runs one piece of evaluation under a budget. A stack that runs out is a limit too. */
   const within = <T>(limits: Limits | undefined, body: () => T): { value: T | undefined; ended: "complete" | "limit"; steps: number } => {
-    spent = 0;
-    standing = 0;
-    deepest = 0;
-    specializing = { calls: 0, steps: 0, instances: 0, parts: 0, written: 0 };
-    budget = limits?.steps ?? Infinity;
-    const was = evaluating;
-    evaluating = true;
+    m.spent = 0;
+    m.standing = 0;
+    m.deepest = 0;
+    m.specializing = { calls: 0, steps: 0, instances: 0, parts: 0, written: 0 };
+    m.budget = limits?.steps ?? Infinity;
+    const was = m.evaluating;
+    m.evaluating = true;
     try {
-      return { value: body(), ended: "complete", steps: spent };
+      return { value: body(), ended: "complete", steps: m.spent };
     } catch (e) {
-      if (e instanceof LimitReached || e instanceof RangeError) return { value: undefined, ended: "limit", steps: spent };
+      if (e instanceof LimitReached || e instanceof RangeError) return { value: undefined, ended: "limit", steps: m.spent };
       throw e;
     } finally {
-      evaluating = was;
+      m.evaluating = was;
     }
   };
 
@@ -4783,23 +4789,23 @@ export const createMachine: CreateKernel = () => {
       const e = into(expression, "the expression");
       // In the scope of a pause: the names are read in one open call's scope, and nothing it evaluates is kept.
       const inside = limits?.within === undefined ? undefined : scopeWithin(limits.within);
-      if (inside !== undefined) scratch = { from: Lazy.made, undo: [] };
+      if (inside !== undefined) m.scratch = { from: Lazy.made, undo: [] };
       tallies.clear();
-      cut = false;
+      m.cut = false;
       const reach: Reaching = { lazies: [], why: new Map(), instances: [], fns: [], opened: new Set<Fn>(), found: [], noted: new Set<Refuted>() };
-      reaching = reach;
+      m.reaching = reach;
       let untouched: Untouched[] | undefined;
-      unsure = 0;
+      m.unsure = 0;
       // It performs nothing and what it evaluated is dropped when it ends, so a claim it
       // left waiting waits for nothing afterwards: the count of waiting claims is put back.
       const waitingBefore = new Map(waitingAt);
-      const [wasAhead, wasSpeculative] = [ahead, speculative];
-      ahead = true;
-      speculative = true;
-      collectors = [];
-      groups = [];
-      account = { left: limits?.steps ?? Infinity, dead: false, handle: undefined };
-      pauseAt = Infinity;
+      const [wasAhead, wasSpeculative] = [m.ahead, m.speculative];
+      m.ahead = true;
+      m.speculative = true;
+      m.collectors = [];
+      m.groups = [];
+      m.account = { left: limits?.steps ?? Infinity, dead: false, handle: undefined };
+      m.pauseAt = Infinity;
       askForgotten();
       try {
         const r = within(limits, (): V => {
@@ -4810,17 +4816,17 @@ export const createMachine: CreateKernel = () => {
           return value;
         });
         const value = r.value ?? e;
-        return { value: out(value), ended: r.ended, steps: r.steps, depth: deepest, refuted: value instanceof Refuted, claims: claimRecords(), ...specializingSaid(), refutations: reach.found, ...(untouched === undefined ? {} : { untouched }), ...(cut ? { cutShort: true as const } : {}) };
+        return { value: out(value), ended: r.ended, steps: r.steps, depth: m.deepest, refuted: value instanceof Refuted, claims: claimRecords(), ...specializingSaid(), refutations: reach.found, ...(untouched === undefined ? {} : { untouched }), ...(m.cut ? { cutShort: true as const } : {}) };
       } finally {
         if (inside !== undefined) {
-          const undo = (scratch as { undo: (() => void)[] }).undo;
-          scratch = undefined;
+          const undo = (m.scratch as { undo: (() => void)[] }).undo;
+          m.scratch = undefined;
           for (let i = undo.length - 1; i >= 0; i--) undo[i]();
         }
-        ahead = wasAhead;
-        speculative = wasSpeculative;
-        reaching = undefined;
-        unsure = 0;
+        m.ahead = wasAhead;
+        m.speculative = wasSpeculative;
+        m.reaching = undefined;
+        m.unsure = 0;
         waitingAt.clear();
         for (const [site, n] of waitingBefore) waitingAt.set(site, n);
         for (const { fn, instance } of reach.instances) instancesOf.set(fn, (instancesOf.get(fn) ?? []).filter((x) => x !== instance));
@@ -4828,20 +4834,20 @@ export const createMachine: CreateKernel = () => {
       };
   // The observer asked for a pause: the call now running stops at the first point a spent slice would stop it.
   pauseIs(() => {
-    pauseAt = 0;
+    m.pauseAt = 0;
   });
   /** The calls open now: those of the stacks being run, or of the evaluation a pause stopped. */
   /** The calls kept open now, innermost first: those of the stacks being run, or of the evaluation a pause stopped. */
   const openRecords = (): { paused: boolean; records: OpenRecord[]; part: V | undefined; scope: ScopeV | undefined } | undefined => {
-    const paused = evaluating ? undefined : ready.find((t) => t.paused !== undefined);
-    if (!evaluating && paused === undefined) return undefined;
+    const paused = m.evaluating ? undefined : ready.find((t) => t.paused !== undefined);
+    if (!m.evaluating && paused === undefined) return undefined;
     const stacks = paused === undefined ? stacksRun.map((S) => S.frames) : [paused.frames];
     const records: OpenRecord[] = [];
     // A pause may stand just before the frame of a call told is begun: that call is open too, and is the part begun last.
     const about = paused?.paused?.item;
     const begun = about instanceof Call ? about.ctl?.open : undefined;
     if (begun !== undefined) records.push(begun);
-    const [part, scope] = paused?.paused === undefined ? [nowPart, nowScope] : begun !== undefined ? [begun.call, begun.inner] : [paused.paused.part, paused.paused.scope];
+    const [part, scope] = paused?.paused === undefined ? [m.nowPart, m.nowScope] : begun !== undefined ? [begun.call, begun.inner] : [paused.paused.part, paused.paused.scope];
     for (let i = stacks.length - 1; i >= 0; i--)
       for (let j = stacks[i].length - 1; j >= 0; j--) {
         const record = stacks[i][j].ctl?.open;
@@ -4884,7 +4890,7 @@ export const createMachine: CreateKernel = () => {
    * the evaluation now is, and each of its parameters under its name.
    */
   const scopeWithin = (n: unknown): ScopeV => {
-    const now = evaluating ? undefined : openRecords();
+    const now = m.evaluating ? undefined : openRecords();
     if (now === undefined || !now.paused) throw new InterfaceError("evaluate: `within` is read only at a pause");
     if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n >= now.records.length) throw new InterfaceError(`evaluate: \`within\` names no open call: there are ${now.records.length}`);
     const r = now.records[n];
@@ -4918,9 +4924,9 @@ export const createMachine: CreateKernel = () => {
     },
     kept: () => {
       const waited = new Set(waitedNow());
-      keptCells = keptCells.filter((k) => k.holder.deref() !== undefined && k.cell.deref()?.filled === false);
+      m.keptCells = m.keptCells.filter((k) => k.holder.deref() !== undefined && k.cell.deref()?.filled === false);
       const found: CellV[] = [];
-      for (const k of keptCells) {
+      for (const k of m.keptCells) {
         const c = k.cell.deref() as CellV;
         if (!waited.has(c) && !found.includes(c)) found.push(c);
       }
@@ -4933,13 +4939,13 @@ export const createMachine: CreateKernel = () => {
       const e = into(expression, "the expression");
       const s = new ScopeV(undefined);
       tallies.clear();
-      cut = false;
-      collectors = [];
-      groups = [];
+      m.cut = false;
+      m.collectors = [];
+      m.groups = [];
       // The budget is the evaluation's: what `advance` later does for it counts against what is left.
-      const mine: Account = (account = { left: limits?.steps ?? Infinity, dead: false, handle: undefined });
-      pauseAt = limits?.slice === undefined ? Infinity : Math.max(1, limits.slice);
-      pausedNow = false;
+      const mine: Account = (m.account = { left: limits?.steps ?? Infinity, dead: false, handle: undefined });
+      m.pauseAt = limits?.slice === undefined ? Infinity : Math.max(1, limits.slice);
+      m.pausedNow = false;
       askForgotten();
       const r = within(limits, (): V => {
         const S: Stack = { frames: [], task: undefined, nested: false };
@@ -4962,22 +4968,22 @@ export const createMachine: CreateKernel = () => {
       const value = r.value ?? e;
       return {
         value: out(value),
-        ended: r.ended === "limit" ? "limit" : pausedNow ? "paused" : "complete",
-        ...(r.ended !== "limit" && pausedNow && toldSinceAsked() !== undefined ? { toldSince: toldSinceAsked() as number } : {}),
+        ended: r.ended === "limit" ? "limit" : m.pausedNow ? "paused" : "complete",
+        ...(r.ended !== "limit" && m.pausedNow && toldSinceAsked() !== undefined ? { toldSince: toldSinceAsked() as number } : {}),
         steps: r.steps,
-        depth: deepest,
+        depth: m.deepest,
         refuted: value instanceof Refuted,
         claims: claimRecords(), ...specializingSaid(),
-        ...(cut ? { cutShort: true as const } : {}),
+        ...(m.cut ? { cutShort: true as const } : {}),
       };
     },
     advance: (limits): Advance => {
       if (ready.length === 0) return { ended: "complete", steps: 0, refuted: [], claims: [] };
       tallies.clear();
-      cut = false;
-      refutedNow = [];
-      pauseAt = limits?.slice === undefined ? Infinity : Math.max(1, limits.slice);
-      pausedNow = false;
+      m.cut = false;
+      m.refutedNow = [];
+      m.pauseAt = limits?.slice === undefined ? Infinity : Math.max(1, limits.slice);
+      m.pausedNow = false;
       askForgotten();
       const limited: Value[] = [];
       // Each task is taken up in the order its answer arrived, and what it wakes straight
@@ -4986,39 +4992,39 @@ export const createMachine: CreateKernel = () => {
       // others stay in line for a later call. Whether there is one is the launcher's to say.
       const r = within(limits, () => {
         for (;;) {
-          const i = refutedNow.length === 0 ? 0 : ready.findIndex((t) => t.carries);
+          const i = m.refutedNow.length === 0 ? 0 : ready.findIndex((t) => t.carries);
           if (i < 0 || i >= ready.length) break;
-          if (pausedNow) break;
+          if (m.pausedNow) break;
           const t = ready.splice(i, 1)[0];
           t.queued = false;
           if (t.account.dead) continue;
-          cursor = 0;
+          m.cursor = 0;
           // The task runs under what is left of its evaluation's budget, and of this call's.
-          const [mine, before, callBudget] = [(account = t.account), spent, budget];
-          budget = Math.min(callBudget, spent + mine.left);
+          const [mine, before, callBudget] = [(m.account = t.account), m.spent, m.budget];
+          m.budget = Math.min(callBudget, m.spent + mine.left);
           try {
             resume(t);
           } catch (e) {
             // A spent budget ends the evaluation: what it had paused or waiting is dropped.
             mine.dead = true;
             // Where the call's own budget is spent too, the call has ended at its limit.
-            if (!(e instanceof LimitReached) || spent - before < mine.left || spent >= callBudget) throw e;
+            if (!(e instanceof LimitReached) || m.spent - before < mine.left || m.spent >= callBudget) throw e;
             if (mine.handle !== undefined) limited.push(out(mine.handle));
           } finally {
-            mine.left -= spent - before;
-            budget = callBudget;
+            mine.left -= m.spent - before;
+            m.budget = callBudget;
           }
         }
       });
       const refuted: Value[] = [];
-      for (const x of refutedNow) if (!refuted.includes(out(x))) refuted.push(out(x));
+      for (const x of m.refutedNow) if (!refuted.includes(out(x))) refuted.push(out(x));
       return {
-        ended: r.ended === "limit" ? "limit" : pausedNow ? "paused" : "complete",
-        ...(r.ended !== "limit" && pausedNow && toldSinceAsked() !== undefined ? { toldSince: toldSinceAsked() as number } : {}),
+        ended: r.ended === "limit" ? "limit" : m.pausedNow ? "paused" : "complete",
+        ...(r.ended !== "limit" && m.pausedNow && toldSinceAsked() !== undefined ? { toldSince: toldSinceAsked() as number } : {}),
         steps: r.steps,
         refuted,
         claims: claimRecords(), ...specializingSaid(),
-        ...(cut ? { cutShort: true as const } : {}),
+        ...(m.cut ? { cutShort: true as const } : {}),
         ...(limited.length > 0 ? { limited } : {}),
       };
     },

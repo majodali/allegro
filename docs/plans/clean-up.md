@@ -1422,3 +1422,40 @@ engine apart: 24,337 lines of code, from 25,509 (the script's row
 tests, from 20,888. "Repeated blocks of 8 lines or more: 8, 87
 lines beyond the first of each", from 30 holding 367. Functions
 over 50 lines: 64, over 100: 24, over 200: 10.
+
+## 16. The machine split: the state record, ruled 2026-12-26
+
+`createMachine` of `next/kernel/machine.ts` is one closure of 154
+functions that share 31 variables. The four files of §4 item 2 all
+read and write them: the evaluator, the tasks and the specializer
+write 10, 7 and 8 of them, the observer and the pause 17. So the
+split cannot be made by moving code alone.
+
+Ruled: the 31 variables become the fields of one record, `m`,
+which each file of the split receives. A **state record** is that
+record: the machine's shared variables as one object.
+
+**Built 2026-12-26, step 1**: the record, inside the one closure.
+447 references change from a variable to a field of `m`; each
+field keeps the comment its variable had. No function moves yet.
+
+What it costs, by `npm run bench:next` before and after on one
+machine, median of 5 runs in ms:
+
+| Test | Size | Before | After |
+|---|---|---|---|
+| Parser | 64 | 1,207 | 1,177 |
+| Parser | 256 | 5,081 | 5,063 |
+| Parser | 512 (one run) | 10,420 | 10,374 |
+| Typed loop | 1,024 | 185 | 188 |
+| Typed halving | 16,384 | 1,566 | 1,644 |
+| Typed halving | 65,536 | 6,881 | 6,665 |
+
+The differences are inside the spread between runs. The step
+counts are the same.
+
+Next: the functions move to their files, the rules of facts and
+fields first. Functions of one file that call those of another
+in a ring are handed to each other when the machine is put
+together.
+
