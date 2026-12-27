@@ -6,7 +6,8 @@
 // boundary. A worker of the trial does not change this file. The first
 // half, and what a to-do mark means here, is next/kernel/deep-walks.test.ts.
 //
-// Each program reaches one walk of next/kernel/machine.ts with a value or
+// Each program reaches one walk of the machine (next/kernel/machine-rules.ts,
+// next/kernel/machine-specializer.ts) with a value or
 // an expression nested many levels. Two of the walks fail on the host's
 // stack, and `specialize` answers with the failure `limit`. Two stop at a
 // count of 400 levels written into them and give nothing past it: the

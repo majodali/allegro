@@ -1,7 +1,10 @@
 # The specializer
 
 This chapter states how the kernel of the new tree specializes a
-function, as it is built in `next/kernel/machine.ts`. Each rule is
+function, as it is built in the machine: `next/kernel/machine.ts`
+and the files of its parts beside it, of which
+`next/kernel/machine-specializer.ts` and
+`next/kernel/machine-rules.ts` hold most of it. Each rule is
 in the present tense and names what holds it: a test, cited by its
 title and its file, or a case, cited by its name. The cases are in
 `next/ext/standard/specialization-cases.ts`, and one test runs
