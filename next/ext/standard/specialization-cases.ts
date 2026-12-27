@@ -211,7 +211,7 @@ export const CASES: readonly SpecializationCase[] = [
     // `[n]` for a known argument, though it held the unknown `n` of the body around it; no two such calls were
     // alike, and every call made an instance: 1,235 of them before the 100,000 steps were spent, and no
     // function made. Such a structure is now known in part where the call is met inside a call of the same
-    // function (`holdsAnUnknown` of next/kernel/machine.ts).
+    // function (`holdsAnUnknown` of next/kernel/machine-specializer.ts).
     name: "handed on",
     program: ["build(n, out) => if n == 0 then out else build(n - 1, [n])", "shown(n, a) => build(n, [a])[0]"],
     specialized: "shown",

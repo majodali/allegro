@@ -1459,3 +1459,61 @@ fields first. Functions of one file that call those of another
 in a ring are handed to each other when the machine is put
 together.
 
+**Built 2026-12-26, step 2**: the 154 functions are in their
+files. `next/kernel/machine.ts` keeps the rules of evaluation at
+its head and `createMachine`, which makes the state record, makes
+the parts and hands each part the others. A **part** is one file's
+functions, made over the state record by one function of that
+file.
+
+| File | Holds | Lines | Functions | Names other files call |
+|---|---|---|---|---|
+| `next/kernel/machine.ts` | the rules of evaluation, `createMachine` | 248 | | |
+| `next/kernel/machine-state.ts` | the shared types, the state record | 384 | | |
+| `next/kernel/machine-tasks.ts` | the stacks run and the tasks that wait | 487 | 26 | 10 |
+| `next/kernel/machine-evaluation.ts` | evaluation | 1,704 | 60 | 10 |
+| `next/kernel/machine-rules.ts` | the rules of facts and fields | 914 | 39 | 25 |
+| `next/kernel/machine-specializer.ts` | the specializer | 1,183 | 19 | 5 |
+| `next/kernel/machine-observer.ts` | the observer, the pause, the kernel's interface | 370 | 10 | 2 |
+
+There are five parts and not four. The stacks and the tasks are
+called by each of the four others and call one function of
+theirs, `pause`, so they are a file of their own. The calls and
+the frames an evaluation makes went with evaluation: the tasks
+name none of them.
+
+Fourteen containers that more than one part uses joined the
+state record: `instancesOf`, `ready`, `taskOf`, `waitersOf`,
+`interestOf`, `waitedCells`, `waitedFor`, `stacksRun`,
+`writtenOut`, `groupOf`, `PENDING`, `refutedFrom`, `heldLeft` and
+`unknownOf`. A part takes those it uses from the record once,
+when it is made, since none is ever assigned again. 137
+references change from a name to a name of another part
+(`evaluate` to `ev.evaluate`). No function body changes
+otherwise, and no type was added. Of the 1,272 comment lines
+none is lost; 69 are added, the files' heads and the handing
+over.
+
+What it costs, by `npm run bench:next` on one machine, median of
+5 runs in ms: step 1 as built, then two runs of step 2:
+
+| Test | Size | Step 1 | Step 2 | Step 2 again |
+|---|---|---|---|---|
+| Parser | 64 | 1,177 | 1,214 | 1,238 |
+| Parser | 256 | 5,063 | 4,956 | 4,660 |
+| Parser | 512 (one run) | 10,374 | 10,195 | 10,611 |
+| Typed loop | 1,024 | 188 | 260 | 172 |
+| Typed halving | 16,384 | 1,644 | 1,750 | 1,657 |
+| Typed halving | 65,536 | 6,665 | 6,489 | 6,229 |
+
+The 260 is the spread of that row: the typed loop at 1,024 run 21
+times in each of three fresh processes gave medians of 154, 169
+and 172 ms before step 2 and 160, 167 and 176 after. The step
+counts are the same in every row.
+
+`npm run measure` counts the five functions that make the parts
+and the one that makes the record where it counted
+`createMachine`: functions over 50 lines 69, from 64; over 100:
+29, from 24; over 200: 14, from 10. The longest of the machine is
+`makeEvaluation`, 1,682 lines, from `createMachine`, 4,683.
+

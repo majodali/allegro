@@ -103,7 +103,7 @@ visible strength — `docs/book/vision.md` §1–§2.
 
 ## The tree
 
-- `next/kernel/` — the kernel: values, the walk, hashing, saved programs; the machine (`machine.ts`) behind the kernel's interface
+- `next/kernel/` — the kernel: values, the walk, hashing, saved programs; the machine (`machine.ts`, its parts in `machine-*.ts`) behind the kernel's interface
 - `next/prims/` — the primitives
 - `next/bootstrap/` — the first notation's reader and emitter. `grammar2/` holds the three files of the earlier parser engine it reads with; they go at milestone 8, when the engine written in Allegro replaces them
 - `next/ext/` — the extensions, written in Allegro (`.alg`): the rules, the readers, the standard language; and the host code that loads and builds them

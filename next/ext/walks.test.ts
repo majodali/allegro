@@ -5,7 +5,8 @@
 // (docs/plans/harness-decided-trials.md section 8). The core's walks are in
 // next/kernel/walks.test.ts.
 //
-// The walks of next/kernel/machine.ts are inside the machine, so each is
+// The walks of next/kernel/machine-rules.ts and
+// next/kernel/machine-specializer.ts are inside the machine, so each is
 // reached through `specialize` with a small program. A walk that reads a
 // part wrongly shows in one of two ways. Either the function made answers
 // wrongly, or it is made knowing less and a run of it takes more steps.

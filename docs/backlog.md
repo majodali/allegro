@@ -968,8 +968,10 @@
   `docs/plans/harness-decided-trials.md` §10 (its twelfth). Found while trial B
   was planned and left out of it, since none is a walk over the depth
   of a value as a program writes it, or none could be made to fail:
-  in `next/kernel/machine.ts`, the scheduler's `revive`, `mark` and
-  `behind`, which follow tasks that hold tasks, `learnt`, once for
+  in the machine, the scheduler's `revive` and `mark`
+  (`next/kernel/machine-tasks.ts`) and `behind`
+  (`next/kernel/machine-evaluation.ts`), which follow tasks that hold
+  tasks, and in `next/kernel/machine-rules.ts` `learnt`, once for
   each `not` around a condition, and `leftOf`, through decided values
   that never nest; in `next/kernel/core.ts`, the walk inside
   `closedFor` on the way of `restore`, and the reading of a
