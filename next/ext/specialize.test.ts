@@ -170,6 +170,9 @@ const HELPERS = [
   // The same pattern as a row, walked by a number.
   "match_at(ps, i, t, at) => if ps[i].k == `end then at else if ps[i].k == `many then (if byte(t, at) == ps[i].b then match_at(ps, i, t, at + 1) else match_at(ps, i + 1, t, at)) else if byte(t, at) == ps[i].b then match_at(ps, i + 1, t, at + 1) else 0 - 1",
   "row = [{k: `b, b: 47}, {k: `b, b: 47}, {k: `many, b: 32}, {k: `b, b: 120}, {k: `end}]",
+  // A function's call to itself, put off in an entry of what it gives.
+  "spaces_in(t, at) => if byte(t, at) == 32 then counted_on(spaces_in(t, at + 1)) else {n: 0}",
+  "counted_on(rest) => {n: rest.n + 1}",
 ];
 
 /** A case: a function of one parameter, and arguments on which the function made must answer as the original does. */
@@ -234,6 +237,7 @@ const CASES = {
   hold: ["t => hold(t, 0)", ['"   x"', '"x"', '""']],
   member_direct: ["p => member_of(p, `shown)", ["{members: {eq: {f: 5}, shown: {f: 7}}}", "{members: {shown: {f: 7}}}", "{members: {eq: {f: 5}}}", "{members: {}}"]],
   member_in_place: ["p => (x => member_of(x, `shown))(p)", ["{members: {eq: {f: 5}, shown: {f: 7}}}", "{members: {shown: {f: 7}}}", "{members: {eq: {f: 5}}}", "{members: {}}"]],
+  put_off_in_entry: ["t => spaces_in(t, 0).n", ['""', '" "', '"   x"', '"x"']],
 } as const satisfies Record<string, readonly [string, readonly string[]]>;
 type Name = keyof typeof CASES;
 
@@ -319,6 +323,14 @@ for (const name of ["byte_known", "skip", "blank", "skip_tested_1", "blank_teste
     assert.ok(m.made <= m.original);
   });
 }
+
+test("a function's call to itself, put off in an entry, is left as a call: specializing ends", (t) => {
+  // A value put off keeps the count of conditions not decided where it was written. Evaluated
+  // under a lower count, the call in it was opened again without end (20,000 steps did not do).
+  const m = measure("put_off_in_entry", 20_000);
+  t.diagnostic(shown(m));
+  assert.ok(m.ends && m.same, shown(m));
+});
 
 // ---- A call to a function being opened is opened where what it is given is known: a function
 // that calls itself with an argument that is known uses the argument.

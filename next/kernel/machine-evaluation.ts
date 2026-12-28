@@ -144,10 +144,12 @@ export function makeEvaluation(m: MachineState) {
    * For a value put off while a function is specialized: the functions that were being opened where it was
    * written. It is evaluated among those, wherever it is first needed: an argument is needed inside the
    * function it was handed to, and a call written in the argument is not a call that function makes.
+   * With them, the count of conditions not decided where it was written: evaluated under a lower count,
+   * a function's call to itself in it would be opened again and not left as a call.
    */
-  const openWhere = new WeakMap<Lazy, { readonly opened: Opened | undefined }>();
+  const openWhere = new WeakMap<Lazy, { readonly opened: Opened | undefined; readonly unsure: number }>();
   const putOff = <T extends V>(l: T): T => {
-    if (l instanceof Lazy && m.programs !== undefined && m.ahead) openWhere.set(l, { opened: m.opened });
+    if (l instanceof Lazy && m.programs !== undefined && m.ahead) openWhere.set(l, { opened: m.opened, unsure: m.unsure });
     return l;
   };
   /**
@@ -682,6 +684,7 @@ export function makeEvaluation(m: MachineState) {
     const where = p !== undefined ? openWhere.get(v) : undefined;
     const wasOpened = m.opened;
     if (where !== undefined) m.opened = where.opened;
+    if (where !== undefined && !outermost) m.unsure = Math.max(m.unsure, where.unsure);
     try {
       const c = framed(passGen(() => evaluate(v.written, v.scope)), { pass: true });
       c.collector = mine;
@@ -690,7 +693,7 @@ export function makeEvaluation(m: MachineState) {
       m.opened = wasOpened;
       v.busy = false;
       if (counted) p.within--;
-      if (outermost) m.unsure = unsureAround;
+      if (outermost || where !== undefined) m.unsure = unsureAround;
       if (outermost && Lazy.made > from) notedOfProgram(p, from, Lazy.made);
       if (p !== undefined) p.using.splice(p.using.lastIndexOf(used), 1);
     }

@@ -1061,33 +1061,16 @@
   Open with them: the test with the memo off (§11.2), an entry of an
   entry, and one of two types (§6.7). Done when each step is built
   or struck.
-- [ ] **B-225** (a value put off does not keep the count of
+- [x] **B-225** (a value put off does not keep the count of
   conditions not decided where it was written) · L2 · Filed
-  2026-12-17. Found 2026-12-15 on the unmerged branch
-  `claude/instance-answer-opened` and recorded in
-  `docs/plans/knowledge.md` §6.20, loss 1. Evaluated later under a
-  lower count, a function's call to itself is opened again and not
-  left as a call. Keeping the count with the value ends it and costs
-  the case `float` about 100 steps alone.
-  - **A case reaches it** (found by `majodali/allegro-optimize`,
-    `survey/b225.ts`; run on main 2026-12-28). The text:
-
-    ```
-    byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))
-    run(t, at) => if byte(t, at) == 32 then more(run(t, at + 1)) else {n: 0}
-    more(rest) => {n: rest.n + 1}
-    export f(t) => run(t, 0).n
-    ```
-
-    `specialize` of `f` with 20,000 steps makes nothing. With
-    `1 + run(t, at + 1)` in place of the entry it is made in 30.
-  - **A mend exists there**, `survey/b225.patch`, written against
-    `next/kernel/machine.ts` at commit `e3f8088e`: `openWhere` keeps
-    `unsure` beside `opened`, and a value put off is evaluated under
-    at least that count. Here `openWhere` is in
-    `next/kernel/machine-evaluation.ts`. The mend is placed by hand
-    and has not been run on this tree.
-  Done when the case is a test and the count is kept.
+  2026-12-17, mended 2026-12-28. Evaluated later under a lower
+  count, a function's call to itself was opened again and not left
+  as a call. A value put off now keeps the count (`openWhere` of
+  `next/kernel/machine-evaluation.ts`) and is evaluated under at
+  least it. The case that reached the fault and the mend are from
+  `majodali/allegro-optimize` (`survey/b225.ts`,
+  `survey/b225.patch`); the case is a test of
+  `next/ext/specialize.test.ts`.
 - [ ] **B-226** (what is left of the gate's time) · T-tooling · Filed
   2026-12-17. The gate took 180 s with the records reused
   (`docs/records/gate-time-2026-12-17.md`). Left, none urgent: the
