@@ -254,6 +254,7 @@ export function makeRules(m: MachineState) {
     return one;
   };
   const IF = kernelPrims.get("if");
+  const ALSO = kernelPrims.get("also");
   /** The kernel's own primitives a use of which is carried into the branches of a choice: each needs its arguments and works out a value from them alone. */
   const CARRIED = new Set(["get", "same", "length", "kind", "count"]);
   /**
@@ -312,7 +313,7 @@ export function makeRules(m: MachineState) {
     if (truth !== undefined) return one(truth ? yes : no);
     const whole = (x: V): boolean => plain(x) || (reads && !(x instanceof Refuted));
     return ev.after(one(yes), (y) =>
-      !whole(y) ? r : ev.after(one(no), (n) => (!whole(n) ? r : false ? y : new Expr(IF as V, [choice.args[0], y, n]))),
+      !whole(y) ? r : ev.after(one(no), (n) => (!whole(n) ? r : plain(y) && plain(n) && sameInformation(y, n) ? new Expr(ALSO as V, [choice.args[0], y]) : new Expr(IF as V, [choice.args[0], y, n]))),
     );
   };
   /**
