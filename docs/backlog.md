@@ -1224,10 +1224,16 @@
 - [ ] **B-234** (`specialize` may lose a refutation: a field read
   from a choice) · L0 · Filed 2026-12-28. The same loss as B-232 by
   another rule, "what both branches carry" of
-  `next/kernel/machine-rules.ts`. With
-  `mark = register(\`mark, rules.nothing)`, the function
-  `f(x) => carried(if x + 1 == 5 then mark(1, 7) else mark(2, 7), \`mark, 0)`
-  is refuted on a text as written, and the function made answers 7.
+  `next/kernel/machine-rules.ts`. The text:
+
+  ```
+  import rules
+  mark = register(`mark, rules.nothing)
+  export f(x) => carried(if x + 1 == 5 then mark(1, 7) else mark(2, 7), `mark, 0)
+  ```
+
+  `f` of a text is refuted as written, and the function made
+  answers 7.
   The mend is not the one of B-232 as it stands: the answer to a
   field read is what lets a later choice be decided, and an answer
   given by `also` is no longer a known value. Done when a design
@@ -1236,7 +1242,11 @@
 - [ ] **B-235** (`specialize` refuses a function whose field read
   answers a symbol) · L0 · Filed 2026-12-28. With `mark` as in
   B-234, `specialize` of
-  `f(x) => carried(if x + 1 == 5 then mark(1, \`a) else mark(2, \`a), \`mark, \`none)`
+
+  ```
+  export f(x) => carried(if x + 1 == 5 then mark(1, `a) else mark(2, `a), `mark, `none)
+  ```
+
   is refuted with "the name a is bound by no block around it": the
   symbol the field holds is taken for a name. Done when the case is
   a test and the function is made.
