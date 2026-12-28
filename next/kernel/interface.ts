@@ -532,12 +532,10 @@ export type Observed =
 /**
  * A fact as a host is told it: what it is about, as that was left, the values known of it, and the field where
  * it is a fact of a field. `values` is a set: what it is about has one of them, and which is not known where
- * there are two or more. `value` is one of `values`,
- * and is kept only until every reader reads `values`.
+ * there are two or more.
  */
 export interface FactTold {
   readonly about: Value;
-  readonly value: Value;
   readonly values: readonly Value[];
   readonly field?: string;
 }
@@ -557,14 +555,12 @@ export interface ArgumentTold {
 /**
  * One thing the specializer did. An instance is told by its number, from
  * 1, among the instances of the specialization it was made in; `begun`
- * and `ended` enclose a specialization, and one may be told inside
- * another: a function written in a body, specialized where it was made.
+ * and `ended` enclose a specialization.
  *   "begun"    a specialization began: of `function`, with `allowed` steps.
  *   "ended"    it ended. "made": a function was made, and `made` is that
  *              function. "limit": the steps
- *              did not cover it. "as written": a function written in a
- *              body did not fit its steps or was refuted, and stays as
- *              written. "refuted": the body is refuted whatever it is given.
+ *              did not cover it. "refuted": the body is refuted whatever
+ *              it is given.
  *   "met"      a call of a function being opened, or of an instance
  *              written out, was met under `conditions` conditions not
  *              decided. `arguments` says what is known of each.
@@ -606,7 +602,7 @@ export interface ArgumentTold {
  */
 export type Specializing =
   | { readonly what: "begun"; readonly function: Value; readonly allowed: number }
-  | { readonly what: "ended"; readonly function: Value; readonly outcome: "made" | "limit" | "as written" | "refuted"; readonly spent: number; readonly instances: number; readonly made?: Value }
+  | { readonly what: "ended"; readonly function: Value; readonly outcome: "made" | "limit" | "refuted"; readonly spent: number; readonly instances: number; readonly made?: Value }
   | { readonly what: "met"; readonly function: Value; readonly conditions: number; readonly arguments: readonly ArgumentTold[] }
   | { readonly what: "left"; readonly function: Value; readonly why: "written in the body" | "nothing known" | "knows nothing more" }
   | { readonly what: "sent"; readonly function: Value; readonly instance: number; readonly how: "made" | "made before" | "open"; readonly applies: readonly FactTold[]; readonly answered: boolean }
