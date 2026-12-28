@@ -237,6 +237,8 @@ const CASES = {
   hold: ["t => hold(t, 0)", ['"   x"', '"x"', '""']],
   member_direct: ["p => member_of(p, `shown)", ["{members: {eq: {f: 5}, shown: {f: 7}}}", "{members: {shown: {f: 7}}}", "{members: {eq: {f: 5}}}", "{members: {}}"]],
   member_in_place: ["p => (x => member_of(x, `shown))(p)", ["{members: {eq: {f: 5}, shown: {f: 7}}}", "{members: {shown: {f: 7}}}", "{members: {eq: {f: 5}}}", "{members: {}}"]],
+  refutation_kept: ["x => (if x + 1 == 5 then 1 else 2) == 9", ["4", '"no"']],
+  refutation_kept_less: ["x => (if x + 1 == 5 then 1 else 2) < 9", ["4", '"no"']],
   put_off_in_entry: ["t => spaces_in(t, 0).n", ['""', '" "', '"   x"', '"x"']],
 } as const satisfies Record<string, readonly [string, readonly string[]]>;
 type Name = keyof typeof CASES;
@@ -331,6 +333,26 @@ test("a function's call to itself, put off in an entry, is left as a call: speci
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
 });
+
+for (const name of ["refutation_kept", "refutation_kept_less"] as const) {
+  test(`a choice whose two answers are the same keeps the refutation of its condition (${name})`, () => {
+    // A primitive carried into the branches of a choice gives the same answer in both. The condition adds a
+    // number to the argument: handed a text it is refuted, and so is the function made.
+    const { k, member } = kernelWith();
+    const f = member(`case_${name}`);
+    const b = new Uint8Array(4);
+    new DataView(b.buffer).setUint32(0, 20_000);
+    const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [f, k.bits(b)]), { steps: 200_000 }).value;
+    assert.equal(k.kind(k.current(made)), "composed-function");
+    const [number, text] = [member(`case_${name}_given_0`), member(`case_${name}_given_1`)];
+    for (const g of [f, made]) {
+      const [onNumber, onText] = [k.evaluate(k.expression(g, [number]), { steps: 1e6 }), k.evaluate(k.expression(g, [text]), { steps: 1e6 })];
+      assert.equal(onNumber.refuted, false);
+      assert.equal(k.bitsOf(k.current(onNumber.value)).bytes[0], name === "refutation_kept" ? 0 : 1);
+      assert.equal(onText.refuted, true, g === f ? "as written" : "the function made");
+    }
+  });
+}
 
 // ---- A call to a function being opened is opened where what it is given is known: a function
 // that calls itself with an argument that is known uses the argument.

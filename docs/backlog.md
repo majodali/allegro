@@ -1212,20 +1212,51 @@
   - `next/corpus/harness.ts` ignores a flag it does not know.
   Done when each line is mended, struck, or moved to an item of
   its own.
-- [ ] **B-232** (`specialize` may lose a refutation) · L0 · Filed
-  2026-12-28. Found by `majodali/allegro-optimize`
-  (`survey/refusal.ts`) and run on main the same day. The text:
+- [x] **B-232** (`specialize` may lose a refutation: a primitive
+  carried into a choice) · L0 · Filed 2026-12-28, mended 2026-12-28.
+  Found by `majodali/allegro-optimize` (`survey/refusal.ts`). For
+  `f(x) => (if x + 1 == 5 then 1 else 2) == 9` the function made
+  answered false where `f` of a text is refuted: both branches gave
+  the same answer, so the condition was dropped, and its refutation
+  with it. The answer is now given after the condition, by `also`
+  (`carriedIn` of `next/kernel/machine-rules.ts`). Two tests of
+  `next/ext/specialize.test.ts` hold it.
+- [ ] **B-234** (`specialize` may lose a refutation: a field read
+  from a choice) · L0 · Filed 2026-12-28. The same loss as B-232 by
+  another rule, "what both branches carry" of
+  `next/kernel/machine-rules.ts`. The text:
 
   ```
-  export f(x) => (if x + 1 == 5 then 1 else 2) == 9
+  import rules
+  mark = register(`mark, rules.nothing)
+  export f(x) => carried(if x + 1 == 5 then mark(1, 7) else mark(2, 7), `mark, 0)
   ```
 
-  `f` of a text is refuted as written: a text is no integer. The
-  function `specialize` makes of `f` answers false. Whichever way
-  the condition comes out the whole is false, so the condition is
-  dropped, and its refutation with it. No mend is known. Done when
-  the case is a test and the function made refutes where the one
-  written does.
+  `f` of a text is refuted as written, and the function made
+  answers 7.
+  The mend is not the one of B-232 as it stands: the answer to a
+  field read is what lets a later choice be decided, and an answer
+  given by `also` is no longer a known value. Done when a design
+  keeps both the refutation and the answer known, the case is a
+  test, and the function made refutes where the one written does.
+- [ ] **B-235** (`specialize` refuses a function whose field read
+  answers a symbol) · L0 · Filed 2026-12-28. With `mark` as in
+  B-234, `specialize` of
+
+  ```
+  export f(x) => carried(if x + 1 == 5 then mark(1, `a) else mark(2, `a), `mark, `none)
+  ```
+
+  is refuted with "the name a is bound by no block around it": the
+  symbol the field holds is taken for a name. Done when the case is
+  a test and the function is made.
+- [ ] **B-236** (a condition that cannot be refuted is dropped) ·
+  L0 · Filed 2026-12-28, at the maintainer's word. Partial
+  evaluation tells whether an expression holds a possible
+  refutation. Where it holds none and its value is not used, it is
+  dropped: the `also` of B-232 goes for a condition such as
+  `x == 5`. Done when the kernel tells it and a test holds a
+  condition dropped and one kept.
 - [ ] **B-233** (`createCore` held) · L0 · Filed 2026-12-28.
   `createCore` of `next/kernel/core.ts` is 1,907 lines, the longest
   function. Splitting it is held: `majodali/allegro-optimize`
