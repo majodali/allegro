@@ -2,8 +2,8 @@
 
 > **Status: active.** Proposed on 2026-12-13 at the maintainer's
 > request and ruled the same day: all thirteen asks of §6 as
-> recommended (§9). Nothing is built yet. §10 holds the order of
-> work.
+> recommended (§9). Part one is built (§11 to §14) and part two is
+> built (§15 to §21). §10 holds the order of work.
 >
 > **Reader**: the maintainer. The reader knows the rebuild program
 > (`docs/plans/rebuild.md`) and the two trees.
@@ -1621,4 +1621,65 @@ not in the gate.
 Not removed: 114 exports that only their own file names, where
 only the word `export` is spare, and 114 that only tests name.
 `Root` and `Group` of `next/kernel/values.ts` are used.
+
+## 21. `next/ext/` surveyed, and part two measured after: 2026-12-28
+
+### 21.1 The survey of `next/ext/` (§4 item 7)
+
+152 files, 16,945 lines:
+
+| Part | Files | Lines | What it is |
+|---|---|---|---|
+| `lib/` | 36 | 5,558 | the engine and the libraries, written in Allegretto |
+| `standard/` | 31 | 3,740 | the standard language: 23 texts, 5 files of tests |
+| top level, code | 15 | about 2,250 | running, building, saving and shipping a module; the trace |
+| top level, tests | 18 | about 3,900 | |
+| `reading/` | 37 | 751 | 31 kept readings, 5 texts, their list |
+| `examples/` | 12 | 143 | |
+| `allegretto/forms.md` | 1 | 576 | the forms of Allegretto |
+
+No cut is proposed. Every file is the language, a test of it, or
+a tool that a test or a person runs:
+
+- Four files compare or score and are imported only by their
+  tests: `modules.ts` (the two emitters), `specialized.ts` (the
+  engine and the engine specialized), `reading-score.ts` (the
+  kept readings) and `types-score.ts` (the pins held). Each is
+  a measure that a test holds.
+- `show-experiment.ts` and `show-trace.ts` are imported by
+  nothing: a person runs them.
+
+What the survey shows is time, not size: the tests of `next/ext/`
+are the slow part of the gate. Six files take 100 seconds or more
+each by `next/tools/test-times.json`.
+
+### 21.2 Part two, measured after
+
+By `npm run measure`, the three files of the earlier parser
+engine apart:
+
+| Measure | Before (§15) | After |
+|---|---|---|
+| Lines of code, tests apart | 25,509 | 24,583 |
+| Lines of tests | 20,888 | 20,319 |
+| Longest function | 4,678 lines | 1,907 (`createCore`) |
+| Functions over 200 lines | 12 | 14 |
+| Repeated blocks of 8 lines or more | 30, 367 lines | 7, 77 lines |
+| Comment lines with a date | 295 | 0 |
+| Exports named in no file | 0 | 1 |
+| Casts to `any` | 0 | 0 |
+
+The one export named in no file is `comparePrograms` of
+`next/corpus/harness.ts`, kept for the runner of the standard
+language.
+
+The functions over 200 lines rose because five makers replaced
+`createMachine`. The files are smaller; the closures are not.
+`createCore` of `next/kernel/core.ts`, 1,907 lines, is now the
+longest function and is not in §4.
+
+Part two is built, items 1 to 7. The repository is about 98,700
+lines: `docs/` about 25,000, `next/` code and tests about 47,600
+with the earlier parser engine, the corpus and its programs the
+rest.
 
