@@ -1176,9 +1176,6 @@
     fault have no test: a case that reaches each.
   - How a function that reaches itself through other functions is
     handled has no test or case.
-  - `next/kernel/interface.ts` still documents a function
-    specialized where it was made, and the outcome "as written".
-    Both were removed.
   Done when each line is built, struck, or moved to an item of its
   own.
 - [ ] **B-231** (what the comment pass found) · L0 · L1 · Filed

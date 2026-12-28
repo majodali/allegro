@@ -794,7 +794,7 @@ export function makeSpecializer(m: MachineState) {
     const openedBefore = m.opened;
     m.opened = { fn: f, given: undefined, up: openedBefore, unsure: m.unsure, within: m.programs, body: m.programs?.current };
     if (observed()) ru.did(f, { what: "begun", function: out(f), allowed });
-    let outcome: "made" | "limit" | "as written" | "refuted" | undefined;
+    let outcome: "made" | "limit" | "refuted" | undefined;
     /** The steps the specialization took, as its end tells them. */
     let took = 0;
     let left: V;

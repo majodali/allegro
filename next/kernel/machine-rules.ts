@@ -159,7 +159,7 @@ export function makeRules(m: MachineState) {
   };
   /** Tells a host that listens one thing the specializer did. Called only where `observed()`: what is told is put together only then. */
   const did = (part: V, what: Specializing): void => tell(part, { kind: "specializing", did: what });
-  const factTold = (f: Fact): FactTold => ({ about: out(f.about), value: out(f.value), values: [out(f.value)], ...(f.field === undefined ? {} : { field: f.field.fqn }) });
+  const factTold = (f: Fact): FactTold => ({ about: out(f.about), values: [out(f.value)], ...(f.field === undefined ? {} : { field: f.field.fqn }) });
   /** What a branch or a claim learns, told to a host that listens. */
   const learns = (p: NonNullable<typeof m.programs>, condition: V, held: boolean): Fact[] => {
     const facts = learnt(p, condition, held);

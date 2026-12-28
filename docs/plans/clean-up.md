@@ -1560,3 +1560,18 @@ What the pass found, not mended here:
 - `next/ext/allegretto/forms.md` does not state six names the
   emitter writes, and still names the streams.
 
+## 18. The interface file cut: built 2026-12-28
+
+§4 item 4. Two kinds that nothing produced or needed are gone
+from `next/kernel/interface.ts`:
+
+- `FactTold.value`. A fact told holds `values`; the recorder of
+  `next/trace/record.ts` reads those now.
+- The outcome `"as written"` of a specialization's end, which
+  nothing gave.
+
+The file is 987 lines, about 700 of them comment. The comment
+pass (§17) took the history and the streams out of it. What is
+left is the statement of each call and each kind, which a host's
+author reads. It is kept.
+

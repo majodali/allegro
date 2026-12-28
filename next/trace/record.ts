@@ -345,10 +345,10 @@ export function recorder(textOf: (source: string) => string | undefined, program
     const named: Named[] = [];
     const detail: Record<string, string | number | boolean> = { what: d.what };
     const value = (role: string, v: Value): void => void named.push([role, snap(k, v, maxDepth)]);
-    const facts = (role: string, fs: readonly { readonly about: Value; readonly value: Value; readonly field?: string }[]): void =>
+    const facts = (role: string, fs: readonly { readonly about: Value; readonly values: readonly Value[]; readonly field?: string }[]): void =>
       fs.forEach((f, i) => {
         value(`${role} ${i + 1}: ${f.field === undefined ? "" : `${f.field} of `}about`, f.about);
-        value(`${role} ${i + 1}: is`, f.value);
+        f.values.forEach((v, j) => value(f.values.length === 1 ? `${role} ${i + 1}: is` : `${role} ${i + 1}: is one of, ${j + 1}`, v));
       });
     for (const [key, held] of Object.entries(d)) if (typeof held === "string" || typeof held === "number" || typeof held === "boolean") detail[key] = held;
     if ("function" in d) value("function", d.function);
