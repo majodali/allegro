@@ -1209,3 +1209,51 @@ test("in an entry nothing read, a function in no ring of calls is unfolded and a
     for (const name of ["top", "turn"]) assert.equal(entry(gave[1], name), entry(gave[0], name), `${JSON.stringify(text)}, ${name}`);
   }
 });
+
+// ---- A refutation reached through a field read (docs/plans/refutations-kept.md).
+//
+// `carried` needs the value it reads. Each function here reads a field of a value that adds a number to the
+// argument: handed a text, the function as written is refuted. A rule answers each read while the function
+// is specialized, and the function made must be refuted on a text all the same.
+
+const READS = {
+  "a field written in view": "carried(mark(x + 1, 7), `mark, 0)",
+  "what an instance gives back": "carried(bump(x), `mark, 0)",
+  "what a function that calls itself gives back": "carried(turns(x, x), `mark, 0)",
+  "an entry by its place": "carried([mark(x + 1, 7)][0], `mark, 0)",
+  "what both branches carry": "carried(if x + 1 == 5 then mark(1, 7) else mark(2, 7), `mark, 0)",
+  "an answer that decides a choice": "(v => if carried(v, `mark, 0) == 7 then 7 else v)(mark(x + 1, 7))",
+} as const;
+
+Object.entries(READS).forEach(([name, body], at) => {
+  test(`a field read answered by a rule keeps the refutation of the value read: ${name}`, { todo: "B-234: the value read is not evaluated in what is left" }, () => {
+    const text = [
+      "import rules",
+      "mark = register(`mark, rules.nothing)",
+      "bump(v) => mark(v + 1, 7)",
+      "turns(v, n) => if n == 0 then mark(v + 1, 7) else turns(v, n - 1)",
+      `export f(x) => ${body}`,
+      "",
+    ].join("\n");
+    const e = emitted(text, `next/ext/lib/read_kept_${at}.alg`);
+    if ("findings" in e) throw new Error(e.findings.join("; "));
+    const k = createKernel();
+    const byHash = new Map([...shippedByName.values()].map((p) => [p.hash, p] as const));
+    const prims = new Map([...e.imports, e.program].flatMap((d) => d.needs).map((n) => [n.hash, k.primitiveFunction(byHash.get(n.hash)!)] as const));
+    for (const r of e.imports) load(k, r, prims);
+    const m = k.current(k.evaluate(k.expression(load(k, e.program, prims), []), { steps: 1e7 }).value);
+    const f = k.current(k.evaluate(k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === "f")![1]).value);
+    const b = new Uint8Array(4);
+    new DataView(b.buffer).setUint32(0, 20_000);
+    const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [f, k.bits(b)]), { steps: 1e7 }).value;
+    assert.equal(k.kind(k.current(made)), "composed-function");
+    const four = new Uint8Array(8);
+    four[7] = 4;
+    for (const g of [f, made]) {
+      const [onNumber, onText] = [k.evaluate(k.expression(g, [k.bits(four)]), { steps: 1e6 }), k.evaluate(k.expression(g, [k.bits(new TextEncoder().encode("no"))]), { steps: 1e6 })];
+      assert.equal(onNumber.refuted, false);
+      assert.equal(k.bitsOf(k.current(onNumber.value)).bytes[7], 7);
+      assert.equal(onText.refuted, true, g === f ? "as written" : "the function made");
+    }
+  });
+});
