@@ -581,10 +581,6 @@ export function makeEvaluation(m: MachineState) {
       // A function written in a body that is being specialized holds an argument or an unknown
       // of that body. A function of the program holds neither. (One that reads the body only
       // through the names of a block evaluated there is met when the function is put together.)
-      // A function met before is a value that was made then: one of the program's read from a structure, or
-      // one in what is left, evaluated again. Only a function written here is made here.
-      const before = met.has(made);
-      met.add(made);
       if (m.programs === undefined || m.programs.within !== 0) return made;
       if (sp.isWrittenInstance(v)) return made;
       if (sp.captures(v, [])) m.programs.anew.add(made);
@@ -1345,8 +1341,6 @@ export function makeEvaluation(m: MachineState) {
   };
   /** The kernel's primitives whose value is a value made anew. */
   const ANEW = new Set(["join", "slice", "put", "build", "length", "count", "same", "kind", "key", "symbol", "spelling"]);
-  /** The functions that have been values: see `evaluated` of a function. */
-  const met = new WeakSet<Fn>();
   /** True of a scope a block made during the specialization, or during one around it. */
   const madeHere = (p: Programs, scope: ScopeV): boolean => p.scopes.has(scope);
   /**
@@ -1677,7 +1671,6 @@ export function makeEvaluation(m: MachineState) {
       }
       // Written while a function is specialized, it is a function made there: see `evaluated` of a function.
       if (tied instanceof Fn && a instanceof Fn && m.programs !== undefined && m.programs.within === 0) return evaluated(a, scope) as V;
-      if (tied instanceof Fn) met.add(tied);
       return tied;
     }
     const made = putOff(new Lazy(tied, scope));

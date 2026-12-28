@@ -3,16 +3,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import type { Untouched, Kernel, Place, PrimitiveDeclaration, Rest, Value } from "./interface.js";
-import { createKernel } from "./create.js";
-import { InterfaceError, LimitFailure } from "./interface.js";
-import { Refusal } from "./interface.js";
-import { load, type SavedProgram } from "./saved-program.js";
-import { launch } from "../launch/launcher.js";
-import { output } from "../launch/output.js";
-import { building, byte, form, hash, moduleWithFunction, num, place, setup, steps, text, truth, whole, within } from "./kernel-testing.js";
+import type { Rest, Value } from "./interface.js";
+import { byte, form, hash, moduleWithFunction, num, place, setup, steps, text, truth, whole, within } from "./kernel-testing.js";
 
 test("a function is opaque: describing one takes a key of its module, or the inspection right", () => {
   const { k, call, kp, ownKey, inc } = moduleWithFunction();

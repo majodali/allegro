@@ -1,7 +1,7 @@
 // The kernel's representation: the classes a value of the kernel is an
 // instance of, and the records an evaluation keeps.
 
-import type { Declaration, Place, PrimitiveDeclaration, Rest } from "./interface.js";
+import type { Place, PrimitiveDeclaration, Rest } from "./interface.js";
 
 // ---- The representation --------------------------------------------------
 

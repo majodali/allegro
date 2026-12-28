@@ -79,7 +79,6 @@ export interface Reading extends Listed {
   readonly steps: number;
 }
 
-const decoder = new TextDecoder();
 
 /**
  * What the reader gave, written whole. A structure is its entries in order, each with its key; bits are

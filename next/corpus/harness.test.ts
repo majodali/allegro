@@ -12,11 +12,7 @@ import * as assert from "node:assert/strict";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import {
-  compareProgram, buildReport, formatRows, formatSummary, failed, runAll, comparePrograms, pinsByProgram,
-  buildNextReport, formatNextRows, formatNextSummary, nextFailed, runNextPrograms,
-  type Runner, type RunResult, type Program, type NextProgram,
-} from "./harness.js";
+import { compareProgram, buildReport, formatRows, formatSummary, failed, runAll, pinsByProgram, buildNextReport, formatNextRows, formatNextSummary, nextFailed, runNextPrograms, type Runner, type RunResult, type Program, type NextProgram } from "./harness.js";
 import { programFiles } from "./allegretto.js";
 import { CASES_PATH, type Corpus, type PinCase, type TestCase } from "../tools/corpus.js";
 

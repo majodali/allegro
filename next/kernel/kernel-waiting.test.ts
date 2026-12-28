@@ -3,16 +3,11 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import type { Untouched, Kernel, Place, PrimitiveDeclaration, Rest, Value } from "./interface.js";
+import type { Rest, Value } from "./interface.js";
 import { createKernel } from "./create.js";
-import { InterfaceError, LimitFailure } from "./interface.js";
+import { LimitFailure } from "./interface.js";
 import { Refusal } from "./interface.js";
-import { load, type SavedProgram } from "./saved-program.js";
-import { launch } from "../launch/launcher.js";
-import { output } from "../launch/output.js";
-import { building, byte, counting, form, hash, num, place, pure, sayer, setup, steps, text, whole, within } from "./kernel-testing.js";
+import { building, byte, counting, form, hash, num, pure, sayer, setup, steps, whole, within } from "./kernel-testing.js";
 
 // ---- Waiting ---------------------------------------------------------------------
 //
