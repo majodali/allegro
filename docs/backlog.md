@@ -1181,6 +1181,40 @@
     Both were removed.
   Done when each line is built, struck, or moved to an item of its
   own.
+- [ ] **B-231** (what the comment pass found) · L0 · L1 · Filed
+  2026-12-28. Removing history from the comments of `next/`
+  (`docs/plans/clean-up.md` §17) showed these. None is mended.
+  - `next/kernel/machine-rules.ts`, `keyOf`: an expression with no
+    key for want of an answer is remembered nowhere, so the work
+    grows with the square of the depth above it. The comment there
+    sketches the memo.
+  - `next/tools/configuration.ts`: the phase `check` is given the
+    check capabilities. The decision "The platform ships three
+    phases: check, run and export" says the loader's alone. One
+    of the two is amended.
+  - `next/ext/ext.test.ts`: the grammar's speed test takes about
+    13 seconds against a target of 10. Whether the target or the
+    engine changes is not decided.
+  - `next/ext/ext.test.ts`: one assertion holds `special.steps <=
+    plain.steps`, where `<` may now hold.
+  - `next/ext/modules.ts`, `engineAhead`: may be dead, since the
+    emitter writes `register` and `carried`.
+  - `next/prims/index.ts` says no reference definition is written;
+    thirty are. `next/prims/reference.ts` says `bits.int` faults on
+    a structure; it refuses one, and its argument lists can hold
+    one.
+  - `next/ext/specialize.test.ts`: two comments disagree on whether
+    a function is specialized where it is made.
+  - `next/launch/allegretto.ts` says it stays until the tests have
+    moved to `allegro`. Whether they have is to be checked, and
+    the command removed if so.
+  - `next/ext/allegretto/forms.md` does not state six names the
+    emitter writes (`text.byte`, `text.span`, `text.starts`,
+    `text.until`, `specialize`, `sample`), and still names the
+    streams.
+  - `next/corpus/harness.ts` ignores a flag it does not know.
+  Done when each line is mended, struck, or moved to an item of
+  its own.
 - [ ] **B-144** · T-docs · T-tooling · **"What's next" has no check, so a
   blocked item can be recommended as ready.** Raised by the maintainer,
   2026-09, after B-128 was proposed as unblocked while B-112 — named as its
