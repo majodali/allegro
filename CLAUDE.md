@@ -51,9 +51,9 @@ cache — amend it upstream, never here.
 - **The ruled decisions:** `docs/ruled-decisions.md` — 256 decisions in six parts; each names its state and the unit under `next/` that realises it. The one home for what is decided
 - **Earlier decisions (D1–D51 and the rulings of that era):** `docs/decisions.md`
 - **Reading order (the book):** `docs/reading-order.json` is the order; `docs/book/README.md` is the table of contents. A document may define a term using only terms defined earlier; a term's definition site carries a `def-` anchor and every other first use links to it
-- **Plans:** `docs/plans/` — read `README.md` (manifest) first. `rebuild.md` is the program and its nine milestones; `rebuild-acceptance.md` is the acceptance side; `clean-up.md` is the clean-up in progress
+- **Plans:** `docs/plans/` — read `README.md` (manifest) first. `rebuild.md` is the program and its nine milestones; `rebuild-acceptance.md` is the acceptance side
 - **What's next:** `docs/backlog.md`
-- **The book's chapters on the new tree:** `docs/book/kernel/specializer.md`, `docs/book/standard/types.md`. Other chapters hold the design; where one still gives an account of the tree at the tag `present-tree`, `docs/plans/clean-up.md` §14 cuts it
+- **The book's chapters on the new tree:** `docs/book/kernel/specializer.md`, `docs/book/standard/types.md`. Other chapters hold the design
 
 ## Build, run, test
 

@@ -15,7 +15,7 @@
 // citing a path that does not resolve — and pushed the failure to CI, one
 // commit too late to be useful. (Found that way, 2026-08.)
 //
-// A document the clean-up removed (docs/plans/clean-up.md) is listed in
+// A document the clean-up removed is listed in
 // `scripts/doc-ref-gone.json`. A reference to it is a reference to
 // history and passes. A listed path that exists is a finding: the list
 // names only what is gone.
