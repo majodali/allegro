@@ -312,7 +312,7 @@ export function makeRules(m: MachineState) {
     if (truth !== undefined) return one(truth ? yes : no);
     const whole = (x: V): boolean => plain(x) || (reads && !(x instanceof Refuted));
     return ev.after(one(yes), (y) =>
-      !whole(y) ? r : ev.after(one(no), (n) => (!whole(n) ? r : plain(y) && plain(n) && sameInformation(y, n) ? y : new Expr(IF as V, [choice.args[0], y, n]))),
+      !whole(y) ? r : ev.after(one(no), (n) => (!whole(n) ? r : false ? y : new Expr(IF as V, [choice.args[0], y, n]))),
     );
   };
   /**
