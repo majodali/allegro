@@ -40,7 +40,7 @@ export function makeEvaluation(m: MachineState) {
    * Notes that the values made between two counts are the program's: they were made while a value of the
    * program was worked out. It is noted for the specialization at hand and for each one around it: a value
    * of the program made while a function made is specialized is the program's still when the body around
-   * reads it. Before, only the one at hand knew, and the body around took a function in such a value for
+   * reads it. Were it noted only for the one at hand, the body around would take a function in such a value for
    * one written in it. The ranges are kept apart
    * and in order: one inside another is not kept beside it.
    */
@@ -143,8 +143,7 @@ export function makeEvaluation(m: MachineState) {
   /**
    * For a value put off while a function is specialized: the functions that were being opened where it was
    * written. It is evaluated among those, wherever it is first needed: an argument is needed inside the
-   * function it was handed to, and a call written in the argument is not a call that function makes
-   *.
+   * function it was handed to, and a call written in the argument is not a call that function makes.
    */
   const openWhere = new WeakMap<Lazy, { readonly opened: Opened | undefined }>();
   const putOff = <T extends V>(l: T): T => {
@@ -589,10 +588,9 @@ export function makeEvaluation(m: MachineState) {
       if (m.programs === undefined || m.programs.within !== 0) return made;
       if (sp.isWrittenInstance(v)) return made;
       if (sp.captures(v, [])) m.programs.anew.add(made);
-      // A function made is not specialized where it is made (ruled 2026-12-09):
+      // A function made is not specialized where it is made:
       // it stays as written. Where a call of it is met
       // in the specialization, the call is opened there or goes to an instance, knowing all the body knows.
-      // Until then it was: its body evaluated here, its parameters unknown, in 2,000 steps of its own.
       return made;
     }
     if (v instanceof Lazy) {
@@ -677,7 +675,7 @@ export function makeEvaluation(m: MachineState) {
     if (p !== undefined && (outermost || p.within > 0)) p.within++;
     // It is worked out as it would have been before the specialization began: the conditions
     // not decided around the place that first needs it are none of its own. Counted in, they
-    // left a call it makes to a function being opened as a call, and the value was not known.
+    // would leave a call it makes to a function being opened as a call, and the value would not be known.
     const unsureAround = m.unsure;
     if (outermost) m.unsure = 0;
     const counted = p !== undefined && p.within > 0;
@@ -1072,8 +1070,8 @@ export function makeEvaluation(m: MachineState) {
       // is opened there as anywhere.
       const leftAsCall = m.ahead && ((m.reaching === undefined && m.finals === undefined) || m.unsure > 0) && ((isOpening(fn) && m.unsure > unsureWhenOpened(fn)) || sp.isWrittenInstance(fn) || (m.forcing && m.programs !== undefined && m.programs.within === 0 && inRingOfCalls(fn)));
       // While a host listens, the end of the call is told too, with the value its body gave: the call is kept
-      // open until then, where otherwise a call that is the value of its caller's body keeps nothing
-      //. A call refuted on the way has no end told.
+      // open until then, where otherwise a call that is the value of its caller's body keeps nothing.
+      // A call refuted on the way has no end told.
       const telling = observed() && !leftAsCall;
       if (telling) tell(v, { kind: "call", function: out(fn), arguments: given.map((a) => out(a as V)) });
       const ended = (body: Step, inner?: ScopeV): Step => {
@@ -1099,8 +1097,8 @@ export function makeEvaluation(m: MachineState) {
       }
       if (leftAsCall) return m.programs !== undefined && m.programs.within === 0 ? sp.specializedFor(m.programs, fn, given, scope, v.fn, v) : new Expr(fn, given);
       const opening = ended(new Call(openingGen(fn, () => evaluate(substitute(fn.body, env, new Map()), scope), given), undefined));
-      // A call handed a conditional not decided, whose branches carry different values of a field the body read
-      //. The body could not know which, so the
+      // A call handed a conditional not decided, whose branches carry different values of a field the body read.
+      // The body could not know which, so the
       // call is evaluated once more as the conditional of the two calls, on the conditional's own condition:
       // each is then met in its branch, handed what that branch gives. Only the call the argument was written
       // at is carried: a call inside it that hands the argument on is evaluated again with it.

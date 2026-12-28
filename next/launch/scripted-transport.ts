@@ -1,6 +1,5 @@
-// A transport for the HTTP capability that reaches no network (B-196 (the
-// rebuild's acceptance side), chunk Q16 (the capabilities the launchers
-// ship), part 1). The HTTP capability, next/launch/http.ts, takes a
+// A transport for the HTTP capability that reaches no network.
+// The HTTP capability, next/launch/http.ts, takes a
 // transport, so the network is the target's: the terminal passes the
 // host's `fetch`, and the tests and the corpus runner
 // (next/corpus/allegretto.ts) pass this one.

@@ -1,6 +1,5 @@
-// The file system of a terminal, as the bounded reader asks for it
-// (B-196 (the rebuild's acceptance side), chunk Q16 (the capabilities the
-// launchers ship), part 2). It is the one place the loader's reading
+// The file system of a terminal, as the bounded reader asks for it.
+// It is the one place the loader's reading
 // touches fs: next/launch/files.ts holds the bound and is host-neutral.
 //
 // Used by the entries that start the bootstrap's driver: `npm run

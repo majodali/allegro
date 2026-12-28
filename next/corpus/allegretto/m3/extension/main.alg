@@ -4,8 +4,8 @@
 // realises: test:base:extension: min
 // realises: test:base:extension: used in expressions
 // realises: test:base:extension: used with user functions
-// The present tests hand abs, max and min to the program by an extension.
-// Here a module that defines them is imported, and each is read as an
+// abs, max and min are functions of a module.
+// The module that defines them is imported, and each is read as an
 // entry of it: math.abs.
 capability output
 import math

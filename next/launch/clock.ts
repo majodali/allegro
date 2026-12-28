@@ -1,6 +1,4 @@
-// The clocks the timer capability is given (B-196 (the rebuild's
-// acceptance side), chunk Q7 (the minimal launcher and the output
-// capability), part 5). The timer capability, next/launch/timer.ts, takes
+// The clocks the timer capability is given. The timer capability, next/launch/timer.ts, takes
 // a clock, so time is the target's: the terminal passes the host's real
 // timer (`realClock`), and the launcher's tests and the corpus runner
 // (next/corpus/allegretto.ts) pass one that runs no real time

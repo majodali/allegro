@@ -1,10 +1,8 @@
-// The local server of a live session (chunk T4, ruling R3 of the plan).
+// The local server of a live session.
 //
 // It holds the session (live.ts) and serves two things on a port of this machine only: the trace page, and
 // the steps the page asks for. The page is the same one a recording is shown on; it is told it is live, and
 // asks here where a step forward leaves what was recorded so far.
-//
-// Whose: the trace observer stream (lane T). Chunk T4 of docs/plans/trace-observer.md.
 
 import * as http from "node:http";
 

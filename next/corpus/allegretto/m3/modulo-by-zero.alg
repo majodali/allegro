@@ -1,5 +1,5 @@
-// A remainder by zero is a refutation, from the present tree's
-// src/test/base.ts. The present reason is "division by zero", and so is
+// A remainder by zero is a refutation.
+// The reason is "division by zero",
 // the shipped primitive int.mod's.
 // realises: test:base:modulo by zero
 capability output

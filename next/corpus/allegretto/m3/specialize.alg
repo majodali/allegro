@@ -1,8 +1,8 @@
 // The kernel's specialize, by its name: a function's body evaluated with
 // its parameters unknown, under a budget of steps, gives a function of the
 // same parameters that answers as the original (next/kernel/machine.ts).
-// The emitter writes it as it writes the other kernel names, by the
-// maintainer's ruling of 2026-11-25.
+// The emitter writes it as it writes the other kernel names.
+//
 capability output
 power(base, n) => if n == 0 then 1 else base * power(base, n - 1)
 cube(x) => power(x, 3)

@@ -4,8 +4,7 @@
 // order, and a snapshot of each value those name. It holds no reference into a kernel: the trace page
 // (page/) reads it in a browser, where there is none.
 //
-// Whose: the trace observer stream (lane T). docs/plans/trace-observer.md, section 1 defines the terms and
-// chunk T1 of its section 5 asks for this file. It imports nothing, so that the page can import it.
+// It imports nothing, so that the page can import it.
 
 /** The version of this form. A reader refuses a recording of another version. */
 export const RECORDING_VERSION = 3;
@@ -54,7 +53,7 @@ export interface Snapshot {
 
 /**
  * One thing the kernel told: a trace entry, as the page and the command's messages call it. The names of
- * this type and of `Recording.things` stay for now (the maintainer, 2026-12-09).
+ * this type and of `Recording.things` stay for now.
  */
 export interface Thing {
   /** The kind, as `Observed` has it: branch, call, result, bound, claim, effect, refutation, specializing. */

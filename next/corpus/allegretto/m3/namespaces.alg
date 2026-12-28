@@ -1,8 +1,8 @@
 // int, float, text and bits are structures Allegretto binds, whose entries
 // are the primitives (next/ext/allegretto/forms.md §2, "Names, functions
 // and application"). One may be handed as a value, and a block that binds
-// one of the four names hides it. The four primitives added on
-// 2026-11-19 are among the entries: bits.int, float.eq, float.ge and
+// one of the four names hides it.
+// Among the entries are bits.int, float.eq, float.ge and
 // float.gt.
 capability output
 apply(ops, a, b) => ops.add(a, b)

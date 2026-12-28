@@ -1,7 +1,6 @@
 // The two readers of Allegretto give the same tree.
 //
-// Whose: the kernel stream (lane R). Chunk E7 of docs/plans/book-pass.md
-// section 10. The comparison is next/ext/readers.ts.
+// The comparison is next/ext/readers.ts.
 //
 // Every `.alg` under next/ is about 270,000 bytes, and the engine reads
 // them in some minutes: too long for every run of the suite. So

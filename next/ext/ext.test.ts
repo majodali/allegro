@@ -1,18 +1,17 @@
 // The tests of the extensions written in Allegretto under next/ext/.
 //
-// Whose: the kernel stream (lane R). Decision: "The parser engine and the
-// module loader are written in Allegretto", test first and in small
-// steps (docs/plans/book-pass.md section 10).
+// Decision: "The parser engine and the module loader are written in
+// Allegretto", test first and in small steps.
 //
 // A test is an Allegretto module, `<name>.test.alg`, beside what it
 // tests. Each of its claims is an assertion. It states what it prints
-// and how it ends in the lines the acceptance stream's corpus uses:
+// and how it ends in the lines the corpus uses:
 // `// expect:`, `// end:` and `// summary:`. It passes where it prints
 // that, ends so, and its claims come out as it states: all decided, but
 // for a module that tests a claim being refuted, which says so.
 //
-// Reading a test's text and running it is the acceptance stream's code
-// (next/corpus/allegretto.ts, next/launch/), called here and not changed.
+// Reading a test's text and running it is the code of
+// next/corpus/allegretto.ts and next/launch/, called here.
 // A module a test imports is `<name>.alg` in the test's own directory.
 
 import { test } from "node:test";
@@ -123,11 +122,9 @@ const READER = [
 
 /**
  * The text the speed tests read: three modules of this directory that are written flat, as one text, 266 lines.
- * It is a copy, next/ext/speed-text.txt, of `grammar.alg`, `class.alg` and `map.alg` as they were on 2026-12-04,
- * and it is not brought up to date with them. Until then the tests read the three modules themselves, and their
- * limits on steps were passed when the modules grew by 775 bytes, most of it comments, with an engine that took
- * the same steps for the same text. By the maintainer's ruling on PR #328 the text is fixed and the limits stay:
- * a slower engine fails, and a longer comment does not.
+ * It is a copy, next/ext/speed-text.txt, of `grammar.alg`, `class.alg` and `map.alg`, and it is not brought up
+ * to date with them. The text is fixed so that the limits on steps hold the engine and not the length of the
+ * modules: a slower engine fails, and a longer comment does not.
  */
 const MODULE = fs.readFileSync(path.join(ROOT, "speed-text.txt"), "utf8");
 
@@ -138,19 +135,18 @@ test("the speed target, with the grammar of flat Allegretto: a module of 200 lin
   assert.deepEqual(run.lines, ["1"], "the text reads one way");
   console.log(`engine: ${MODULE.split("\n").length} lines, ${MODULE.length} bytes, read in ${run.steps} steps and ${run.ms} ms`);
   // The steps do not depend on the machine the test runs on, so they are what is held tight.
-  // (2,600,000 until chunk E10, where the terminals went onto the text primitives: 2,088,216 steps where it took 2,558,315.)
+  // Measured: 2,088,216 steps.
   assert.ok(run.steps < 2_200_000, `${run.steps} steps`);
-  // The time does: the machine that runs the suite for a pull request took 13.4 seconds for these steps where the
-  // one the target was measured on takes 6 to 7, and failed two pull requests that changed nothing here. So the
-  // time is held only where it is asked for, with ALLEGRO_SPEED=1, on a machine one knows. (Until 2026-12-02 this
-  // test held the time on every run; the maintainer ruled the change.)
+  // The time does: the machine that runs the suite for a pull request takes 13.4 seconds for these steps where the
+  // one the target was measured on takes 6 to 7. So the time is held only where it is asked for, with
+  // ALLEGRO_SPEED=1, on a machine one knows.
   if (process.env.ALLEGRO_SPEED === "1") assert.ok(run.ms < 10_000, `${run.ms} ms`);
 });
 
 // With Allegretto's whole grammar (allegretto.alg), blocks by indentation among it, the same text takes
 // about 1.6 times the steps, and the time is over the target: 13 seconds where this was measured. That
 // is recorded and not hidden: the test holds the steps, so that they do not grow unseen, and prints the
-// time. Whether the target stands, and what is done to meet it, is the maintainer's to rule.
+// time. Whether the target stands, and what is done to meet it, is not decided.
 test("the same module with Allegretto's whole grammar: read one way, the steps held, the time printed", async () => {
   const reader = READER.replace("import flat", "import allegretto").replace("flat.allegretto", "allegretto.language");
   assert.notEqual(reader, READER);
@@ -158,7 +154,7 @@ test("the same module with Allegretto's whole grammar: read one way, the steps h
   assert.equal(run.end, "completed");
   assert.deepEqual(run.lines, ["1"], "the text reads one way");
   console.log(`engine, whole grammar: ${MODULE.split("\n").length} lines, ${MODULE.length} bytes, read in ${run.steps} steps and ${run.ms} ms`);
-  // (4,300,000 until chunk E10: 3,563,450 steps where it took 4,209,044.)
+  // Measured: 3,563,450 steps.
   assert.ok(run.steps < 3_750_000, `${run.steps} steps`);
 });
 
@@ -239,17 +235,14 @@ test("the engine specialized over a grammar reads the same, in fewer steps; how 
     const special = reading(k, k.current(made.value), ways, text);
     assert.equal(plain.trees, trees, name);
     assert.equal(special.trees, trees, name);
-    // Until 2026-12-07 this held `special.steps < plain.steps`. It is `<=` by ruling of that date
-    // (PR #335): the engine's context reads itself by a name of a block, what is left of it read
-    // that name in a scope made while specializing, and the function made was not sound. The
-    // specializer now gives the engine back as written, so the steps are the same. `<` comes
-    // back when the block is written out in what is left (chunk K16 of the book pass).
+    // `<=` and not `<`: the engine's context reads itself by a name of a block. Where the
+    // specializer gives the engine back as written, the steps are the same.
     assert.ok(special.steps <= plain.steps, `${name}: ${special.steps} steps specialized, ${plain.steps} plain`);
     console.log(`specialized: ${name}: ${plain.steps} steps plain, ${special.steps} specialized, ${made.steps} to specialize`);
   }
 });
 
-// How far a terminal says it looks (docs/plans/reading-once.md section 3.2) is held here and not in a
+// How far a terminal says it looks is held here and not in a
 // test module: the walk tries every terminal of the language at every position of a text, with each
 // tail and each level of the layout, which is more steps than a test module is given.
 const LOOKS = [
@@ -278,7 +271,7 @@ test("every terminal of Allegretto, and its space, gives on the bytes it says it
   }
 });
 
-// A text read after another (docs/plans/reading-once.md section 3), for Allegretto's own grammar: held
+// A text read after another, for Allegretto's own grammar: held
 // here for the same reason, the steps of reading a module several times.
 const AFTER = [
   "capability output",

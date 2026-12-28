@@ -1,9 +1,8 @@
 // The two emitters of Allegretto, compared.
 //
-// Whose: the kernel stream (lane R). Chunk E7 of docs/plans/book-pass.md
-// section 10, second part: "the same module by identity". One emitter is
+// The two give the same module by identity. One emitter is
 // the bootstrap (next/bootstrap/emit.ts behind next/bootstrap/driver.ts,
-// the acceptance stream's, called here and not changed). The other is
+// called here). The other is
 // written in Allegretto (next/ext/lib/meaning.alg): it takes the tree the
 // engine reads with Allegretto's grammar and gives the description of the
 // module's function, its declarations and its count of keys. The kernel
@@ -12,10 +11,9 @@
 //
 // What the meaning rules are given, and do not work out: the names and
 // hashes of the shipped primitives, the declarations and identity of each
-// module a text imports (the bootstrap's driver emits those first; a
-// loader in Allegretto is chunk E9), and the tree of the functions
-// Allegretto writes for itself (the acceptance stream's text, read here
-// by the engine).
+// module a text imports (the bootstrap's driver emits those first), and
+// the tree of the functions Allegretto writes for itself (read here by
+// the engine).
 //
 //   npx tsx next/ext/modules.ts            every .alg under next/
 //   npx tsx next/ext/modules.ts <part>     those whose path holds <part>
@@ -240,9 +238,9 @@ export const shownEmitted = (e: Emitted): string => ("identity" in e ? `identity
 /**
  * True where the two differ only because the engine reads a name the bootstrap's emitter does
  * not write yet: the engine made the module, and the bootstrap refused it for nothing but
- * `register` and `carried`, the kernel's primitives for metadata fields (chunk K17 of
- * docs/plans/book-pass.md). Such a text is counted apart and named, and is no difference
- * between the two: it ends when the acceptance stream's emitter writes the two names.
+ * `register` and `carried`, the kernel's primitives for metadata fields. Such a text is
+ * counted apart and named, and is no difference between the two: it ends when the
+ * bootstrap's emitter writes the two names.
  */
 export const engineAhead = (c: ComparedModule): boolean =>
   !c.same && "identity" in c.engine && "refused" in c.bootstrap && c.bootstrap.refused.length > 0 && c.bootstrap.refused.every((r) => /^the name (register|carried) is bound nowhere in the text$/.test(r));

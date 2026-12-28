@@ -1,11 +1,11 @@
 // The types of the standard language's values, and their members.
 //
-// Whose: the kernel stream (lane R), and the boundary of the fourth
-// harness-decided trial (docs/plans/harness-decided-trials.md section
-// 12), which builds the members of `Int`, `Float`, `String`, `Bool`,
-// `Object` and `Array` here.
+// The members of `Int`, `Float`,
+// `String`, `Bool`,
+// `Object` and `Array`
+// are built here.
 //
-// A type is {name, members} (ruled 2026-12-07).
+// A type is {name, members}.
 // The members are one collection, which next/ext/standard/lib/members.alg holds and reads; its header lists
 // the kinds of member.
 //
@@ -25,7 +25,7 @@
 // refused, and nothing here gives a parameter a default. So `String.slice` takes a start and an end and
 // `String.replace` a text to find and its replacement, and the forms with the end or a count left out are not
 // built (the end of a slice, and the count of `replace`, wait for an optional argument).
-// Ruled 2026-12-18 to stand as built: that a text is bytes; that `toString` is `shown`; that `split` and
+// These stand as built: that a text is bytes; that `toString` is `shown`; that `split` and
 // `replace` refuse an empty text to find; that `indexOf("")` is 0; which bytes are blank.
 // A text is bytes: a length, a place and a count of a `String` are in bytes, and the case of a text moves the
 // 26 letters of ASCII and no other byte. A `slice` past the end stops at the end, and a negative place or count is refused.
@@ -42,8 +42,8 @@ import value
 
 typed = value.typed
 
-// The other operand of a sign, where it conforms to the type the method takes; a refusal otherwise (ruled
-// 2026-12-18). The type is one of the built-in types of bits, which holds methods and no constraint, so a value
+// The other operand of a sign, where it conforms to the type the method takes; a refusal otherwise.
+// The type is one of the built-in types of bits, which holds methods and no constraint, so a value
 // conforms where its type has that name, or says the same kind of value and holds a member under each symbol
 // of each method that can be drawn. It is the rule of next/ext/standard/lib/conformance.alg, which this module
 // cannot import, with the parts a built-in type of bits leaves nothing to ask taken out.
@@ -100,13 +100,13 @@ text_shifted(a, lo, shift, i, out) =>
 text_repeated(a, n, out) => if n == 0 then out else text_repeated(a, n - 1, out ++ a)
 text_codes(a, i, out) => if i == text_size(a) then out else text_codes(a, i + 1, put(out, [], typed(text.byte(a, i), Int)))
 
-// A method whose last arguments need not be written (ruled 2026-12-06). `defaults` holds one entry for each
+// A method whose last arguments need not be written. `defaults` holds one entry for each
 // parameter: nothing, or a function of the arguments before it that gives the argument where none is written.
 // The first argument of a method is the value itself. `applied` of standard.alg fills them in.
 with_defaults(f, defaults) => typed(f, {defaults: defaults, name: "Function", members: {}})
 
-// A type is a value, and its type is `Type` (ruled 2026-12-06
-// section 8). `Type` is its own type. Two types are equal where they are one type, and a type is known by its name.
+// A type is a value, and its type is `Type`.
+// `Type` is its own type. Two types are equal where they are one type, and a type is known by its name.
 // A type carries no field: a field on it is handed to every primitive that reads it, which a call pays for
 // (measured: 361 steps a call for 281). It is known by its shape: a structure with no type whose first entries
 // are `name` and `members`. `type_of` here is `type_of` of value.alg with that one case more, looked at last.
@@ -184,7 +184,7 @@ export Bool = {name: "Bool", members: members_of("Bool", {
   not: a => truth(!a),
   shown: shown_bool,
   toString: shown_bool}), values: `bits}
-// A function applied to the arguments written, and to its defaults for those that are not (ruled 2026-12-06).
+// A function applied to the arguments written, and to its defaults for those that are not.
 // What a function carries as its type may hold `defaults`: an entry for each parameter, nothing or a function
 // of the arguments before it. The last arguments may be left out where each has a default, and a default is
 // worked out from the arguments before it, those filled in among them.
@@ -196,7 +196,7 @@ completed(t, args) =>
   else if key(t, 0) == `defaults then (if count(args) < count(t.defaults) then completed_from(t.defaults, args) else args)
   else if key(t, 0) == `rest then gathered(t.rest, args)
   else args
-// A function whose last parameter takes the rest (ruled 2026-12-06):
+// A function whose last parameter takes the rest:
 // it carries `rest` as the first entry of its type, the number of parameters before the last. The arguments
 // after those are handed as one array, which is empty where none is written.
 gathered(n, args) =>

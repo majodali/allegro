@@ -1,9 +1,9 @@
 // The module loader, written in Allegretto.
 //
-// Whose: the kernel stream (lane R). Chunk E9 of docs/plans/book-pass.md
-// section 10. Decisions: "A module is an extension that arrives as a
-// file", "The loader reaches files through a capability", "The parser
-// engine and the module loader are written in Allegretto".
+// Decisions: "A module is an extension that arrives as a file",
+// "The loader reaches files through a capability",
+// "The parser engine and the module loader are written in
+// Allegretto".
 //
 // `load(file, given)` gives the module a text is:
 //
@@ -97,7 +97,7 @@ with_language(file, plain, path, k, given) =>
 export language(file, given) => language_in(file, with_own(given), given.language)
 // A reading of one text in a language kept, for whoever starts loadings to hold with the language and hand
 // back as `given.before`: the texts of a later loading in that language are read after it, and what they
-// share with it from their first byte is not read again (docs/plans/reading-once.md §3.4). It is theirs to
+// share with it from their first byte is not read again. It is theirs to
 // hand it back only with the `kept` it was made from.
 export held(file, text, kept) => reader.held(kept.begun, text, file)
 language_in(file, plain, path) => kept_of(file, path, found(file, plain, [], path[0].name, []))

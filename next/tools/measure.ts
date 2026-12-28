@@ -1,7 +1,6 @@
 // `npm run measure` prints what the code under `next/` measures, so that a
 // clean-up can be chosen by numbers and its result shown by the same
-// numbers (docs/plans/clean-up.md, "Code quality: measured before, and
-// after"). It is not a gate and it changes nothing.
+// numbers. It is not a gate and it changes nothing.
 //
 //   npx tsx next/tools/measure.ts                 every section
 //   npx tsx next/tools/measure.ts --top 30        the lists, 30 long

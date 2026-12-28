@@ -1,4 +1,4 @@
-// `npm run build:next` (B-196 (the rebuild's acceptance side)): makes the
+// `npm run build:next`: makes the
 // records the new tree's commands and tests start from, before any of them
 // needs one.
 //

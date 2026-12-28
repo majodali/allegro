@@ -1,8 +1,8 @@
 // A type a program defines, and an interface.
 //
-// Whose: the kernel stream (lane R). A module of its own by the maintainer's ruling of 2026-12-07
-//: a module is as small as it can be with no
-// dependency that goes round. Moved out of next/ext/standard/lib/standard.alg with nothing changed.
+// A module of its own:
+// a module is as small as it can be with no
+// dependency that goes round.
 import conformance
 import members
 import methods
@@ -31,7 +31,7 @@ has_key(v, k, i) => i < count(v) && (key(v, i) == k || has_key(v, k, i + 1))
 introducer = members.introducer
 
 // `Type.define(spec, ...bundles)`: a type. It holds its name and one collection of members, each a record
-// that says its kind (ruled 2026-12-07, sections 8.3 and 8.4; the kinds are listed in
+// that says its kind (the kinds are listed in
 // next/ext/standard/lib/members.alg, which holds the collection). A type in the spec is a field and a function is a method this type
 // defines. Four methods are written in: `new`, which `Point(3, 4)` asks; `invert`, which the pattern
 // `Point(a, b)` asks; `eq` and `shown`, where the spec writes none.
@@ -45,13 +45,13 @@ defined(spec, bundles) =>
   else if of_values(bundles, 0) >= 0 then values_type(open_brace ++ spec_text(spec, 0, "") ++ close_brace, spec, bundles, bundles[of_values(bundles, 0)])
   else named_by(open_brace ++ spec_text(spec, 0, "") ++ close_brace, spec, bundles)
 // A type drawn whose values are not structures, and no field in the spec: the type's values are of that kind
-// still (ruled 2026-12-07). It holds what it drew,
+// still. It holds what it drew,
 // the constraints among them, and the spec's methods. Its `new` takes a value its base makes and writes this
 // type on it. No method is written in for a record: the base's stand.
 of_values(bundles, i) => if i == count(bundles) then -1 else if says_values(bundles[i]) then i else of_values(bundles, i + 1)
 says_values(t) => count(t) > 2 && key(t, 2) == `values
-// A type with fields does not draw a type whose values are not structures (ruled 2026-12-07, section 8.1; built
-// 2026-12-17). The fields are the spec's or a drawn type's.
+// A type with fields does not draw a type whose values are not structures.
+// The fields are the spec's or a drawn type's.
 drawn_field(bundles, i) => i < count(bundles) && (!says_values(bundles[i]) && fields_count(bundles[i].members, 0, 0) > 0 || drawn_field(bundles, i + 1))
 any_field(spec, i) => i < count(spec) && (kind(spec[i]) != `function && !is_signature(spec[i]) || any_field(spec, i + 1))
 values_type(name, spec, bundles, base) => built_of(name, with_base_new(name, base, own_members(spec, name, 0, drawn_members(bundles, 0, members.empty))), base.values)
@@ -65,7 +65,7 @@ made_by(base, t, args, new) =>
   else if count(args) != 1 then refuse(t.name ++ " takes 1 argument(s), and " ++ shown(typed(count(args), Int)) ++ " are written")
   else then(claim(conforms(args[0], base)), typed(args[0], t))
 with_first(t, args, i, out) => if i == count(args) then out else with_first(t, args, i + 1, put(out, [], args[i]))
-// `T.where(f)`: a constrained type (section 8.1). It holds each member `T` holds and one constraint more, under
+// `T.where(f)`: a constrained type. It holds each member `T` holds and one constraint more, under
 // a symbol of its own, and its values are of the kind `T`'s are. Its `new` makes the value as `T` does and
 // claims the constraint of it.
 export constrained = (t, f) =>
@@ -84,9 +84,9 @@ undefined_at(ms, i) => if i == members.size(ms) then -1 else if members.nth(ms, 
 each_a_type(items, i) => i == count(items) || has_type(items[i], Type) && each_a_type(items, i + 1)
 each_a_member(spec, i) => i == count(spec) || (kind(spec[i]) == `function || has_type(spec[i], Type)) && each_a_member(spec, i + 1)
 spec_text(spec, i, out) => if i == count(spec) then out else spec_text(spec, i + 1, out ++ (if i == 0 then "" else ", ") ++ spelling(key(spec, i)) ++ ": " ++ (if kind(spec[i]) == `function then "Function" else spec[i].name))
-// Drawing a bundle copies its members in (ruled 2026-12-06, type-define.md section 8.1), bundle by bundle in
-// the order written, and then the spec's own. So the fields of a type drawn come before the spec's. By the
-// rulings of 2026-12-07:
+// Drawing a bundle copies its members in, bundle by bundle in
+// the order written, and then the spec's own. So the fields of a type drawn come before the spec's.
+// The rules:
 //   A member is named by its symbols. Drawn twice under one symbol it is one member, and the one drawn last
 //   stands; a member asked for does not take the place of one defined.
 //   Two members of one base name and no symbol in common are held apart.
@@ -102,9 +102,9 @@ drawn_member(b, e, out, same, based) =>
 // One that drawn members have defines them, and combines them where they are several: one member under all
 // their symbols, in the place of the first. A function defines a method, or a member asked for as `Function`
 // or as a signature; a type defines a field of that type, or a member asked for that the type conforms to.
-// An override conforms to what it overrides (ruled 2026-12-07, types-and-conformance.md sections 6 and 7): a
+// An override conforms to what it overrides: a
 // method's signature to the signature of the method drawn, and a field's type to the type of the field drawn.
-// A signature in the spec asks for a method and defines none: the type is then abstract (section 4).
+// A signature in the spec asks for a method and defines none: the type is then abstract.
 own_members(spec, from, i, out) => if i == count(spec) then out else own_members(spec, from, i + 1, own_in(key(spec, i), spec[i], from, out))
 own_in(name, e, from, out) =>
   if members.based(out, name, 0) < 0 then members.put_named(out, name, if kind(e) == `function then types.method_of(from, name, e) else if is_signature(e) then members.declared_of(e, [members.member_symbol(from, name)]) else members.field_of(e, [members.member_symbol(from, name)]))
@@ -163,7 +163,7 @@ renamed(ms, old, new) => members.respelled(ms, b => members.member_symbol(old, b
 // `Interface.define(spec, ...interfaces)`: an interface. It is a type whose members are asked for and not
 // defined: each entry of the spec is a name and the type asked. A function in the spec asks for its signature;
 // its body is not read. A type conforms to it by drawing it and
-// defining each member (ruled 2026-12-06, sections 8.1 and 8.2): `v instanceof I` holds where the type of `v`
+// defining each member: `v instanceof I` holds where the type of `v`
 // holds each member of `I` from where `I` has it. `~I` asks for the names and their types and not for the drawing.
 export interface_define = types.with_rest((spec, bundles) => interface_defined(spec, bundles), 1)
 interface_defined(spec, bundles) =>
@@ -174,7 +174,7 @@ interface_defined(spec, bundles) =>
 interface_of(name, spec, bundles) => asked_for(name, asked_members(spec, name, 0, drawn_members(bundles, 0, members.empty)))
 asked_for(name, ms) => if members.size(ms) < 0 then refuse("no members") else {name: name, members: ms}
 each_an_interface(items, i) => i == count(items) || has_type(items[i], Type) && is_interface(items[i]) && each_an_interface(items, i + 1)
-// An interface is known by its members (ruled 2026-12-07, section 4): each is asked for, and none is defined.
+// An interface is known by its members: each is asked for, and none is defined.
 is_interface(t) => each_declared(t.members, 0)
 each_declared(ms, i) => i == members.size(ms) || members.nth(ms, i).kind == `declared && each_declared(ms, i + 1)
 // What the spec of an interface asks. A base name an interface drawn asks already is that member, asked again.
@@ -184,15 +184,15 @@ asked_as(name, t, from, out) =>
   if members.based(out, name, 0) < 0 then members.put_named(out, name, members.declared_of(t, [members.member_symbol(from, name)]))
   else members.combined(out, name, members.declared_of(t, members.symbols_of(out, name, 0, [])), 0, members.empty, false)
 
-// `Function.of([Int, Int], Bool)`: the signature of a function of two `Int`s that gives a `Bool`, with no body
-// (ruled 2026-12-07, types-and-conformance.md section 7). A call, not a notation.
+// `Function.of([Int, Int], Bool)`: the signature of a function of two `Int`s that gives a `Bool`, with no body.
+// A call, not a notation.
 export signature_of = (params, returns) =>
   if !types.is_array(type_of(params)) then refuse("the parameters of Function.of are no Array")
   else if !each_a_type(params, 0) then refuse("a parameter of Function.of is no type")
   else if !has_type(returns, Type) then refuse("what Function.of returns is no type")
   else conformance.signature(params, returns)
 
-// `Array[Int]`: the type `Array` gives when it is applied to a type (ruled 2026-12-08).
+// `Array[Int]`: the type `Array` gives when it is applied to a type.
 // It is named by what it is applied to, so two uses give
 // one type. It holds the members of `Array`, under the symbols `Array` has them, and one constraint: each
 // element conforms to the type. `Array[Any]` is `Array`.
@@ -203,8 +203,8 @@ export applied_array = (g, t) =>
 array_of(name, t) => {name: name, members: with_constraint(Array.members, members.constraint_of(v => each_conforms(v, t, 0), [members.member_symbol(name, `constraint)])), generic: "Array", args: [t]}
 each_conforms(v, t, i) => i == count(v) || conforms(v[i], t) && each_conforms(v, t, i + 1)
 
-// `Type.generic(T => spec)`: a generic type of a program's own (ruled 2026-12-08, generic-types.md sections 3
-// and 11). It is a function that gives a type for a type, and the binding names it. `Box[Int]` applies it: the
+// `Type.generic(T => spec)`: a generic type of a program's own.
+// It is a function that gives a type for a type, and the binding names it. `Box[Int]` applies it: the
 // function is handed `Int` and gives a spec, as `Type.define` takes one, or a type. The type made is named
 // `Box[Int]`, so two uses give one type. Its member symbols are spelled from the generic type's name, `Box::item`,
 // so every type it gives holds the same symbols, and conformance between two of them is conformance of their

@@ -1,7 +1,7 @@
 // The pure primitive functions the platform ships.
 //
-// Whose: the kernel stream (lane R). Read by: a launcher, which hands them
-// to a kernel and to the loader of saved programs; the acceptance stream's
+// Read by: a launcher, which hands them
+// to a kernel and to the loader of saved programs; the
 // emitter, which names each by its content hash; anyone who writes a
 // reference definition.
 //
@@ -21,7 +21,7 @@
 // or remainder by zero, a text that is not a number.
 //
 // The content hash. A saved program names a primitive by the hash of its
-// content, which by ruling is its host code: the helpers below, shared by
+// content, which is its host code: the helpers below, shared by
 // every primitive, and the primitive's own entry in the list. The hashes
 // are computed by hash-source.ts and committed in hashes.ts; a test
 // computes them again. After changing this file, run
@@ -53,7 +53,7 @@ function fromInt(n: bigint, c: PrimitiveContext): Value {
   new DataView(bytes.buffer).setBigInt64(0, BigInt.asIntN(64, n));
   return c.bits(bytes);
 }
-// Why that pattern (ruled 2026-12-03, docs/plans/harness-decided-trials.md section 8): a pure
+// Why that pattern: a pure
 // primitive must be a function of its operands, so an operation that computes an answer that is
 // not a number gives one pattern. 7ff8000000000000 is the plain quiet one: the first bit clear, the
 // exponent all ones, the top bit of the fraction set and the rest clear. A target whose arithmetic
@@ -143,8 +143,8 @@ export const shipped: readonly Pure[] = [
   primitive("int.neg", 1, "a 64-bit integer negated, wrapping", (a, c) => fromInt(-int("int.neg", a[0], c), c)),
   int2("int.sub", "the difference of two 64-bit integers, wrapping", (a, b) => a - b),
   primitive("int.text", 1, "a signed 64-bit integer as UTF-8 text: decimal digits, with a leading minus where negative", (a, c) => text(int("int.text", a[0], c).toString(), c)),
-  // text.byte, text.span, text.starts and text.until are what a parser's terminals stand on
-  // (docs/plans/book-pass.md section 10.3): each reads a text from a byte position, in one step. A position is a count of bytes from the start of the text.
+  // text.byte, text.span, text.starts and text.until are what a parser's terminals stand on:
+  // each reads a text from a byte position, in one step. A position is a count of bytes from the start of the text.
   primitive("text.byte", 2, "the byte of a text at a position, as a signed 64-bit integer; minus one at the end of the text; refused for a position before the start or beyond the end", (a, c) => {
     const [t, at] = [bytesOf("text.byte", a[0], c, "a text"), int("text.byte", a[1], c)];
     if (at < 0n || at > BigInt(t.length)) throw new Refusal(`text.byte: the position ${at} is outside a text of ${t.length} byte(s)`);

@@ -1,11 +1,10 @@
-// The reader of Allegretto (B-196 (the rebuild's acceptance side), chunk
-// Q5 (the first notation and the bootstrap), part 2): the parse tree the
-// present parser engine makes with Allegretto's grammar
+// The reader of Allegretto: the parse tree the
+// earlier parser engine makes with Allegretto's grammar
 // (next/bootstrap/allegretto-grammar.ts), read into a syntax tree of this
 // file's own.
 //
-// It reads the engine's parse tree and nothing else. It does not use the
-// present tree builder, which rewrites what it reads
+// It reads the engine's parse tree and nothing else. It uses no tree
+// builder, which would rewrite what it reads
 // (next/ext/allegretto/forms.md §5): what is written here is what the
 // text says, form by form, each node with its place in the text.
 //
@@ -15,13 +14,13 @@
 //     decimal fraction to IEEE 754 binary64; a text, with the escapes
 //     `\"`, `\\`, `\n`, `\t`, to its UTF-8 bytes. Prefix `-` on a whole
 //     number of exactly 2^63 is read as the least integer, -2^63, which no
-//     other text can write (the hand-off of PR #260). A `-` written before
+//     other text can write. A `-` written before
 //     a fraction is part of the literal: `-1.5` is the fraction, where
-//     `int.neg` of its bits would be another number (ruled 2026-11-20);
+//     `int.neg` of its bits would be another number;
 //   - a structure literal's entries, each `name: e` or `[k]: e`, with a
 //     computed key;
 //   - the header lines (`capability`, `input`, `key`, `import`), anywhere
-//     at the module's top level (forms.md §2 "The module", question 7),
+//     at the module's top level (forms.md §2 "The module"),
 //     and the module's block;
 //   - a block's bindings (`x = e`, `f(x, y) => e`, `export` before
 //     either), its statements, and the statement `x <- e`; and `sync`
@@ -44,8 +43,8 @@
 // would start `e` before its place. Every other check of names is the
 // emitter's (next/bootstrap/emit.ts), at the end of the text.
 //
-// An import is read as a header line with its two lists (chunk Q5, part
-// 5): the pairs after `with`, each a name and an expression, and the
+// An import is read as a header line with its two lists:
+// the pairs after `with`, each a name and an expression, and the
 // names after `without`, each in written order. Each list may be written
 // once. What an import stands for is the emitter's, which needs the
 // imported module's declarations and identity: the driver

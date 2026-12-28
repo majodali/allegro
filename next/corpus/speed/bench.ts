@@ -1,7 +1,5 @@
-// The speed tests of milestone 3 (B-196 (the rebuild's acceptance side),
-// chunk Q8 (the speed tests of milestone 3), docs/plans/rebuild-acceptance.md
-// §5): a toy parser engine and a typed extension written in Allegretto,
-// measured on the kernel.
+// The speed tests of milestone 3: a toy parser engine and a typed
+// extension written in Allegretto, measured on the kernel.
 //
 //   npm run bench:next
 //   npx tsx next/corpus/speed/bench.ts

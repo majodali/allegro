@@ -1,12 +1,10 @@
-// The bootstrap's driver for imports (B-196 (the rebuild's acceptance
-// side), chunk Q5 (the first notation and the bootstrap), part 5): given
+// The bootstrap's driver for imports: given
 // a text and where it was read from, it emits the texts the text imports
 // first, in dependency order, and then the text itself, so the emitter
 // (next/bootstrap/emit.ts) has the declarations and identity of every
 // module an import names.
 //
-// How the identity is got, as the kernel stream's hand-off of PR #268
-// says: the imported text is emitted first, and its record's `declares`
+// How the identity is got: the imported text is emitted first, and its record's `declares`
 // are its declarations; the record is loaded into a kernel with `load`
 // (next/kernel/saved-program.ts), which constructs and evaluates nothing;
 // and `Kernel.moduleOf` of what `load` returns is the identity. One
@@ -14,15 +12,13 @@
 //
 // Where an imported text is found. `import name` in a text read from the
 // file F names the file `name.alg` in the directory of F
-// (`importedFile`). This is the acceptance stream's choice, for the
-// maintainer to ratify. The driver reads a file only through the function
+// (`importedFile`). The driver reads a file only through the function
 // its caller passes in (`ReadText`), so a test needs no file system and
 // the rule is in this one place.
 //
 // Where it may read. The caller's function may refuse a file
 // (`ReadRefused`): the bounded reader of next/launch/files.ts refuses one
-// whose real path is outside the project's directory (chunk Q16 (the
-// capabilities the launchers ship), part 2). The driver reports the
+// whose real path is outside the project's directory. The driver reports the
 // refusal as a finding at the import and reads nothing of the file.
 //
 // Each text is emitted under its file (`emitModule`'s `source`), so

@@ -1,16 +1,9 @@
 // What the specializer does, on small programs: where it ends, and where
 // it ends having specialized nothing.
 //
-// Whose: the kernel stream (lane R). Chunk K16 of docs/plans/book-pass.md
-// section 5, its diagnosis.
-//
 // A test marked to-do here states what the specializer is to do and does
 // not do yet. It fails today, and the suite does not count it. Each prints
 // what it measured. A test with no mark holds what works today.
-//
-// Step A of the chunk (2026-12-07) mended the second fault below: what
-// the specializer left is final, and is not evaluated again. Its four
-// tests lost their to-do mark then. The first fault is step B's.
 //
 // Three measures are taken of a specialization:
 //   - the steps `specialize` took, or that it did not end in its budget;
@@ -83,7 +76,7 @@ const HELPERS = [
   // A structure written with a function in it that holds the body's unknown.
   "holds(t) => apply_held({f: x => x + byte(t, 0)}, t, 0)",
   "apply_held(h, t, at) => if byte(t, at) == 32 then apply_held(h, t, at + 1) else h.f(at)",
-  // Rule B3. A structure whose entries nothing needs while specializing: which is read is known only at a run.
+  // A structure whose entries nothing needs while specializing: which is read is known only at a run.
   "cells(t) => {a: match(pat, t, 0), b: match(pat_spaces, t, 0)}",
   // A structure in a structure: evaluating the outer entry leaves the inner ones.
   "nest(t) => {a: {x: match(pat, t, 0), y: match(pat_inner, t, 0)}, b: {x: match(pat_spaces, t, 0), y: 0}}",
@@ -91,7 +84,7 @@ const HELPERS = [
   "rows_of(t, at, out) => if at > 2 then out else rows_of(t, at + 1, put(out, [], match(pat_inner, t, at)))",
   // The same built over a length that is not known, by a specialized instance: the entries are in the specialized instance's body.
   "build(p, t, at, out) => if at >= bits.length(t) / 8 then out else build(p, t, at + 1, put(out, [], match(p, t, at)))",
-  // What a branch learns from its condition (2026-12-09).
+  // What a branch learns from its condition.
   "slashed(t) =>\n  slash = if byte(t, 0) == 47 then 1 else 0\n  if byte(t, 0) == 47 then slash + 10 else slash + 20",
   "turned(t) => if 47 == byte(t, 0) then (if byte(t, 0) == 47 then 1 else 2) else (if byte(t, 0) != 47 then 4 else 3)",
   "unequal(t) => if byte(t, 0) != 47 then (if byte(t, 0) == 47 then 1 else 2) else (if 47 == byte(t, 0) then 3 else 4)",
@@ -101,19 +94,19 @@ const HELPERS = [
   // A function that calls itself, reached from both branches of a test its own body makes again.
   "signed_num(t, at) => if byte(t, at) == 45 then digits_of(t, at + 1, at) else digits_of(t, at, at)",
   "digits_of(t, at, from) => if byte(t, at) >= 48 && byte(t, at) < 58 then digits_of(t, at + 1, from) else (if byte(t, from) == 45 then 0 - at else at)",
-  // Two arguments that are one expression at one call and two at another (2026-12-10).
+  // Two arguments that are one expression at one call and two at another.
   "held_at(t, x, y, n) => if n == 0 then (if byte(t, x) == 45 then (if byte(t, y) == 45 then 1 else 2) else 3) else held_at(t, x, y, n - 1)",
   "held_last(t, x, y, n) => if n == 0 then (if byte(t, y) == 45 then 1 else 2) else held_last(t, x, y, n - 1)",
   "paired_last(t, a) => if byte(t, a) == 45 then held_last(t, a, a, bits.length(t) / 8 - 2) else 0",
   "paired(t, a) => if byte(t, a) == 45 then held_at(t, a, a, bits.length(t) / 8 - 2) + held_at(t, a, a + 1, bits.length(t) / 8 - 2) else 0",
-  // What follows a claim knows the claim (2026-12-04).
+  // What follows a claim knows the claim.
   "claimed(t) => then(claim(byte(t, 0) == 47), if byte(t, 0) == 47 then 1 else costly(t, 0, 9))",
   "claimed_twice(t) => then(claim(byte(t, 0) == 47), then(claim(47 == byte(t, 0)), bits.length(t)))",
   "claimed_other(t) => then(claim(byte(t, 0) == 47), if byte(t, 1) == 47 then 1 else 2)",
   "claimed_far(t) => then(claim(byte(t, 0) == 47), one_more(if byte(t, 0) == 47 then byte(t, 1) else costly(t, 0, 9)))",
   "one_more(v) => v + 1",
   "claimed_before(t) => (if byte(t, 0) == 47 then 1 else 2) + then(claim(byte(t, 0) == 47), 0)",
-  // A known structure that holds a function that holds the structure, left in what a specialization made (2026-12-04).
+  // A known structure that holds a function that holds the structure, left in what a specialization made.
   "ring = {name: 7, eq: same_as(ring)}",
   "same_as(r) => a => a == r.name",
   "warm = if ring.eq(7) then 1 else 0",
@@ -125,11 +118,11 @@ const HELPERS = [
   "  x = {rules: g, more: 1, grows: knot_grows(x, 0, [])}",
   "  x",
   "export knot_read(f, g) => count(f(g).grows) + f(g).more",
-  // A search of the entries of a structure that is not known, called from a function written in place (2026-12-08).
+  // A search of the entries of a structure that is not known, called from a function written in place.
   "entry_named(ms, name, i) => if i == count(ms) then [] else if key(ms, i) == name then ms[i] else entry_named(ms, name, i + 1)",
   "member_of(p, name) => found_f(entry_named(p.members, name, 0))",
   "found_f(e) => if count(e) == 0 then 0 - 1 else e.f",
-  // Functions made in a body that is specialized (step 3 of the one evaluation, 2026-12-05).
+  // Functions made in a body that is specialized.
   "count_to(n) => if n == 0 then 0 else 1 + count_to(n - 1)",
   "slow(p, t, at) => if p.k == `end then count_to(1500) + at else if byte(t, at) == p.b then slow(p.next, t, at + 1) else 0 - 1",
   "pat_slow = {k: `b, b: 32, next: {k: `b, b: 97, next: {k: `end}}}",
@@ -140,33 +133,33 @@ const HELPERS = [
   "export made_around(t) =>\n  k = power(2, 5)\n  b = byte(t, 0)\n  x => x + k + b + run(prog, x)",
   "export made_around_long(t) =>\n  big = slow(pat_slow, t, 0)\n  x => x + big + byte(t, 0) + run(prog, x)",
   "export made_use(f, t, x) => f(t)(x)",
-  // A maker and what uses its function, under one entry (2026-12-10): `specialize` is given the function this makes.
+  // A maker and what uses its function, under one entry: `specialize` is given the function this makes.
   "export under_entry(f, user) => (t, x) => user(f, t, x)",
   "export made_use_structure(f, t, x) => f(0).a(x) + f(0).b(x, 1)",
   "export made_text = \" a\"",
   "export made_blanks = \"    a\"",
   "export made_number = 4",
   "export made_zero = 0",
-  // What is left, fit to be a function's body and a module's (2026-12-05).
+  // What is left, fit to be a function's body and a module's.
   "export shared_once(t) =>\n  far = costly(t, 0, 9)\n  x => x + far",
   "export shared_use(f, t, x) =>\n  g = f(t)\n  g(x) + g(x + 1) + g(x + 2)",
   "export refuses(t) => if byte(t, 0) == 32 then 1 else refuse(\"not a blank\")",
   "export self_named(t) =>\n  kept = {name: 7, pick: a => if a == 0 then byte(t, 0) else kept.name}\n  kept",
   "export self_use(f, t, x) => f(t).pick(x)",
-  // A function made knows the facts in force where it is written (2026-12-05).
+  // A function made knows the facts in force where it is written.
   "export knows_branch(t) => if byte(t, 0) == 32 then (x => if byte(t, 0) == 32 then x + 1 else x + count_to(1000)) else (x => x + 2)",
   "export knows_claim(t) => then(claim(byte(t, 0) == 32), x => if byte(t, 0) == 32 then x + 1 else x + count_to(1000))",
   "export knows_block(t) =>\n  g(x) => if byte(t, 0) == 32 then x + 1 else if x == 0 then 2 else g(x - 1)\n  if byte(t, 0) == 32 then g else g",
   "in_branch(t) =>\n  g(x) => if byte(t, 0) == 32 then x + 1 else x + count_to(1000)\n  g",
   "export knows_block_in_branch(t) => if byte(t, 0) == 32 then in_branch(t) else (x => x + 2)",
   "export unread(t) =>\n  first = t\n  kept = {a: first}\n  loop(n) => if n == 0 then 0 else loop(n - 1)\n  pick(s, x) => if s.a == t then x else 0\n  picked(x) => pick(kept, x)\n  x => if loop(2000) == 0 then picked(x) else 0",
-  // A use carried into the branches of what it uses, equal expressions joined, an instance written in where it is called (2026-12-05).
+  // A use carried into the branches of what it uses, equal expressions joined, an instance written in where it is called.
   "found_two(t) => if byte(t, 0) == 47 then {ok: true, at: 1} else {ok: false, at: 0}",
   "found_one(t) => if byte(t, 0) == 47 then {ok: true, at: 1} else {ok: false}",
   "after_found(r) => if r.ok then r.at + 10 else 0 - 1",
   "at_twice(r) => r.at + r.at",
   "squared(x) => x * x",
-  // A structure known in part, and a symbol that is known (2026-12-05).
+  // A structure known in part, and a symbol that is known.
   "rule_named(c, name, at) => rule_step(c, get(c.rules, name), at)",
   "rule_step(c, p, at) => if p.k == `end then at else if byte(c.text, at) == p.b then rule_named(c, p.then, at + 1) else 0 - 1",
   "rules = {first: {k: `b, b: 47, then: `second}, second: {k: `b, b: 47, then: `third}, third: {k: `b, b: 32, then: `last}, last: {k: `end}}",
@@ -327,9 +320,8 @@ for (const name of ["byte_known", "skip", "blank", "skip_tested_1", "blank_teste
   });
 }
 
-// ---- First fault: a call to a function being opened is never opened, whatever it is given.
-// So a function that calls itself with an argument that is known is left as it was written:
-// nothing of the known argument is used.
+// ---- A call to a function being opened is opened where what it is given is known: a function
+// that calls itself with an argument that is known uses the argument.
 
 test("a power with a known exponent is left with no call and no test of the exponent", (t) => {
   const m = measure("power_known", 100_000);
@@ -346,19 +338,16 @@ test("a known program run on an unknown number is left as the program's own arit
   assert.ok(m.made * 2 <= m.original, shown(m));
 });
 
-// ---- Second fault, mended in step A: what was left of an argument was evaluated again at
-// each place the parameter stands, and each time the calls it left as calls were opened one
-// level further. Where a function calls itself from several places the levels multiplied:
-// `blank` used twice left 5,867 parts, and used three times did not end.
+// ---- What is left of an argument is final. Evaluated again at each place the parameter
+// stands, the calls it left as calls would be opened one level further each time, and where
+// a function calls itself from several places the levels would multiply.
 
 test("a value that is not known and is used four times stands once in what is left", (t) => {
   const [one, four] = [measure("skip_tested_1", 100_000), measure("skip_tested_4", 100_000)];
   t.diagnostic(`used once: ${shown(one)}; used four times: ${shown(four)}`);
   assert.ok(four.ends && four.same, shown(four));
-  // The limit was 60 while this test was to-do, a placeholder set before `byte` was counted:
-  // each test of a byte opens `byte`, 28 parts, so three more are 84. Before step A each
-  // brought 98, `skip` again and opened further. The whole of `skip` is 91 parts: three
-  // more uses must bring less than one more `skip` each would.
+  // Each test of a byte opens `byte`, 28 parts, so three more are 84. The whole of `skip` is
+  // 91 parts: three more uses must bring less than one more `skip` each would.
   assert.ok(four.parts - one.parts < 100, `${four.parts - one.parts} parts more for three more uses`);
   assert.ok(four.steps < 1_000, shown(four));
 });
@@ -384,9 +373,7 @@ test("the terminal that begins a module in the flat grammar: specializing ends",
   assert.ok(m.steps < 1_000 && m.parts < 1_000, shown(m));
 });
 
-// ---- The engine. Before step A the engine specialized over Allegretto's grammar did not
-// end in 60,000,000 steps. It ends now. It gains almost nothing yet: the grammar is the
-// known argument of functions that call themselves, which is the first fault.
+// ---- The engine. The grammar is the known argument of functions that call themselves.
 
 test("the engine specialized over Allegretto's whole grammar ends, and reads a text as the engine does", (t) => {
   const text = ["capability output", "import engine", "import allegretto", "p = engine.prepared(allegretto.language)", "export reader = text => engine.parses(p, text)", "export ways(a) => if is_failure(a) then 0 - 1 else length(a.readings)", "length(l) => if count(l) == 0 then 0 else 1 + length(l.t)", ""].join("\n");
@@ -399,11 +386,10 @@ test("the engine specialized over Allegretto's whole grammar ends, and reads a t
   const m = k.current(k.evaluate(k.expression(load(k, e.program, prims), [k.structure([])]), { steps: 1e7 }).value);
   const member = (name: string): Value => k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === name)![1];
   const b = new Uint8Array(4);
-  // The budget was 100,000 until 2026-12-11, and specializing took 93,094 steps. A value of the program first
-  // needed while specializing is now worked out then, in full: specializing takes 190,301 steps, and the
-  // engine's first reading takes that many fewer. The budget is 1,000,000, and that it ends in 250,000 was held
-  // until 2026-12-16. The grammar then remembers the rule of a line (docs/plans/reading-once.md section 3.3),
-  // so the table of what is remembered is no longer empty and is specialized too: 363,716 steps. 500,000 is held.
+  // A value of the program first needed while specializing is worked out then, in full, and the engine's first
+  // reading takes that many steps fewer. The grammar remembers the rule of a line, so the table of what is
+  // remembered is not empty and is specialized too. Specializing takes 363,716 steps. The budget is 1,000,000,
+  // and 500,000 is held.
   new DataView(b.buffer).setUint32(0, 1_000_000);
   const done = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("reader"), k.bits(b)]), { steps: 1e7 });
   assert.equal(k.kind(k.current(done.value)), "composed-function", `does not end in ${done.steps} steps`);
@@ -421,21 +407,18 @@ test("the engine specialized over Allegretto's whole grammar ends, and reads a t
     assert.equal(made.ways, plain.ways);
     assert.ok(made.steps <= plain.steps);
   }
-  // From 2026-12-10 the lines read in turns keep the grammar they began with as a parameter, so
-  // the lines after the first are read by specialized instances too. Before, a result carried
-  // the grammar of its next line in one structure with the context, the grammar was unknown from
-  // the second line on, and a text of many lines took the engine's own steps.
+  // The lines read in turns keep the grammar they began with as a parameter, so the lines after
+  // the first are read by specialized instances too.
   const lines = Array.from({ length: 12 }, (_, i) => `v${i} = f(${i}) + ${i} * 2`).join("\n") + "\n";
   const [plain, made] = [read(member("reader"), lines), read(done.value, lines)];
   t.diagnostic(`twelve lines: ${made.steps} steps where the engine takes ${plain.steps}`);
   assert.equal(made.ways, plain.ways);
-  // On 2026-12-10 these lines, rows of signs, took 193,057 steps where the engine takes 212,195, and were
-  // thought to gain least. That was the fault mended on 2026-12-11 (a value of the program first needed while
-  // specializing): they take 124,452 now. What is held here is that the lines after the first gain at all.
+  // These lines, rows of signs, take 124,452 steps where the engine takes 212,195. What is held here is that
+  // the lines after the first gain at all.
   assert.ok(made.steps * 100 <= plain.steps * 95, `${made.steps} steps where the engine takes ${plain.steps}`);
 });
 
-// ---- Step B, the second half: a call under a condition not decided, to a function being
+// ---- A call under a condition not decided, to a function being
 // opened, goes to a specialized instance made for the arguments that are known.
 
 test("a known pattern walked by its parts: no test of the pattern is left", (t) => {
@@ -456,9 +439,8 @@ test("the same pattern walked by a number", { todo: "the stated limit of rule B2
 });
 
 // All or nothing: a known number of a thousand is opened a thousand times, or the answer is
-// "limit". Until 2026-12-12 the answer past some fifteen hundred was "limit" whatever the
-// budget: the walks that make a body of what is left stood on the host's stack. They keep
-// stacks of their own now, and the test after this one opens twenty thousand.
+// "limit". The walks that make a body of what is left keep stacks of their own, and the
+// test after this one opens twenty thousand.
 test("a power with an exponent of a thousand is opened whole, and what is made runs", (t) => {
   const m = measure("power_thousand", 1_000_000);
   t.diagnostic(shown(m));
@@ -468,8 +450,7 @@ test("a power with an exponent of a thousand is opened whole, and what is made r
   assert.ok(!short.ends, "a budget that does not cover it gives no function");
 });
 
-// From 2026-12-12, B-207 (the walks over an expression made iterative): the walks of the kernel's core keep
-// stacks of their own, and an exponent of twenty thousand is opened whole. Before, the answer was "limit".
+// The walks of the kernel's core keep stacks of their own, and an exponent of twenty thousand is opened whole.
 // The parts left are not counted here: the count of this file calls itself once a level.
 test("a power with an exponent of twenty thousand is opened whole, and what is made runs", (t) => {
   const { k, member } = kernelWith();
@@ -512,10 +493,10 @@ test("a value of the program first needed while a function is specialized is the
   assert.ok(m.ends && m.same, shown(m));
 });
 
-// From 2026-12-11. A value of the program first needed under a condition not decided is worked out as it
-// would have been before the specialization began. Before, the conditions around the place that needed it
-// counted as its own: a call it made to a function being opened was left as a call, and the value was not
-// known. Here that kept a test of the value and the function `costly` in what was made: 584 parts, where 140 are left now.
+// A value of the program first needed under a condition not decided is worked out as it would have been
+// before the specialization began. The conditions around the place that needs it are not its own. Were they,
+// a call it makes to a function being opened would be left as a call, and the value would not be known: a
+// test of the value and the function `costly` would stay in what is made, 584 parts where 140 are left.
 test("a value of the program first needed under a condition not decided is known, and decides what rests on it", (t) => {
   const m = measure("match_ahead", 100_000);
   t.diagnostic(shown(m));
@@ -549,8 +530,7 @@ test("a function written in the body that calls itself: what is made answers as 
   const m = measure("local_loop", 100_000);
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.same, shown(m));
-  // From 2026-12-08 the block is written out in what is made, and a new function is made:
-  // it takes fewer steps. Before, the function as written was given back.
+  // The block is written out in what is made, and a new function is made: it takes fewer steps.
   assert.ok(m.made < m.original, shown(m));
 });
 
@@ -581,10 +561,9 @@ test("a structure written with a function in it that holds the body's unknown", 
   assert.ok(m.ends && m.same, shown(m));
 });
 
-// ---- Rule B3 (2026-12-08): what is left unevaluated is specialized too. An entry of a
-// structure that nothing needs while specializing was left as written, a call of the
-// function as written. The engine's reading sits in such entries: the table of what is
-// remembered. Each is now evaluated ahead before the function is made.
+// ---- What is left unevaluated is specialized too. An entry of a structure that nothing
+// needs while specializing is evaluated ahead before the function is made. The engine's
+// reading sits in such entries: the table of what is remembered.
 
 test("the entries of a structure that only a run chooses between are specialized", (t) => {
   const m = measure("cells", 100_000);
@@ -614,7 +593,7 @@ test("a structure in a structure: what evaluating one entry leaves is taken in t
   assert.ok(m.made * 10 <= m.original * 7, shown(m));
 });
 
-// ---- What a branch learns from its condition (2026-12-09). Where both branches of a
+// ---- What a branch learns from its condition. Where both branches of a
 // conditional are evaluated, each knows how the condition came out: the condition itself,
 // and where it is an equality with a known value that held, the other side's value. An
 // answer is kept with the facts it used, and serves only where they hold.
@@ -663,7 +642,7 @@ test("a condition that is an inequality: what it teaches is learned of the equal
   assert.ok(m.parts < 35, shown(m));
 });
 
-// ---- A specialized instance for the knowledge that applies (2026-12-10). A function is
+// ---- A specialized instance for the knowledge that applies. A function is
 // specialized first knowing nothing but its known arguments, and what its body looks up is
 // noted. Where the facts in force at a call are about what it looks up, an instance is made
 // for them. An instance made with one knowledge is never called where another applies.
@@ -756,9 +735,9 @@ test("a structure that holds itself and rests on the parameter: the function mad
 
 test("what is left is written whole where a function is reached again from inside itself: the grammar's analysis, specialized, answers as written", () => {
   // `facts` of next/ext/lib/analysis.alg makes a structure that reads itself by a name and hands itself to
-  // functions that call themselves. From 2026-12-04 to 2026-12-05 a function reached again from inside itself was
-  // given back as it stood, with what was in it not written: the function made held a stand-in of the
-  // specializing, and answered with an expression where the original answers with a number.
+  // functions that call themselves. A function reached again from inside itself is written whole. Given back
+  // as it stood, with what was in it not written, the function made would hold a stand-in of the
+  // specializing, and answer with an expression where the original answers with a number.
   const text = fs.readFileSync("next/ext/lib/analysis.alg", "utf8").replace(/^import /m, "import allegretto\nimport ") +
     "\nexport facts_test = facts\nexport g_test = allegretto.language\nexport facts_read(f, g) => count(f(g).grows) + count(f(g).kept)\n";
   const e = emitted(text, "next/ext/lib/analysis_copy.alg");
@@ -770,8 +749,8 @@ test("what is left is written whole where a function is reached again from insid
   const m = k.current(k.evaluate(k.expression(load(k, e.program, prims), []), { steps: 1e8 }).value);
   const member = (name: string): Value => k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === name)![1];
   const b = new Uint8Array(4);
-  // 20,000 steps, where 2,000 covered it until 2026-12-10: 927 steps then, 4,462 since functions in no ring of
-  // calls are unfolded in the values evaluated after.
+  // 20,000 steps: specializing takes 4,462, as functions in no ring of calls are unfolded in the values
+  // evaluated after.
   new DataView(b.buffer).setUint32(0, 20_000);
   const made = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [member("facts_test"), k.bits(b)]), { steps: 1e8 }).value;
   assert.equal(k.kind(k.current(made)), "composed-function");
@@ -792,12 +771,10 @@ test("a value made after a claim, and not known, still rests on the claim: it is
   assert.ok(far.parts < known.parts + 30, `${shown(far)}; the claim and a number leave ${known.parts}`);
 });
 
-// ---- A function made is specialized where it is made (step 3 of the one evaluation, 2026-12-05).
+// ---- A function made is specialized where it is made.
 //
-// Rule 3 of the one evaluation: during a specialization, the body of each
-// function made is evaluated with its parameters unknown, under a budget of its own, and one that does not
-// fit stays as written. Before, a function made in the body was left as it was written: specializing
-// `t => x => ...` took one step and gave the function back.
+// During a specialization, the body of each function made is evaluated with its parameters unknown,
+// under a budget of its own, and one that does not fit stays as written.
 
 /** A function that makes a function, specialized: the steps that took, and a call of what each version makes. */
 const madeWhereMade = (name: string, user: string, text: string, x: string): { ends: boolean; steps: number; original: { answer: string; steps: number }; made: { answer: string; steps: number } } => {
@@ -814,9 +791,9 @@ const madeWhereMade = (name: string, user: string, text: string, x: string): { e
   return { ends, steps: done.steps, original: called(member(name)), made: ends ? called(done.value) : { answer: "none", steps: 0 } };
 };
 /**
- * The same, from an entry (2026-12-10): the maker and the function that uses what it makes are under one function,
- * and that function is specialized. Since no function is specialized where it is made
- *, a function made is made fast where its call is met.
+ * The same, from an entry: the maker and the function that uses what it makes are under one function,
+ * and that function is specialized. Since no function is specialized where it is made,
+ * a function made is made fast where its call is met.
  */
 const madeFromEntry = (name: string, user: string, text: string, x: string): ReturnType<typeof madeWhereMade> => {
   const { k, member } = kernelWith();
@@ -840,7 +817,6 @@ for (const [what, name, user, most] of [
   ["that reads values of the body around it, first needed inside it", "made_around", "made_use", 30],
   ["that reads a value of the body around it which takes more steps than the function's own budget", "made_around_long", "made_use", 60],
 ] as const) {
-  // Until 2026-12-10 these read "is specialized where it is made", and specialized the maker by itself.
   test(`a function made in the body, ${what}, is made fast from an entry that holds its maker and its use`, (t) => {
     const m = madeFromEntry(name, user, "made_text", "made_number");
     t.diagnostic(shownMade(m));
@@ -871,12 +847,12 @@ test("a function made whose body does not fit its own budget stays as written, a
   assert.ok(m.made.steps > 2_000, shownMade(m));
 });
 
-// ---- What is left, fit to be a function's body and a module's (2026-12-05).
+// ---- What is left, fit to be a function's body and a module's.
 
 test("a value of the body that a function written in it uses once is worked out once, not at every call of the function", (t) => {
   // What is left binds a value used more than once in a block and writes one used once where it is used. A use
-  // inside a function written in what is left is a use at every call of it. Until 2026-12-05 such a value was
-  // written inside the function, and three calls worked it out three times.
+  // inside a function written in what is left is a use at every call of it. Written inside the function, such
+  // a value would be worked out three times by three calls.
   const m = madeWhereMade("shared_once", "shared_use", "made_blanks", "made_number");
   t.diagnostic(shownMade(m));
   assert.ok(m.ends, "specializing does not end");
@@ -916,9 +892,8 @@ test("a function written in a structure that reads the structure by its name is 
 test("a specialized instance may read a value of the body that calls a function of the body's block by its name", () => {
   // In `next/ext/lib/allegretto.alg`, `wide` is a value of the module's body: a call of an import, handed
   // a function made that calls `widely` by its name. `between("(", inside, ")")` is a specialized
-  // instance, and reads `wide`. From 2026-12-05 (a call left goes by the function's name) until this
-  // test, specializing the module's function was a fault of the kernel: "the name widely of a block
-  // evaluated in one body is read from another". No smaller text was found that makes the instance.
+  // instance, and reads `wide`. A call left goes by the function's name, and the name `widely` of a block
+  // evaluated in one body is read from another. No smaller text was found that makes the instance.
   const file = "next/ext/lib/allegretto.alg";
   const e = emitted(fs.readFileSync(file, "utf8"), file);
   if ("findings" in e) throw new Error(e.findings.join("; "));
@@ -934,9 +909,8 @@ test("a specialized instance may read a value of the body that calls a function 
 test("a value of a block that nothing needed is written out with its names tied: a module is made of what is left", (t) => {
   // The function made does not fit its budget and stays as written. It calls `picked`, which nothing has
   // opened, and `picked` reads `kept`, which nothing has needed. So `kept` is still as the block wrote it:
-  // a structure that names `first`. Until this test it was written out so, with `first` a free name,
-  // and the kernel made no module of the function.
-  // Found by specializing the module of `next/ext/lib/analysis.alg`.
+  // a structure that names `first`. Written out so, with `first` a free name, the kernel would make no
+  // module of the function. The module of `next/ext/lib/analysis.alg` has such a value.
   const { k, member } = kernelWith();
   const b = new Uint8Array(4);
   new DataView(b.buffer).setUint32(0, 100_000);
@@ -948,7 +922,7 @@ test("a value of a block that nothing needed is written out with its names tied:
   assert.equal(m.made.answer, m.original.answer);
 });
 
-// ---- A function made knows the facts in force where it is written (2026-12-05).
+// ---- A function made knows the facts in force where it is written.
 
 for (const [what, name] of [
   ["in a branch knows the branch's condition", "knows_branch"],
@@ -957,8 +931,8 @@ for (const [what, name] of [
 ] as const) {
   test(`a function made ${what}`, (t) => {
     // Without the knowledge the function made tests the condition again at every call and keeps
-    // both branches: a call of it took 21 or 22 steps. Knowing it, the test and the other branch are gone.
-    // Since 2026-12-10 from an entry that holds the maker and its use: the call of the function made is opened
+    // both branches: a call of it takes 21 or 22 steps. Knowing it, the test and the other branch are gone.
+    // From an entry that holds the maker and its use: the call of the function made is opened
     // in the branch, where the condition is known.
     const m = madeFromEntry(name, "made_use", "made_text", "made_number");
     t.diagnostic(shownMade(m));
@@ -981,7 +955,7 @@ test("a function bound in a block knows what was known where the block is, not w
 
 const [JOINED_TWICE, JOINED_IN_BRANCHES] = [16, 42];
 
-// ---- A use carried into branches, equal expressions joined, an instance written in (2026-12-05).
+// ---- A use carried into branches, equal expressions joined, an instance written in.
 
 test("a use of a choice between two known values is carried into its branches", (t) => {
   // Before, the function made built the structure of the branch taken and read `ok` and `at` from it: 36 steps over the three arguments.
@@ -1017,13 +991,12 @@ test("an argument that is an expression, used twice by a specialized instance, i
   assert.ok(m.made <= 30, shown(m));
 });
 
-// `PART_SAME_SHAPE` was 47 until 2026-12-10. The entry `h` of the structure handed on is `byte(c.text, at)`, the
-// expression the condition tests, and nothing reads it. It stayed a call there; unfolded, it is the condition's
-// own expression, the two are worked out once, and holding the one value costs a step each turn: 52
-//.
+// `PART_SAME_SHAPE`: the entry `h` of the structure handed on is `byte(c.text, at)`, the expression the
+// condition tests, and nothing reads it. Unfolded, it is the condition's own expression, the two are worked
+// out once, and holding the one value costs a step each turn: 52.
 const [PART_KNOWN, PART_SAME_SHAPE, PART_GROWS, SYMBOL_KNOWN] = [72, 52, 100, 72];
 
-// ---- A structure known in part, and a symbol that is known (2026-12-05).
+// ---- A structure known in part, and a symbol that is known.
 
 test("a structure made anew with an unknown in it is known in its other entries where it is handed on", (t) => {
   // The context holds the text beside the rules. Before, handed to a function it was unknown whole, and the rules
@@ -1084,10 +1057,9 @@ test("a search of a structure that is not known ends the same called from a func
 
 test("a function handed an argument that calls it is not taken for one that calls itself", () => {
   // `byte` calls no function of the program. Its second argument here is a call of `blank`, which calls `byte`.
-  // An argument is evaluated when it is first needed, and that is inside `byte`'s body: until 2026-12-10 the call
-  // of `byte` written in `blank` was met while `byte` was being opened, was taken for `byte` calling itself, and
-  // went to an instance. A value put off is now evaluated among the calls that were open where it was written
-  //.
+  // An argument is evaluated when it is first needed, and that is inside `byte`'s body: the call of `byte`
+  // written in `blank` is met while `byte` is being opened. It is not `byte` calling itself, and goes to no
+  // instance: a value put off is evaluated among the calls that were open where it was written.
   const program = [
     "capability output",
     "byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))",
@@ -1126,8 +1098,7 @@ test("a function handed an argument that calls it is not taken for one that call
 test("a call handed a structure like one handed before goes to the instance made for that one", () => {
   // `skip` calls itself, so each call of it from `f` goes to an instance, and an instance made before serves
   // a call whose known arguments are the same. A structure written in a body is made again each time the body
-  // is evaluated: until 2026-12-10 two of them were never the same argument, and each of the five calls here
-  // had an instance of its own. They are now compared entry by entry, so the two empty lists share one
+  // is evaluated. Two of them are compared entry by entry, so the two empty lists share one
   // instance and the two structures with entries alike share another; the structure whose entry differs
   // keeps its own.
   const program = [
@@ -1166,7 +1137,7 @@ test("a call handed a structure like one handed before goes to the instance made
 
 test("in an entry nothing read, a function in no ring of calls is unfolded and a ring of functions is not", () => {
   // Nothing reads the entries of the structure `f` gives while its body is specialized: they are evaluated
-  // after. Until 2026-12-10 every call in such a value stayed a call, to an instance. Now `most` and `byte`,
+  // after. `most` and `byte`,
   // which are in no ring of calls, are unfolded there: no instance of either is made. `even` and `odd` call
   // each other, and stay calls.
   const program = [

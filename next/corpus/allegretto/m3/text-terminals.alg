@@ -1,7 +1,7 @@
 // The four shipped primitives a parser's terminals stand on, by their
 // names: text.byte, text.span, text.starts and text.until. Each reads a
 // text from a byte position (next/prims/index.ts). The emitter writes them
-// as it writes text.int, by the maintainer's ruling of 2026-11-25.
+// as it writes text.int.
 capability output
 line = "width = 42;"
 digits = "09"

@@ -1,6 +1,6 @@
-// Expressions that span lines, from the present tree's
-// src/test/grammar2-language.ts and src/test/language.ts. Each present
-// text is an inner block, so each may bind its names again; its value is
+// Expressions that span lines.
+//
+// Each case's text is an inner block, so each may bind its names again; its value is
 // printed through int.text.
 // realises: test:grammar2-language:grammar2/std: if-then-else can span lines
 // realises: test:grammar2-language:grammar2/std: function body spans lines

@@ -4,7 +4,7 @@
 //   npx tsx next/ext/show-experiment.ts            every case, as Markdown
 //   npx tsx next/ext/show-experiment.ts joined     one case
 //
-// Whose: the kernel stream (lane R). The cases are in `experiments.cases.ts`; the tests that
+// The cases are in `experiments.cases.ts`; the tests that
 // hold them are in `experiments.test.ts`. The function made is written from its description
 // (`describe`), in a notation of this file's own, not in Allegro: `{ a = x; b = y in body }` is
 // a block, `p1_0` is the first parameter of the first function, `-1` is the 64 bits all set

@@ -1,6 +1,4 @@
-// Tests of what the terminal's commands present of a test phase (B-196
-// (the rebuild's acceptance side), chunk Q13 (check and run as
-// configurations, and what a result holds), part 6): `testLines` and
+// Tests of what the terminal's commands present of a test phase: `testLines` and
 // `testMessages` of next/launch/test-output.ts, on outcomes the launcher
 // gives, and the test version of each capability the terminal's target
 // for tests has (`testTarget` of next/launch/terminal.ts). Run by

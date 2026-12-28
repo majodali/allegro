@@ -1,6 +1,5 @@
-// Tests of the HTTP capability and its scripted transport (B-196 (the
-// rebuild's acceptance side), chunk Q16 (the capabilities the launchers
-// ship), part 1): next/launch/http.ts and next/launch/scripted-transport.ts,
+// Tests of the HTTP capability and its scripted transport:
+// next/launch/http.ts and next/launch/scripted-transport.ts,
 // through the launcher of next/launch/launcher.ts on the kernel
 // `createKernel` of next/kernel/create.ts gives. Run
 // by `npm run test:next`.

@@ -109,9 +109,9 @@ export function makeSpecializer(m: MachineState) {
    *
    * A declared type of the answer leaves a claim around such a call, which reads what the call gives and none of
    * the instance's unknowns. Every turn would make that claim of the one answer, and the path that ends the loop
-   * makes it of what it gives. So the claim is left out of the loop, and the call is last (section 23.3).
+   * makes it of what it gives. So the claim is left out of the loop, and the call is last.
    *
-   * A call of itself that is not last is one of the forms known and left as they were (section 23.2): the
+   * A call of itself that is not last is one of the forms known and left as they were: the
    * answer built from the call's, and the function reached through others. One inside a function written in the
    * body, and a claim around the call that reads an unknown, are forms not met: they are faults, said at once.
    */
@@ -283,9 +283,9 @@ export function makeSpecializer(m: MachineState) {
     for (let o = m.opened; o !== undefined && open === undefined; o = o.up) if (o.fn === fn) open = o.given;
     // A function written as an argument is handed over tied to its scope and not put off: nothing has
     // evaluated it, so it has not been asked whether it holds an unknown of the body it is written in (see
-    // `evaluate` of a function). It is evaluated here, as an argument put off is above. Before, it counted as known, and a
-    // specialized instance was made around a function that reads an unknown of another instance, which
-    // means nothing there (B-218 of docs/backlog.md).
+    // `evaluate` of a function). It is evaluated here, as an argument put off is above. Counted as known, a
+    // specialized instance would be made around a function that reads an unknown of another instance, which
+    // means nothing there.
     const met = given.map((l): V => (l instanceof Fn ? (tk.run(ev.evaluate(l, scope)) as V) : l));
     // A structure made anew that holds something unknown is known in part: its shape, and the entries
     // that are known. The instance is made for those. Each entry not known is an unknown of the instance,
@@ -338,8 +338,8 @@ export function makeSpecializer(m: MachineState) {
     // A structure a writer was applied to is not made anew, and what it carries is read as given. Handed over
     // as known, it may hold an unknown of the body the call is met in. Met inside a call of the same function,
     // one that is not the structure handed over there is known in part only: no two such are alike, each
-    // holding the unknown of its own body, and a loop handing itself `[n]` made an instance at every call,
-    // until its steps were spent. Every call of the standard language goes
+    // holding the unknown of its own body, and a loop handing itself `[n]` would make an instance at every call,
+    // until its steps are spent. Every call of the standard language goes
     // through one function, so the call around is of the same function only where each function handed over
     // is the one handed over there.
     const sameFunctions = open !== undefined && met.every((m, k) => !(seen(m) instanceof Fn) || sameInformation(open[k], m));
@@ -403,9 +403,9 @@ export function makeSpecializer(m: MachineState) {
       let entries = read();
       // A structure written out with every entry known is not handed over as known: what a call works out of known
       // data is data made anew, and a loop that counts would be opened once for every number it reaches. Nor is
-      // it handed over as not known, which it was until 2026-12-14: the method `i + 1` finds was then applied to a
-      // list of which nothing was known, the type of its answer was not found, and a loop that counts from a
-      // number written was made knowing no type of its counter (194 steps a turn, where it now takes 15). It is known by
+      // it handed over as not known: the method `i + 1` finds would then be applied to a
+      // list of which nothing is known, the type of its answer would not be found, and a loop that counts from a
+      // number written would be made knowing no type of its counter (194 steps a turn in place of 15). It is known by
       // its shape: the data it holds is handed over as not known, each with the fields it carries, as it will be
       // at the loop's next turn.
       if (unknown.length === 0 && writtenOut.has(x) && x.entries.some(([, e]) => seen(e) instanceof Bits)) {
@@ -475,8 +475,7 @@ export function makeSpecializer(m: MachineState) {
       // whoever reads it can decide more. The body left it needing none of what the call hands over.
       const answer = to.whole && to.left !== undefined ? ru.leftOf(to.left) : undefined;
       // A structure with an entry left unevaluated is not a known answer: the entry is an expression over what
-      // this instance was handed, and another call hands over something else
-      //.
+      // this instance was handed, and another call hands over something else.
       const answered = answer !== undefined && (answer instanceof Bits || answer instanceof Struct || answer instanceof Fn) && ru.settledBefore(p, answer) && knownInFull(answer);
       if (observed()) ru.did(site, { what: "sent", function: out(fn), instance: numberOfInstance(to), how, applies: applies.map(ru.factTold), answered });
       if (answered) return answer as V;
@@ -604,8 +603,8 @@ export function makeSpecializer(m: MachineState) {
           if (general) p.asking.splice(p.asking.lastIndexOf(instance), 1);
           const gives = ru.givesOf(p, left, instance, facts) ?? ru.NOTHING_GIVEN;
           // What the body was found to give, every call of the instance gives: a call of itself inside it too.
-          // Where the body asked that of such a call and was told nothing, it is evaluated once more, now told
-          //. What is found is proved and not supposed, so
+          // Where the body asked that of such a call and was told nothing, it is evaluated once more, now told.
+          // What is found is proved and not supposed, so
           // nothing is checked after, and once more is enough: the second evaluation asks nothing the first did not.
           if (!again && instance.askedOpen === true && gives.size > 0 && !(left instanceof Refuted)) {
             instance.gives = gives;
@@ -616,11 +615,11 @@ export function makeSpecializer(m: MachineState) {
           instance.gives = again ? new Map([...gives, ...(instance.gives ?? ru.NOTHING_GIVEN)]) : gives;
           // Every body that calls its own instance is read for its form. The loop is split from the paths that end it
           // only where those paths give a set of values in some field: a loop whose answer is known as one thing gains
-          // nothing by it, and each call from outside would build a structure and read it (measured: conforming-type.md, section 24.3).
+          // nothing by it, and each call from outside would build a structure and read it.
           const form = splitOf(p, instance, left);
           const split = form !== undefined && [...instance.gives.values()].some((g) => g.values.length > 1) ? form : undefined;
-          // Ruled 2026-12-11: what is handled is held strictly. A loop that is to be split and has a path that cannot
-          // be written in another body is a case not handled, said at once (section 24.9).
+          // What is handled is held strictly. A loop that is to be split and has a path that cannot
+          // be written in another body is a case not handled, said at once.
           if (split !== undefined && !split.fixed) throw new KernelFault("specializing, a loop whose paths give a set has a path that cannot be written where the loop is called: a case not handled");
           instance.left = split?.loop() ?? left;
           instance.split = split?.split;
@@ -709,7 +708,7 @@ export function makeSpecializer(m: MachineState) {
    * walk meets such a structure as it is written, where the way round is a name, or as it was evaluated,
    * where the way round is a value put off: it stops at both, and at a cell. An expression, a structure
    * as written and a function are built from parts that already exist and do not change after, so through
-   * those alone there is no way round. No program was found that brings this walk round (2026-12-03).
+   * those alone there is no way round. No program is known that brings this walk round.
    */
   const capturesWalk = function* (v: V, own: Map<Param, number>): Walk<boolean> {
     if (v instanceof Lazy) return true;
@@ -899,8 +898,7 @@ export function makeSpecializer(m: MachineState) {
     // made while specializing; its unknowns are this specialization's own, and no call puts
     // a value in their place. So the name is written out: bound, under a name of its own, in
     // a block around the body in which its block was evaluated, to what is left of what it
-    // was bound to. (From 2026-11-21 to 2026-12-07 the name was left as it stood and the
-    // function made gave no value; from then to 2026-12-08 the function as written was given back.)
+    // was bound to.
     const writtenIn = (body: Specialized | undefined) => ({
       refuted: (r: Refuted) => refutedFrom.get(r),
       of: (ref: NameRef) => {
@@ -1149,9 +1147,8 @@ export function makeSpecializer(m: MachineState) {
    * The specialized instances as they are written out, bound in the block around a function made. Each is what a
    * specialization made already: its body was evaluated knowing what it was made to know. Where the block is
    * evaluated again, in the specialization around the one that wrote it, such a function is not specialized
-   * where it is made. Before, it was: its call to itself, met under its own conditions, made a new instance
-   * there, which was written out and specialized in its turn, knowing two facts more each time, with no end
-   *.
+   * where it is made. Were it, its call to itself, met under its own conditions, would make a new instance
+   * there, written out and specialized in its turn, knowing two facts more each time, with no end.
    */
   const writtenInstances = new WeakSet<Fn>();
   /**

@@ -10,8 +10,6 @@
 // under the system's temporary directory. `--json <file>` writes the recording alone as well.
 // `--depth <n>` is how deep a value is read (3), `--limit <n>` how many trace entries are kept (200,000).
 // The lines of `--text` are separated by `;`. One space after a `;` is dropped; any more indent the line.
-//
-// Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -47,12 +45,12 @@ function main(): void {
   }
   const options: RunOptions = { ...(allegretto ? { notation: "allegretto" as const } : {}), ...(depth === undefined ? {} : { depth: Number(depth) }), ...(limit === undefined ? {} : { limit: Number(limit) }) };
   if (isLive) {
-    // A live session: the run is held here, and a page on a port of this machine steps it (chunk T4).
+    // A live session: the run is held here, and a page on a port of this machine steps it.
     if (file === undefined || !fs.existsSync(file)) {
       console.error(file === undefined ? "a live session takes a file" : `there is no file ${file}`);
       process.exit(2);
     }
-    // The page may edit the text and run it again (chunk T5): each such run is a whole one, recorded apart.
+    // The page may edit the text and run it again: each such run is a whole one, recorded apart.
     void serve(live(file, undefined, options), port === undefined ? 0 : Number(port), (text) => recorded(file, text, options)).then((served) => {
       console.log(`a live session of ${file}: open ${served.url}`);
       console.log("stop it with Ctrl+C");

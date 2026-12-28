@@ -1,8 +1,8 @@
 // Changes to a grammar, written in Allegretto.
 //
-// Whose: the kernel stream (lane R). Decisions: "Every production can be
+// Decisions: "Every production can be
 // extended", "Grammars combine without regard to order", "A notation a
-// text uses can only add" (docs/plans/book-pass.md section 10).
+// text uses can only add".
 //
 // A change is a structure with no keys of operations on rules by name.
 // Every rule is open to them; none is marked as one that may be changed.

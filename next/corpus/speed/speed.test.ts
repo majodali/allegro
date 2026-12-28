@@ -1,5 +1,4 @@
-// The speed tests of milestone 3 (B-196 (the rebuild's acceptance side),
-// chunk Q8 (the speed tests of milestone 3)), at their pinned size: each
+// The speed tests of milestone 3, at their pinned size: each
 // Allegretto program under next/corpus/speed/ prints its `// expect:` lines
 // and ends as its `// end:` line says, on every `npm run test:next`. The
 // measured sizes are run by `npm run bench:next` (next/corpus/speed/bench.ts)

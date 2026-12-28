@@ -1,5 +1,4 @@
-// Tests of what the entry `allegro` shows of a result (B-196 (the
-// rebuild's acceptance side), chunk Q14 (the commands), part 1):
+// Tests of what the entry `allegro` shows of a result:
 // `moduleLines`, `claimLines` and `untouchedLines` of
 // next/launch/present.ts, on results written by hand and on results the
 // launcher gives. Run by `npm run test:next`, on the kernel `createKernel`

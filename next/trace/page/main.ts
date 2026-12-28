@@ -2,16 +2,14 @@
 //
 // Three panes. The text, with the part of the selected thing marked. The things the kernel told, one line
 // each, in order. The values the selected entry names, each as its snapshot. A fourth pane, beneath the
-// list, is the specialization view (chunk T7): the instances each specialization made, as a tree.
+// list, is the specialization view: the instances each specialization made, as a tree.
 //
-// Stepping has the two scales of the plan's section 1. Entry steps one trace entry at a time, the fine
+// Stepping has two scales. Entry steps one trace entry at a time, the fine
 // scale. Line, Over, Out and Mark are the coarse scale: by the line of the text, past what was opened from
 // here, out of it, and to the next line a person marked. Each step says how many entries it passed.
 //
 // The page is one file: build.ts bundles this with model.ts and puts the recording beside it as data.
 // What is shown and what comes next is decided in model.ts; this file only draws.
-//
-// Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
 import type { Pause, Standing } from "../live.js";
 import type { AgainAsked, AgainGave, StepAsked, EvaluateAsked, EvaluateGave, StepGave } from "../live-protocol.js";
@@ -42,17 +40,17 @@ function start(): void {
     return;
   }
 
-  // A live session (chunk T4): the page came from a local server that holds a run under way, and asks it
+  // A live session: the page came from a local server that holds a run under way, and asks it
   // for the steps that go beyond what is recorded so far. `live` is undefined on the page of a recording.
   const liveAt = document.getElementById("live");
   let live: { standing: Standing; pause?: Pause } | undefined = liveAt === null ? undefined : (JSON.parse(liveAt.textContent ?? "{}") as { standing: Standing; pause?: Pause });
-  /** True where the server runs the text again when asked (chunk T5). */
+  /** True where the server runs the text again when asked. */
   const canAgain = liveAt !== null && (JSON.parse(liveAt.textContent ?? "{}") as { again?: boolean }).again === true;
   /** True while the server is advancing the run, and whether a person asked it to stop at the next look. */
   let running = false;
   let pauseAsked = false;
 
-  // The program's view is on when a page opens, where it shows anything (ruled 2026-12-10).
+  // The program's view is on when a page opens, where it shows anything.
   let view: View = live !== undefined ? { own: true, program: true } : { own: r.things.some((t) => isOwn(r, t)), program: r.things.some((t) => isProgram(r, t)) };
   let list = shown(r, view);
   /** The entries shown, for asking of one whether it is. */
@@ -123,7 +121,7 @@ function start(): void {
     return { kind, box, label: el("label", { for: `kind-${kind}`, title: live === undefined ? `${(counts.byKind[kind] ?? 0).toLocaleString()} in all` : "" }, box, " ", el("span", { class: `kind ${kind}` }, kind)) };
   });
   const doneBox = el("input", { type: "checkbox", id: "done" });
-  // The specialization view is off when a page opens (ruled 2026-12-10); the label says how many there are.
+  // The specialization view is off when a page opens; the label says how many there are.
   const specBox = el("input", { type: "checkbox", id: "spec" });
   const specCount = specializations(r).length;
   const specSaid = el("span", {}, ` the specialization view (${specCount.toLocaleString()})`);
@@ -168,7 +166,7 @@ function start(): void {
   drawFacts();
   root.append(el("header", { class: "top" }, title, facts, bar, filters), el("main", {}, sourcePane, middle, valuesPane), printed);
 
-  // ---- Evaluate again (chunk T5): the text edited, run again, and the two runs side by side ---------------
+  // ---- Evaluate again: the text edited, run again, and the two runs side by side --------------------------
   const againText = el("textarea", { class: "edited", spellcheck: "false", "aria-label": "The program's text, to edit" });
   const againRun = el("button", { type: "button", title: "Run the text as edited, to its end, and set the run beside a run of the text as it was" }, "Run again");
   const againClose = el("button", { type: "button" }, "Close");

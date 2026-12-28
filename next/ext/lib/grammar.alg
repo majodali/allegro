@@ -1,8 +1,8 @@
 // A grammar as a value, written in Allegretto.
 //
-// Whose: the kernel stream (lane R). Decisions: "Grammars are values",
+// Decisions: "Grammars are values",
 // "Scannerless parsing", "A terminal is a function, so a grammar can
-// define its own" (docs/plans/book-pass.md section 10).
+// define its own".
 //
 // A grammar is {start, rules, state, reserved, space, space_reads,
 // settled}.
@@ -62,8 +62,8 @@
 //
 // This module makes the forms, and the terminals most grammars need.
 // The terminals read a text with the shipped primitives text.byte,
-// text.span, text.starts and text.until, each one step. (Until chunk
-// E10 they read with the kernel's primitives on bits, a byte at a time.)
+// text.span, text.starts and text.until,
+// each one step.
 import class
 
 // The four shipped primitives a terminal stands on, each one step, bound here by other names: `text` is
@@ -87,8 +87,8 @@ export with_space(g, space, part) => {start: g.start, rules: g.rules, state: g.s
 // How far the function for space looks: `looks(text, at, part)` is one
 // past the farthest byte the function looks at there, read or not, and
 // past the length of the text where it looks at the end. A grammar whose
-// space does not say is taken to look to the end of the text
-// (docs/plans/reading-once.md §3.2). `with_space` leaves it unsaid.
+// space does not say is taken to look to the end of the text.
+// `with_space` leaves it unsaid.
 export with_space_looks(g, looks) => {start: g.start, rules: g.rules, state: g.state, reserved: g.reserved, space: g.space, space_reads: g.space_reads, space_part: g.space_part, space_looks: looks, settled: g.settled}
 export with_reserved(g, name, words) => {start: g.start, rules: g.rules, state: g.state, reserved: put(g.reserved, name, added(words, 0, words_of(g.reserved, name, 0))), space: g.space, space_reads: g.space_reads, space_part: g.space_part, space_looks: g.space_looks, settled: g.settled}
 // The grammar with other rules, and all else as it was.
@@ -116,7 +116,7 @@ export unless(t, set) => {op: `term, gives: t.gives, name: t.name, match: t.matc
 // not, and past the length of the text where it looks at the end. What
 // the terminal gives at `at` must be the same for every text with those
 // first bytes; `same_cut` tries it. A terminal that does not say is
-// taken to look to the end of the text (docs/plans/reading-once.md §3.2).
+// taken to look to the end of the text.
 export looking(t, looks) => {op: `term, gives: t.gives, name: t.name, match: t.match, step: t.step, part: t.part, stateful: t.stateful, spaced: t.spaced, unless: t.unless, known: t.known, ranges: t.ranges, empty: t.empty, looks: looks}
 // Whether a terminal that says how far it looks gives at `at` what it
 // gives on the first bytes it says it looks at and `tail` after them.

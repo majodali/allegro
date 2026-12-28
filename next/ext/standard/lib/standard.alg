@@ -1,12 +1,12 @@
 // The standard language's notation, and the thinnest functions its
 // forms can call.
 //
-// Whose: the kernel stream (lane R). Chunk N2b of docs/plans/book-pass.md
-// section 7. What each form calls is the seam.
+// What each form calls is the seam.
+//
 //
 // `language` is the notation. It changes what the forms of Allegretto's
-// grammar give, and adds the forms below "The forms that add a rule"
-// (chunk N2d). By the seam's rule a form names one
+// grammar give, and adds the forms below "The forms that add a rule".
+// By the seam's rule a form names one
 // function of this module and hands it the parts, and decides nothing
 // about types.
 //
@@ -26,7 +26,7 @@
 // A function with no annotation is left as it is written, and so is a
 // symbol. A minus before a number written out is part of the number.
 //
-// The forms that add a rule to the grammar (chunk N2d):
+// The forms that add a rule to the grammar:
 //
 //   x: T = v               x = conforming(v, T)
 //   (x: T, y): R => e      function_of([T, []], R, (x, y) =>
@@ -44,7 +44,7 @@
 //   T(a, b), T a type      applied(T, [a, b]): the type's method `new`, handed T and then the arguments
 //   N = Type.define(s)     the binding gives type_named(`N, …): the type is named N
 //   (x, y = d): R => e     function_with([[], []], R, [[], x => d], (x, y) => ...): a parameter with a
-//                          default (ruled 2026-12-06). A default is an expression of the parameters before
+//                          default. A default is an expression of the parameters before
 //                          it. Only the last parameters may have one. A function with a default is not
 //                          Allegretto's, with or without a type.
 //   v instanceof T         conforms(v, T), as tight as `<`
@@ -61,7 +61,7 @@
 //                          language's: this notation reserves it, and
 //                          Allegretto does not
 //
-// Matching (chunk N2c):
+// Matching:
 //
 //   when v is P then e else f     matched(v, [clause(P', names, (names) => e)], f)
 //   when v is P then e is Q then g, with or without an `else`; or
@@ -72,7 +72,7 @@
 //   is P and c then e             the clause's pattern is
 //                                 guarded(P', names, (names) => c)
 //
-// A pattern that names a type or a function (ruled 2026-12-06): `T{x, y: Q}`, in braces, is by name and
+// A pattern that names a type or a function: `T{x, y: Q}`, in braces, is by name and
 // gives of_type(T, {x: bound(`x), y: Q'}); `f(P, Q)`, in brackets, is by place and gives
 // made_by(f, [P', Q']), where f is a type or a function that carries `invert`.
 // Which it is follows from what is written, never from what a name is bound to. So a call is no longer
@@ -148,8 +148,8 @@ export literal(what, value) =>
   else if what == `float then typed(value, Float)
   else if what == `text then typed(value, String)
   else typed(value, Bool)
-// An array written out is typed by its items (ruled 2026-12-08 section
-// 11): `Array[Int]` where each item's type is `Int`, and `Array` where the items are of several types or there
+// An array written out is typed by its items:
+// `Array[Int]` where each item's type is `Int`, and `Array` where the items are of several types or there
 // is none. An item that carries no type, as a capability, is of no type here.
 export array(items) => typed(items, if count(items) == 0 then Array else of_items(items, item_type(items[0], carried(items[0], `type, [])), 1))
 of_items(items, t, i) =>
@@ -288,7 +288,7 @@ joined_from(parts, i, out) => if i == count(parts) then out else joined_from(par
 //   made_by(f, [P, Q])        by place: fits a value that f makes of arguments that fit the patterns,
 //                             each in its place. f is a type or a function
 //
-// What makes a value is asked of the method `invert` (ruled 2026-12-06): handed a value, it gives the
+// What makes a value is asked of the method `invert`: handed a value, it gives the
 // arguments that would make it, an array, or `none` where there are none. A type carries it among its
 // methods, and is asked only of a value of the type. A function carries it among the methods of what it
 // carries as its type, and is asked of every value. What has no `invert` cannot be matched by place, and
@@ -467,8 +467,8 @@ claimed(ps, i, body, at) =>
   if i == count(ps) then body
   else if count(ps[i].type) == 0 then claimed(ps, i + 1, body, at)
   else calling("in_turn", [calling("claim_that", [calling("conforms", [read(ps[i].name.name, ps[i].name.at), ps[i].type[0][1]], at)], at), claimed(ps, i + 1, body, at)], at)
-// The body reads the parameter as it was handed (ruled 2026-12-07
-// section 4, part 2): the claim is what a path knows of it, and nothing writes a type on the value.
+// The body reads the parameter as it was handed:
+// the claim is what a path knows of it, and nothing writes a type on the value.
 returned(r, body, at) => if count(r) == 0 then body else calling("returning", [r[0][1], body], at)
 // A parameter's default is a function of the parameters before it.
 any_default(ps, i) => i < count(ps) && (count(ps[i].default) == 1 || any_default(ps, i + 1))

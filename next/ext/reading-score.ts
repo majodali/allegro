@@ -1,12 +1,10 @@
-// The engine's reading, scored: the oracle of trial C.
+// The engine's reading, scored.
 //
-// Whose: the kernel stream (lane R). Chunk C0 of
-// docs/plans/harness-decided-trials.md section 11, built under B-174 of
-// docs/backlog.md. Trial C makes the engine's reading quicker. This file
-// says what "the same reading" is and counts what a reading costs.
+// This file says what "the same reading" is and counts what a reading
+// costs, so that the engine's reading can be made quicker and stay the same.
 //
 //   npx tsx next/ext/reading-score.ts          every text: is its tree the one kept, and the steps
-//   npx tsx next/ext/reading-score.ts --keep   write the trees kept (the review session's, never a worker's)
+//   npx tsx next/ext/reading-score.ts --keep   write the trees kept
 //
 // The texts are a fixed list, next/ext/reading/texts.json. Each is read
 // by the engine as Allegretto or as the standard language. What the
@@ -21,7 +19,7 @@
 // the standard language pays for nothing more: the grammar changed by
 // the standard notation is prepared at every such reading.
 //
-// None of the texts is a file a worker of trial C may change: a reading
+// None of the texts is one of the engine's own: a reading
 // is compared with itself only while its text stays the same.
 
 import * as fs from "node:fs";

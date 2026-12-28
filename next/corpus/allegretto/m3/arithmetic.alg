@@ -1,7 +1,7 @@
-// The integer arithmetic of the present tree's src/test/base.ts, each
-// present text printed through int.text. The texts 42, 3 + 4, 3 + 4 * 2,
-// (3 + 4) * 2 and 0xFF are also the cases of src/test/grammar2-language.ts
-// and src/test/grammar-legacy.ts named below, with the same values.
+// Integer arithmetic, each text's value printed
+// through int.text. The texts 42, 3 + 4, 3 + 4 * 2,
+// (3 + 4) * 2 and 0xFF are also the cases of grammar2-language
+// and grammar-legacy named below, with the same values.
 // realises: test:base:integer literal
 // realises: test:base:addition
 // realises: test:base:subtraction

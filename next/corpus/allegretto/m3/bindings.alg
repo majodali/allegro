@@ -1,6 +1,6 @@
-// The bindings of the present tree's src/test/base.ts and
-// src/test/grammar2-language.ts. Each present text is an inner block, so
-// each may bind x again; its value is printed. The text x = 42 then x is
+// Bindings. Each case's text is an inner block, so
+// each may bind x again; its value is printed.
+// The text x = 42 then x is
 // also the two cases of grammar2/base named below.
 // realises: test:base:simple binding
 // realises: test:base:binding with expression

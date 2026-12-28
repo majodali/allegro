@@ -1,43 +1,15 @@
-// The Allegretto programs of the acceptance corpus (B-196 (the rebuild's
-// acceptance side)), under next/corpus/allegretto/, one directory per
-// milestone; the convention is next/corpus/allegretto/README.md. Run by
-// `npm run test:next`.
+// The Allegretto programs of the acceptance corpus, under
+// next/corpus/allegretto/, one directory per milestone; the convention is
+// next/corpus/allegretto/README.md. Run by `npm run test:next`.
 //
-// Milestone 3's thirteen programs were written in chunk Q5 (the first
-// notation and the bootstrap), part 3: "programs in the first notation
-// run: functions, recursion, claims". By the fifth answer of
-// next/ext/allegretto/forms.md §6 they are Allegretto texts written for the
-// purpose. Chunk Q6 (the comparison harness), part 2, moved them here from
-// next/bootstrap/fixtures/. Chunk Q7 (the minimal launcher and the output
-// capability), part 3, added the `// input:`, `// later:` and
-// `// end: waiting:` lines and the programs that use them, under m1/ and
-// m3/. Chunk Q5, part 4, added the programs for the forms as they stood
-// on 2026-11-19, under m3/. Chunk Q5, part 5, and chunk Q7, part 4, added
-// imports and the `// end: refused:` line, and the programs that use
-// them: a program that imports texts of its own is `main.alg` in a
-// directory beside them. Chunk Q7, part 5, added the timer capability,
-// which the runner grants on a virtual clock (`virtualClock` of
-// next/launch/clock.ts), the programs of milestone 2 under m2/, and the
-// programs under m3/ that show the forms over answers that arrive late.
-// Chunk Q16 (the capabilities the launchers ship), part 1, added the HTTP
-// capability, which the runner grants on a scripted transport that serves
-// a program's `// serves:` lines (`scriptedTransport` of
-// next/launch/scripted-transport.ts), and the programs `m3/http-*.alg`.
-// Chunk Q13 (check and run as configurations, and what a result holds),
-// part 1, added the launcher's result to a run (`ProgramRun.result`), the
-// `// summary:` line, and the program `m3/result-assumed.alg`. Chunk Q13,
-// part 3, added the `// phases:` line and the programs `m3/phase-*.alg`.
-// Chunk Q16, part 3, added the check-output capability, which the runner
-// grants on a sink that keeps the messages and the highest status, the
-// `// reports:` and `// status:` lines, and the programs `m3/report-*`.
-// Chunk Q13, part 5, made `// phases: check` the kernel's check, added
-// `// phases: check, run`, the `// check claim at:` line and the programs
-// `m3/check-*.alg`. Chunk Q13, part 6, added `// phases: test` and
-// `// phases: check, test`, the `// test:` line and the programs
-// `m3/test-*.alg` and `m3/test-import/`. Chunk Q13, part 7, made a check
-// the launcher's evaluations with the shipped checks, and added the
-// `// check:`, `// broader claim at:` and `// untouched:` lines and the
-// programs `m3/checks-*.alg` and `m3/checks-import/`.
+// The programs are Allegretto texts written for the purpose
+// (next/ext/allegretto/forms.md §6). A program that imports texts of its
+// own is `main.alg` in a directory beside them. The runner grants the
+// timer capability on a virtual clock (`virtualClock` of
+// next/launch/clock.ts), the HTTP capability on a scripted transport that
+// serves a program's `// serves:` lines (`scriptedTransport` of
+// next/launch/scripted-transport.ts), and the check-output capability on
+// a sink that keeps the messages and the highest status.
 //
 // Each program is emitted, with the texts it imports, and launched by `runProgram` of
 // next/corpus/allegretto.ts, the implementation the harness's mode
@@ -409,7 +381,7 @@ test("npm run allegretto emits and launches in one step: it prints the lines, an
 });
 
 
-// ── The result of a run and the summary line (chunk Q13, part 1) ──────
+// ── The result of a run and the summary line ──────────────────────────
 
 test("the summary line is read as the convention states: one word, a strength", () => {
   assert.deepEqual(readSummary("capability output\n//summary:   assumed  \n"), { summary: "assumed", problems: [] });
@@ -452,7 +424,7 @@ test("the programs that state a summary: a claim that holds, one refuted, one as
 });
 
 
-// ── The claim at line (chunks Q5 and Q13, 2026-11-23) ─────────────────
+// ── The claim at line ─────────────────────────────────────────────────
 
 test("the claim at lines are read as the convention states: a line, a column and a word, several in order", () => {
   assert.deepEqual(readClaimLines("// claim at: 2:1 decided\n//claim at:  10:7   waiting  \n"), {
@@ -512,7 +484,7 @@ test("the programs that state claims by their place: claims that hold, one refut
 });
 
 
-// ── The phases line (chunk Q13, part 3) ───────────────────────────────
+// ── The phases line ───────────────────────────────────────────────────
 
 test("the phases line is read as the convention states: names separated by commas, at most one line", () => {
   assert.deepEqual(readPhases("capability output\n// phases: check\n"), { phases: ["check"], problems: [] });
@@ -589,7 +561,7 @@ test("program m3/check-report.alg hands no message under check, and m3/check-run
   assert.equal(ran.end, "refuted: a claim that is not true");
 });
 
-// ── The check claim at line (chunk Q13, part 5) ───────────────────────
+// ── The check claim at line ───────────────────────────────────────────
 
 test("the check claim at lines are read as the claim at lines are, apart from them", () => {
   const text = "// check claim at: 2:1 refuted\n// claim at: 3:1 decided\n//check claim at:  4:7   waiting \n";
@@ -626,7 +598,7 @@ test("the programs that run under check are there, in milestone 3's directory, a
 });
 
 
-// ── The reports and status lines (chunk Q16, part 3) ──────────────────
+// ── The reports and status lines ──────────────────────────────────────
 
 test("the reports lines are read as the convention states: level: text, with the place first where there is one, in order", () => {
   assert.deepEqual(readReports(["capability report", "// reports: error: e", "//reports:a.alg:3:7: warning: w  ", "// reports: note:", "// reports: a.alg: note: n"].join("\n")), {
@@ -720,7 +692,7 @@ test("program m3/report-place.alg hands its messages with the file, the line and
 });
 
 
-// ── The test phase (chunk Q13, part 6) ────────────────────────────────
+// ── The test phase ────────────────────────────────────────────────────
 
 test("the test lines are read as the convention states: a name and an end, passed or as an end line writes it, in order", () => {
   const stated = "// test: first: passed\n//test:  second: refuted: a claim that is not true \n// test: third: limit: the step budget of 10 ran out\n// test: fourth: waiting: the program waits on the input(s) n, which the configuration does not supply\n";
@@ -856,7 +828,7 @@ test("program m3/test-load-refuted.alg calls no test, and m3/test-check.alg's te
 });
 
 
-// ── The check, broader claim at and untouched lines (chunk Q13, part 7) ─
+// ── The check, broader claim at and untouched lines ───────────────────
 
 test("the check lines are read as the convention states: name = value, one of the four and one of its values, each name once", () => {
   assert.deepEqual(readCheckLines("// check: unread = on\n//check:waiting=error\n// check claim at: 2:1 decided\n"), { settings: { unread: "on", waiting: "error" }, problems: [] });
@@ -947,7 +919,7 @@ test("program m3/checks-waiting-error.alg ends at its findings and runs nothing;
   assert.deepEqual(passed.messages, [], "a claim that waits is passed by default");
 });
 
-// ── The language line (chunk Q11 (a text in the standard language, read by the engine)) ──
+// ── The language line ─────────────────────────────────────────────────
 
 test("the language line is read as the convention states: standard or allegretto, at most one line; none is Allegretto", () => {
   assert.deepEqual(readLanguage("capability output\n"), { language: undefined, problems: [] });

@@ -1,7 +1,7 @@
-// The recursion of the present tree's src/test/base.ts, with the present
-// definitions. test:base:factorial is realised by factorial.alg. The
-// definition of fib is also the text of the case grammar2/base: fib of
-// src/test/grammar2-language.ts.
+// Recursion, with the definitions of the cases named below.
+// The case test:base:factorial is realised by factorial.alg. The
+// definition of fib is also the text of the case grammar2/base: fib.
+//
 // realises: test:base:factorial base case
 // realises: test:base:fibonacci
 // realises: test:grammar2-language:grammar2/base: fib

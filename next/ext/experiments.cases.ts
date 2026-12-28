@@ -1,6 +1,6 @@
 // The cases of the experiments: programs where a large gain from specialization is hoped for.
 //
-// Whose: the kernel stream (lane R). The tests are in `experiments.test.ts`, which says what a
+// The tests are in `experiments.test.ts`, which says what a
 // case is and how it is measured. `show-experiment.ts` prints one case: the program, what
 // `specialize` makes of it, the one written by hand, and the measure.
 
@@ -18,9 +18,8 @@ export interface Case {
 }
 
 // A byte is read by the shipped primitive `text.byte`, in one step, as the engine's terminals read it
-// (`next/ext/lib/grammar.alg`). Until 2026-12-05 the cases wrote the read out in the arithmetic of bit
-// positions, four steps: the code written by hand paid it at every byte and the engine did not, and
-// exported code would not have it (the maintainer, 2026-12-05).
+// (`next/ext/lib/grammar.alg`). Written out in the arithmetic of bit positions the read is four steps: the
+// code written by hand would pay it at every byte where the engine does not, and exported code would not have it.
 const BYTE = "byte = text.byte";
 /** The read written out, for the one case whose subject is an expression of several steps read more than once. */
 const BYTE_WRITTEN = "byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))";

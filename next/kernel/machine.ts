@@ -1,6 +1,5 @@
-// The machine: the kernel, which evaluates with a stack of its own
-// (docs/plans/book-pass.md section 9). It implements the kernel's
-// interface (next/kernel/interface.ts).
+// The machine: the kernel, which evaluates with a stack of its own. It
+// implements the kernel's interface (next/kernel/interface.ts).
 //
 // How evaluation goes. A value of kind bits, a function and a primitive
 // evaluate to themselves. A structure evaluates its entries, in order. A
@@ -33,9 +32,9 @@
 // scope in which the function value is first evaluated, so a function
 // means the same wherever it is later called.
 //
-// The kernel's own primitives, by name (chunk K4 fixed the list; chunk
-// K17 added `register` and `carried`, for metadata fields, which are
-// built in next/kernel/core.ts and described there):
+// The kernel's own primitives, by name (`register` and `carried`, for
+// metadata fields, are built in next/kernel/core.ts and described
+// there):
 //   "if"        if(condition, then, else). It needs its condition, which
 //               must come to one of the kernel's two truth values, and
 //               then only the branch taken. While the condition is

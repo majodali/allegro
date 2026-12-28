@@ -1,5 +1,5 @@
-// The pipe of the present tree's src/test/language.ts: a |> f is f(a).
-// Each present text is an inner block; its value is printed through
+// The pipe: a |> f is f(a).
+// Each case's text is an inner block; its value is printed through
 // int.text.
 // realises: test:language:pipe: simple function application
 // realises: test:language:pipe: chained

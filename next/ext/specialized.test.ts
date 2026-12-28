@@ -1,8 +1,6 @@
 // The engine specialized over Allegretto's whole grammar reads as the engine does.
 //
-// Whose: the kernel stream (lane R). Step 3 of the engine proposal of chunk K16
-// of docs/plans/book-pass.md section 7. The comparison is
-// next/ext/specialized.ts.
+// The comparison is next/ext/specialized.ts.
 //
 // Both readers over every `.alg` under next/ take most of an hour: too long
 // for a run of the suite. So the suite compares a part: texts that are read,

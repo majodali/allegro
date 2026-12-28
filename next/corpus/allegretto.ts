@@ -1,21 +1,6 @@
-// The Allegretto programs of the acceptance corpus (B-196 (the rebuild's
-// acceptance side), chunk Q6 (the comparison harness), part 2; chunk Q7
-// (the minimal launcher and the output capability), part 3, for the
-// inputs, part 4, for imports and the expected refusal, and part 5, for
-// the timer capability; chunk Q16 (the capabilities the launchers ship),
-// part 1, for the HTTP capability and the `// serves:` lines; chunk Q13
-// (check and run as configurations, and what a result holds), part 1, for
-// the result and the `// summary:` line, and part 3, for the `// phases:`
-// line; chunk Q16, part 3, for the check-output capability and the
-// `// reports:` and `// status:` lines; chunk Q5 (the first notation and
-// the bootstrap) with chunk Q13, for the `// claim at:` line; chunk Q13,
-// part 5, for `// phases: check, run` and the `// check claim at:` line;
-// chunk Q13, part 6, for `// phases: test`, `// phases: check, test` and
-// the `// test:` line; chunk Q13, part 7, for the shipped checks and the
-// `// check:`, `// broader claim at:` and `// untouched:` lines; chunk Q11
-// (a text in the standard language, read by the engine), for the
-// `// language:` line): how a program under next/corpus/allegretto/ states
-// what it must do, and how it is run and compared. The convention is next/corpus/allegretto/README.md.
+// The Allegretto programs of the acceptance corpus: how a program under
+// next/corpus/allegretto/ states what it must do, and how it is run and
+// compared. The convention is next/corpus/allegretto/README.md.
 // One implementation, used by the programs' test
 // (next/corpus/allegretto.test.ts) and by the harness's mode `--next`
 // (next/corpus/harness.ts).
@@ -145,7 +130,7 @@
 //                             A program that states none is not compared
 //                             on it;
 //   // language: standard    the program is a text of the standard language,
-//                             read by the kernel stream's engine and loader
+//                             read by the engine and loader
 //                             in the usual configuration (`readByEngine` of
 //                             next/launch/engine-reader.ts). At most one
 //                             line; `allegretto` and `standard` are its

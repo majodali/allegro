@@ -1,5 +1,5 @@
-// A reporter for `node --test` that writes how long each test file took
-// (B-196 (the rebuild's acceptance side)): the data the split of
+// A reporter for `node --test` that writes how long each test file took:
+// the data the split of
 // `npm run test:next` over parallel jobs is balanced by
 // (next/tools/test-shard.ts). Run it over the whole of the new tree's
 // tests and keep what it writes:

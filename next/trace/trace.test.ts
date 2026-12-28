@@ -1,12 +1,10 @@
-// The tests of chunk T1 (docs/plans/trace-observer.md, sections 3 and 5): the recording of a pinned program
+// The tests of the trace: the recording of a pinned program
 // is the one written down; a program prints the same in the same steps with the recorder and without; the
 // page's stepping, as functions over a recording, gives the pinned answers; the page holds its recording.
 //
 // The pinned program is in Allegretto, the first notation, and not in the standard language: what the
 // kernel tells of it changes only when the kernel or the notation does, and not with each change of the
 // standard language's modules.
-//
-// Whose: the trace observer stream (lane T).
 
 import assert from "node:assert/strict";
 import { test } from "node:test";

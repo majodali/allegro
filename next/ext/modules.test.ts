@@ -1,7 +1,6 @@
 // The two emitters of Allegretto give the same module.
 //
-// Whose: the kernel stream (lane R). Chunk E7 of docs/plans/book-pass.md
-// section 10, second part. The comparison is next/ext/modules.ts.
+// The comparison is next/ext/modules.ts.
 //
 // Every `.alg` under next/ takes the engine and the meaning rules some
 // minutes, as the comparison of the readers does (readers.test.ts). So
@@ -129,8 +128,8 @@ test("a binding above `x <- e` that uses x is no finding: both emitters give the
 
 // Texts the bootstrap's reader refuses in words of its own, for a form that is not Allegretto's. The engine reads no
 // such form, and says where its reading stopped. `use` it reads as a line that asks for a change of the grammar,
-// and this comparison begins its readings with no one to take a change. (Until chunk E8 the meaning rules refused `use`
-// with words of their own, and this test held those words; `use` is tested where it is read, next/ext/use.test.ts.)
+// and this comparison begins its readings with no one to take a change. `use` is tested where it is read,
+// next/ext/use.test.ts.
 const UNREAD: readonly (readonly [string, string, RegExp, RegExp])[] = [
   ["`and` for `&&`", "x = true and false\nx\n", /the keyword and is not a form of Allegretto/, /^no reading at 9$/],
   ["`or` for `||`", "x = true or false\nx\n", /the keyword or is not a form of Allegretto/, /^no reading at 9$/],
@@ -156,12 +155,12 @@ test("a difference between the emitters is found: one byte of a text changed giv
   assert.notEqual(a.engine.identity, b.engine.identity);
 });
 
-// From 2026-12-12, chunk K17 (metadata fields and their rules): a text read by the engine may name
-// `register` and `carried` before the bootstrap's emitter writes them. Such a text is counted apart.
+// A text read by the engine may name `register` and `carried`, the names for metadata fields, where the
+// bootstrap's emitter does not write them. Such a text is counted apart.
 test("the engine is ahead of the bootstrap only where the bootstrap refused nothing but the two names for fields, and the engine made the module", () => {
   const [c] = comparedModules([{ file: "next/ext/examples/units.alg", text: fs.readFileSync("next/ext/examples/units.alg", "utf8") }]).each;
-  // Since 2026-12-14 the bootstrap's emitter writes the two names: the two readers give this text the same
-  // identity, and it is no longer ahead (changed by the maintainer's word of 2026-12-14; it held the opposite).
+  // The bootstrap's emitter writes the two names: the two readers give this text the same identity, and the
+  // engine is not ahead.
   assert.equal(c.same, true, `${shownEmitted(c.bootstrap)} | ${shownEmitted(c.engine)}`);
   assert.ok("identity" in c.engine && !engineAhead(c));
   const made = { identity: "sha256:0" } as ComparedModule["engine"];

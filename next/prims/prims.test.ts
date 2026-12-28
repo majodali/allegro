@@ -160,7 +160,7 @@ test("float arithmetic and orderings follow IEEE 754", () => {
   assert.equal(asTruth("float.le", float(1.5), float(1.5)), true);
   assert.equal(asTruth("float.lt", float(NaN), float(1)), false);
   assert.equal(asTruth("float.le", float(NaN), float(NaN)), false);
-  // Added on 2026-11-19: `==` compares bits, so a float needs comparisons of its own.
+  // `==` compares bits, so a float needs comparisons of its own.
   assert.equal(asTruth("float.eq", float(1.5), float(1.5)), true);
   assert.equal(asTruth("float.eq", float(0), float(-0)), true, "zero equals negative zero, though their bits differ");
   assert.equal(asTruth("float.eq", float(NaN), float(NaN)), false, "what is not a number equals nothing, though its bits equal themselves");

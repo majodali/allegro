@@ -1,6 +1,5 @@
-// Tests of the loader's bounded file reading (B-196 (the rebuild's
-// acceptance side), chunk Q16 (the capabilities the launchers ship), part
-// 2): next/launch/files.ts over a file system the test controls, and
+// Tests of the loader's bounded file reading:
+// next/launch/files.ts over a file system the test controls, and
 // next/launch/node-files.ts over a temporary directory. No test reads a
 // file outside the directories it makes.
 

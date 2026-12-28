@@ -1,8 +1,4 @@
 // A function applied to a list of arguments: the kernel primitive `apply`.
-//
-// Whose: the kernel stream (lane R). Chunk K20 of docs/plans/book-pass.md;
-// the design was ruled 2026-12-03.
-// Each test names the sentence of that design it holds.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

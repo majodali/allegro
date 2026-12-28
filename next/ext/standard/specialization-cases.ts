@@ -1,12 +1,10 @@
 // The tests of the specializer said in the one form (`specialization-case.ts`). `specialization-case.test.ts`
 // holds them; `next/ext/show-trace.ts --case <name>` prints one with its whole trace.
-//
-// Whose: the kernel stream (lane R).
 
 import { own, type SpecializationCase, type TraceCondition } from "./specialization-case.js";
 
 /**
- * Since 2026-12-11: the use of a value that is one of
+ * The use of a value that is one of
  * two is carried into each. The last read told that a field is one of two values is of the value the program
  * hands on; the read after it is the same read made of one of the two, and is answered.
  */
@@ -30,13 +28,13 @@ export const CASES: readonly SpecializationCase[] = [
     calls: ["1, 3", "5, 0"],
     trace: [
       { says: "a call written in the program goes to an instance made knowing a field of what it hands over", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.applies.some((f) => f.field !== undefined)) },
-      // Since 2026-12-09: what `n - 1` and `acc + 1` give is known of them where they are handed on (what an instance gives back).
+      // What `n - 1` and `acc + 1` give is known of them where they are handed on (what an instance gives back).
       { says: "an instance's answer is found to carry a field", holds: (lines) => lines.some((l) => l.did.what === "done" && l.did.gives.length > 0) },
       { says: "the call of the function itself goes to an instance made knowing a field of each of the two things it hands over", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.applies.filter((f) => f.field !== undefined).length >= 2) },
-      // Since 2026-12-09: the instance of the call of `count` asks what a call of itself carries, and is evaluated once more when that is found (a function that calls itself).
+      // The instance of the call of `count` asks what a call of itself carries, and is evaluated once more when that is found (a function that calls itself).
       { says: "an instance whose body calls it is evaluated once more, a call of itself found to carry a field", holds: (lines) => lines.some((l) => l.did.what === "again" && l.did.gives.length > 0) },
       { says: "a field of a conditional not decided is answered from its two branches", holds: (lines) => lines.some((l) => l.did.what === "field" && l.did.answered && l.did.rule === "what both branches carry") },
-      // Since 2026-12-10: an instance whose body left a known value is that value where it is called (a known answer is the value).
+      // An instance whose body left a known value is that value where it is called (a known answer is the value).
       { says: "a call of an instance whose answer is known is that value", holds: (lines) => lines.some((l) => l.did.what === "sent" && l.did.answered) },
       { says: "a call written in the program goes to an instance that knows nothing", holds: (lines) => lines.some((l) => own(l) && l.did.what === "sent" && l.did.applies.length === 0) },
       { says: "no call written in the program stays a call", holds: (lines) => !lines.some((l) => own(l) && l.did.what === "left") },
@@ -75,8 +73,7 @@ export const CASES: readonly SpecializationCase[] = [
   {
     // A call written inside another, with another count of arguments: `Sq(a)` inside `either(n, a)`. Every call
     // goes through one function, handed the list of arguments written out. The list of one was known in no part
-    // inside a call handed a list of two, so nothing said the type of what `Sq(a)` gives
-    //.
+    // inside a call handed a list of two, so nothing said the type of what `Sq(a)` gives.
     name: "either",
     program: ["Sq = Type.define({side: Int})", "Rect = Type.define({side: Int, other: Int})", "either(n: Int, a: Int) => if n == 0 then Sq(a) else Rect(a, a)", "picked(n, a) => either(value.typed(n, Int), value.typed(a, Int)).side + 1"],
     specialized: "picked",
@@ -129,8 +126,7 @@ export const CASES: readonly SpecializationCase[] = [
   },
   {
     // The same, with a type declared for the answer. The declaration leaves a claim around the call of the
-    // function itself, which every turn would make of the one answer. The claim is left out of the loop
-    //.
+    // function itself, which every turn would make of the one answer. The claim is left out of the loop.
     name: "checked",
     program: [
       "Sq = Type.define({side: Int})",
@@ -145,8 +141,8 @@ export const CASES: readonly SpecializationCase[] = [
   {
     // An array written out with an unknown in it, built in a loop of as many turns as the call says and then read
     // by place. The array's type is worked out from its item, so the function made writes the type at each
-    // call. Found on 2026-12-11: the made function carried the type as it was left, with the unknown in it,
-    // and printed nothing (next/kernel/fields.test.ts holds the kernel's part). It holds what every case
+    // call. A made function that carried the type as it was left, with the unknown in it, would print
+    // nothing (next/kernel/fields.test.ts holds the kernel's part). The case holds what every case
     // holds: the function made prints what the program as written prints.
     name: "built",
     program: [
@@ -158,43 +154,42 @@ export const CASES: readonly SpecializationCase[] = [
     specialized: "shown",
     calls: ["5, 2", "5, 4", "5, 0"],
     // `out.concat([Sq(a)])` hands the method a list of one argument, and that argument is a list holding an
-    // unknown: no entry of the list of arguments is known. Its shape is: one argument. Found on 2026-12-14: the
-    // list was handed over as not known, the method's parameters were not bound, and a call of the made function took
-    // 1,570 steps where it now takes 1,284. A structure written out is known by its shape where no entry is known.
+    // unknown: no entry of the list of arguments is known. Its shape is: one argument. A
+    // structure written out is known by its shape where no entry is known. Handed over as not known, the list
+    // would leave the method's parameters not bound. A call of the made function takes 1,284 steps.
     trace: [
       {
         says: "the call of concat hands over its list of arguments known in part, though no entry of it is known",
         holds: (lines) => lines.some((l) => l.at === "2:71" && l.did.what === "met" && l.did.arguments[1]?.known === "part" && l.did.arguments[1].unknowns === 1),
       },
       // `[].concat` is a method bound to the empty list: a structure of the function and the list, both there
-      // before the specialization. Found on 2026-12-14: the instance of `member` left the function as an entry
-      // not yet evaluated, so its answer was not taken for known and the method was handed on as not known. An
-      // instance handed nothing unknown evaluates the entries of its answer ahead.
+      // before the specialization. An instance handed nothing unknown evaluates the entries of its answer
+      // ahead. Were the function left as an entry not yet evaluated, the answer of the instance of `member`
+      // would not be taken for known, and the method would be handed on as not known.
       {
         says: "the lookup of concat in the empty list is answered with a known value",
         holds: (lines) => lines.some((l) => l.at === "2:71" && l.did.what === "sent" && l.did.answered),
       },
       // The lookup of a name in a type's members walks them by a counter, calling itself. The loop of the
-      // program is under a condition not decided, and found on 2026-12-14: under it the walk's call of itself
-      // was left a call, with the members and the name both known, 19 times. A call of a function to itself met
-      // under no condition more than its opening was under is opened, as a run would open it.
+      // program is under a condition not decided. A call of a function to itself met under no condition more
+      // than its opening was under is opened, as a run would open it: under the loop's condition the walk's
+      // call of itself, with the members and the name both known, is not left a call.
       {
         says: "no lookup of a known name in known members is left a call",
         holds: (lines) => !lines.some((l) => l.at.endsWith("members.alg:49:99") && l.did.what === "met" && l.did.arguments[0]?.known === "all" && l.did.arguments[1]?.known === "all"),
       },
       // Inside the loop `out` is not known and its type is. The lookup of `concat` then leaves a method bound to
-      // `out`: a structure of the function, which is known, and of what the lookup was handed. Found on
-      // 2026-12-14: a call of that lookup was handed on as not known, `concat` was not opened in the loop, and
-      // nothing said the loop gives an `Array`. A call of an instance whose answer is a structure of what is
-      // known and of what it was handed is that structure, written with what the call hands over
-      // (docs/plans/knowledge.md, sections 6.10 and 6.11). The test of a plain structure asks the type before
+      // `out`: a structure of the function, which is known, and of what the lookup was handed. A call of
+      // an instance whose answer is a structure of what is known and of what it was handed is that structure,
+      // written with what the call hands over. So `concat` is opened in the loop, and the loop is known to
+      // give an `Array`. The test of a plain structure asks the type before
       // the kind, so that the known type decides it.
       // The list is built by a loop that calls itself with `out.concat([Sq(a)])`: an entry put on what the list
       // was, in a loop of the library that copies one list onto another. Asked what every entry of the loop's
       // answer carries, the body each instance left is read, in its terms: an entry put, a field written, a
       // conditional, a call of the instance to itself, and an unknown of it, which is asked of the call. So the
-      // loop that reads the list is made knowing that every entry carries the type `Sq`
-      // (docs/plans/knowledge.md, sections 6.12 and 6.13), and `xs[i].side` looks `side` up in `Sq` while specializing.
+      // loop that reads the list is made knowing that every entry carries the type `Sq`,
+      // and `xs[i].side` looks `side` up in `Sq` while specializing.
       {
         says: "the loop that reads the list is made knowing the type every entry of the list carries",
         holds: (lines) => lines.some((l) => own(l) && l.did.what === "instance" && l.did.knows.some((k) => k.field === "items type")),
@@ -221,7 +216,7 @@ export const CASES: readonly SpecializationCase[] = [
       { says: "fewer than 20 instances are made", holds: (lines) => lines.filter((l) => l.did.what === "instance").length < 20 },
     ],
   },
-  // What every entry of a structure carries (docs/plans/knowledge.md, sections 6.12, 6.13 and 11.2). An entry
+  // What every entry of a structure carries. An entry
   // read by a place that is not known carries in a field what every entry carries there. The question is asked
   // of the expression left when the read is met, and answered by its head. The four cases that follow hold one
   // head each, and what is not answered.

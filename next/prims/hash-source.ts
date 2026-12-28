@@ -1,7 +1,6 @@
 // The content hash of each shipped primitive, taken over its host code.
 //
-// Whose: the kernel stream (lane R). By the maintainer's ruling of
-// 2026-11-16 a shipped primitive is named by a hash over its host code.
+// A shipped primitive is named by a hash over its host code.
 // The host code of one primitive is two things: the helpers every
 // primitive shares, which are everything in index.ts above the list, and
 // the primitive's own entry in the list. Comment lines and blank lines are

@@ -2,9 +2,9 @@
 //
 //   node --import ./next/tools/ts-run.mjs --test next/kernel/kernel.test.ts
 //
-// Whose: the kernel stream (lane R). `tsx` does the same and more: it asks esbuild to keep the name of every
+// `tsx` does the same and more: it asks esbuild to keep the name of every
 // function, which wraps each function written in a call that names it, made again each time a closure is
-// made. Profiled on 2026-12-16 that wrapper took 6 to 7 parts in a hundred of the time of the test files
+// made. That wrapper takes 6 to 7 parts in a hundred of the time of the test files
 // (three files of next/ext, by `--cpu-prof`). Nothing here renames an identifier, so a function's name is
 // its own without the wrapper.
 import { registerHooks } from "node:module";

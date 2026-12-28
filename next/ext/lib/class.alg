@@ -1,7 +1,7 @@
 // A class of bytes, written in Allegretto.
 //
-// Whose: the kernel stream (lane R). What the parser engine stands on
-// (docs/plans/book-pass.md section 10.4): a terminal says which bytes it
+// What the parser engine stands on:
+// a terminal says which bytes it
 // can start with as a class, and the engine tests one byte of the text
 // against a class before it tries an alternative.
 //
@@ -12,17 +12,17 @@
 // hi, both among them. `ranges` is a list of them in any order, which
 // may overlap: [] or {lo, hi, t} with t the ranges that follow.
 //
-// Lesson (C2b of docs/plans/harness-decided-trials.md section 11; the
-// record is docs/records/book-pass/reading-cost-measure.md, cost 4).
 // `made` is called for each item of a prepared grammar that has a
-// class, on short lists. It once sorted the ranges, merged those that
-// touch and laid the runs out; the sorting and merging were most of its
-// calls. Now it writes each range over the class as it comes. The class
+// class, on short lists. It writes each range over the class as it
+// comes: sorting the ranges and merging those that touch would be
+// most of its calls. The class
 // is the union of the ranges, so `made` must not depend on the order of
 // the list: a later change must not bring a sort back. The engine
 // still makes the class again for a set it has made before: that is for
-// analysis.alg, which calls `made` for each item and lies outside this
-// lane's files.
+// analysis.alg, which calls `made` for each item.
+
+
+
 
 zeros = 0 ++ 0 ++ 0 ++ 0
 ones = -1 ++ -1 ++ -1 ++ -1

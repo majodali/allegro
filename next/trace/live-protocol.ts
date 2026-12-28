@@ -1,9 +1,7 @@
-// What the trace page and the local server of a live session say to each other (chunk T4).
+// What the trace page and the local server of a live session say to each other.
 //
 // The page asks for a step; the server advances the run and answers with what the recording gained. Both
 // are plain data, written as JSON. This file imports nothing of Node, so the page's bundle may hold it.
-//
-// Whose: the trace observer stream (lane T). Chunk T4 of docs/plans/trace-observer.md.
 
 import type { Evaluated, Pause, Standing } from "./live.js";
 import type { Differs, StepKind, View } from "./page/model.js";
@@ -68,7 +66,7 @@ export interface AgainGave {
 /** How a session stands when its page opens. */
 export interface LiveStart {
   readonly standing: Standing;
-  /** True where the server runs a text again when the page asks (chunk T5). */
+  /** True where the server runs a text again when the page asks. */
   readonly again?: boolean;
   readonly pause?: Pause;
 }

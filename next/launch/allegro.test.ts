@@ -1,5 +1,4 @@
-// Tests of the entry `allegro` end to end (B-196 (the rebuild's
-// acceptance side), chunk Q14 (the commands), part 1):
+// Tests of the entry `allegro` end to end:
 // next/launch/allegro.ts, and `npm run allegretto`, another name for it
 // (next/launch/allegretto.ts). Each spawns the entry on small texts in a
 // temporary directory and reads its stdout, its stderr and its exit code.
@@ -31,7 +30,7 @@ const TSX = import.meta.resolve("tsx");
 /** Runs the entry with these arguments, from `cwd`. */
 function allegro(args: readonly string[], options: { entry?: "allegro.ts" | "allegretto.ts"; cwd?: string; flagsFirst?: boolean } = {}) {
   // The texts of these tests are Allegretto. `npm run allegro` reads the standard language where no source
-  // names one (the maintainer's ruling, built 2026-12-17), so each command here names Allegretto, as
+  // names one, so each command here names Allegretto, as
   // `npm run allegretto` does of itself. A command with nothing after it is left as given.
   const named = (options.entry ?? "allegro.ts") === "allegro.ts" && args.length > 0 && !args.includes("--language") ? ["--language", "allegretto"] : [];
   const all = options.flagsFirst === true ? [...named, ...args] : [...args, ...named];
@@ -180,7 +179,7 @@ test("--untouched with no check in the phases is a finding: one line, exit 1, no
  * target and checks.
  */
 async function launchedHere(file: string, phases?: readonly string[]): Promise<LaunchOutcome> {
-  // The entry reads a text, so its sources name the language (chunk Q11 (a text in the standard language, read by the engine)).
+  // The entry reads a text, so its sources name the language.
   const resolved = resolveOnTerminal({ ...(phases === undefined ? {} : { phases }), language: "allegretto" }, undefined, undefined, true);
   const r = drive(fs.readFileSync(file, "utf8"), file, projectReader(file), createKernel);
   assert.ok(r.ok);
@@ -286,7 +285,7 @@ test("npm run allegretto is another name for it: the same text runs alike under 
     assert.match(none.stderr, /^usage: npm run allegretto -- /);
   }));
 
-// ── The setting language (chunk Q11 (a text in the standard language, read by the engine)) ──
+// ── The setting language ──
 //
 // `--language standard` has the engine read the text (next/launch/engine-reader.ts). A process starts
 // its reading kernel once, which takes seconds, so these spawns are given more time than the others. No
@@ -315,7 +314,7 @@ test("allegro --language standard <file> prints what the program prints, the tex
 test("allegro check --language standard shows the modules' lines: the program's among them", () =>
   withTexts({ program: STANDARD, helper: HELPER }, (file) => {
     // The shipped checks' settings are the command line's: with every function gone into the check reaches the
-    // standard language's own functions (docs/plans/rebuild-acceptance.md §7, the entry of 2026-12-08 on Q11).
+    // standard language's own functions.
     const r = entry(["check", "--language", "standard", file("program"), "--check", "uncalled=off", "--check", "arguments=off"]);
     const lines = r.stdout.split("\n").slice(0, -1);
     assert.ok(lines.some((l) => new RegExp(`^[a-z]+   ${file("program").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}   \\d+ claims?`).test(l)), JSON.stringify([r.stdout, r.stderr]));
@@ -323,8 +322,7 @@ test("allegro check --language standard shows the modules' lines: the program's 
 
 test("allegro check --language standard, with the checks' defaults, ends: nothing of a module shipped with the platform is gone into", () =>
   withTexts({ program: "double(x: Int): Int => x + x\nprint(double(2))\n" }, (file) => {
-    // With every function gone into, the standard language's own included, this check did not end
-    // (docs/plans/rebuild-acceptance.md, the record of `allegro --language standard`).
+    // With every function gone into, the standard language's own included, this check does not end.
     const r = entry(["check", "--language", "standard", file("program"), "--untouched"]);
     assert.equal(r.status, 0, JSON.stringify([r.stdout, r.stderr]));
     const lines = r.stdout.split("\n").slice(0, -1);

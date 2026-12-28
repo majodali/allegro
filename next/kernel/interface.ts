@@ -1,9 +1,5 @@
 // The kernel's interface.
 //
-// One of the three contracts between the two streams of the rebuild
-// (docs/plans/rebuild.md §8 rule 2): a change to this file is a pull
-// request of its own, merged by the maintainer.
-//
 // What it realises, from docs/ruled-decisions.md:
 //   "The kernel is passive"
 //   "What the kernel's interface offers"
@@ -18,16 +14,9 @@
 // this interface; what Allegro code may do is the kernel's primitives,
 // which are Part II's and are not stated here.
 //
-// One interface, `Kernel`, version 3. Until 2026-11-20 it was stated in
-// two versions, `Kernel` and `Kernel2`. Version 2 is the two made one,
-// with four older forms removed: the names `Kernel2` and
-// `CreateKernel2`; `scope()` and the scope argument of `evaluate`;
-// `fill` that only records unless told otherwise; and `steps` given to
-// `advance`. On 2026-12-02 the call `check` was removed, as ruled on
-// 2026-11-29: a check is `evaluate` with `speculative`, and whoever asks
-// goes over what the result lists as untouched.
-// Version 3, of 2026-12-03, adds one kernel primitive, `apply`, and
-// changes no call here.
+// One interface, `Kernel`, version 3. A check is `evaluate` with
+// `speculative`: whoever asks goes over what the result lists as
+// untouched.
 //
 // The kernel is passive. Creating one does nothing but create it. It
 // reads no file, no text, no environment and no clock. Every effect a
@@ -129,7 +118,7 @@ export type PrimitiveDeclaration =
  * limit cannot be continued by this kernel: evaluating the expression
  * again starts again, and performs again any effect already performed.
  *
- * A count of steps is given in two ways (ruled on 2026-11-20).
+ * A count of steps is given in two ways.
  *
  * A budget, `steps`, bounds the whole work of an evaluation and is never
  * filled up again. The budget given to `evaluate` is the evaluation's:
@@ -182,7 +171,6 @@ export interface Limits {
    * has not evaluated, and that the expression needs, is evaluated for
    * the expression and not kept, so the run goes on in the steps it
    * would have taken.
-   * Since 2026-12-11.
    */
   readonly within?: number;
 }
@@ -295,8 +283,8 @@ export interface Result {
    */
   readonly depth?: number;
   /**
-   * Present where the call specialized a function: what every `specialize` of the call took together
-   *. `calls` is the specializations asked for,
+   * Present where the call specialized a function: what every `specialize` of the call took together.
+   * `calls` is the specializations asked for,
    * not counting one begun inside another; `steps` is what they spent, and is part of `steps` above;
    * `instances` is the specialized instances made, those of a function made in a body among them;
    * `parts` is the expressions left in the functions that were made, each counted once, before a function is
@@ -528,11 +516,8 @@ export interface Place {
  *             condition, a function nothing called, a value nothing
  *             read. It is one entry of the result's `refutations`, told
  *             when it is found.
- *   "specializing" one thing the specializer did (`Specializing`). Added
- *             on 2026-12-09; it changes no call and no other kind.
- * `steps` on every kind, `arguments`, "result" and "bound" were added on
- * 2026-12-10. A run takes
- * the same steps with a host listening as without.
+ *   "specializing" one thing the specializer did (`Specializing`).
+ * A run takes the same steps with a host listening as without.
  */
 export type Observed =
   | { readonly kind: "branch"; readonly part: Value; readonly at?: Place; readonly ahead: boolean; readonly steps: number; readonly taken: "then" | "else" | "both" | "neither" }
@@ -576,7 +561,7 @@ export interface ArgumentTold {
  * another: a function written in a body, specialized where it was made.
  *   "begun"    a specialization began: of `function`, with `allowed` steps.
  *   "ended"    it ended. "made": a function was made, and `made` is that
- *              function (added 2026-12-11). "limit": the steps
+ *              function. "limit": the steps
  *              did not cover it. "as written": a function written in a
  *              body did not fit its steps or was refuted, and stays as
  *              written. "refuted": the body is refuted whatever it is given.
@@ -602,7 +587,7 @@ export interface ArgumentTold {
  *              function's body: a value used twice is one value in it.
  *              Where the instance is a loop split from the paths that end
  *              it, `left` is the loop. "again" carries what the first
- *              evaluation left. Added 2026-12-11.
+ *              evaluation left.
  *   "learnt"   a branch under a condition not decided, or a claim, put
  *              `facts` facts in force: `condition` came out `held`.
  *   "lapsed"   the facts the "learnt" of this `condition` and `held` put
@@ -857,8 +842,7 @@ export interface Kernel {
    * not evaluate, advance or fill from inside the call. Allegro code
    * never sees this.
    *
-   * Since 2026-12-11 the observer may answer `"pause"`
-   *.
+   * The observer may answer `"pause"`.
    * The machine then stops at the first point it can, as a spent slice
    * does: the call returns "paused" with `toldSince`, and `advance` goes
    * on. It does not stop inside a specialization, nor in any evaluation
@@ -867,7 +851,7 @@ export interface Kernel {
    * While an evaluation is paused, another `evaluate` is an evaluation of
    * its own: it runs to its end and leaves the paused one as it was, open
    * and advanced by `advance` as before (a host reads a text at a pause
-   * so, 2026-12-17). A second evaluation that pauses is not provided for.
+   * so). A second evaluation that pauses is not provided for.
    */
   observe(observer: ((seen: Observed) => void | "pause") | undefined): void;
   /**

@@ -1,5 +1,4 @@
-// Tests of the engine's reader (B-196 (the rebuild's acceptance side),
-// chunk Q11 (a text in the standard language, read by the engine)):
+// Tests of the engine's reader:
 // `readByEngine` of next/launch/engine-reader.ts. Each text is read on the
 // reading kernel of this process, started from the shipped records, and
 // the records it gives are launched by the launcher on a kernel

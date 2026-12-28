@@ -1,25 +1,21 @@
-// The check-output capability, first version (B-196 (the rebuild's
-// acceptance side), chunk Q16 (the capabilities the launchers ship),
-// part 3, docs/plans/rebuild-acceptance.md §5).
+// The check-output capability, first version.
 //
 // What it realises, from docs/ruled-decisions.md:
 //   "A capability is a named set of effectful primitives"
 //
-// It is the maintainer's check output, in the words of 2026-11-21 (the
-// last entry of docs/plans/rebuild-acceptance.md §7): "a capability for
-// check output to allow messaging, exit status and other integrations
-// with external build tools". It is a check capability: under check it is
+// It is a capability for
+// check output, to allow messaging, exit status and other integrations
+// with external build tools. It is a check capability: under check it is
 // supplied, and the module being checked may call it, as may the code
-// that presents a result. The name, the parts and their shapes are this
-// stream's proposal, for the maintainer to ratify. The maintainer expects
-// to add test output and utility methods to it.
+// that presents a result. No decision names the capability, its parts or
+// their shapes. Test output and utility methods are to be added to it.
 //
 // The capability is `report`. It has two parts, `message` and `status`.
 //
-// Neither part gives a program anything. The maintainer's rule: "Check
-// capabilities need to have no side effects and not provide any input
-// values, so that skipping those methods have no effect on checking or
-// running a program." So each part answers at once, with the empty
+// Neither part gives a program anything. A check
+// capability has no side effects and provides no input
+// values, so that skipping its methods has no effect on checking or
+// running a program. So each part answers at once, with the empty
 // structure, whatever it is given. Neither answers a failure, neither
 // refuses a value, and neither answers late. A program reads nothing from
 // a part, and leaving a call out changes nothing the program computes.

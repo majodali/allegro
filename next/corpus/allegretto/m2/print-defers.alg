@@ -1,6 +1,6 @@
 // realises: test:async-futures:async: print defers until value resolves
 // Nothing is written until the value arrives, then 0. print is the
-// output capability's write, and delay is the present tree's, written
+// output capability's write, and delay is written
 // over the timer. The second line runs while the first waits, so the
 // first has written nothing by then.
 capability output

@@ -1,6 +1,6 @@
-// The comparisons of the present tree's src/test/base.ts,
-// src/test/grammar2-language.ts and src/test/types-core.ts. The present
-// tree gives 1 or 0; each truth value is printed as "true" or "false".
+// Comparisons.
+//
+// Each truth value is printed as "true" or "false".
 // realises: test:base:equality true
 // realises: test:base:equality false
 // realises: test:base:inequality

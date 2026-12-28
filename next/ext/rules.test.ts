@@ -1,6 +1,5 @@
 // The common rules of next/ext/lib/rules.alg, registered and asked.
 //
-// Whose: the kernel stream (lane R). Chunk K17 of docs/plans/book-pass.md.
 // A text cannot yet name `register`: Allegretto's readers do not write it.
 // So the rules are read from their text, and registered and asked through
 // the kernel's interface.

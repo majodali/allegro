@@ -86,12 +86,12 @@ export function makeRules(m: MachineState) {
   /**
    * The key of an expression's content, or nothing where it may perform something or is not yet evaluated.
    *
-   * The walk keeps a stack of its own (B-207), so an expression's depth costs memory and not the host's
+   * The walk keeps a stack of its own, so an expression's depth costs memory and not the host's
    * stack, and there is no count of levels. A key once found is kept with the expression (`keys`). So is
    * an expression that can never have one (`unkeyed`): it performs something, or holds a part
    * that does. Without these, each expression of a deep chain would be walked to the bottom again.
    *
-   * Parked for the maintainer: an expression with no key for want of an answer that may yet come (its
+   * An expression with no key for want of an answer that may yet come (its
    * function or a part is not yet evaluated) is kept in neither, so a deep chain above such a part is
    * walked down to it from every level, and the work grows with the square of the depth. No program
    * tried leaves such a part under a deep chain: the oracle's chains, and chains over an undecided
@@ -118,7 +118,7 @@ export function makeRules(m: MachineState) {
   const contentKeyOfWalk = function* (p: NonNullable<typeof m.programs>, v: V): Walk<number | undefined> {
     const x = leftOf(v);
     if (x === undefined) return undefined;
-    // A value that carries a field is not the value that carries none: now that reading a field can be learned about, the two are told apart.
+    // A value that carries a field is not the value that carries none: reading a field can be learned about, so the two are told apart.
     if (x instanceof Bits) return x.bitLength <= 512 && x.whole && x.fields === undefined ? numberOfShape(`b${x.bitLength}:${Array.from(x.bytes).join(",")}`) : numberOfObject(x);
     // The empty structure is written wherever nothing is given, and is one content each time.
     if (x instanceof Struct && x.entries.length === 0 && x.fields === undefined) return numberOfShape("empty");
@@ -362,7 +362,7 @@ export function makeRules(m: MachineState) {
   /** True of a value that cannot grow without end: known, and there before the specialization. What a fact or an answer may hold. */
   const settledBefore = (p: NonNullable<typeof m.programs>, x: V): boolean =>
     !(x instanceof Refuted || x instanceof Lazy || x instanceof Expr || x instanceof NameRef || x instanceof Param || x instanceof Sym || x instanceof CellV) && known(x) && !(typeof x === "object" && x !== null && p.anew.has(x));
-  /** How many values a set of a field's values holds at most: over this the field is not known (conforming-type.md, sections 5 and 19). */
+  /** How many values a set of a field's values holds at most: over this the field is not known. */
   const SET_BOUND = 4;
   /** Two sets of a field's values as one, each value once; nothing where that is over the bound. */
   const united = (a: readonly V[], b: readonly V[]): readonly V[] | undefined => {
@@ -413,7 +413,7 @@ export function makeRules(m: MachineState) {
       if (f instanceof KernelPrim && f.name === "refuse") return undefined;
       const instance = sp.instanceNamed(p, f);
       // A path whose answer is the answer of a call of the instance itself takes nothing away: what the paths that
-      // do not call again give, a call one deeper gives, and so this one does (section 6). A call of another
+      // do not call again give, a call one deeper gives, and so this one does. A call of another
       // instance whose body is still open gives nothing here.
       if (instance === of) return undefined;
       return instance?.gives ?? NOTHING_GIVEN;
@@ -426,7 +426,7 @@ export function makeRules(m: MachineState) {
     }
     return carried;
   };
-  // ---- What every entry of a structure carries (docs/plans/knowledge.md, sections 6.12, 6.13 and 11.2) ----
+  // ---- What every entry of a structure carries ----
   //
   // One question more: what does every entry of this carry in a field? It is asked where an entry is read by a
   // place that is not known, and answered by the head of what is asked, from where the entries of the result come:
@@ -805,7 +805,7 @@ export function makeRules(m: MachineState) {
    * say the same of what they hand over. Nothing where the expression mentions an unknown of
    * the caller's that is not handed over, or may perform something.
    *
-   * The walk keeps a stack of its own (B-207), and has no count of levels. It is called for each
+   * The walk keeps a stack of its own, and has no count of levels. It is called for each
    * application left, and a saying is as long as the expression is deep, so what is said of an
    * expression is kept (`said`), for the places or the own parameters it was said under: a
    * deep chain is then said once, and each application above it finds the part below said.

@@ -1517,3 +1517,46 @@ and the one that makes the record where it counted
 29, from 24; over 200: 14, from 10. The longest of the machine is
 `makeEvaluation`, 1,682 lines, from `createMachine`, 4,683.
 
+## 17. History leaves the comments: built 2026-12-28
+
+§4 item 3, over all of `next/` but the three files of the earlier
+parser engine and the pinned programs. 188 files change, in
+comments only: about 930 lines in, 1,360 out. Dates, the lanes
+and streams, plan chunks, pull request numbers and citations of
+removed plans are gone. Where a sentence of history held the
+reason for the code, the reason is restated in the present
+tense.
+
+How it is known that no code changed: each `.ts` file gives the
+same tokens before and after once comments are left out, by the
+TypeScript parser. Each `.alg` file keeps its line count and its
+code lines. Two `.alg` files have a kept reading that records
+positions in the text; those two readings were made again and
+differ in positions only.
+
+Not changed, because they are code: test titles and messages
+that name a date, a chunk or a trial.
+
+What the pass found, not mended here:
+
+- `next/kernel/machine-rules.ts`, `keyOf`: an expression with no
+  key for want of an answer is remembered nowhere, so the work
+  grows with the square of the depth above it.
+- `next/tools/configuration.ts`: the phase `check` is given the
+  check capabilities, where the decision "The platform ships
+  three phases: check, run and export" says the loader's alone.
+- `next/ext/ext.test.ts`: the grammar's speed test takes about
+  13 seconds against a target of 10; and one assertion holds
+  `<=` where `<` may now hold.
+- `next/ext/modules.ts`, `engineAhead`: may be dead, since the
+  emitter now writes `register` and `carried`.
+- `next/prims/index.ts` and `next/prims/reference.ts`: two
+  comments state what is no longer so (no reference definition
+  written; `bits.int` faults on a structure).
+- `next/ext/specialize.test.ts`: two comments disagree on
+  whether a function is specialized where it is made.
+- `next/launch/allegretto.ts` says it stays until the tests have
+  moved to `allegro`; they may have.
+- `next/ext/allegretto/forms.md` does not state six names the
+  emitter writes, and still names the streams.
+

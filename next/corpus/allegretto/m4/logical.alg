@@ -1,4 +1,4 @@
-// The present tree's tests/logical.alg, as written below the convention lines: a
+// The text of next/corpus/programs/tests/logical.alg, as written below the convention lines: a
 // text of the standard language, read by the engine in the usual
 // configuration (next/ext/standard/configuration.ts). Each of its pins
 // is a case of milestone 4.

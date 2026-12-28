@@ -1,8 +1,6 @@
 // Running a text of Allegretto loaded by the loader written in Allegretto.
 //
-// Whose: the kernel stream (lane R). Chunks E8 and E9 of
-// docs/plans/book-pass.md section 10. The acceptance stream's runner
-// (next/corpus/allegretto.ts) reads a text with the bootstrap, which
+// The runner of next/corpus/allegretto.ts reads a text with the bootstrap, which
 // refuses `use`, and loads through the bootstrap's driver. This one
 // hands a text's name to the loader (next/ext/lib/loader.alg), which
 // reads through the capability `files`, has the engine read each text in
@@ -132,7 +130,7 @@ export function start(built: Platform = builtPlatform()): Started {
     [k.symbol("shipped"), plainValue(k, list(SHIPPED_NAMES.filter((n) => shippedByName.has(n)).map((n) => record({ name: text(n), hash: text(shippedByName.get(n)!.hash) }))))],
     [k.symbol("own"), own],
     // The names the bootstrap's emitter writes, and the two for metadata fields, which a text read by the engine
-    // may name before that emitter writes them (chunk K17 of docs/plans/book-pass.md, ruled 2026-12-12).
+    // may name before that emitter writes them.
     [k.symbol("names"), plainValue(k, list([...KERNEL_NAMES, ...FIELD_NAMES.filter((n) => !KERNEL_NAMES.includes(n))].map(text)))],
     // The kernel's primitive `made`, handed over as a value until a text may name it.
     [k.symbol("made"), k.kernelPrimitive("made")],
@@ -147,7 +145,7 @@ export function start(built: Platform = builtPlatform()): Started {
   if (heldFn === undefined) throw new Error("the loader yields no `held`");
   // `before` holds, by the name of a file, the reading of the first text loaded under that name in the language
   // since it was kept: every later text of that name is read after it, and takes what the two share from their
-  // first byte (docs/plans/reading-once.md section 3.4). It is by name because a place in a tree names its
+  // first byte. It is by name because a place in a tree names its
   // source, so a text of another name takes nothing. None is read after another, and a reading reads nothing
   // of its text until a later text asks; the readings held for a language are HELD_READINGS at most, the
   // oldest let go first.

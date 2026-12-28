@@ -1,9 +1,9 @@
 // The parser engine, written in Allegretto.
 //
-// Whose: the kernel stream (lane R). Decisions: "Any parsing algorithm
+// Decisions: "Any parsing algorithm
 // will do that meets five conditions", "Parsing is evaluation",
 // "Scannerless parsing", "Every notation stands for an expression",
-// "Ambiguity is a claim" (docs/plans/book-pass.md section 10.4).
+// "Ambiguity is a claim".
 //
 // `parses(p, text)` reads a text as the start rule of a prepared grammar
 // (analysis.alg) and gives every way the whole text can be read:
@@ -62,8 +62,8 @@
 //
 // The table of line starts (`lines` of a context) is made once for
 // a text by `line_starts`, from one newline to the next with
-// `grammar.reach`, never a byte at a time (C2a (B-210 (the
-// harness-decided trials)); 288,567 steps of the score). A later
+// `grammar.reach`, never a byte at a time.
+// A later
 // change to it must keep the table as it was: the start of every
 // line, a line begun by a newline at the last byte too, and 0
 // first, for the places of trees and refusals are read from it.
@@ -102,7 +102,7 @@ export kept_for(p, text, source, held) => {c: knot(p, text, source, bits.length(
 // called by one name, what the earlier reading remembered there is taken
 // and not read again. A remembered result is taken only where nothing it
 // looked at lies past the bytes shared (`seen`), so this gives what
-// reading the text alone gives (docs/plans/reading-once.md §3). It gives
+// reading the text alone gives. It gives
 // no reading to read after: a reading is never read after one that was
 // itself read after another, so no reading holds a row of those before.
 export read_after(k, text, source, held, change) => read_all(knot(k.p, text, source, bits.length(text) / 8, held, change, k.c, true), k.p)
@@ -126,8 +126,8 @@ kept_or(c, q, name, grows, at, o) => taken(c, q, name, grows, at, o, attempt(o.s
 taken(c, q, name, grows, at, o, seen) => if !is_failure(seen) && seen <= c.same then o else body_of(c, q, name, grows, at, q.state)
 // What a reading that is read after remembers has `far` and `seen`
 // worked out. Put off, each would hold every result the rule read on
-// its way, for as long as the reading is held: half as much again, by
-// the measure of 2026-12-16. Working them out costs steps, a quarter
+// its way, for as long as the reading is held: half as much again,
+// as measured. Working them out costs steps, a quarter
 // more for that one reading, since how far each terminal looked is
 // then asked of it.
 worked(p) => then(p.far + p.seen, p)
@@ -224,7 +224,7 @@ row(c, q, kept, at, k, out) =>
 // it looked at, read or not, and 0 where it looked at none. A look at
 // the end of the text is a look at the byte after the last. What the
 // form gives is the same for every text with the same first `seen`
-// bytes (docs/plans/reading-once.md §3). A terminal is a function of the
+// bytes. A terminal is a function of the
 // whole text. It says how far it looks where its grammar made it with
 // `grammar.looking`, and so does the function for space
 // (`grammar.with_space_looks`); one that does not say is taken to have

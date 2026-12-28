@@ -1,4 +1,4 @@
-// The comparison harness (docs/plans/rebuild-acceptance.md §5): it runs
+// The comparison harness: it runs
 // the Allegretto programs under next/corpus/allegretto/ on the new kernel
 // and reports the cases of the acceptance corpus next/corpus/cases.json
 // they realise, per milestone. A case is shown on the new kernel by an

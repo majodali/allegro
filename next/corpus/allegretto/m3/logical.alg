@@ -1,7 +1,7 @@
-// The logical operators of the present tree's src/test/types-core.ts and
-// src/test/types-construction.ts. Each truth value is printed as "true" or
-// "false", as the present printer shows a Bool and as the present 1 or 0
-// reads.
+// The logical operators.
+// Each truth value is printed as "true" or
+// "false".
+//
 // realises: test:types-core:logical: true && false
 // realises: test:types-core:logical: false && true (short-circuit)
 // realises: test:types-core:logical: true || false

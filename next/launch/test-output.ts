@@ -1,6 +1,5 @@
-// What the terminal's commands present of a test phase (B-196 (the
-// rebuild's acceptance side), chunk Q13 (check and run as configurations,
-// and what a result holds), part 6). The launcher hands the outcome of a
+// What the terminal's commands present of a test phase.
+// The launcher hands the outcome of a
 // test phase as plain data (`LaunchOutcome.tests` of
 // next/launch/launcher.ts); this file makes of it the lines the commands
 // print and the messages they hand to `report`'s sink. It adds no analysis:

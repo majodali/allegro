@@ -1,7 +1,6 @@
 // The bound of capabilities: what a function holds, and a bound as a claim.
 //
-// Whose: the kernel stream (lane R). Chunk K18 of docs/plans/book-pass.md;
-// the design was ruled on 2026-12-02. The library is next/ext/lib/bounds.alg.
+// The library is next/ext/lib/bounds.alg.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +15,6 @@ const TEXT = [
   "capability net",
   "import bounds",
   "import rules",
-  // The table of the proposal's section 2.
   "export sq(x) => x * x",
   "export log(x) => output.write(x)",
   "export quiet(x) => if false then output.write(x) else x",

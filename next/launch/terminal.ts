@@ -1,13 +1,5 @@
-// The terminal's entry to the minimal launcher (B-196 (the rebuild's
-// acceptance side), chunk Q7 (the minimal launcher), parts 1 to 5; chunk
-// Q13 (check and run as configurations, and what a result holds), part 2,
-// for the configuration's sources, part 3, for `--phases`, and part 5, for
-// `--phases check` as the kernel's check and for `--phases check,run`;
-// chunk Q16 (the capabilities the launchers ship), part 3, for check
-// output and the exit code; chunk Q13, part 6, for `--phases test` and
-// `--phases check,test`; chunk Q13, part 7,
-// for `--check` and the check's findings; chunk Q14 (the commands),
-// part 1, for `launchOnTerminal`). With next/launch/allegro.ts and
+// The terminal's entry to the minimal launcher.
+// With next/launch/allegro.ts and
 // next/launch/node-files.ts, the only files of next/launch/ that touch
 // process and fs.
 //
@@ -41,16 +33,16 @@
 //
 // The target supplies four capabilities: `output` (next/launch/output.ts);
 // `timer` (next/launch/timer.ts), made with the host's real timer
-// (`realClock` of next/launch/clock.ts); `http` (next/launch/http.ts,
-// part 1 of Q16), made with the host's `fetch` (`fetchTransport`); and
-// `report` (next/launch/report.ts, part 3 of Q16), the check-output
+// (`realClock` of next/launch/clock.ts); `http` (next/launch/http.ts),
+// made with the host's `fetch` (`fetchTransport`); and
+// `report` (next/launch/report.ts), the check-output
 // capability, made with the terminal's sink (`terminalReport`). Its pure
 // primitives are the shipped ones, `shipped` of next/prims/index.ts.
 //
 // The configuration is resolved from its sources by `resolve` of
 // next/tools/configuration.ts, which reads nothing itself; this file reads
 // the sources and hands them in (`resolveOnTerminal`). No setting comes
-// from the environment (the maintainer, 2026-11-23 and 2026-11-25).
+// from the environment.
 // `npm run launch` takes a saved program and no project, so it has two
 // sources, highest first:
 //   - the command line: `--steps <n>` sets the step budget,
@@ -116,10 +108,10 @@
 // `--restore <builder>` is reserved to the command line by the decision
 // and is not built.
 //
-// The kernel. The kernel stream provides the factory at KERNEL_MODULE,
+// The kernel. The factory is at KERNEL_MODULE,
 // exporting `createKernel` (next/kernel/interface.ts gives its type,
 // `CreateKernel`). The entry makes its kernel by it, and the result names
-// the kernel's variant (`restsOn.kernel`). Until that file exists the entry
+// the kernel's variant (`restsOn.kernel`). Where that file does not exist the entry
 // prints one line saying so and exits 2. It never loads the stand-in
 // kernel of the launcher's tests.
 
@@ -141,7 +133,7 @@ import { collector, messageLine, report, type ReportMessage, type ReportSink } f
 import { testLines, testMessages } from "./test-output.js";
 import { findingMessage, shippedChecks, shippedSource } from "./checks.js";
 
-/** Where the kernel stream provides the kernel factory, relative to the repository root. */
+/** Where the kernel factory is, relative to the repository root. */
 export const KERNEL_MODULE = "next/kernel/create.ts";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
@@ -236,8 +228,7 @@ export interface TerminalConfiguration {
  * An entry that reads a text passes `readsText`: the launcher then also
  * gives the default language (`byDefault`: the launcher's, or the one the
  * entry is named after), and a language's name that is no language
- * is a finding, before anything is read (chunk Q11 (a text in the standard
- * language, read by the engine)).
+ * is a finding, before anything is read.
  */
 export function resolveOnTerminal(commandLine: Settings, file?: Settings, refuse: (findings: readonly string[]) => never = failFindings, readsText = false, byDefault: Language = DEFAULT_LANGUAGE): TerminalConfiguration {
   const r = resolve({
@@ -285,7 +276,7 @@ export function testTarget(sink: ReportSink): Target {
 }
 
 /**
- * Runs a saved program, as parsed JSON, on the kernel stream's kernel,
+ * Runs a saved program, as parsed JSON, on the kernel of KERNEL_MODULE,
  * with the configuration resolved and the source of
  * each value, and the terminal's target. Writes each line to stdout and each message of
  * `report` to stderr; on any end but completed, writes the reason to

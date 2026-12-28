@@ -1,21 +1,12 @@
-// What five mends make true. Each test was to do until its mend was made. All five are made
-// (chunks A1, A2 and A3 of docs/plans/harness-decided-trials.md) and hold as tests.
+// Five things that hold of the shipped primitives and of the harness of
+// their reference definitions.
 //
-// Whose: the kernel stream (lane R). The oracle of the first of the
-// harness-decided trials, docs/plans/harness-decided-trials.md, chunk A0,
-// delivered under the book pass with the maintainer's gate. The trial's
-// working agents do not change this file: it
-// is outside the trial's boundary.
-//
-// Three mends are of a primitive's host code, ruled on 2026-12-02 from the
-// questions the reference-definitions trial parked: `bits.int` refuses a
+// Three are of a primitive's host code: `bits.int` refuses a
 // structure; `text.int` refuses a byte order mark; a float operation whose
 // answer is not a number gives one bit pattern. Two are of the harness of
 // next/prims/reference.ts: a definition that runs out of the host's stack is
 // told apart from one that runs out of steps; and the text primitives are
 // checked on a text of thirty thousand bytes.
-//
-// A test marked to-do fails today and the suite does not count it.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -44,7 +35,7 @@ function gives(name: string, args: (kernel: ReturnType<typeof createKernel>) => 
 
 test("bits.int refuses a structure, as every other primitive does", () => {
   assert.equal(gives("bits.int", (k) => [k.structure([])]), "refused");
-  // What it answered before, it answers still.
+  // Bits of at most 64 it answers, and longer bits it refuses.
   assert.equal(gives("bits.int", (k) => [k.bits(bytes("ff"))]), "00000000000000ff");
   assert.equal(gives("bits.int", (k) => [k.bits(bytes("010203040506070809"))]), "refused");
 });
@@ -52,7 +43,7 @@ test("bits.int refuses a structure, as every other primitive does", () => {
 test("text.int refuses a text that begins with a byte order mark", () => {
   assert.equal(gives("text.int", (k) => [k.bits(bytes("efbbbf3132"))]), "refused");
   assert.equal(gives("text.int", (k) => [k.bits(bytes("efbbbf"))]), "refused");
-  // The mark in the middle was refused before, and is still.
+  // The mark in the middle is refused too.
   assert.equal(gives("text.int", (k) => [k.bits(bytes("31efbbbf32"))]), "refused");
   assert.equal(gives("text.int", (k) => [k.bits(bytes("3132"))]), "000000000000000c");
   assert.equal(gives("text.int", (k) => [k.bits(bytes("2d3132"))]), "fffffffffffffff4");
@@ -76,13 +67,13 @@ test("a float operation whose answer is not a number gives one bit pattern, what
       assert.equal(op(name, x, ONE), NAN, `${name}(${x}, 1)`);
       assert.equal(op(name, ONE, x), NAN, `${name}(1, ${x})`);
     }
-    // Both are, with different bits, in both orders; and many times over, since the answer changed as the code ran.
+    // Both are, with different bits, in both orders; and many times over, since the host's own bits for the answer vary as the engine compiles the code.
     for (let i = 0; i < 300; i++) {
       assert.equal(op(name, others[0], others[1]), NAN, `${name}, turn ${i}`);
       assert.equal(op(name, others[1], others[0]), NAN, `${name}, turn ${i}, turned`);
     }
   }
-  // A number is still the number it was.
+  // An answer that is a number keeps its own bits.
   assert.equal(op("float.add", ONE, ONE), "4000000000000000");
   // Changing a sign is no such operation: it changes the first bit and keeps the rest, of any float.
   for (const [x, turned] of [[NAN, "fff8000000000000"], ["fff8000000000000", NAN], ["7ff8000000000001", "fff8000000000001"], [ONE, "bff0000000000000"]])

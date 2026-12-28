@@ -1,12 +1,9 @@
 // Tests of the harness of the reference definitions, and of every
 // definition written.
 //
-// Whose: the kernel stream (lane R). Chunk T0 of
-// docs/plans/reference-definitions-trial.md; outside the trial's boundary.
-//
 // The harness is tested on primitives made for the test, so that each
 // thing it checks is shown to fail where it should, whatever definitions
-// are written. The last test is the one the trial moves: every definition
+// are written. The last test holds the definitions: every definition
 // written agrees with its primitive on the suite's sample of lists.
 
 import { test } from "node:test";
@@ -154,7 +151,7 @@ test("only a text of the definitions' directory is read", () => {
   assert.equal(readDefinitions("next/ext/lib/engine.alg"), undefined);
 });
 
-// ---- The definitions written. This is the test the trial moves.
+// ---- The definitions written.
 
 test("every reference definition written agrees with its primitive on the suite's sample of lists", (t) => {
   const s = score(false);
@@ -166,7 +163,6 @@ test("every reference definition written agrees with its primitive on the suite'
 });
 
 // ---- A budget that grows with the list, and the lists the suite's sample leaves out ----
-// Ruled 2026-12-03 (docs/plans/harness-decided-trials.md section 8).
 
 /** A list whose one argument has the bytes from which the suite's sample leaves a list out. */
 const WIDE: Arg[] = [bits(Array.from({ length: MACHINE_ONLY_FROM }, () => 0x80))];

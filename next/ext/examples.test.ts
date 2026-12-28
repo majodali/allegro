@@ -1,6 +1,6 @@
 // The worked examples of `use`, run.
 //
-// Whose: the kernel stream (lane R). The texts of next/ext/examples/ are
+// The texts of next/ext/examples/ are
 // examples of the rules by which a text changes the grammar it is read
 // in, written to be read. A text named `*.main.alg` is a program: it
 // states the lines it writes with `// expect:`, or why it is refused with

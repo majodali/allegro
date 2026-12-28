@@ -1,9 +1,8 @@
 // The two readers of Allegretto, compared.
 //
-// Whose: the kernel stream (lane R). Chunk E7 of docs/plans/book-pass.md
-// section 10: "both readers agree on every program of the corpus". One
-// reader is the bootstrap (next/bootstrap/reader.ts, the acceptance
-// stream's, called here and not changed). The other is the engine written
+// Both readers agree on every program of the corpus. One
+// reader is the bootstrap (next/bootstrap/reader.ts, called here).
+// The other is the engine written
 // in Allegretto with Allegretto's grammar (next/ext/lib/allegretto.alg).
 //
 // Each reader's tree of a text is written as one text, in one form

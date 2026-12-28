@@ -1,9 +1,8 @@
 // A text read as the standard language, which whoever begins the reading names.
 //
-// Whose: the kernel stream (lane R). Chunks N1, N2b and N2d of
-// docs/plans/book-pass.md section 7. The standard language is one
-// notation over Allegretto's grammar, handed by whoever begins a reading
-//. The notation is
+// The standard language is one
+// notation over Allegretto's grammar, handed by whoever begins a reading.
+// The notation is
 // next/ext/standard/lib/standard.alg: each form gives a call of a function of
 // that module. The
 // functions there are the least that lets a program run; the types
@@ -34,8 +33,8 @@ const reading = (file: string): string | undefined => {
 const withText = (file: string): string | undefined => (file === `${DIR}/standard.alg` ? fs.readFileSync(`${STANDARD}/standard.alg`, "utf8") : reading(file));
 const told = (r: Ran): string => JSON.stringify({ lines: r.lines, findings: r.findings, refuted: r.refuted });
 
-// A loading that reads the standard module's text builds the language, which takes more than a minute (measured
-// 2026-12-16: 17.4 million steps). One such loading serves the tests that ask only what one loading did; it is
+// A loading that reads the standard module's text builds the language, which takes more than a minute (measured:
+// 17.4 million steps). One such loading serves the tests that ask only what one loading did; it is
 // made once, by the first test that asks. A test that needs a loading of its own still makes it. The tests of
 // whoever is told of each module made build the language twice more, and are in next/ext/standard-told.test.ts,
 // a file of their own, so that the gate runs them beside these (next/tools/test-shard.ts).
@@ -101,7 +100,7 @@ test("a language that names no module, or a value that is no notation, is a find
   assert.match(wrong.findings[0], /is no notation: a notation is a list of changes to a grammar/, told(wrong));
 });
 
-// ---- The forms that add a rule (chunk N2d of docs/plans/book-pass.md) ----
+// ---- The forms that add a rule ----
 
 /** A text read as the standard language, beside the programs. */
 const inStandard = (text: string): Ran => runFile(`${DIR}/n2d.alg`, (file) => (file === `${DIR}/n2d.alg` ? text : reading(file)), {}, undefined, LANGUAGE);
@@ -133,7 +132,7 @@ test("`error e` and `F of v` take one operand, as a sign before an operand does"
   assert.deepEqual([whole.lines, whole.findings], [["ab"], []], told(whole));
 });
 
-// ---- What a loading reads, and how often (chunk N2e of docs/plans/book-pass.md) ----
+// ---- What a loading reads, and how often ----
 
 test("a loading reads the language's own text once, though the notation and the program's forms both need its module", () => {
   // In a directory of its own, so that no language kept by another test is asked after: the texts are a
@@ -154,7 +153,7 @@ test("the text of Allegretto's own functions is not read again at each loading: 
   assert.ok(r.steps < 100_000, `${r.steps} steps`);
 });
 
-// ---- A language kept between loadings (chunk N2e, second half) ----
+// ---- A language kept between loadings ----
 
 test("a language is kept between loadings: a second text in it is loaded without its text being read by the engine again", () => {
   const short = (line: string) => (file: string) => (file === `${DIR}/kept.alg` ? `capability output\nimport standard\noutput.write(standard.type_of(${line}).name)\n` : reading(file));
@@ -185,7 +184,7 @@ test("a language that is refused is not kept: each loading finds the refusal", (
   }
 });
 
-// By the maintainer's ruling of 2026-12-04 on PR #415: `none` is the standard language's word and not
+// `none` is the standard language's word and not
 // Allegretto's. The standard module is written in Allegretto and binds the name.
 test("`none` is a name in Allegretto, and in the standard language the one value of the type None", () => {
   const texts: Record<string, string> = {
@@ -202,7 +201,7 @@ test("`none` is a name in Allegretto, and in the standard language the one value
   assert.deepEqual([valued.findings, valued.lines], [[], ["None"]], told(valued));
 });
 
-// ---- The standard language shipped built (chunk N2f of docs/plans/book-pass.md) ----
+// ---- The standard language shipped built ----
 
 test("the standard module ships built: a program read as the standard language is given it with no text of it read", () => {
   const read: string[] = [];
@@ -227,7 +226,7 @@ test("a first loading in the standard language pays for no reading of the langua
   assert.ok(l.steps() - before < 1_500_000, `${l.steps() - before} steps`);
 });
 
-// ---- Reserved words and supplied names (ruled 2026-12-04) ----
+// ---- Reserved words and supplied names ----
 
 test("each language reserves only its own words: the standard language's seven are names in a text of Allegretto", () => {
   const words = ["when", "is", "of", "and", "error", "instanceof", "subtypeof"];
@@ -245,7 +244,7 @@ test("a supplied name is resolved where the form is defined: a text that binds `
   const half = "half(n: Int): Int => n / 2\noutput.write(standard.shown(half(10)))\n";
   const plain = inStandard(head + half);
   assert.deepEqual([plain.findings, plain.refuted, plain.lines], [[], undefined, ["5"]], told(plain));
-  // Before the ruling the second text was refuted: its own `then` gave the claim and not the body.
+  // The text's own `then` does not stand in for the form's: the body is given, and not the claim.
   const bound = inStandard(`${head}then(a, b) => a\nclaim(a) => a\n${half}`);
   assert.deepEqual([bound.findings, bound.refuted, bound.lines], [[], undefined, ["5"]], told(bound));
   // The claims are still made: an argument of another type is refuted, with the text's own `claim` bound or not.
@@ -254,7 +253,7 @@ test("a supplied name is resolved where the form is defined: a text that binds `
 });
 
 // The host holds the reading of the first text loaded in a language, and every later text in it is read
-// after that one (docs/plans/reading-once.md section 3.4): what the two share from their first byte is
+// after that one: what the two share from their first byte is
 // taken, and not read again. Each program means what it means alone.
 test("a program that begins as the first one loaded in its language reads the lines they share once, and runs the same", () => {
   const shared = Array.from({ length: 16 }, (_, i) => `after${i}(a: Int, b: Int): Int => a + b + ${i}\n`).join("");
@@ -272,7 +271,7 @@ test("a program that begins as the first one loaded in its language reads the li
   assert.deepEqual([first.lines, sharing.lines, apart.lines, changed.lines], [["4"], ["5"], ["5"], ["23"]]);
   assert.deepEqual([first.findings, sharing.findings, apart.findings, changed.findings], [[], [], [], []]);
   assert.deepEqual([wrong.lines, wrong.findings.map((f) => f.replace("zz_after", "zz_alone")), wrong.refuted], [wrongAlone.lines, wrongAlone.findings, wrongAlone.refuted]);
-  // Loose: a count of steps is a measure of speed. Measured 2026-12-17 for twenty such lines: 293,575 steps read after, 1,050,699 alone.
+  // Loose: a count of steps is a measure of speed. Measured for twenty such lines: 293,575 steps read after, 1,050,699 alone.
   assert.ok(sharing.steps < 0.6 * apart.steps, `sharing its first lines: ${sharing.steps} steps; sharing none: ${apart.steps}`);
   assert.ok(changed.steps > sharing.steps && changed.steps < apart.steps, `with a line changed: ${changed.steps} steps; sharing all ${sharing.steps}, none ${apart.steps}`);
 });
@@ -291,7 +290,7 @@ test("lines that hold a text with parts in braces are shared as other lines are,
   const after = [first, sharing, stopped, longer, marked];
   assert.deepEqual(after.map((r) => [r.lines, r.findings, r.refuted]), alone.map((r) => [r.lines, r.findings, r.refuted]));
   assert.deepEqual([sharing.lines, stopped.lines, longer.lines, marked.lines], [["v1 {x} and 3."], ["v1 {x} and 3.1"], ["v1 {x} and 3.!"], ["v1 {x} and 3\\"]]);
-  // Loose: a count of steps is a measure of speed. Measured 2026-12-17: 247,529 steps read after and 1,054,274
+  // Loose: a count of steps is a measure of speed. Measured: 247,529 steps read after and 1,054,274
   // alone; with the run saying nothing, 853,645 and 1,573,545.
   assert.ok(sharing.steps < 0.4 * alone[1].steps, `sharing its first lines: ${sharing.steps} steps; read alone: ${alone[1].steps}`);
 });

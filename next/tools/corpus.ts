@@ -1,5 +1,4 @@
-// The acceptance corpus (docs/plans/rebuild-acceptance.md §1 "Case" and
-// "Class"): `next/corpus/cases.json` holds one case per pinned output line
+// The acceptance corpus: `next/corpus/cases.json` holds one case per pinned output line
 // of the programs under next/corpus/programs/ and one per test the
 // replaced implementation's suite registered, one case per line. A case
 // carries its class (survives, changes, detail), the ruling and new result
@@ -331,7 +330,7 @@ export function holdsCondition(r: Record<string, unknown>): boolean {
 
 /**
  * What is wrong with a case's recorded fields. `programs` and `asserts`
- * were recorded once, on 2026-12-23, from a run of the suite the tag
+ * were recorded once, from a run of the suite the tag
  * `present-tree` holds: each text a test had that tree evaluate, with the value it
  * printed or the message it stopped with, and what each assertion of the
  * test expected. Nothing rewrites them; the check holds their form.

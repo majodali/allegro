@@ -1,6 +1,6 @@
-// The new tree's typecheck (B-196 (the rebuild's acceptance side)): runs the
+// The new tree's typecheck: runs the
 // gate's compiler once for every `next/<dir>/tsconfig.json`, so a directory
-// a stream adds with its own tsconfig is checked without a change here.
+// added with its own tsconfig is checked without a change here.
 //
 //   npm run typecheck:next
 //   npx tsx next/tools/typecheck.ts

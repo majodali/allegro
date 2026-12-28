@@ -1,15 +1,9 @@
 // What each walk that keeps its own stack reads, and in what order.
 //
-// Whose: the kernel stream (lane R). Chunk K21 of docs/plans/book-pass.md,
-// by the maintainer's rulings of 2026-12-03 on trial B
-// (docs/plans/harness-decided-trials.md section 8).
-//
 // next/kernel/deep-walks.test.ts holds that these walks reach the bottom of
-// a value nested deeply. It does not hold which parts a walk reads. The
-// workers of trial B put faults into the mended walks, and the tests of
-// that day let most of them through. Each test here is small and names the
-// part it holds; each was shown to fail with the fault it is for, on a copy
-// of the tree.
+// a value nested deeply. It does not hold which parts a walk reads.
+// Each test here is small and names the part it holds, and fails with the
+// fault it is for.
 //
 // The walks of next/kernel/core.ts are called there. Those inside the
 // machine are reached through `specialize`, in next/ext/walks.test.ts.

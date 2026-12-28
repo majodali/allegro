@@ -1,6 +1,6 @@
 // realises: test:async-futures:async: delay resolves and propagates to dependents
 // y = x waits while x does. When the timer answers, x is filled and y,
-// which waited on it, is evaluated again. delay is the present tree's,
+// which waited on it, is evaluated again. delay is
 // written over the timer: 0 after n milliseconds.
 capability output
 capability timer

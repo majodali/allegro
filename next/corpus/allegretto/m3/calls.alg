@@ -1,6 +1,6 @@
-// The functions, lambdas and closures of the present tree's
-// src/test/base.ts, src/test/grammar2-language.ts and
-// src/test/types-battery.ts. Each present text is an inner block, so each
+// Functions, lambdas and closures.
+//
+// Each case's text is an inner block, so each
 // may bind its function again; its value is printed. The text of the case
 // grammar2/base: function definition and call is the block simple.
 // realises: test:base:simple function

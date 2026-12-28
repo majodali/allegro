@@ -8,8 +8,6 @@
 //
 // The words of a line about the specializer are next/ext/trace.ts's: this file calls it, so one file words
 // them. The words of the other kinds are this file's.
-//
-// Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
 import type { Kernel, Observed, Place, Specializing, Value } from "../kernel/interface.js";
 import { tracer } from "../ext/trace.js";
@@ -28,8 +26,8 @@ export interface RecorderOptions {
 export interface Recorder {
   readonly observer: (seen: Observed, k: Kernel) => void;
   /**
-   * The recording as it now stands. It may be asked for while the run is under way (a live session, chunk
-   * T4): the recording then holds what was told so far, and shares its lists with the recorder, which goes
+   * The recording as it now stands. It may be asked for while the run is under way (a live session):
+   * the recording then holds what was told so far, and shares its lists with the recorder, which goes
    * on adding to them.
    */
   finish(ended: Ended): Recording;
@@ -358,10 +356,10 @@ export function recorder(textOf: (source: string) => string | undefined, program
     if (d.what === "sent") facts("applies", d.applies);
     if (d.what === "instance") facts("knows", d.knows);
     if (d.what === "again" || d.what === "done") facts("gives", d.gives);
-    // "lapsed" closes a "learnt" and names the same condition (the kernel stream's pull request #518).
+    // "lapsed" closes a "learnt" and names the same condition.
     if ("condition" in d) value("condition", d.condition);
     if (d.what === "used") facts("fact", [d.fact]);
-    // The body an instance left, and the function a specialization made (the kernel stream's pull request #523).
+    // The body an instance left, and the function a specialization made.
     const left = (d as { readonly left?: Value }).left;
     const made = (d as { readonly made?: Value }).made;
     if (left !== undefined) value("left", left);

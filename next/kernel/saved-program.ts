@@ -1,9 +1,5 @@
 // The data form of a saved program, first and second versions.
 //
-// One of the three contracts between the two streams of the rebuild
-// (docs/plans/rebuild.md §8 rule 2): a change to this file is a pull
-// request of its own, merged by the maintainer.
-//
 // What it realises, from docs/ruled-decisions.md:
 //   "A saved program is a recorded sequence of interface calls"
 //   "A saved program names what it needs by content hash"
@@ -23,8 +19,7 @@
 // line so two records can be compared line by line; any JSON layout is
 // valid.
 //
-// The second version adds two things, after the rulings of 2026-11-15
-// on identity and on strength:
+// The second version adds two things:
 //   - `keys`: how many of the module function's first parameters are key
 //     slots. A record never holds a key. Loading has the kernel make the
 //     module's keys from the content of the function, so the same record
@@ -68,8 +63,8 @@ export type Node =
   | { readonly k: "expression"; readonly fn: Ref; readonly args: readonly Ref[]; readonly at?: Place }
   /**
    * A composed function. A structure, an application and a function may each say where it
-   * was written, in `at` (added 2026-11-22, and optional: a record without it loads as
-   * before). A place is no part of a module's identity.
+   * was written, in `at` (optional: a record without it loads all
+   * the same). A place is no part of a module's identity.
    */
   | { readonly k: "function"; readonly params: readonly Ref[]; readonly body: Ref; readonly at?: Place }
   /** One of the kernel's own primitives, by name. */
