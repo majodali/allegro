@@ -1,8 +1,6 @@
 // The platform's modules, built by the engine from their own texts.
 //
-// Whose: the kernel stream (lane R). Chunk E10 of docs/plans/book-pass.md
-// section 10: "the engine's own text read by the engine gives the
-// engine".
+// The engine's own text read by the engine gives the engine.
 //
 //   npx tsx next/ext/build.ts            every module of the platform
 //   npx tsx next/ext/build.ts set map    those named, and what they import

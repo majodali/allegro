@@ -1,6 +1,6 @@
-// An indented block as a function's body, from the present tree's
-// src/test/base.ts and src/test/grammar2-language.ts. The second is an
-// inner block, so it may bind f again.
+// An indented block as a function's body.
+//
+// The second is an inner block, so it may bind f again.
 // realises: test:base:indentation block in function body
 // realises: test:grammar2-language:grammar2/std: block expression as function body
 capability output

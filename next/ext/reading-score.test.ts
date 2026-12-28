@@ -1,22 +1,19 @@
-// The engine's readings are the ones kept: the oracle of trial C, held by the suite.
+// The engine's readings are the ones kept, held by the suite.
 //
-// Whose: the kernel stream (lane R). Chunk C0 of
-// docs/plans/harness-decided-trials.md section 11. next/ext/reading-score.ts
+// next/ext/reading-score.ts
 // reads each text of next/ext/reading/texts.json and writes what the
 // engine gives as one text: every part of the tree, in its order, with
 // every place, or the refusal with its words. A reading that loses a
 // part, changes an order or moves a place differs from the one kept.
-// Of fourteen faults put into the engine's own texts, on a copy of the
-// tree, eleven were caught here. The other three are in parts neither
-// language reads through, and the engine's own tests caught them
-// (next/ext/ext.test.ts). The record of chunk C0 lists all fourteen.
+// Parts of the engine that neither language reads through are not held
+// here: the engine's own tests hold them (next/ext/ext.test.ts).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import { keptAt, listed, readings } from "./reading-score.js";
 
-/** The files a worker of trial C may change: no text of the list is one. */
+/** The engine's own texts, which change when the engine is made quicker: no text of the list is one. */
 const BOUNDARY = ["engine", "grammar", "reader", "levels", "flat", "offside", "class", "map", "set", "names"].map((n) => `next/ext/lib/${n}.alg`);
 
 test("the list of texts: each is there, none is a file trial C may change, and each has a tree kept", () => {

@@ -1,10 +1,8 @@
 // Makes the trace page of a recording: one self-contained .html file.
 //
-// The page's code (page/main.ts and what it imports) is bundled by esbuild, which the project already has
-// for the present tree's web bundle. The style sheet and the recording are put in the same file, so the
+// The page's code (page/main.ts and what it imports) is bundled by esbuild, which the project already has.
+// The style sheet and the recording are put in the same file, so the
 // page opens from disk with nothing beside it and asks nothing of a network.
-//
-// Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -27,8 +25,8 @@ function script(): string {
 const escaped = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 /**
- * The page of a recording, as the text of an .html file. With `live`, the page of a live session (chunk
- * T4): it holds the recording so far and asks the server it came from for the steps that go beyond it.
+ * The page of a recording, as the text of an .html file. With `live`, the page of a live session:
+ * it holds the recording so far and asks the server it came from for the steps that go beyond it.
  */
 export function page(r: Recording, live?: LiveStart): string {
   const style = fs.readFileSync(path.join(HERE, "page/style.css"), "utf8");

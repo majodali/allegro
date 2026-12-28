@@ -196,7 +196,7 @@ test("the kernel primitives Allegretto names: then, attempt, describe and build"
   const [first, second, attempted, built] = seen(r);
   assert.deepEqual([textOf(r.k, first), textOf(r.k, second), textOf(r.k, built)], ["first", "second", "built"]);
   // What an attempt answers is the kernel's to state, and its own tests hold
-  // it (ruled 2026-11-19: the value itself, or a failure). This test holds
+  // it (the value itself, or a failure). This test holds
   // what the emitter owes: `attempt` is written as the kernel's primitive of
   // that name, the run goes on past it, and the call answers something.
   assert.ok(emitted(text).nodes.some((n) => n.k === "kernel" && n.name === "attempt"), "the record names the kernel primitive attempt");
@@ -556,11 +556,11 @@ test("refuse, assume and undecided are the kernel's primitives of those names", 
   assert.equal(w.refuted, false);
 });
 
-// ── Six names ruled on 2026-11-25 ─────────────────────────────────────
+// ── Six names beside those of forms.md ────────────────────────────────
 //
-// The maintainer ruled that the emitter writes the shipped primitives
+// The emitter writes the shipped primitives
 // text.byte, text.span, text.starts and text.until, and the kernel
-// primitives specialize and sample. forms.md does not state them yet.
+// primitives specialize and sample. forms.md does not state them.
 
 test("text.byte, text.span, text.starts and text.until are the shipped primitives of those names: the record needs each by its hash and applies it", () => {
   const names = ["text.byte", "text.span", "text.starts", "text.until"];
@@ -723,7 +723,7 @@ test("a module with no export yields all its bindings, keyed by the symbols of t
   assert.deepEqual(some.k.entriesOf(some.value).map(([key]) => some.k.symbolName(key as Value)), ["f"]);
 });
 
-// ── Imports (part 5) ──────────────────────────────────────────────────
+// ── Imports ───────────────────────────────────────────────────────────
 
 /**
  * Emits each imported text in order, each with the ones before it to
@@ -841,10 +841,10 @@ test("an import's findings: no pair supplied; a name it declares that nothing su
   assert.equal(emit("import lib with n: 1 without output", imports).ok, true);
 });
 
-// What the emitter writes is checked against the kernel of this base,
-// without failing when the kernel stream supplies more: the kernel is lane
-// R's, and a new primitive there must not fail this stream's test. The test
-// turns to a todo and names what the emitter does not write yet.
+// What the emitter writes is checked against the kernel, without failing
+// when the kernel has more: a new primitive there does not fail this
+// test. The test turns to a todo and names what the emitter does not
+// write.
 test("what waits, against the kernel on this base: a thing the kernel now has is named as work for the emitter", (t) => {
   const k = createKernel();
   const owed: string[] = [];

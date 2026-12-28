@@ -1,6 +1,6 @@
 // realises: test:async-futures:async: multiple independent futures
 // a and b wait at once, on two waits of the timer, and both are filled.
-// The line after them runs while both wait. delay is the present tree's,
+// The line after them runs while both wait. delay is
 // written over the timer.
 capability output
 capability timer

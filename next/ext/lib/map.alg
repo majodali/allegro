@@ -1,8 +1,8 @@
 // A map from whole numbers to values, written in Allegretto.
 //
-// Whose: the kernel stream (lane R). What the parser engine stands on:
-// it keeps what it has tried in one of these (docs/plans/book-pass.md
-// section 10.4).
+// What the parser engine stands on:
+// it keeps what it has tried
+// in one of these.
 //
 // Allegretto has structures and nothing that is changed in place. So a
 // map is a tree, and storing a value makes a new map that shares all of

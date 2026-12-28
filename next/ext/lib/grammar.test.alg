@@ -56,8 +56,8 @@ claim(g.start == `s && g.rules.s.op == `seq && count(g.rules.s.items) == 2)
 claim(g.rules.s.items[0].name == `w && g.rules.s.items[1].item.op == `alt)
 claim(!g.rules.s.items[1].item.items[1].holds)
 
-// (Until 2026-12-04 the state was one value, set by `with_state`, and these claims held it as 7. It is now
-// parts by name, added by `with_part`; the claims hold the same of a part named `count`.)
+// The state is parts by name, added by `with_part`:
+// the claims below hold a part named `count`.
 // A grammar begins with no part of a state, no space and no reserved word.
 claim(count(g.state) == 0 && count(g.reserved) == 0 && !g.space_reads && g.space(t, 3, "") == 0)
 // Each of the three is given by a function that leaves the rest as it was.

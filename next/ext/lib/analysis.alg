@@ -1,7 +1,7 @@
 // An analysis of a grammar, written in Allegretto.
 //
-// Whose: the kernel stream (lane R). Two of the four things that make
-// the engine fast (docs/plans/book-pass.md section 10.4): what cannot
+// Two of the four things that make
+// the engine fast: what cannot
 // match is not tried, and only what pays is remembered.
 //
 // `prepared(g)` reads a grammar (grammar.alg) and gives the same grammar
@@ -154,7 +154,7 @@ noted(met, once, kept) =>
 // A rule is remembered where it is shared and does not touch the state.
 // The rule of a line, the item of lines read in turns, is remembered
 // too, so that a reading made after another can take the lines the two
-// texts share (docs/plans/reading-once.md §3.3). Where it touches the
+// texts share. Where it touches the
 // state, what is remembered is its reading in the state the grammar
 // begins with, and holds for that state alone: `begun` on its `ref`.
 // `line` on a `ref` says its rule is remembered for this alone: a

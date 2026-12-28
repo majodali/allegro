@@ -1,7 +1,6 @@
 // The engine and the loader, built: the platform's modules as records.
 //
-// Whose: the kernel stream (lane R). Chunk E10 of docs/plans/book-pass.md
-// section 10. Decision: "The platform's parser engine ships already
+// Decision: "The platform's parser engine ships already
 // built": nothing has to be parsed before a parser exists.
 //
 // The platform's modules are the texts of next/ext/lib/: the engine, the
@@ -17,7 +16,7 @@
 //
 //   by the bootstrap    its driver reads the texts and emits the records
 //                       (about a second); this is how the first set is
-//                       made, until the bootstrap goes in chunk E11
+//                       made
 //   by the engine       `npx tsx next/ext/build.ts`: the loader, started
 //                       from the records there are, loads every text
 //                       with the engine and each module is saved as it

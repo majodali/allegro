@@ -1,10 +1,4 @@
-// Tests of a configuration from its sources (B-196 (the rebuild's
-// acceptance side), chunk Q13 (check and run as configurations, and what a
-// result holds), part 2, part 3 for the setting `phases`, and part 5 for
-// check as a check phase and for check then run; chunk Q16
-// (the capabilities the launchers ship), part 3, for the check
-// capabilities; chunk Q13, part 6, for the test phase; chunk Q13, part 7,
-// for the setting `check`): `resolve`,
+// Tests of a configuration from its sources: `resolve`,
 // `shapeOf` and `readProjectFile` of
 // next/tools/configuration.ts, and the result's list
 // of sources from the launcher (next/launch/launcher.ts). Run by
@@ -255,7 +249,7 @@ test("a run's result names the source of each value of its configuration: values
   assert.deepEqual(JSON.parse(JSON.stringify(result)), result, "the list is plain data");
 });
 
-// ── The setting phases (chunk Q13, part 3) ────────────────────────────
+// ── The setting phases ────────────────────────────────────────────────
 
 const CEILING3: Settings = { ceiling: ["output", "timer"] };
 
@@ -319,7 +313,7 @@ test("the resolver reaches no host API", () => {
   assert.match(source, /export function resolve\(sources: Sources\): Resolved/);
 });
 
-// ── The check capabilities (chunk Q16, part 3) ────────────────────────
+// ── The check capabilities ────────────────────────────────────────────
 
 test("check supplies the check capabilities the ceiling grants, report alone today, and no other", () => {
   assert.deepEqual([...CHECK_CAPABILITIES], ["report"]);
@@ -335,7 +329,7 @@ test("check supplies the check capabilities the ceiling grants, report alone tod
   assert.deepEqual(shapeOf(["check"], undefined, undefined, ["output", "http"]), { ok: true, shape: { phases: [{ name: "check", check: true, capabilities: [] }] } });
 });
 
-// ── The test phase (chunk Q13, part 6) ────────────────────────────────
+// ── The test phase ────────────────────────────────────────────────────
 
 test("the setting phases: test is one test phase that supplies every capability of the ceiling and the inputs, and check, test is the check and then that phase", () => {
   assert.deepEqual(TEST_PHASE_VALUES.map((v) => [...v]), [["test"], ["check", "test"]]);
@@ -378,7 +372,7 @@ test("the project's file sets the phases test, and a flag replaces it", () => {
   assert.equal(over.configuration.phases, undefined);
 });
 
-// ── The setting check (chunk Q13, part 7) ─────────────────────────────
+// ── The setting check ─────────────────────────────────────────────────
 
 test("the setting check: each of the four from each source, each resolved by itself, and the source of each named", () => {
   const values = { arguments: "off", uncalled: "off", unread: "on", waiting: "warning" } as const;

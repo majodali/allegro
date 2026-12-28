@@ -4,7 +4,7 @@
 // specializer did (the kind "specializing") and writes each as one line, indented by how many
 // specializations and instance bodies are open, with the place in the program's text and the steps spent.
 //
-// Whose: the kernel stream (lane R). `show-trace.ts` prints a trace; `trace.test.ts` holds its form.
+// `show-trace.ts` prints a trace; `trace.test.ts` holds its form.
 
 import { existsSync, readFileSync } from "node:fs";
 

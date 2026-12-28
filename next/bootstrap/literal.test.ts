@@ -1,6 +1,5 @@
-// Tests of the reader of an Allegretto literal as plain data (B-196 (the
-// rebuild's acceptance side), chunk Q7 (the minimal launcher and the output
-// capability), part 3): `readLiteral` of next/bootstrap/literal.ts. Run by
+// Tests of the reader of an Allegretto literal as plain data:
+// `readLiteral` of next/bootstrap/literal.ts. Run by
 // `npm run test:next`.
 
 import { test } from "node:test";

@@ -1,6 +1,4 @@
-// The HTTP capability (B-196 (the rebuild's acceptance side), chunk Q16
-// (the capabilities the launchers ship), part 1,
-// docs/plans/rebuild-acceptance.md §5).
+// The HTTP capability.
 //
 // What it realises, from docs/ruled-decisions.md:
 //   "A capability is a named set of effectful primitives"
@@ -9,11 +7,11 @@
 //   "A late answer or its failure fills a cell as plain data"
 //   "A failure a program can handle is plain data of one shape"
 //
-// The names and shapes are this stream's proposal: no decision names the
+// No decision names the
 // capability for HTTP, its parts, or the shape of a request and an
-// answer. The maintainer confirmed them on 2026-11-20, for now: the
-// capability is not final, and is to be reworked as it matures. Named
-// then: request and answer bodies that are streamed; arguments checked
+// answer. The
+// capability is not final, and is to be reworked as it matures. To
+// come: request and answer bodies that are streamed; arguments checked
 // more closely against the HTTP standard, a body on a GET refused among
 // them; more transports and protocols. The capability is `http`, and its
 // one part is `request`.

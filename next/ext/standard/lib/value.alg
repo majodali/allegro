@@ -1,10 +1,10 @@
 // What a value of the standard language carries.
 //
-// Whose: the kernel stream (lane R). As ruled: a value carries one
-// field, `type`, which no primitive hands on. This module holds the
-// field, and is outside the boundary of the fourth harness-decided
-// trial (docs/plans/harness-decided-trials.md section 12): what a value
-// carries is ruled, and no worker changes it.
+// A value carries one
+// field, `type`,
+// which no primitive hands on.
+// This module holds
+// the field.
 import rules
 
 // One field, which no primitive hands on: what a primitive gives carries no type.

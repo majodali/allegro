@@ -1,5 +1,5 @@
-// A typed extension, one of the two speed tests of milestone 3 (B-196 (the
-// rebuild's acceptance side), chunk Q8 (the speed tests of milestone 3)).
+// A typed extension, one of the two speed tests of milestone 3.
+//
 // Values carry a type, written as "Allegretto is a small language for the
 // kernel and nothing else" has it: the check is written out as calls.
 //

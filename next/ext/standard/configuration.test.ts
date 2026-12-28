@@ -1,7 +1,4 @@
 // The usual configuration of the standard language, and the types score.
-//
-// Whose: the kernel stream (lane R). Chunk N3 of docs/plans/book-pass.md
-// section 7, second part.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -21,7 +18,7 @@ test("a program that writes no line above its first prints: it is handed `output
 test("each type handed by name is bound, and is the standard module's type of that name", () => {
   // A type is not yet a value with a type, so two types are not compared with `==`: the types extension's.
   // Each name is asked whether 1 is of it, and the name it gives is the standard module's.
-  // `Any` is handed since 2026-12-08, and 1 is of it as every value is.
+  // `Any` is handed, and 1 is of it as every value is.
   const r = runStandard("config/main.alg", one(`${TYPES.map((t) => `print(1 instanceof ${t})`).join("\n")}\nprint("a" instanceof String)\nx: Int = 1\nprint(x)\n`));
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, [...TYPES.map((t) => String(t === "Int" || t === "Any")), "true", "1"]], told(r));
 });
@@ -49,7 +46,7 @@ test("the types score: the five programs of the slice pin 96 lines, and tests/lo
 });
 
 test("the types score counts a pin only where the line at its place is the line pinned", () => {
-  // tests/types.alg is refuted at `+` on two texts until the trial builds it: the pins before it hold, none after.
+  // tests/types.alg is refuted at `+` on two texts: the pins before it hold, none after.
   const s = scored("next/corpus/programs/tests/types.alg");
   assert.equal(s.pins, 12, JSON.stringify(s));
   assert.ok(s.held >= 3 && s.held <= 12, JSON.stringify(s));

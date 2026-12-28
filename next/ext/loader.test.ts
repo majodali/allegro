@@ -1,7 +1,6 @@
 // The module loader written in Allegretto.
 //
-// Whose: the kernel stream (lane R). Chunk E9 of docs/plans/book-pass.md
-// section 10: "a program of several files runs from its texts". The
+// A program of several files runs from its texts. The
 // loader is next/ext/lib/loader.alg; it reads through the capability
 // `files` and makes modules through the capability `modules`
 // (next/ext/capabilities.ts), and next/ext/run.ts applies what it gives.
@@ -122,8 +121,7 @@ test("the kernel's names a text may write are handed to the loader: `specialize`
 
 // ---- What a text is handed ----
 //
-// By the maintainer's ruling of 2026-12-04:
-// whoever begins a loading says what every text is handed that it does not write. With nothing handed a text
+// Whoever begins a loading says what every text is handed that it does not write. With nothing handed a text
 // declares all it uses.
 
 const HANDED = "capability output\nimport talk\nsay = talk.say\n";

@@ -1,5 +1,4 @@
-// The two speed programs of milestone 3 (B-196 (the rebuild's acceptance
-// side), chunk Q8 (the speed tests of milestone 3)), as the bench and the
+// The two speed programs of milestone 3, as the bench and the
 // test run them: the texts at a chosen size, the lines they must print, and
 // a run on the new kernel. Used by next/corpus/speed/bench.ts and
 // next/corpus/speed/speed.test.ts.

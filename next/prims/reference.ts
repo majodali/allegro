@@ -1,12 +1,5 @@
 // The harness of the reference definitions.
 //
-// Whose: the kernel stream (lane R). Chunk T0 of
-// docs/plans/reference-definitions-trial.md, delivered under the book pass
-// with the maintainer's gate. The trial's working agents do not change this
-// file or next/prims/reference.test.ts: both
-// are outside the trial's boundary, next/prims/reference/**, and the
-// lane lint refuses a pull request of the trial that touches them.
-//
 // Decision: "Every pure primitive the platform ships has a reference
 // definition". A reference definition of a pure primitive is a composed
 // function written in Allegretto that uses kernel primitives and other
@@ -26,8 +19,8 @@
 //      primitive and is found here.
 //   3. On every argument list of the primitive it agrees with the host
 //      code: both give the same bits, or both refuse. The reasons of two refusals are not
-//      compared (ruling R1 of the plan). A definition that does not end
-//      within BUDGET steps on a list does not agree on it (ruling R3).
+//      compared. A definition that does not end
+//      within BUDGET steps on a list does not agree on it.
 //
 // The argument lists are fixed here: edges written out, and values drawn
 // from a seed, so two runs see the same lists. Each list is one the host
@@ -51,7 +44,7 @@ export const DIR = "next/prims/reference";
 export const BUDGET = 2_000_000;
 /**
  * The steps a definition is given for each byte of the list's arguments, where that comes to more
- * than BUDGET: a budget grows with what there is to walk (ruled 2026-12-03, docs/plans/harness-decided-trials.md section 8).
+ * than BUDGET: a budget grows with what there is to walk.
  * By measure: the slowest walk, `text.span` over 30,000 bytes of "a" with the class "az", takes
  * 28,275,391 steps on the machine kernel, which is about 940 for each byte. This is about three
  * and a half times that, so a definition somewhat slower still ends, and one that never ends is

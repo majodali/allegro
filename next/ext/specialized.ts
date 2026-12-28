@@ -1,7 +1,6 @@
 // The engine and the engine specialized over Allegretto's whole grammar, compared.
 //
-// Whose: the kernel stream (lane R). Step 3 of the engine proposal of chunk K16
-// of docs/plans/book-pass.md section 7: the measure of "done". One reader is
+// One reader is
 // the engine with Allegretto's grammar prepared (`engine.parses(p, text)`). The
 // other is what `specialize` makes of that reader. Each text is read by both in
 // one kernel; what each gives is written as one line (the tree by `shown` of

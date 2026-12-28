@@ -1,7 +1,7 @@
 // Reading a text of Allegretto in turns with its grammar.
 //
-// Whose: the kernel stream (lane R). Chunk E8 of docs/plans/book-pass.md
-// section 10. Decisions: "A text can change the grammar it is read in",
+// Decisions:
+// "A text can change the grammar it is read in",
 // "A grammar change reaches to the end of its block", "A notation a text
 // uses can only add".
 //

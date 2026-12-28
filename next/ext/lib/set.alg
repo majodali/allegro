@@ -1,7 +1,7 @@
 // A set of whole numbers, written in Allegretto: a map that stores `true`
 // under each member (next/ext/lib/map.alg).
-//
-// Whose: the kernel stream (lane R).
+
+
 
 import map
 

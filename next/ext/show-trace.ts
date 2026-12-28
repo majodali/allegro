@@ -12,7 +12,7 @@
 // `--case` prints a test said in the one form (`standard/specialization-cases.ts`), by its name:
 // its program, its trace, and what it expects of the trace with whether each is so.
 //
-// Whose: the kernel stream (lane R). The form of a line is `trace.ts`'s.
+// The form of a line is `trace.ts`'s.
 
 import { runFile } from "./run.js";
 import { HANDED, LANGUAGE } from "./standard/configuration.js";

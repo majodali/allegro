@@ -1,6 +1,6 @@
-// Reading a structure's fields with ".", from the present tree's
-// src/test/grammar-legacy.ts. The present test hands each structure to the
-// program through a host extension; here the program binds it.
+// Reading a structure's fields with ".".
+//
+// The program binds each structure it reads.
 // realises: test:grammar-legacy:hybrid parser: dot access resolves from context
 // realises: test:grammar-legacy:hybrid parser: dot access chained
 // realises: test:grammar-legacy:hybrid parser: dot access in arithmetic

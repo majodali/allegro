@@ -1,7 +1,6 @@
 // The two capabilities the module loader is handed.
 //
-// Whose: the kernel stream (lane R). Chunk E9 of docs/plans/book-pass.md
-// section 10. Decision: "The loader reaches files through a capability".
+// Decision: "The loader reaches files through a capability".
 // The loader is next/ext/lib/loader.alg; it declares `files` and
 // `modules`, acquires neither, and performs no other effect.
 //
@@ -27,7 +26,7 @@
 // module's keys come from its content, so whoever makes a module of
 // other content gets other keys.
 //
-// These are the parts as host code. The acceptance stream's launcher has
+// These are the parts as host code. The launcher has
 // the bounded reader of files (next/launch/files.ts) as a host function;
 // `filesRead` takes any reader of that shape.
 

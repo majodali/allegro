@@ -1,10 +1,7 @@
-// The specializer's remaining walks keep stacks of their own: the second
-// half of the oracle of trial B.
+// The specializer's remaining walks keep stacks of their own.
 //
-// Whose: the kernel stream (lane R). Chunk B0 of
-// docs/plans/harness-decided-trials.md section 10; outside the trial's
-// boundary. A worker of the trial does not change this file. The first
-// half, and what a to-do mark means here, is next/kernel/deep-walks.test.ts.
+// The first half of these tests, and what a to-do mark means here, is
+// next/kernel/deep-walks.test.ts.
 //
 // Each program reaches one walk of the machine (next/kernel/machine-rules.ts,
 // next/kernel/machine-specializer.ts) with a value or
@@ -108,16 +105,15 @@ test(`a function that hands a structure nested ${DEEP} levels to a primitive is 
 test(`two expressions nested ${DEEP} levels are known to be the same, as two nested ${SHALLOW} are`, () => {
   const [shallow, deep] = [specialized("keyed", SHALLOW), specialized("keyed", DEEP)];
   assert.equal(shallow.made && deep.made && shallow.same && deep.same, true);
-  // Until 2026-12-05 the function made took two steps for each level: it evaluated both expressions. Equal
-  // expressions are joined since, and it evaluates the one.
+  // Equal expressions are joined: the function made evaluates the one, a step for each level.
   assert.equal(deep.steps - DEEP, shallow.steps - SHALLOW, "the steps beyond one for each level");
 });
 
 test(`what a branch learnt of an expression nested ${DEEP_SAID} levels is said to the function called, as of one nested ${SHALLOW}`, () => {
   const [shallow, deep] = [specialized("said", SHALLOW), specialized("said", DEEP_SAID)];
   assert.equal(shallow.made && deep.made && shallow.same && deep.same, true);
-  // Until 2026-12-14 the function made took eight steps for each level. A call of a function to itself met
-  // under no condition more than its opening was under is opened since, and it takes two.
+  // A call of a function to itself met under no condition more than its opening was under is opened: the
+  // function made takes two steps for each level.
   assert.equal(deep.steps - 2 * DEEP_SAID, shallow.steps - 2 * SHALLOW, "the steps beyond two for each level");
   assert.equal(shallow.steps, 2 * SHALLOW + 26, "the steps where the nesting is shallow");
 });

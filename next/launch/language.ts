@@ -1,18 +1,14 @@
-// The setting `language` (B-196 (the rebuild's acceptance side), chunk
-// Q11 (a text in the standard language, read by the engine)): which
+// The setting `language`: which
 // reader reads a text before it is launched.
 //
-//   allegretto   the bootstrap's driver (next/bootstrap/driver.ts), as
-//                before the setting existed
-//   standard     the kernel stream's engine and loader, in the usual
+//   allegretto   the bootstrap's driver (next/bootstrap/driver.ts)
+//   standard     the engine and loader, in the usual
 //                configuration of the standard language
 //                (next/launch/engine-reader.ts)
 //
 // `DEFAULT_LANGUAGE` is the launcher's default, the language a command
 // reads where no source names one. It is stated here and nowhere else.
-// It is `standard` by the maintainer's ruling of 2026-12-10, built on
-// 2026-12-17 once a check no longer went into the modules shipped with
-// the platform (next/launch/checks.ts). `npm run allegretto`
+// It is `standard`. `npm run allegretto`
 // (next/launch/allegretto.ts) is the command named after the other
 // language, and reads Allegretto where no source names one
 // (`ALLEGRETTO`).

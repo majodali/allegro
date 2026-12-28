@@ -1,6 +1,6 @@
 // realises: test:async-futures:async: chain of dependent futures
 // The case's text: x = delay(10), y = x + 1, print(y). Nothing is printed
-// while x waits; then y is 1. delay is the present tree's, written over
+// while x waits; then y is 1. delay is written over
 // the timer, and print is the output capability's write.
 capability output
 capability timer

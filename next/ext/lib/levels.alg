@@ -1,7 +1,7 @@
 // Levels of binding for signs written between operands.
 //
-// Whose: the kernel stream (lane R). Decision: "Named, partially ordered
-// precedence levels" (docs/plans/book-pass.md section 10).
+// Decision: "Named, partially ordered
+// precedence levels".
 //
 // A level is {name, signs, side, after, before}. `signs` are the texts
 // of its signs. `side` is `left where a row of its signs groups from the

@@ -1,7 +1,7 @@
 // Blocks by indentation, as terminals that read a state.
 //
-// Whose: the kernel stream (lane R). Decision: "Offside rule through
-// stateful indent terminals" (docs/plans/book-pass.md section 10).
+// Decision: "Offside rule through
+// stateful indent terminals".
 //
 // The state is the columns of the blocks being read, the innermost
 // first, each a number of 64 bits: `begun` is the state of a text whose

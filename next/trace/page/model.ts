@@ -3,14 +3,12 @@
 // The page (main.ts) draws; this file decides: which things are shown, which comes next, what a place is
 // called. It is tested in Node (../trace.test.ts) and bundled into the page.
 //
-// Stepping has two scales (the plan's section 1). The fine scale is one trace entry: `step`. The coarse
+// Stepping has two scales. The fine scale is one trace entry: `step`. The coarse
 // scale is the debugger's: `stepLine`, `stepOver`, `stepOut` and `runTo`. Every coarse step is made of fine
 // ones and lands on an entry that is shown, so nothing a coarse step passes is out of reach.
 //
-// The specialization view (chunk T7) reads the specializer's entries as a tree of instances:
+// The specialization view reads the specializer's entries as a tree of instances:
 // `specializations`, `openAt`, `factsAt`.
-//
-// Whose: the trace observer stream (lane T). Chunks T1, T2, T6 and T7 of docs/plans/trace-observer.md.
 
 import type { Recording, Span, Thing } from "../recording.js";
 
@@ -31,7 +29,7 @@ export interface View {
 /**
  * True of a thing about a part written in the program's own text. A binding told with no place is taken for
  * the program's own where the call it was told within is, or where it was told within none: the kernel does
- * not yet tell where a binding was written (ruled 2026-12-10, to be built by the kernel stream).
+ * not yet tell where a binding was written.
  */
 export const isOwn = (r: Recording, t: Thing): boolean => {
   if (t.at !== undefined) return t.at[0] === r.program;
@@ -52,8 +50,7 @@ const kindOf = (r: Recording, t: Thing, role: string): string | undefined => {
 
 /**
  * True of an entry the program's view shows: what the program's author wrote and would name. The low-level
- * view shows everything the kernel told, and most of it is the language at work. The rules, as ruled on
- * 2026-12-10:
+ * view shows everything the kernel told, and most of it is the language at work. The rules:
  *   a call, and its result   where the function called is written in the program. A call of a module's
  *                            function is hidden even where its part is the program's text: the standard
  *                            language's `applied`, `function_of`, `returning`, `conforms`, `literal`.
@@ -210,8 +207,8 @@ export type StepKind = "entry" | "line" | "over" | "out" | "mark";
 
 /**
  * What a step forward from an entry stops at, as a test of an entry told after it. It is the same test
- * `step`, `stepLine`, `stepOver`, `stepOut` and `runTo` make of a recording, so that a live session (chunk
- * T4) stops a run where a recording of the whole run would have a step land. `from` is undefined before
+ * `step`, `stepLine`, `stepOver`, `stepOut` and `runTo` make of a recording, so that a live session
+ * stops a run where a recording of the whole run would have a step land. `from` is undefined before
  * the first entry: every step then stops at the first entry shown, but a run to a mark goes to one.
  */
 export function stopsOf(r: Recording, kind: StepKind, from: number | undefined, marks: ReadonlySet<string>): (t: Thing) => boolean {
@@ -393,7 +390,7 @@ export function summary(r: Recording): { things: number; own: number; told: numb
   return { things: r.things.length, own, told: r.told ?? r.things.length, byKind };
 }
 
-// ---- The specialization view (chunk T7) -----------------------------------------------------------------
+// ---- The specialization view ----------------------------------------------------------------------------
 
 /** A call met in an open body and sent to an instance made before, or to the one whose body is open. */
 export interface Sent {
@@ -527,7 +524,7 @@ function tree(r: Recording): Tree {
   return found;
 }
 
-/** The specializations of a run, in the order they began. Under the program's view, only those of a function written in the program (ruled 2026-12-10). */
+/** The specializations of a run, in the order they began. Under the program's view, only those of a function written in the program. */
 export const specializations = (r: Recording, program = false): readonly Specialization[] => (program ? tree(r).all.filter((s) => s.own) : tree(r).all);
 
 /**

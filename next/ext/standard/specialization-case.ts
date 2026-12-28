@@ -1,7 +1,6 @@
 // One form for a test of the specializer: the program, what is specialized, what is expected of the
 // result, and what is expected of the trace.
 //
-// Whose: the kernel stream (lane R).
 // `specialization-case.test.ts` holds the cases written in it; `next/ext/show-trace.ts --case` prints one
 // with its whole trace, for review.
 
@@ -23,8 +22,8 @@ export interface SpecializationCase {
   /**
    * 4. What is expected of the trace, where the test is of a decision: each a sentence, and what holds of the
    * things told where the sentence is true. A condition reads what was done (`TraceLine.did`) and not the words
-   * a line is printed in, and says no more than the decision: ruled 2026-12-09, while the specializer and the
-   * tool's output are still being changed.
+   * a line is printed in, and says no more than the decision, so that it holds while the specializer and the
+   * tool's output change.
    */
   readonly trace?: readonly TraceCondition[];
 }

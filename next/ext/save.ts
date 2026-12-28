@@ -1,8 +1,6 @@
 // Saving a function as a record: the inverse of loading one.
 //
-// Whose: the kernel stream (lane R). Chunk E10 of docs/plans/book-pass.md
-// section 10: the engine and the loader shipped built. Until now only
-// the bootstrap could write a saved program, from its own tree of a
+// The bootstrap writes a saved program from its own tree of a
 // text. This writes one from a function the kernel holds, whoever built
 // it: the loader written in Allegretto builds a module's function from a
 // description, and the function is saved as it is handed to the kernel

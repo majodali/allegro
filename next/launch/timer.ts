@@ -1,6 +1,4 @@
-// The timer capability (B-196 (the rebuild's acceptance side), chunk Q7
-// (the minimal launcher and the output capability), part 5,
-// docs/plans/rebuild-acceptance.md §5).
+// The timer capability.
 //
 // What it realises, from docs/ruled-decisions.md:
 //   "A capability is a named set of effectful primitives"
@@ -8,7 +6,7 @@
 //    capability for waiting
 //   "A late answer or its failure fills a cell as plain data"
 //
-// The names are this stream's proposal, for the maintainer to ratify: no
+// No
 // decision names the capability for waiting, its parts or what a part
 // answers. The capability is `timer`, and its one part is `wait`.
 //

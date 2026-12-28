@@ -1,16 +1,12 @@
-// The minimal launcher (B-196 (the rebuild's acceptance side), chunk Q7
-// (the minimal launcher), parts 1 to 4, docs/plans/rebuild-acceptance.md §5;
-// chunk Q5 (the first notation and the bootstrap), part 3, for the
-// capability as a structure of its parts). Part 4 loads the records of
-// imported modules. Chunk Q13 (check and run as configurations, and what a
-// result holds), part 1, adds the result: what the run found; part 2 adds
-// to it the source of each value of the configuration; part 3 makes a
-// launch apply a sequence of phases, each supplying capabilities and
-// inputs; part 5 makes the first phase a check where it is one, and a run
-// after it; part 6 adds the test phase: the tests of a module, each called
-// by its own evaluation, and their outcomes in the launch's; part 7 makes
-// the check evaluations the launcher makes with `speculative`, and hands
-// the choice of what it goes into, and what it found, to the checks
+// The minimal launcher. It hands a capability as a structure of its
+// parts, and loads the records of imported modules. A launch gives the
+// result: what the run found, and the source of each value of the
+// configuration. A launch applies a sequence of phases, each supplying
+// capabilities and inputs. The first phase is a check where it is one,
+// with a run after it. The test phase is the tests of a module, each called
+// by its own evaluation, and their outcomes in the launch's. A check is
+// evaluations the launcher makes with `speculative`; the choice of what
+// it goes into, and what it found, are the checks'
 // (next/launch/checks.ts).
 //
 // What it realises, from docs/ruled-decisions.md:
@@ -28,14 +24,14 @@
 //    phases are applied in order on one kernel, and the next phase takes
 //    up what the one before left waiting on an input. A later phase
 //    supplies no capability, and what a phase must leave decided is not
-//    built. After a check the phases are rerun, by the note of 2026-11-18:
+//    built. After a check the phases are rerun:
 //    the run is a fresh evaluation of the module function in the same
 //    kernel
 //   "Check reaches every claim": a check evaluates the module function,
 //    applied to its capabilities and inputs, with `speculative`, and then
 //    what the checks choose of what it left untouched, and sums the claims
 //    the kernel reports, decided, refuted or waiting, in two lists. A
-//    check leaves every input unknown (the maintainer, 2026-11-21)
+//    check leaves every input unknown
 //   "A phase leaves a capability out as not yet given or as not needed":
 //    a check hands the capabilities it names as not needed and every
 //    other declared capability as not yet given
@@ -43,15 +39,14 @@
 //   "A tool reads a phase's result and adds no analysis of its own" and
 //   "A module's summary is the weakest strength among its claims": the
 //    result
-//   "A test is a claim, and its result is the claim's record", with the
-//    note of 2026-11-23 on the phases of a check: the test phase, ordinary
+//   "A test is a claim, and its result is the claim's record":
+//    the test phase, ordinary
 //    evaluation of a test module and then of each test, each with a result
 //    of its own (step 5b)
 //
 // It is a library and host-neutral: no process, no fs, no Buffer. It is
 // built against the kernel's interface (`Kernel` of
-// next/kernel/interface.ts, one interface since chunk K12 (the interface
-// made one) of the kernel stream) and the second version of the data form
+// next/kernel/interface.ts) and the second version of the data form
 // of a saved program (`check2` of next/kernel/saved-program.ts), and runs
 // on whatever kernel factory it is given. The terminal's entry is next/launch/terminal.ts.
 //
@@ -96,8 +91,7 @@
 //      is given once, to that evaluation, and the kernel counts against
 //      it the work every later call does for the evaluation. Where the
 //      configuration sets none there is none: the launcher gives no
-//      default, and a run goes on as a host program does (the
-//      maintainer's ruling of 2026-11-20);
+//      default, and a run goes on as a host program does;
 //   5a where the first phase is a check (`Phase.check`), before step 5:
 //      builds the same application, with every input a fresh cell, each
 //      capability the check names not needed, and every other declared
@@ -120,8 +114,8 @@
 //      function is never gone into again. With no checks handed, nothing
 //      is gone into after the first. Each evaluation has the
 //      configuration's budget to itself, or the largest the kernel takes
-//      (`Number.MAX_SAFE_INTEGER`) where none is set (the maintainer,
-//      2026-11-21). The check's result holds the claims of the first
+//      (`Number.MAX_SAFE_INTEGER`) where none is set.
+//      The check's result holds the claims of the first
 //      evaluation (`claims`, `summary`) and, apart, those of every
 //      evaluation after it (`broader`); the refutations of all of them,
 //      each once, among them a part gone into that came out refuted as a
@@ -180,7 +174,7 @@
 //      a capability the ceiling does not grant, and a phase after the
 //      first that supplies a capability are refused before anything is
 //      evaluated. A phase is no formal element of the
-//      system (the maintainer, 2026-11-17 and 2026-11-18): a phase is one
+//      system: a phase is one
 //      call of the module function with some capabilities and inputs
 //      given, and the step to the next is the same event as a value that
 //      arrives later. So every phase runs on the same kernel, under one
@@ -337,8 +331,8 @@ export interface Configuration {
 
 /**
  * One phase of a launch: what it supplies. A phase is one call of the
- * module function with some capabilities and inputs given (the note of
- * 2026-11-18 on "A phase hands its residual to the next"): the launcher
+ * module function with some capabilities and inputs given
+ * ("A phase hands its residual to the next"): the launcher
  * applies the phases in one execution, on one kernel, under one step
  * budget, and a phase is no element of the system beyond that.
  */
@@ -685,11 +679,10 @@ function refused(lines: string[], reason: string, findings: readonly string[] = 
  * that still waits, is undecided. Else one with any assumed evaluation is
  * assumed. Else one with any sampled evaluation is sampled. Else it is
  * decided. The count of sampled evaluations is the kernel's
- * (`ClaimRecord.sampled`, since chunk K15 (specialization, and the
- * switch) of the kernel stream).
+ * (`ClaimRecord.sampled`).
  *
  * A run with no claim at all is `decided`: nothing in it is weaker. That
- * is a choice the maintainer may change.
+ * is a choice, and no decision rules it.
  */
 export function summaryOf(claims: readonly ClaimResult[]): Strength {
   let weakest = STRENGTHS.length - 1;

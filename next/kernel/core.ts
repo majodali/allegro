@@ -4,7 +4,6 @@
 // tally of claims, and the rewriting of expressions: tying names to a
 // scope, supplying values for names and putting arguments for parameters.
 //
-// Whose: the kernel stream (lane R) (docs/plans/book-pass.md section 9).
 // The evaluator is next/kernel/machine.ts.
 
 import type { Cell, ClaimRecord, Declaration, Entry, Kernel, KeyDescription, Kind, Location, Observed, Outcome, Place, Rest, Specializing, Value } from "./interface.js";
@@ -88,8 +87,8 @@ export const createCore = () => {
    * Walks a value for `known` and `knownInFull`, which differ only in `step` (the rule for one
    * value) and `skip` (the entries that are not looked at). The walk keeps a stack of its own, not
    * `walked` of `next/kernel/walk.ts`: it runs at every call, so a generator for each part would cost
-   * more than the plain frames, and the plan's section 10 and B-207 allow this. A structure nested
-   * deeply costs memory and not the host's stack (B-210). A structure whose entries all held, none
+   * more than the plain frames. A structure nested
+   * deeply costs memory and not the host's stack. A structure whose entries all held, none
    * of them skipped, is remembered as settled.
    */
   const entriesKnown = (v: V, step: (v: V) => Step, skip: (k: V | null) => boolean): boolean => {
@@ -510,7 +509,7 @@ export const createCore = () => {
    * description is a structure keyed by symbols: `form` first, then these, then `at`
    * where the part has a place. A function's `parameters` are a count, which is what `describe`
    * writes, or a structure of texts with no keys, the name each parameter was written with, which
-   * `build` also reads (2026-12-17). `keyed` is no part by itself: it writes one entry of a
+   * `build` also reads. `keyed` is no part by itself: it writes one entry of a
    * `structure` whose key is a key or a parameter, since a description's keys are symbols.
    */
   const FORMS: Record<string, readonly string[]> = {
@@ -991,8 +990,8 @@ export const createCore = () => {
     // holds the type. With something to write it is written under a name, bound in the block, and
     // the name is read there. It is asked only there: asked of every part, a value nested deep
     // is walked once for each level. (To give back the value itself there would
-    // leave what is in it unwritten: until 2026-12-05 that was done, and a function made then
-    // held a parameter of the specializing, and answered with an expression.)
+    // leave what is in it unwritten: a function made so would hold a parameter of the
+    // specializing, and answer with an expression.)
     const writing = new Set<V>();
     const wrote = new Map<V, V>();
     const selfNames = new Map<V, Sym>();
@@ -1375,7 +1374,7 @@ export const createCore = () => {
 
   // ---- Metadata fields ---------------------------------------------------------
   //
-  // Chunk K17 of docs/plans/book-pass.md, as ruled 2026-12-12. A value that
+  // A value that
   // is bits, a structure or a function may carry fields. A field is registered by one owner,
   // with its rule, and registering gives the writer. The kernel asks a field's rule where a
   // primitive function is applied to something that carries the field, and nowhere else.

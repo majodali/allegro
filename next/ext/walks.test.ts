@@ -1,9 +1,6 @@
-// What the specializer's walks read: the parts trial B's tests did not hold.
+// What the specializer's walks read.
 //
-// Whose: the kernel stream (lane R). Chunk K21 of docs/plans/book-pass.md,
-// by the maintainer's rulings of 2026-12-03 on trial B
-// (docs/plans/harness-decided-trials.md section 8). The core's walks are in
-// next/kernel/walks.test.ts.
+// The core's walks are in next/kernel/walks.test.ts.
 //
 // The walks of next/kernel/machine-rules.ts and
 // next/kernel/machine-specializer.ts are inside the machine, so each is
@@ -153,9 +150,8 @@ test("captures: a parameter of the function around is not taken for something pu
 });
 
 // The function `x => g(x)` holds the unknown `g` of the instance it is written in, and it is written directly as
-// an argument. Such a function was not asked what it holds, and an instance of `walk_with` was made around it:
-// on the text " xy" the function made answered with an expression where the original answers 3. Found while
-// this file was written, on 2026-12-03, and there before trial B; mended in chunk K22 (B-218 of docs/backlog.md).
+// an argument. Such a function is asked what it holds. Were it not, an instance of `walk_with` would be made
+// around it: on the text " xy" the function made would answer with an expression where the original answers 3.
 test("captures: a function that applies a specialized instance's unknown, handed to a function that calls itself", (t) => {
   const m = measure("applies_inside");
   t.diagnostic(shown(m));

@@ -1,5 +1,4 @@
-// A text read by the engine (B-196 (the rebuild's acceptance side), chunk
-// Q11 (a text in the standard language, read by the engine)): the second
+// A text read by the engine: the second
 // reader of the launch side. It gives what the bootstrap's driver
 // (next/bootstrap/driver.ts) gives, saved-program records, so the launcher
 // and its interface do not change.

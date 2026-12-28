@@ -1,7 +1,6 @@
 // One program specialized three ways: early, from its entry, and both.
 //
-// Whose: the kernel stream (lane R). The first step of the order ruled 2026-12-08:
-// the counts, and the measure of the maintainer's hypothesis that every
+// The counts, and the measure of the hypothesis that every
 // exact type is found on a path from an entry, so that specializing a
 // function early adds nothing.
 //
@@ -68,9 +67,8 @@ interface Program {
   readonly entry?: { readonly part: number };
 }
 
-// Found 2026-12-08 with this harness, and mended the same day: a function that calls a function already specialized,
-// made of one with types, did not fit its budget. Numbers and arrays, specialized early, gave no function. The
-// tests of the mend are in specialized.test.ts.
+// A function that calls a function already specialized, made of one with types, fits its budget: the tests
+// are in specialized.test.ts.
 
 const PROGRAMS: readonly Program[] = [
   // Numbers: a function with types that calls another.
@@ -108,31 +106,17 @@ for (const p of PROGRAMS) {
     // What `specialize` took is said where a run specialized, and not where it did not.
     assert.equal(written.specializing, undefined);
     assert.equal(entry.specializing?.calls, 1);
-    // Until 2026-12-10 this asked that some instance was made too. Those were of the functions specialized where
-    // they were made; a program whose every call is opened where it is written makes none.
+    // No instance need be made: a program whose every call is opened where it is written makes none.
     assert.ok((entry.specializing?.parts ?? 0) > 0, JSON.stringify(entry.specializing));
-    // Measured 2026-12-08, steps a call as written and from the entry: numbers 611 and 21; shapes 1,355 and 21;
-    // arrays 1,124 and 20. `specialize` took 6,612, 7,365 and 5,266 steps, made 80, 92 and 64 instances, and left
-    // 33 or 34 parts: the count of one program differed by one between two runs. With the mend of the same day,
-    // shapes and arrays leave 47. Counted, whose function calls itself: 771 and 345, 11,465 steps, 101 instances
-    // and 5,225 parts. Each turn of it checks the claims of its parameters again, and that is left.
-    // With a field fact across a call (the same day): counted takes 267 steps a call, in 17,000 steps of `specialize`.
-    // With what an instance gives back (2026-12-09): counted takes 80 steps a call, in 25,864 steps of `specialize`,
-    // and leaves 11,195 parts. Its bound on the share of the steps as written stays 0.4: the figure is told, not held.
-    // With a function that calls itself (2026-12-09): 49 steps a call, in 18,511 steps of `specialize`, 8,012 parts left.
-    // With a known answer as the value (2026-12-10): 33 steps a call, in 8,028 steps of `specialize`, 3,910 parts left, 81 written.
-    // With a call of the function itself told by where it is written (2026-12-10): 31 steps a call, in 13,171 steps of `specialize`, 110 instances.
-    // Ruled 2026-12-09: a bound on the steps to specialize and on the parts left is a guard against a specializing
-    // that runs away, and one loose bound serves every program. Until then each program had its own (15,000 steps
-    // and 100 parts; 20,000 and 8,000 for counted). The figures are reported, and the gain is the condition.
+    // A bound on the steps to specialize and on the parts left is a guard against a specializing that runs
+    // away, and one loose bound serves every program. The figures are reported, and the gain is the condition.
     t.diagnostic(`${p.name}: specialize took ${entry.specializing?.steps} steps and left ${entry.specializing?.parts} parts; ${entry.specializing?.written} are written out`);
     const most = { part: p.entry?.part ?? 0.1, parts: GUARD.parts, steps: GUARD.steps };
     assert.ok(entry.steps - none() < most.part * (written.steps - none()), `${entry.steps - none()} steps a call from the entry, ${written.steps - none()} as written`);
     assert.ok((entry.specializing?.steps ?? Infinity) < most.steps, `specialize took ${entry.specializing?.steps} steps`);
     assert.ok((entry.specializing?.parts ?? Infinity) < most.parts, `${entry.specializing?.parts} parts are left`);
-    // The parts written out are told beside the parts left (2026-12-10): an instance put in place of its call, or
-    // dropped, is not written. Measured then: numbers 33 left and 38 written, shapes 47 and 52, arrays 47 and 51,
-    // counted 8,024 and 174. What is written is under the same guard, and is something.
+    // The parts written out are told beside the parts left: an instance put in place of its call, or
+    // dropped, is not written. What is written is under the same guard, and is something.
     const out = entry.specializing?.written ?? 0;
     assert.ok(out > 0 && out < most.parts, `${out} parts are written out`);
   });
@@ -144,9 +128,8 @@ for (const p of PROGRAMS) {
     t.diagnostic(`${p.name}: ${row("early", first)}; ${row("both", both)}`);
     assert.equal(first.printed, written.printed, "early");
     assert.equal(both.printed, written.printed, "both");
-    // Measured 2026-12-08, steps a call early, and the steps all the specializations of the text took: numbers 21
-    // and 45,207; shapes 21 and 32,395; arrays 20 and 52,181; counted 199 and 37,780. Until the mend of that day
-    // numbers and arrays gave no function: a function over one already specialized did not fit its 100,000 steps.
+    // Measured, steps a call early, and the steps all the specializations of the text took: numbers 21
+    // and 45,207; shapes 21 and 32,395; arrays 20 and 52,181; counted 199 and 37,780.
     for (const m of [first, both]) {
       assert.ok(m.steps - none() < 0.5 * (written.steps - none()), `${m.steps - none()} steps a call specialized early, ${written.steps - none()} as written`);
       assert.ok((m.specializing?.steps ?? Infinity) < 80000, `the specializations took ${m.specializing?.steps} steps`);

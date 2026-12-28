@@ -1,5 +1,4 @@
-// Tests of the checks (B-196 (the rebuild's acceptance side), chunk Q13
-// (check and run as configurations, and what a result holds), part 7):
+// Tests of the checks:
 // next/launch/checks.ts, on results written by hand as plain data. No
 // kernel is made here. The launcher's use of the checks is tested in
 // next/launch/launcher.test.ts. Run by `npm run test:next`.
@@ -63,7 +62,7 @@ test("told which texts are shipped with the platform, the checks go into nothing
   // The same of a binding, an argument and an entry, which `unread` chooses.
   const bound = (source: string): UntouchedData => ({ kind: "binding", at: { ...at(4, 5), source } });
   assert.deepEqual([bound("project/main.alg"), bound("next/ext/lib/map.alg"), { kind: "entry" } as const].map((u) => shippedChecks(all, shippedSource).into(u)), [true, false, false]);
-  // Told of no shipped text, the checks choose by the settings alone, as before.
+  // Told of no shipped text, the checks choose by the settings alone.
   assert.deepEqual(sources.map((s) => shippedChecks(all).into(fn(s))), [true, true, true, true, true, true, true]);
 });
 

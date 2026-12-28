@@ -1,7 +1,7 @@
-// The conditionals of the present tree's src/test/base.ts,
-// src/test/types-battery.ts, src/test/language.ts and
-// src/test/refinements.ts, each value printed through int.text. The texts
-// that bind x are inner blocks. The text if 1 == 1 then 42 else 0 is also
+// Conditionals, each value printed through int.text.
+//
+// The texts that bind x are inner blocks.
+// The text if 1 == 1 then 42 else 0 is also
 // the case multiline: single-line if unchanged.
 // realises: test:base:if true branch
 // realises: test:base:if false branch

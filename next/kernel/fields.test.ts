@@ -1,7 +1,4 @@
 // Metadata fields and their rules.
-//
-// Whose: the kernel stream (lane R). Chunk K17 of docs/plans/book-pass.md;
-// the design was ruled on 2026-12-12. Each test names the sentence of that design it holds.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -301,9 +298,9 @@ test("specializing, a known argument that carries a field is not the same known 
   }
 });
 
-// Found on 2026-12-11 with `f(n) => [n]` of the standard language, whose array is typed by its item: the function
-// made carried the type as it was left, with the unknown `n` in it. A call puts its arguments into what a body
-// writes and not into what a value carries, so the type was unknown at every call and the answer never known.
+// `f(n) => [n]` of the standard language gives an array typed by its item. A function made that carried the type
+// as it was left, with the unknown `n` in it, would not do: a call puts its arguments into what a body
+// writes and not into what a value carries, so the type would be unknown at every call and the answer never known.
 test("a function specialized whose answer carries a field worked out from what it is given: each call writes the field", () => {
   const { k, byte, num, add, call, kp, value, none, register, carried } = setup();
   const write = register("unit", none);

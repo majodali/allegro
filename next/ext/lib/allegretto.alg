@@ -1,8 +1,8 @@
 // Allegretto's grammar, as a value, written in Allegretto.
 //
-// Whose: the kernel stream (lane R). Decision: "The parser engine and the
-// module loader are written in Allegretto" (docs/plans/book-pass.md
-// section 10, chunk E7). The forms are those of
+// Decision: "The parser engine and the
+// module loader are written in Allegretto".
+// The forms are those of
 // next/ext/allegretto/forms.md section 2.
 //
 // `language` is the grammar. What a text gives, read as it, is the tree

@@ -1,13 +1,9 @@
 // The walks over an expression keep stacks of their own.
 //
-// Whose: the kernel stream (lane R). B-207 (the walks over an expression made
-// iterative) of docs/backlog.md: "each walks with a stack of its own, on both
-// kernels, and a test nests an expression 100,000 deep through each."
-//
 // The kernel takes these walks from next/kernel/core.ts, so the tests call
 // them there. A value is nested four ways: in an argument, in the place of
 // the function called, in a structure's entry, and as a function's body.
-// Before, each walk called itself once a level and failed on the host's
+// A walk that calls itself once a level fails on the host's
 // stack at some thousands of levels.
 
 import { test } from "node:test";

@@ -1,8 +1,6 @@
-// `npm run test:next:shard -- <i>/<n>` (B-196 (the rebuild's acceptance
-// side)): one share of the new tree's tests, so that CI runs `npm run
-// test:next` as n jobs side by side (.github/workflows/ci.yml). The kernel
-// stream asked for the split in its PR #484, by the maintainer's word of
-// 2026-12-08: the one step took 20 of a run's 23 minutes.
+// `npm run test:next:shard -- <i>/<n>`: one share of the new tree's tests, so that CI runs `npm run
+// test:next` as n jobs side by side (.github/workflows/ci.yml). As
+// one step the tests take most of a run's minutes.
 //
 //   npx tsx next/tools/test-shard.ts 2/4      runs the second share of four
 //   npx tsx next/tools/test-shard.ts --list 4 prints each share: its files

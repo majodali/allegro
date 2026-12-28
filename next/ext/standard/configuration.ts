@@ -1,8 +1,5 @@
 // The usual configuration of the standard language: what whoever begins a reading says.
 //
-// Whose: the kernel stream (lane R). Chunk N3 of docs/plans/book-pass.md
-// section 7, second part, by the maintainer's rulings of 2026-12-04.
-//
 // A program of the standard language writes `print(1 + 2)` and nothing
 // above it. So a text read in this configuration is handed, as if it
 // wrote them first (next/ext/lib/loader.alg, "What a text is handed"):

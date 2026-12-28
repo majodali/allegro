@@ -1,8 +1,8 @@
 // What a tree of Allegretto means, written in Allegretto.
 //
-// Whose: the kernel stream (lane R). Chunk E7 of docs/plans/book-pass.md
-// section 10, second part. The forms and what each stands for are those
-// of next/ext/allegretto/forms.md sections 2 and 4.
+// The forms and what each stands for
+// are those of
+// next/ext/allegretto/forms.md sections 2 and 4.
 //
 // `module_of(tree, given)` takes the tree of a text (allegretto.alg) and
 // gives what the kernel makes a module from:
@@ -211,7 +211,7 @@ name_used(e, c, m) => if count(m) == 0 then finding("the name " ++ e.name ++ " i
 
 // A function: its parameters are of the function at the level c.level, and its body is one function further in.
 // The description names each parameter as the text wrote it: the kernel keeps the name for what it reports
-// of a call (need 11 of docs/plans/trace-observer.md), and evaluates nothing by it.
+// of a call, and evaluates nothing by it.
 lambda(c, params, body, at) => faulty(twice(params, 0, []), function(c, param_texts(params, 0, []), expr(body, inside(c, params)), at))
 inside(c, params) => {scope: {names: param_names(params, c.level, 0, []), outer: c.scope}, level: c.level + 1, placing: c.placing, given: c.given}
 param_names(params, level, i, out) => if i == count(params) then out else param_names(params, level, i + 1, put(out, [], {name: params[i].name, m: {k: `param, level: level, index: i, role: `none_of}}))

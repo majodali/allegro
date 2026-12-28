@@ -1,7 +1,6 @@
 // Putting arguments in place of parameters skips what holds none of them.
 //
-// Whose: the kernel stream (lane R). Chunk K16 of docs/plans/book-pass.md
-// section 7, the remedy ruled on 2026-12-11. The function is `substitute` of
+// The function is `substitute` of
 // next/kernel/core.ts, which the kernel applies a function by.
 //
 // What a call gives does not change, and neither do its steps, so the tests
@@ -35,7 +34,7 @@ test("a part of a body that holds no parameter is looked into once, however ofte
     assert.equal(made.args[0] instanceof Bits && made.args[0].bytes[0], i);
     assert.equal(made.args[1], known);
   }
-  // Once, to work out its span. Before the remedy it was read at each of the five.
+  // Once, to work out its span, and not at each of the five.
   assert.equal(known.reads, 1);
 });
 
@@ -106,8 +105,8 @@ test("of several parameters replaced at once, the least and the greatest by numb
   }
 });
 
-// ---- B-207 (the walks over an expression made iterative), 2026-12-12. Putting arguments in and
-// tying names keep stacks of their own. What they did besides the walk is held here: a part met
+// ---- Putting arguments in and
+// tying names keep stacks of their own. What they do besides the walk is held here: a part met
 // twice is walked once and stays one part, and a function is finished where it was.
 
 test("a part that is in a body twice is one part in what is made: arguments put in, and names tied", () => {
@@ -155,7 +154,7 @@ test("a function's own parameters are never put into it: what is put in from out
 });
 
 // An argument put off is evaluated far more often than it is read unevaluated. Tying copies the
-// expression, so the copy is made only for the reader (measured 2026-12-17 on one build of the
+// expression, so the copy is made only for the reader (measured on one build of the
 // records: tying arguments was 27% of what the build allocated).
 test("an expression put off is held as written: evaluated it is not tied, and read unevaluated it is tied once", () => {
   const core = createCore();

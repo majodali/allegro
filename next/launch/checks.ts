@@ -1,8 +1,5 @@
 // The checks: what the launcher is handed to choose what a check goes into
-// beyond the program as written, and to say what the check found (B-196
-// (the rebuild's acceptance side), chunk Q13 (check and run as
-// configurations, and what a result holds), part 7,
-// docs/plans/rebuild-acceptance.md §7).
+// beyond the program as written, and to say what the check found.
 //
 // What it realises, from docs/ruled-decisions.md:
 //   "Check reaches every claim": "The phase chooses which of those are
@@ -12,11 +9,10 @@
 //   "A tool reads a phase's result and adds no analysis of its own": the
 //    checks read the check's result as plain data
 //
-// The maintainer, 2026-11-23: "the actual checks are performed by a
-// host-side module configured for a project's specific requirements. In
-// the long term this host-side module will be implemented in Allegro, but
-// for now you can implement it in host code to test the process." This
-// file is that module's first version.
+// The checks are performed by a host-side module configured for a
+// project's specific requirements. This file is that module's first
+// version, in host code. In the long term the module is written in
+// Allegro.
 //
 // A check is evaluations the launcher makes (`Phase.check` of
 // next/launch/launcher.ts). The first is the program as written. Each
@@ -43,7 +39,7 @@
 //              needed and an entry nothing read are evaluated. Default off;
 //   waiting    pass, note, warning, error: how a claim that waits is
 //              reported. Default pass.
-// The four defaults are the maintainer's, in session on 2026-11-25. The
+// The
 // setting `check` of next/tools/configuration.ts reads them from their
 // sources.
 //
@@ -117,7 +113,7 @@ export const CHECK_NAMES = Object.keys(CHECK_SETTINGS) as readonly CheckName[];
 /** A value of each setting, where a source sets it. */
 export type CheckSettings = { readonly [N in CheckName]?: (typeof CHECK_SETTINGS)[N][number] };
 
-/** The default of each setting (the maintainer, 2026-11-25). */
+/** The default of each setting. */
 export const CHECK_DEFAULTS: { readonly [N in CheckName]: (typeof CHECK_SETTINGS)[N][number] } = { arguments: "on", uncalled: "on", unread: "off", waiting: "pass" };
 
 const and = (names: readonly string[]): string => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
@@ -160,8 +156,7 @@ export const shippedSource = (source: string): boolean => source === "" || SHIPP
  * Given `shipped`, the checks go into nothing a program did not write: nothing whose place is in a
  * text `shipped` names, and nothing with no place, since every part of a program's text has one. The
  * platform's modules are checked where they are built, by their own tests; gone into again for every
- * program that uses them, a check of one line did not end (docs/plans/rebuild-acceptance.md, the
- * record of `allegro --language standard`).
+ * program that uses them, a check of one line does not end.
  */
 export function shippedChecks(settings: CheckSettings = {}, shipped?: (source: string) => boolean): Checks {
   const s = { ...CHECK_DEFAULTS, ...settings };

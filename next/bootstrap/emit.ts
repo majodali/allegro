@@ -1,5 +1,4 @@
-// The emitter of Allegretto (B-196 (the rebuild's acceptance side), chunk
-// Q5 (the first notation and the bootstrap), parts 2 and 3): a text read
+// The emitter of Allegretto: a text read
 // by next/bootstrap/reader.ts becomes a saved program in the data form of
 // next/kernel/saved-program.ts.
 //
@@ -18,14 +17,14 @@
 // an encoding of its own for a form. `emit` returns every finding of a
 // text.
 //
-// Part 4 brought it up to forms.md as it stood on 2026-11-19: statements
+// It writes the forms of forms.md: statements
 // as a chain of `also`, `sync` blocks, a dropped statement as a claim,
 // `is_failure` and `handle`, `x <- e` as a binding of its block's group,
 // the kernel's other primitives as names, computed keys, keys and private
 // entries, the four structures `int`, `float`, `text` and `bits`, and four
 // more shipped primitives.
 //
-// Part 5 brought imports (forms.md §2 "The module", question 7): `emit`
+// Imports (forms.md §2 "The module"): `emit`
 // takes, for each imported name, the imported module's declarations and
 // identity, which the driver (next/bootstrap/driver.ts) gets by emitting
 // the imported text first and loading its record. An import is then a
@@ -37,8 +36,7 @@
 // `without`, `refuse("the capability c was withheld by the importing
 // module")`.
 //
-// Places were added on 2026-11-23, after the kernel stream's PR #301.
-// Each node of kind `expression`, `function` or `structure` that a part
+// Places. Each node of kind `expression`, `function` or `structure` that a part
 // of the text gives rise to carries `at`, the kernel's `Place`
 // (next/kernel/interface.ts). Its `source` is the name the text is
 // emitted under: the driver gives each text its file, and a text emitted
@@ -68,13 +66,11 @@
 // writes. No node with a place is shared: two parts written alike are two
 // nodes. A place is no part of a module's identity.
 //
-// Six names were added on 2026-11-25 (chunk Q13 (check and run as
-// configurations, and what a result holds)), by the maintainer's ruling on
-// the kernel stream's PR #316: the shipped primitives `text.byte`,
+// Six names beside those of forms.md: the shipped primitives `text.byte`,
 // `text.span`, `text.starts` and `text.until`, written as `text.int` is
 // (`SHIPPED_NAMES`), and the kernel primitives `specialize` and `sample`,
 // written as the other kernel names are (`KERNEL_NAMES`). forms.md does
-// not state the six yet.
+// not state the six.
 //
 // What it realises, from docs/ruled-decisions.md:
 //   "Allegretto is a small language for the kernel and nothing else"
@@ -171,7 +167,7 @@ import { shippedByName } from "../prims/index.js";
 
 // ── The forms ─────────────────────────────────────────────────────────
 
-/** The items of forms.md §4: what the kernel stream owes, each built by now. */
+/** The items of forms.md §4: what the forms need of the kernel. */
 export const ITEMS = {
   1: "the block of bindings",
   2: "the kernel's primitives on bits",
@@ -249,8 +245,8 @@ export const FORMS: Readonly<Record<FormId, FormInfo>> = {
 /**
  * The names of forms.md §3, and the four shipped primitives a parser's
  * terminals stand on: `text.byte`, `text.span`, `text.starts` and
- * `text.until`. The maintainer ruled the emitter writes those four by
- * their names; forms.md does not state them yet. Each name stands for the
+ * `text.until`. The emitter writes those four by
+ * their names; forms.md does not state them. Each name stands for the
  * shipped primitive of that name.
  */
 export const SHIPPED_NAMES: readonly string[] = [
@@ -266,9 +262,9 @@ const NAMESPACES: readonly string[] = ["int", "float", "text", "bits"];
 /**
  * The kernel primitives Allegretto binds a name to (forms.md §2, "Control
  * and claims", and `get` and `count` of §4 item 3), and `specialize` and
- * `sample`, which the maintainer ruled the emitter writes by their names;
- * forms.md does not state those two yet. `made` is the kernel's since the
- * module loader (the kernel stream's PR #329), added the same way, and so
+ * `sample`, which the emitter writes by their names;
+ * forms.md does not state those two. `made` is the kernel's, written the
+ * same way, and so
  * are `apply`, which forms.md lists, and `register` and `carried`, the
  * two of metadata fields (`next/ext/examples/units.alg` writes both). A
  * text that binds one of these names has its own: the text's block is

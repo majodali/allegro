@@ -1,8 +1,4 @@
 // The types of the standard language in a file of their own, and the three kinds of member.
-//
-// Whose: the kernel stream (lane R). Chunk D0 of docs/plans/harness-decided-trials.md
-// section 12, second part. The fourth harness-decided trial adds its tests here and in
-// next/ext/standard/types.claims.alg: both are in its boundary.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -17,8 +13,7 @@ const under = (file: string): string | undefined => (fs.existsSync(file) ? fs.re
 const inAllegretto = (text: string): Ran => runFile("members/main.alg", (file) => (file === "members/main.alg" ? text : undefined));
 const standard = (text: string): Ran => runStandard("members/main.alg", (file) => (file === "members/main.alg" ? text : undefined));
 
-// Three modules until 2026-12-07; the maintainer ruled then that a module is as small as it can be with no
-// dependency that goes round.
+// A module is as small as it can be with no dependency that goes round.
 test("the standard language is seven modules: what a value carries, the members of a type, the types, a method by its sign, conformance, a type a program defines, and the notation", () => {
   assert.deepEqual(standardNames(), ["conformance", "defined", "members", "methods", "standard", "types", "value"]);
 });
@@ -28,8 +23,7 @@ test("the claims about the types hold, on the modules as shipped built", () => {
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["held"]], told(r));
 });
 
-// A type made here, with a method and two computed members. Until 2026-12-07 a type held its methods and its
-// computed members apart, and `both` was a name under both; a type now holds one collection (ruled, type-define.md section 8.3).
+// A type made here, with a method and two computed members. A type holds one collection of members.
 const PAIR = [
   "capability output",
   "import standard",
@@ -121,7 +115,7 @@ test("an entry of an object is read by its name, written as a text or as the sym
   assert.equal(place.refuted, "no entry by place on Object", told(place));
 });
 
-// Matching: the functions a `when` calls (chunk N2c of docs/plans/book-pass.md), and then the form.
+// Matching: the functions a `when` calls, and then the form.
 const MATCHING = [
   "capability output",
   "import standard",
@@ -292,7 +286,7 @@ print(inside(50))
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["20", "index out of bounds", "in", "in", "out"]], told(r));
 });
 
-// A pattern that names a type: by name in braces, by place in brackets (ruled 2026-12-06).
+// A pattern that names a type: by name in braces, by place in brackets.
 const PAIR_TYPE = [
   MATCHING,
   "Pair = {name: \"Pair\", members: {invert: {kind: \`method, f: p => standard.array([p.a, p.b]), symbols: [symbol(\"Pair::invert\")], given: true}}}",
@@ -438,7 +432,7 @@ print(["a", "b"].reduce((acc, x) => acc + x, ">"))
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["15", "123", "7", ">ab"]], told(r));
 });
 
-// Optional arguments (ruled 2026-12-06): the last parameters may have a default, worked out from those before.
+// Optional arguments: the last parameters may have a default, worked out from those before.
 test("a parameter's default is given where the argument is not written, and is an expression of the parameters before it, those filled in among them", () => {
   const r = standard(`grow(x, by = 1) => x + by
 print(grow(5))
@@ -497,7 +491,7 @@ print("aabbcc".replace("b", "x", 9))
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["3", "2", "0", "1", "llo", "el", "aaxxcc", "aaxbcc", "aabbcc", "aaxxcc"]], told(r));
 });
 
-// ---- A type is a value of the type `Type` (ruled 2026-12-06) ----
+// ---- A type is a value of the type `Type` ----
 
 test("each type of the standard language is of the type `Type`, and `Type` is of itself; a value that is no type is not", () => {
   const r = standard(`print(Int instanceof Type)
@@ -558,7 +552,7 @@ output.write(standard.shown(standard.conforms(of(of(standard.Type)), standard.Ty
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Type", "true"]], told(r));
 });
 
-// ---- A type a program defines: slice T2 ----
+// ---- A type a program defines ----
 
 const POINT = "Point = Type.define({x: Int, y: Int})\n";
 const refusedBy = (text: string): string | undefined => standard(text).refuted;
@@ -587,7 +581,7 @@ test("a value of a defined type is refused where the arguments are not the field
 test("`Type.define` refuses a spec that is no object, an entry that is no type and no function, and a bundle that is no type", () => {
   assert.equal(refusedBy("P = Type.define(5)\nprint(P)\n"), "the spec of Type.define is no Object");
   assert.equal(refusedBy("P = Type.define({x: 5})\nprint(P)\n"), "an entry of the spec of Type.define is no type and no function");
-  // Until slice T3 a bundle was refused ("Type.define draws no bundle yet"). Ruled 2026-12-06 (section 8.2): any type may be drawn.
+  // Any type may be drawn.
   assert.equal(refusedBy("P = Type.define({x: Int}, 5)\nprint(P)\n"), "a bundle of Type.define is no type");
 });
 
@@ -639,9 +633,9 @@ print(typed(1, 1, 1))
   assert.equal(refusedBy("f(a, b, ...c) => c.length\nprint(f(1))\n"), "argument 2 of 2 before the rest is not written");
 });
 
-// ---- Methods of a spec, and bundles: slice T3 ----
+// ---- Methods of a spec, and bundles ----
 
-/** A program of the present tree, run as written; and the lines its `// expect:` comments pin, in order. */
+/** A program of the corpus, run as written; and the lines its `// expect:` comments pin, in order. */
 const pinned = (file: string): { text: string; pins: string[] } => {
   const text = fs.readFileSync(file, "utf8");
   return { text, pins: [...text.matchAll(/\/\/ expect: (.*)$/gm)].map((m) => m[1]!) };
@@ -678,9 +672,6 @@ print(Type.define({m: (self) => 1, x: Int}))
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Q(1, 2, 3)", "3", "3", "6", "3", "true", "true", "1", "5", "true", "dee", "{m: Function, x: Int}"]], told(r));
 });
 
-// Until 2026-12-17 this test held that such a type is made, shown and compared as a record, and that a method
-// of `Int` asked of it refuses. Ruled 2026-12-07 and built 2026-12-17: the definition refuses
-//.
 test("a type with fields that draws a type whose values are no structures refuses, whether the spec or a type drawn has the fields", () => {
   const refusal = (t: string): string => `Type.define draws ${t}, whose values are no structures, into a type with fields`;
   assert.equal(refusedBy("Point = Type.define({x: Int, y: Int}, Int)\nprint(Point)\n"), refusal("Int"));
@@ -691,14 +682,13 @@ test("a type with fields that draws a type whose values are no structures refuse
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["8"]], told(r));
 });
 
-// Until 2026-12-07 this test also held that one name drawn from two types refuses ("draws add from Int and from
-// String", "draws m from M and from N"). Ruled then: the two are held apart (types-and-conformance.md section 9.2).
+// One name drawn from two types does not refuse: the two are held apart.
 test("drawing refuses a field drawn as two types, and a name that is a field and a method", () => {
   assert.equal(refusedBy("P = Type.define({x: Int})\nR = Type.define({x: String}, P)\nprint(R)\n"), "Type.define draws the field x as Int and as String");
   assert.equal(refusedBy("M = Type.define({x: (self) => 1})\nA = Type.define({x: Int}, M)\nprint(A)\n"), "x is a field and a method of one type");
 });
 
-// ---- One collection of members (ruled 2026-12-07) ----
+// ---- One collection of members ----
 
 test("a type holds one collection of members: a field's entry is its type, and a name is one member", () => {
   const r = standard(`P = Type.define({x: Int, m: (self) => self.x})
@@ -709,14 +699,12 @@ print(P(4).m())
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["Int", "true", "4"]], told(r));
   assert.equal(refusedBy("P = Type.define({eq: Int})\nprint(P)\n"), "eq is a field and a method of one type");
   assert.equal(refusedBy("M = Type.define({x: Int})\nA = Type.define({x: (self) => 1}, M)\nprint(A)\n"), "x is a field and a method of one type");
-  // Until 2026-12-08 this made the value with `A()`: a type that drew `String` was a type of structures. It is
-  // now a type of bits, made from one text (types-and-conformance.md section 15.4). What is held is as it was: a
-  // computed member is not drawn.
+  // A type that draws `String` is a type of bits, made from one text. A computed member is not drawn.
   assert.equal(refusedBy('A = Type.define({}, String)\nprint(A("ab").length)\n'), "no member length on A");
   assert.equal(refusedBy("A = Type.define({}, String)\nprint(A().length)\n"), "A takes 1 argument(s), and 0 are written");
 });
 
-// ---- Interfaces: slice T4 ----
+// ---- Interfaces ----
 
 for (const [file, count] of [["next/corpus/programs/tests/typed-types.alg", 9], ["next/corpus/programs/tests/interfaces.alg", 8]] as const) {
   test(`${file}, as it is written, prints what it pins`, () => {
@@ -788,18 +776,18 @@ print(D(T()).inner.show())
 });
 
 test("a type that draws an interface defines each member it asks for, of the type asked; an interface's spec holds types and functions and it draws interfaces only", () => {
-  // Until 2026-12-08 a member asked for and left undefined refused where the type was defined ("Type.define draws x
-  // from H and does not define it"); by the ruling of 2026-12-07 the type is abstract, and refuses where a value is made.
+  // A type that leaves a member asked for undefined is abstract: it refuses where a value is made, and not
+  // where the type is defined.
   assert.equal(refusedBy("H = Interface.define({x: Int, show: Function})\nP = Type.define({y: Int}, H)\nprint(P)\nprint(P(1))\n"), "P holds x asked for and not defined");
   assert.equal(refusedBy("H = Interface.define({x: Int})\nP = Type.define({x: String}, H)\nprint(P)\n"), "x is asked for as Int by H and written as String");
   assert.equal(refusedBy("H = Interface.define({show: Function})\nP = Type.define({show: Int}, H)\nprint(P)\n"), "show is asked for as Function by H and written as Int");
   assert.equal(refusedBy("H = Interface.define({x: Int})\nP = Type.define({x: (self) => 1}, H)\nprint(P)\n"), "x is asked for as Int by H and written as a function");
   assert.equal(refusedBy("H = Interface.define({x: 5})\nprint(H)\n"), "an entry of the spec of Interface.define is no type and no function");
   assert.equal(refusedBy("H = Interface.define({x: Int}, Int)\nprint(H)\n"), "an interface draws interfaces only");
-  // Until 2026-12-07 a name two interfaces ask refused here ("draws x from A and from B"); the spec now combines them.
+  // A name two interfaces ask does not refuse: the spec combines them.
 });
 
-// ---- Member symbols and one rule of conformance (ruled 2026-12-07) ----
+// ---- Member symbols and one rule of conformance ----
 
 test("a value conforms to each type its type drew, by one rule for concrete types, mixins and interfaces; and keeps its own type", () => {
   const r = standard(`P = Type.define({x: Int, area: (self) => 1})
@@ -897,8 +885,7 @@ print(S().show())
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["D(5)", "2", "1", "true", "true", "p"]], told(r));
 });
 
-// Until 2026-12-17 this test drew `Int` into the type with fields, which now refuses; what it holds of
-// conformance stands of a type with fields that draws nothing.
+// A type with fields cannot draw `Int`: what is held of conformance is of a type with fields that draws nothing.
 test("a type with fields does not conform to `Int`: its values are structures", () => {
   const point = "Point = Type.define({x: Int, y: Int})\np = Point(3, 4)\n";
   const r = standard(`${point}print(p instanceof Int)\nprint(3 instanceof Int)\nprint(3 instanceof String)\n`);
@@ -906,8 +893,8 @@ test("a type with fields does not conform to `Int`: its values are structures", 
   assert.equal(standard(`${point}f(n: Int): Int => n\nprint(f(p))\n`).refuted, "a claim that is not true");
 });
 
-// Ruled 2026-12-18. Until then the second operand was of the type by name, and `1 + Loud(4)` refused with
-// "no + of Int and Loud" where a parameter typed `Int` accepted the same value.
+// The second operand conforms to the type, and need not be of it by name: `1 + Loud(4)` is accepted, as a
+// parameter typed `Int` accepts the same value.
 test("a sign of a built-in type takes a second operand that conforms to the type: a value of a type that draws it, and not one of another type of bits", () => {
   const loud = "Loud = Type.define({twice: (self) => self + self}, Int)\nPos = Int.where(n => n > 0)\n";
   const r = standard(`${loud}print(Loud(4) + 1)\nprint(1 + Loud(4))\nprint(Loud(4) + Loud(4))\nprint(Loud(4).twice())\nprint(10 - Pos(3))\nprint(2 < Loud(4))\nprint("abc".slice(0, Loud(2)))\n`);
@@ -917,7 +904,7 @@ test("a sign of a built-in type takes a second operand that conforms to the type
   assert.equal(refusedBy(`${loud}P = Type.define({x: Int})\nprint(1 + P(2))\n`), "no + of Int and P");
 });
 
-// Signatures (ruled 2026-12-07).
+// Signatures.
 test("`Function.of` writes a signature with no body, and a function conforms to it by its own signature", () => {
   const r = standard(`F = Function.of([Int, Int], Bool)
 print(F)
@@ -1009,7 +996,7 @@ print(T(1) instanceof I)
   assert.equal(refusedBy(`${Shape}J = Interface.define({more: Int}, Shape)\nprint(J)\n`), "an interface draws interfaces only");
 });
 
-// Constrained types (ruled 2026-12-07).
+// Constrained types.
 test("a constrained type holds its base's members and a constraint: a value of the base conforms where the constraint holds of it", () => {
   const r = standard(`PositiveInt = Int.where(n => n > 0)
 print(PositiveInt)
@@ -1094,10 +1081,9 @@ print(Any)
 });
 
 test("Array is one value: what an array's members give, what Array[Any] gives and the type of a list written out are the same type", () => {
-  // Found on 2026-12-14: the members of an array typed their answers with one value, and a list written out
-  // carried another, that one with an entry more. So the type of `[]` and the type of `[].concat(xs)` were not
-  // the same, the specializer could not say what a list that is one or the other carries, and `Array[Any]`,
-  // which is `Array`, could not be applied.
+  // The members of an array type their answers with the value a list written out carries. So the type of
+  // `[]` and the type of `[].concat(xs)` are the same, the specializer can say what a list that is one or the
+  // other carries, and `Array[Any]`, which is `Array`, can be applied.
   const r = standard(`import value
 print(Array[Any][Int])
 print(value.type_of([1].concat([2]))[Int])

@@ -1,6 +1,6 @@
 // realises: test:async-futures:async: delay creates pending future
-// x is left waiting until the timer answers, and then it is filled. The
-// present tree's delay(n) answers 0 after n milliseconds: here it is
+// x is left waiting until the timer answers, and then it is filled.
+// delay(n) answers 0 after n milliseconds: it is
 // then(timer.wait(n), 0). The line that uses x is started first and
 // printed last: x was not yet known when the line after it ran.
 capability output

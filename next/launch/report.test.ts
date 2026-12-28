@@ -1,7 +1,4 @@
-// Tests of the check-output capability, first version (B-196 (the
-// rebuild's acceptance side), chunk Q16 (the capabilities the launchers
-// ship), part 3; chunk Q13 (check and run as configurations, and what a
-// result holds), part 5, for report under check): next/launch/report.ts, through the launcher of
+// Tests of the check-output capability, first version, and of report under check: next/launch/report.ts, through the launcher of
 // next/launch/launcher.ts on the kernel `createKernel` of
 // next/kernel/create.ts gives. Run by `npm run test:next`.
 //

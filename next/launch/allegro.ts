@@ -1,5 +1,4 @@
-// The entry `allegro` (B-196 (the rebuild's acceptance side), chunk Q14
-// (the commands), part 1): the terminal's one command for an Allegretto
+// The entry `allegro`: the terminal's one command for an Allegretto
 // text, with three commands that name a phase, and what each shows of a
 // result. `npm run allegretto` is another name for it
 // (next/launch/allegretto.ts). `npm run launch` (next/launch/terminal.ts)
@@ -27,10 +26,10 @@
 //   allegro check <file>  the phases `check`;
 //   allegro test <file>   the phases `test`;
 //   allegro               with no argument at all, the prompt. The prompt
-//                         is the next chunk: until then it writes the usage
+//                         is not built: it writes the usage
 //                         and one line that says the prompt is not built
 //                         yet to stderr, and exits 2. Flags with no file are
-//                         a usage error, as they were before, and exit 1.
+//                         a usage error, and exit 1.
 // A first argument that is exactly `run`, `check` or `test` is the
 // command. A text of that name is written with a path, such as `./check`.
 // A command given with `--phases` is refused before anything is evaluated,
@@ -38,23 +37,21 @@
 // sets the setting `phases` on the command line (next/tools/configuration.ts),
 // so the result names the command line as its source.
 //
-// The flags of `npm run allegretto` work as they did there: `--steps`,
+// It takes the flags `--steps`,
 // `--ceiling`, `--phases`, `--check`, `--input` and `--later`.
-// The project's file, `allegro.json` beside the text, is read as before
-// (`readProjectFile` of next/tools/configuration.ts).
+// The project's file, `allegro.json` beside the text, is read by
+// `readProjectFile` of next/tools/configuration.ts.
 //
-// The language (chunk Q11 (a text in the standard language, read by the
-// engine)). The setting `language` (next/launch/language.ts) says what
+// The language. The setting `language` (next/launch/language.ts) says what
 // reads the text: the command line's `--language <name>`, else the
 // project's file's `"language"`, else the launcher's default, `standard`
 // (under `npm run allegretto`, `allegretto`).
 // The result's sources name it as they name the others. A name that is no
 // language is refused before anything is read.
 //   allegretto  the text is read as Allegretto, by the bootstrap's driver
-//               (next/bootstrap/driver.ts), with the texts it imports, as
-//               before the setting existed;
-//   standard    the text is read in the standard language by the kernel
-//               stream's engine and loader (`readByEngine` of
+//               (next/bootstrap/driver.ts), with the texts it imports;
+//   standard    the text is read in the standard language by the
+//               engine and loader (`readByEngine` of
 //               next/launch/engine-reader.ts), through the same reader of
 //               texts, and handed `capability output`, `import standard`,
 //               `print` and the types by name. The records it gives are
@@ -91,14 +88,14 @@
 //   - `allegro check`: the modules' lines on stdout when the launch is
 //     over, then the claims' lines with `--claims`, then the lines of
 //     what was not gone into with `--untouched`. The check's findings and
-//     the end are written to stderr as before;
-//   - `allegro <file>` and `allegro run`: the program's output, as before;
-//   - `allegro test`: the tests' lines, as before;
-//   - with `--phases` on the bare form: what the launch printed before.
+//     the end are written to stderr;
+//   - `allegro <file>` and `allegro run`: the program's output;
+//   - `allegro test`: the tests' lines;
+//   - with `--phases` on the bare form: what the launch prints.
 //     The modules' lines come only with `--summary`.
 // Under any command but `check`, `--summary`, `--claims` and
 // `--untouched` write their lines to stderr after the end, in that order.
-// The exit code is as before (`exitCode` of next/launch/terminal.ts).
+// The exit code is `exitCode` of next/launch/terminal.ts.
 //
 // The usage it prints names the command it was run as: `npm run allegro`,
 // or `npm run allegretto` where next/launch/allegretto.ts runs it.

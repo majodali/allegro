@@ -1,6 +1,6 @@
 // Where a launcher finds the kernel: `createKernel`, of type
-// `CreateKernel` (next/kernel/interface.ts). The acceptance stream's
-// terminal entry, next/launch/terminal.ts, loads this file by path.
+// `CreateKernel` (next/kernel/interface.ts). The terminal entry,
+// next/launch/terminal.ts, loads this file by path.
 //
 // The kernel is the machine (next/kernel/machine.ts). Nothing here reads
 // the environment.

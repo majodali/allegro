@@ -1,6 +1,6 @@
-// A toy parser engine, one of the two speed tests of milestone 3 (B-196
-// (the rebuild's acceptance side), chunk Q8 (the speed tests of milestone
-// 3)). The engine is general: it takes a grammar as data and a text, and
+// A toy parser engine, one of the two speed tests of milestone 3.
+//
+// The engine is general: it takes a grammar as data and a text, and
 // answers a parse tree as a structure, or where it failed. The driver
 // below is the only part that knows the grammar.
 //

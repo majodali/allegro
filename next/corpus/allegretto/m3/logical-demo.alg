@@ -1,5 +1,5 @@
-// The present tree's tests/logical.alg, run end to end by
-// src/test/grammar2-language.ts. Each print of a truth value is a show,
+// The demo of the logical operators, run end to end.
+// Each print of a truth value is a show,
 // which prints "true" or "false"; a text is printed as it is.
 // realises: test:grammar2-language:grammar2/std: logical.alg runs end-to-end
 capability output

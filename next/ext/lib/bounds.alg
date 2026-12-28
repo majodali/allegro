@@ -1,9 +1,9 @@
 // The bound of capabilities, written in Allegretto.
 //
-// Whose: the kernel stream (lane R). Chunk K18 of docs/plans/book-pass.md.
-//
-// What a function holds is the parts of capabilities in what evaluating
-// it ahead leaves, with its parameters unknown. The kernel has both
+// What a function holds is the parts of capabilities
+// in what evaluating it ahead leaves,
+// with its parameters unknown.
+// The kernel has both
 // halves: `specialize` evaluates ahead, and `describe` gives what is
 // left as data, in which a part of a capability is the form
 // {form: `capability, capability, part}. Nothing here is the kernel's.

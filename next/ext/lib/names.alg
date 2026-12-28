@@ -1,8 +1,8 @@
 // The nodes a notation's form gives to ask about names, and to bind
 // several names to one value.
 //
-// Whose: the kernel stream (lane R). Chunk N2a of docs/plans/book-pass.md
-// section 7. The rules that answer the nodes are next/ext/lib/meaning.alg,
+// The rules that answer the nodes
+// are next/ext/lib/meaning.alg,
 // "Names a notation's part asks about".
 //
 // A form does not know which names are bound where it is written: a

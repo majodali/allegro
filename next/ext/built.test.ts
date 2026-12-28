@@ -1,7 +1,6 @@
 // The engine and the loader, built: the platform's modules as records.
 //
-// Whose: the kernel stream (lane R). Chunk E10 of docs/plans/book-pass.md
-// section 10. The records are next/ext/built.ts; the saver is
+// The records are next/ext/built.ts; the saver is
 // next/ext/save.ts; the command by which the engine builds the whole
 // platform from its own texts is next/ext/build.ts, which takes some
 // minutes and is no part of the suite. Here the same is done for small

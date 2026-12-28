@@ -1,15 +1,7 @@
-// The kernel's remaining walks keep stacks of their own: the oracle of
-// trial B.
+// The kernel's remaining walks keep stacks of their own.
 //
-// Whose: the kernel stream (lane R). Chunk B0 of
-// docs/plans/harness-decided-trials.md section 10; outside the trial's
-// boundary. A worker of the trial does not change this file.
-//
-// Each test reaches one walk that called itself once for each level of what
-// it walks, with a value nested DEEP levels. Each was marked to do until
-// its walk was mended. Trial B mended them all by 2026-12-03, and the
-// review session took the marks off after it: the suite counts every test
-// here.
+// Each test reaches one walk with a value nested DEEP levels. A walk that
+// calls itself once for each level of what it walks fails there.
 //
 // The walks of next/kernel/core.ts are called there, as
 // next/kernel/deep.test.ts calls the others: the kernel takes them from

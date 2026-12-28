@@ -1,8 +1,8 @@
 // Conformance: whether a value is of a type.
 //
-// Whose: the kernel stream (lane R). A module of its own by the maintainer's ruling of 2026-12-07
-//: a module is as small as it can be with no
-// dependency that goes round. Moved out of next/ext/standard/lib/standard.alg with nothing changed.
+// A module of its own:
+// a module is as small as it can be with no
+// dependency that goes round.
 import members
 import types
 
@@ -10,15 +10,15 @@ type_of = types.type_of
 truth = types.truth
 Function = types.Function
 has_key(v, k, i) => i < count(v) && (key(v, i) == k || has_key(v, k, i + 1))
-// Whether a value is of a type (ruled 2026-12-07).
+// Whether a value is of a type.
 // One rule for every sort of type: the two have one name, or the type asked holds at least one member that
 // can be drawn and the value's type holds a member under each symbol of each. The name is asked first: a
 // type holds its own members. A loose type asks for names and types and reads no symbol.
 // A constraint of the type asked that the value's type holds under its symbol is known to hold; any other is
-// handed the value (section 8, clause 3). Type to type there is no value, and each must be held.
-// Two types of arrays hold the members of `Array` under the same symbols (generic-types.md section 3), and
+// handed the value. Type to type there is no value, and each must be held.
+// Two types of arrays hold the members of `Array` under the same symbols, and
 // differ in what they are applied to. So no member is searched: the two types applied to are compared, and
-// where the value's type says nothing of its elements each element is asked (measured, section 12 there).
+// where the value's type says nothing of its elements each element is asked.
 export conforms(v, t) => truth(fits_value(v, type_of(v), t))
 fits_value(v, vt, t) =>
   if vt.name == t.name then true
@@ -48,10 +48,10 @@ holds_each(have, asked, i, any) =>
   else if !members.drawable(members.nth(asked, i)) || members.nth(asked, i).kind == `constraint then holds_each(have, asked, i + 1, any)
   else holds_all(have, members.nth(asked, i), 0) && holds_each(have, asked, i + 1, true)
 // The member held under each symbol of the one asked agrees with it: a field's type conforms to the type
-// asked, and a method's signature to the signature asked (section 7 of the same record).
+// asked, and a method's signature to the signature asked.
 holds_all(have, a, i) => i == count(a.symbols) || held(have, a, members.under(have, a.symbols[i], 0)) && holds_all(have, a, i + 1)
 held(have, a, at) => at >= 0 && agreeing(type_in(members.nth(have, at)), type_in(a), members.nth(have, at).kind != `field)
-// A loose type asks for each name and its type (ruled 2026-12-06, type-define.md section 8.2, for now): a
+// A loose type asks for each name and its type (for now): a
 // method's type is its function's, a field's is its own, and a computed member has none written, so its name is
 // enough. The type asked is conformed to as it is written: an interface by drawing it, a loose one by names
 // and types again.
@@ -64,7 +64,7 @@ agreeing(et, at, method) => if method && is_signature(at) then signature_fits(et
 // A loose type: the type asked by its names and their types.
 export loose(t) => {name: "~" ++ t.name, members: t.members, loose: true}
 
-// ---- Signatures (ruled 2026-12-07) ----
+// ---- Signatures ----
 // A function written with types carries them on its type: `params`, the type of each parameter in order, and
 // `returns`. A place with no type written holds nothing. That is the function's signature. A function written
 // with no types has none, and the plain `Function` is the type every function conforms to.

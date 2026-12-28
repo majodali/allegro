@@ -1,15 +1,11 @@
 // A text that changes the grammar it is read in.
 //
-// Whose: the kernel stream (lane R). Chunk E8 of docs/plans/book-pass.md
-// section 10. Each text here is loaded by the loader written in
+// Each text here is loaded by the loader written in
 // Allegretto (next/ext/lib/loader.alg), which has the engine read it in
 // turns with its grammar, and run by the kernel (next/ext/run.ts). The
 // bootstrap reads none of them: it refuses `use`.
 //
-// (Since chunk E9 a finding names the file, `main.alg`, where it named
-// the text, `main`: the loader works with files. The assertions on
-// findings changed by that and by nothing else, but for a module found
-// nowhere, which the loader words.)
+// A finding names the file, `main.alg`: the loader works with files.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -119,9 +115,8 @@ test("a module holds several notations, and a text uses the ones it names", () =
   assert.match(one.findings.join("\n"), /^main.alg: no reading at \d+$/);
 });
 
-// (Until 2026-12-03 a test here held that `use ratio.fractions` with no `changing` was refused: the notation adds to
-// a rule that a rule in force tests cannot be read, and that was checked on the grammar. By the ruling on PR #324
-// the text is checked and not the grammar, and the three tests below hold the rule that took its place.)
+// Whether a notation needs `changing` is checked on the text and not on the grammar: the three tests below hold
+// the rule.
 const PLUS = "import change\nimport grammar\nexport signs = [change.append(`prefixed, grammar.giving(grammar.seq([grammar.spaced(grammar.lit(\"+\")), grammar.ref(`prefixed)]), (v, at) => v[1]))]\n";
 const CARRIED = "total =\n  1\n  + 2\noutput.write(int.text(total))\n";
 
@@ -258,7 +253,7 @@ test("a module that uses itself, through another, is refused", () => {
   const b = "use a.n\nexport n = []\n";
   const r = run("capability output\nuse a.n\noutput.write(\"never\")\n", { a, b });
   assert.deepEqual(r.lines, []);
-  // (Until chunk E9 the reader refused this in words of its own; the loader names the files of the circle.)
+  // The loader names the files of the circle.
   assert.match(r.findings.join("\n"), /a\.alg: the texts need each other in a circle: a\.alg, b\.alg, a\.alg$/);
 });
 
@@ -283,8 +278,7 @@ test("a notation is taken from an instance with no capability and no input", () 
   assert.match(refused.findings.join("\n"), /the input signs is not handed to a module read for its notation/);
 });
 
-// (Until chunk E9 this test held that a module with a key could not be used: only the kernel makes a key, and
-// the loader was not written. The loader makes the module through the kernel, so the limit is gone.)
+// Only the kernel makes a key: the loader makes the module through the kernel.
 test("a module with a key can be used: the loader has the kernel make it, keys and all", () => {
   const keyed = [
     "key seal",

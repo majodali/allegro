@@ -34,7 +34,7 @@ test("the document lints: each lint refuses a known-bad document in a probe root
     eq(problems.length, 3, `all three gate conditions fail on the probe: ${problems.join(" | ")}`);
     eq(gateFindings({ counts: { anchors: 0, order: 0, ids: 5 }, findings: [] }, { ids: 5 }).length, 0, "ids at the baseline passes");
     eq(gateFindings({ counts: { anchors: 0, order: 0, ids: 6 }, findings: [] }, { ids: 5 }).length, 1, "ids above the baseline fails");
-    // An IR and a review record cite identifiers by convention (B-173): the
+    // An IR and a review record cite identifiers by convention: the
     // ids check skips them; the anchors check still reads them.
     fs.writeFileSync(path.join(probe, "docs/book/third.ir.md"), "# IR: third\n\nC1. B-998 is cited bare here, as provenance tags do. [decided: owner, 2026-10-30]\n");
     fs.writeFileSync(path.join(probe, "docs/book/third.review.md"), "# Review record\n\nRound 1: B-997 raised.\n");

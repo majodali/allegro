@@ -1,5 +1,4 @@
-// What the entry `allegro` shows of a result (B-196 (the rebuild's
-// acceptance side), chunk Q14 (the commands), part 1). The launcher hands
+// What the entry `allegro` shows of a result. The launcher hands
 // a result as plain data (`LaunchResult` of next/launch/launcher.ts); this
 // file makes the lines a person reads of it. It adds no analysis: each
 // line is made from the result alone.

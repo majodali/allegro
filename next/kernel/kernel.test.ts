@@ -1,8 +1,7 @@
 // Tests of the kernel (next/kernel/machine.ts), made only through
-// the kernel's interface, as host code would. Milestone 1 of the rebuild:
-// the kernel evaluates expressions built through its interface. The last
-// tests are the kernel's half of milestone 2: a saved program is loaded
-// and run by the acceptance stream's launcher on this kernel.
+// the kernel's interface, as host code would. The kernel
+// evaluates expressions built through its interface. In the last tests
+// a saved program is loaded and run by the launcher on this kernel.
 // Run by `npm run test:next`.
 
 import { test } from "node:test";
@@ -72,9 +71,8 @@ test("the kernel is passive and states its interface", () => {
   const k = createKernel();
   assert.equal(k.interfaceVersion, 3);
   assert.deepEqual(k.waiting(), []);
-  // The record of claims was added on 2026-11-18 (cluster 13 of the second review): with nothing to do, there are none.
+  // With nothing to do, there are no records of claims.
   assert.deepEqual(k.advance(), { ended: "complete", steps: 0, refuted: [], claims: [] });
-  // `carried` and `register` were added on 2026-12-12 with chunk K17 (metadata fields and their rules): the list grew by those two.
   assert.deepEqual([...k.kernelPrimitiveNames()].sort(), ["also", "apply", "assume", "attempt", "block", "build", "carried", "claim", "count", "describe", "first", "get", "if", "join", "key", "kind", "length", "made", "put", "refuse", "register", "same", "sample", "slice", "specialize", "spelling", "symbol", "then", "undecided"]);
 });
 
@@ -121,7 +119,6 @@ test("functions are values: one can be passed and returned", () => {
 });
 
 test("a structure asked for in full has its entries evaluated, in order", () => {
-  // Until the ruling of 2026-11-16 a structure's entries were evaluated when it was built.
   const { k, add, call } = setup();
   const s = k.structure([[null, call(add, byte(k, 1), byte(k, 2))], [k.symbol("m.b"), byte(k, 9)]]);
   const r = whole(k, s);
@@ -160,8 +157,7 @@ test("recursion on known arguments runs to its end", () => {
 });
 
 test("a name no block binds is a refutation when it is needed, and a name gets a later value through a cell", () => {
-  // Until the ruling of 2026-11-17 an unbound name was a residual that waited to be bound.
-  // Nothing can bind a free name now, so it never waits.
+  // Nothing can bind a free name, so it never waits.
   const { k, add, call, kp } = setup();
   const a = k.symbol("m.a");
   const r = k.evaluate(call(add, a, byte(k, 1)));
@@ -309,7 +305,6 @@ test("an argument is evaluated in the scope where it was written, wherever it en
 });
 
 test("an effect happens when its value is needed, and a structure does not need its entries", () => {
-  // Until the ruling of 2026-11-16 this test held that a structure needs its entries in order.
   const { k, call, kp } = setup();
   const said: number[] = [];
   const say = k.primitiveFunction({ purity: "effectful", capability: "output", part: "write", arity: 1, run: (a, c) => (said.push(c.bitsOf(a[0]).bytes[0]), a[0]) });
@@ -531,11 +526,8 @@ test("ahead of what is done, a call with the same information is not opened agai
   assert.ok(said.length > 10 && said.every((n) => n === 1));
 });
 
-// Until the ruling of 2026-11-19 on cluster 8 of the second review this test was "once an
-// entry or an argument waits, what follows it performs no effect until it is done", and
-// asserted that the second effect waited for the first. The maintainer ruled that effects are
-// not ordered unless need or `then` orders them, so that independent effects run at once:
-// the second effect is now performed while the first waits. The values are as before.
+// Effects are not ordered unless need or `then` orders them, so that independent effects
+// run at once: the second effect is performed while the first waits.
 test("entries and arguments are started in order and none waits for one before it", () => {
   const { k, add, call, kp } = setup();
   const said: number[] = [];
@@ -581,7 +573,7 @@ test("a description made by code is read in full when it is built", () => {
   const f = k.composedFunction([x], call(add, x, byte(k, 1)));
   const d = k.evaluate(call(kp("describe"), k.inspectionRight(), f)).value;
   // The same description, put together entry by entry: each entry is an expression until it is read.
-  // Since 2026-11-22 a description's entries are keyed, so each piece keeps its key.
+  // A description's entries are keyed, so each piece keeps its key.
   const pieces = k.structure(k.entriesOf(d).map(([key], i) => [key, call(kp("get"), d, byte(k, i))] as const));
   const built = k.evaluate(call(kp("build"), pieces, k.structure([])));
   assert.equal(built.refuted, false);
@@ -889,7 +881,6 @@ test("restore records an outcome under a builder's name, only where the kernel's
 });
 
 test("isCell tells a cell from other values, and only a cell waits", () => {
-  // Until the ruling of 2026-11-17 a name nothing had bound also waited.
   const { k, add, call } = setup();
   const c = k.cell();
   assert.equal(k.isCell(c), true);
@@ -983,7 +974,7 @@ test("an assumption is recorded as assumed, with the module that made it, and is
   const m = k.module(k.composedFunction([out], k.structure([[null, written], [null, call(out, byte(k, 1))]])), 0, [{ role: "capability", name: "output" }]);
   const [assumed, after] = k.entriesOf(k.evaluate(call(m, say)).value).map(([, v]) => k.evaluate(v).value);
   assert.equal(k.outcomeOf(assumed), "assumed");
-  // Since the ruling of 2026-11-19 the record also names the assumption itself, as written.
+  // The record also names the assumption itself, as written.
   assert.deepEqual(k.restsOn(assumed), [{ kind: "assumption", by: k.moduleOf(m), at: written }], "the record names the module, from the mark on its code, and the assumption as written");
   assert.deepEqual(said, [1], "what was assumed was not evaluated; what follows goes ahead");
   assert.equal(num(k, after), 1);
@@ -1106,10 +1097,9 @@ test("a built function reads nothing from where it is built: its free names are 
   const { k, add, call, kp } = setup();
   const [v, lib, got] = [k.symbol("m.v"), k.symbol("m.lib"), k.symbol("m.got")];
   // The description of () => add(v, 1), with v left free: the function is written with no
-  // block around it. (Until the ruling of 2026-11-18 on cluster 10 of the second review this
-  // test took its description from a function made in a block that bound v, and the
-  // description left v free. A description now carries the bindings its function reads, so
-  // that one is no longer a description with a free name; the test below holds it.)
+  // block around it. (A description carries the bindings its function reads, so the
+  // description of a function made in a block that binds v has no free name; the test
+  // below holds it.)
   const d = k.evaluate(call(kp("describe"), k.inspectionRight(), k.composedFunction([], call(add, v, byte(k, 1))))).value;
   // Built with no value for v: refused, also where a block around the call binds a v of its own.
   const bare = k.evaluate(call(kp("build"), d, k.structure([])));
@@ -1191,7 +1181,7 @@ test("a name the kernel picks for a binding is not one the description already w
   assert.equal(num(k, k.evaluate(call(call(kp("build"), d, k.structure([])), byte(k, 1))).value), 102);
 });
 
-// ---- Values and descriptions (chunk K4) -------------------------------------
+// ---- Values and descriptions ------------------------------------------------
 
 /** Reads a description: its form, and its parts. */
 function form(k: Kernel, d: Value): { form: string; parts: Value[] } {
@@ -1382,8 +1372,7 @@ test("a built function is its builder's: the module whose code built it may desc
 
 test("an attempt returns how an evaluation ended, as data, and a refutation inside marks nothing outside", () => {
   const { k, add, isZero, dec, call, kp } = setup();
-  // Until the ruling of 2026-11-19 an attempt answered a structure tagged `value`, `refuted`
-  // or `limit`. It now answers the value itself, or a failure in the shape every failure a
+  // An attempt answers the value itself, or a failure in the shape every failure a
   // program handles has: a structure whose first entry is keyed `failure`.
   const how = (v: Value): string => {
     if (k.kind(v) !== "structure") return "value";
@@ -1422,7 +1411,7 @@ test("an attempt that waits is taken up again from where it stopped, so an effec
   assert.equal(wrote, 1);
   k.fill(c, byte(k, 4), { hold: true });
   k.advance();
-  // Since the ruling of 2026-11-19 an attempt's answer is the value itself, where there is one.
+  // An attempt's answer is the value itself, where there is one.
   assert.equal(num(k, k.current(r.value)), 5);
   assert.equal(wrote, 1, "the effect was not performed again");
 });
@@ -1590,7 +1579,7 @@ test("a structure's keys, a value's kind, and a symbol's spelling can be read", 
   assert.equal(run("spelling", byte(k, 1)).refuted, true);
 });
 
-// ---- The claims of a call (the second review's cluster 13) -------------------
+// ---- The claims of a call ---------
 
 test("a call lists its claims: one record for each claim as written, however often it was evaluated", () => {
   const { k, isZero, call, kp } = setup();
@@ -1648,7 +1637,7 @@ test("a claim's record tells the weaker outcomes apart and names the module that
   assert.equal(a?.module, k.moduleOf(m));
 });
 
-// ---- Recursion as the loop (the second review's cluster 9) -------------------
+// ---- Recursion as the loop ---------
 
 test("ahead of what is done, a loop that carries state ends: a function being opened is not opened again", () => {
   const { k, add, call, kp } = setup();
@@ -1695,7 +1684,7 @@ test("an argument that is one step of work on known values is evaluated at the c
   assert.equal(num(k, r.value), 250);
 });
 
-// ---- Statements that do not wait (the second review's cluster 8) --------------
+// ---- Statements that do not wait ----
 
 function sayer() {
   const base = setup();
@@ -1765,8 +1754,7 @@ test("a claim holds what is written after it: no later effect until it is decide
   assert.equal(k.advance().refuted.length, 1);
   assert.deepEqual(said, []);
   // A claim inside a function the statement calls does not hold the caller's statements.
-  // (Until the ruling of 2026-11-20 this asserted the opposite. The acceptance stream found
-  // that it held the line after `a <- f()`, which the forms say holds nothing. A statement
+  // (Held, it would hold the line after `a <- f()`, which the forms say holds nothing. A statement
   // whose value is dropped is held by the claim the notation writes for it: see the tests of
   // failures below.)
   const check = k.composedFunction([x], call(kp("also"), call(kp("claim"), call(isZero, x)), byte(k, 1)));
@@ -1828,9 +1816,7 @@ test("answers are acted on in the order they arrive, and what waits on another c
   assert.deepEqual(k.waiting(), []);
 });
 
-// A test stood here until version 2 of the interface: "an advance that a limit stops is gone
-// on with by the next, and nothing is taken up twice". It gave `advance` a budget of one
-// step. `advance` takes no budget any more: a budget is an evaluation's, and the tests of
+// `advance` takes no budget: a budget is an evaluation's, and the tests of
 // budgets and slices below hold what a spent budget and a spent slice do.
 
 test("an evaluation that comes to wait on a new cell is taken up when that cell is filled", () => {
@@ -1851,7 +1837,7 @@ test("an evaluation that comes to wait on a new cell is taken up when that cell 
   assert.equal(num(k, k.current(r.value)), 9);
 });
 
-// ---- A failure is plain data (the second review's cluster 8) -----------------
+// ---- A failure is plain data -------
 //
 // The kernel has nothing for a failure. These tests hold that the two functions
 // Allegretto ships for one, and the claim a notation writes for a statement whose value is
@@ -1949,7 +1935,7 @@ test("a call whose value is dropped is held by its own claim, and one whose valu
   assert.deepEqual(said, [4], "at once");
 });
 
-// ---- What a refutation halts (the second review's cluster 8) -----------------
+// ---- What a refutation halts -------
 
 test("after a refuted statement the rest is evaluated ahead: a further refutation is counted, and no effect happens", () => {
   const { k, isZero, call, kp, said, say } = sayer();
@@ -1971,9 +1957,7 @@ test("after a refuted statement the rest is evaluated ahead: a further refutatio
   assert.deepEqual(one.claims.map((c) => c.refuted), [1], "one refutation, one record");
 });
 
-// Until the ruling of 2026-11-20 this test was "looking ahead after a refutation never ends
-// the evaluation at its limit", and asserted that looking took at most half of the steps
-// left. The maintainer ruled that a refutation outranks a limit: looking may use every step
+// A refutation outranks a limit: looking ahead may use every step
 // that is left, the refutation stands all the same, and the result says it was cut short.
 test("a refutation outranks a limit: the steps may run out while looking for more, and the refutation stands", () => {
   const { k, add, isZero, call, kp } = setup();
@@ -2015,7 +1999,7 @@ test("a call of advance that meets a refutation performs no further effect, and 
   assert.deepEqual(k.waiting(), []);
 });
 
-// ---- Assumptions named and withdrawn; a sequence that waits for all (2026-11-19) ----
+// ---- Assumptions named and withdrawn; a sequence that waits for all ----
 
 test("what rests on an assumption names that assumption, and two of one module are told apart", () => {
   const { k, isZero, call, kp } = setup();
@@ -2129,13 +2113,13 @@ test("an attempt's answer is handled as any failure is: is_failure and handle wo
   assert.equal(num(k, k.evaluate(call(handle, call(kp("attempt"), byte(k, 3), steps(k, 100)), sd("refuted"), nine)).value), 3, "a value is itself");
 });
 
-// ---- A value that needs itself (found by the acceptance stream, 2026-11-20) ---
+// ---- A value that needs itself ---
 
 test("a binding that needs its own value is refuted, and a function or a structure that mentions itself is not", () => {
   const { k, add, mul, dec, isZero, call, kp } = setup();
   const [n, m, xs, fact] = [k.symbol("t.n"), k.symbol("t.m"), k.symbol("t.xs"), k.symbol("t.fact")];
   const p = k.param("p");
-  // n = n + 1: before, this ran until the steps or the host's stack ran out.
+  // n = n + 1: it does not run until the steps or the host's stack run out.
   const self = k.evaluate(within(k, [[n, call(add, n, byte(k, 1))]], n), { steps: 1000 });
   assert.equal(self.ended, "complete", "it ends, and not at a limit");
   assert.equal(self.refuted, true);
@@ -2153,7 +2137,7 @@ test("a binding that needs its own value is refuted, and a function or a structu
   assert.equal(k.bitsOf(looped.value).bytes[7], 2);
 });
 
-// ---- A stream is a value (B-203, 2026-11-20) ----------------------------------
+// ---- A stream is a value ----------------------------------
 //
 // Nothing in the kernel is for streams. These tests hold that a structure whose entries
 // are evaluated when read is one: {item, rest}, where reading the rest reads the source.
@@ -2232,7 +2216,7 @@ test("every entry of a list is started at once, and a then around them waits for
   assert.equal(cells.length, 2, "each entry was evaluated once");
 });
 
-// ---- Depth and loops (chunk K9) ------------------------------------------------
+// ---- Depth and loops -----------------------------------------------------------
 
 /** Whole numbers of 32 bits, for counts past what one byte holds. */
 function counting() {
@@ -2275,7 +2259,7 @@ test("a loop written as a recursion goes round as often as asked: a hundred thou
   assert.equal(r.steps, 100_000 * 5 + 4, "five steps a turn");
 });
 
-// ---- Waiting (chunk K10) ---------------------------------------------------------
+// ---- Waiting ---------------------------------------------------------------------
 //
 // The kernel takes a computation up at the point where it stopped.
 
@@ -2440,7 +2424,7 @@ test("two evaluations refuted by answers that arrive together are both reported,
   assert.equal(first.refuted.length, 1);
 });
 
-// ---- Budgets and slices (chunk K11) ------------------------------------------------
+// ---- Budgets and slices ------------------------------------------------------------
 //
 // "Limits are step budgets": a budget bounds the whole work of an evaluation and is never
 // filled up again; a slice bounds one call, and pauses.
@@ -2595,10 +2579,9 @@ test("what is left of a budget goes down with every call that works for the eval
   assert.deepEqual(k.advance().limited, [tight.value], "the third does not: each call was counted");
 });
 
-// ---- The interface made one (chunk K12) -----------------------------------------------
+// ---- One interface ---------------------------------------------------------------------
 
 test("evaluate needs no scope, and its second argument is the limits", () => {
-  // Until version 2 of the interface a form with a scope was accepted too, and this test held both.
   const { k, add, call } = setup();
   assert.equal(num(k, k.evaluate(call(add, byte(k, 20), byte(k, 22))).value), 42);
   assert.equal(k.evaluate(call(add, byte(k, 20), byte(k, 22)), { steps: 0 }).ended, "limit");
@@ -2634,7 +2617,7 @@ test("a fill that holds only records, and several are acted on in the order they
   k.fill(c1, byte(k, 1), { hold: true });
   assert.deepEqual(said, []);
   // A fill that does not hold goes on with what was held before it, in the order of the fills.
-  // Leaving `hold` out does not hold. Until version 2 of the interface it held, and this test said so.
+  // Leaving `hold` out does not hold.
   k.fill(c3, byte(k, 3));
   assert.deepEqual(said, [2, 1, 3]);
 });
@@ -2655,7 +2638,7 @@ test("the interface is version 2: the older forms are gone", () => {
   assert.equal("scope" in k, false, "a kernel has no scope to give");
 });
 
-// ---- The first of two answers (chunk K13) -----------------------------------------------
+// ---- The first of two answers -----------------------------------------------------------
 //
 // "The first of two answers is one kernel primitive".
 
@@ -2777,9 +2760,8 @@ test("a named value whose own work was begun goes on with it after it loses in f
   k.fill(c2, byte(k, 5), { hold: false });
   assert.equal(num(k, k.current(r.value)), 5);
   assert.deepEqual(said, []);
-  // Ruled on 2026-11-20: the work of a named value that lost is not done unless something
-  // reads the value, and its answer is kept. This test first held the opposite of the first
-  // half: that the work was finished when the answer came.
+  // The work of a named value that lost is not done unless something
+  // reads the value, and its answer is kept.
   assert.deepEqual(k.waiting(), [], "nothing waits for its answer");
   assert.deepEqual(k.kept(), [c1], "the answer is kept");
   k.fill(c1, byte(k, 1), { hold: false });
@@ -2809,12 +2791,12 @@ test("a claim held back by a claim that waits is counted as waiting until it is 
   const waitingOf = (records: readonly { claim: Value; waiting: number; decided: number }[], claim: Value) => records.find((x) => x.claim === claim);
   assert.equal(waitingOf(r.claims, held)?.waiting, 1, "held, it waits");
   const a = k.fill(c, byte(k, 0), { hold: false });
-  // Found by the acceptance stream (PR #288): the machine left this level at 1.
+  // The level goes back to 0: no evaluation of either claim waits.
   assert.deepEqual([waitingOf(a.claims, held)?.decided, waitingOf(a.claims, held)?.waiting], [1, 0]);
   assert.deepEqual([waitingOf(a.claims, holder)?.decided, waitingOf(a.claims, holder)?.waiting], [1, 0]);
 });
 
-// ---- Sharing (chunk K14) --------------------------------------------------------------
+// ---- Sharing --------------------------------------------------------------------------
 //
 // "The kernel shares what an operation does not change".
 
@@ -2995,7 +2977,7 @@ test("a host's read is counted against the evaluation: work left for it then has
   assert.ok(after.turns < 10);
 });
 
-// ---- Specialization and sampling (chunk K15) ---------------------------------------------
+// ---- Specialization and sampling ---------------------------------------------------------
 //
 // "A function can be specialized with its parameters unknown", and the kernel's record
 // "sampled". The kernel evaluates these ahead of what is done, with no effect.
@@ -3151,7 +3133,7 @@ test("a slice does not pause what is evaluated ahead: the next evaluation perfor
   assert.deepEqual(said, [1], "the kernel is not left looking ahead");
 });
 
-// ---- Places in the text, and descriptions keyed by name (2026-11-22) ---------------------
+// ---- Places in the text, and descriptions keyed by name ---------------------
 
 const place = (source: string, line: number, column: number, length: number) => ({ source, start: { index: column - 1, line, column }, end: { index: column - 1 + length, line, column: column + length } });
 
@@ -3269,7 +3251,7 @@ test("a claim's record says where the claim was written, and a place is no part 
   assert.equal(module(1), module(40));
 });
 
-// ---- The hook for diagnostics (2026-11-23) ------------------------------------------------
+// ---- The hook for diagnostics ------------------------------------------------
 //
 // "Diagnostics are a hook the kernel offers its host".
 
@@ -3280,12 +3262,12 @@ function listening() {
   const told: string[] = [];
   const did: string[] = [];
   k.observe((seen) => {
-    // What the specializer did is told too, since 2026-12-09, and has a test of its own below.
+    // What the specializer did is told too, and has a test of its own below.
     if (seen.kind === "specializing") {
       did.push(`${seen.did.what}${seen.did.what === "ended" ? ` ${seen.did.outcome}` : seen.did.what === "learnt" ? ` ${seen.did.held} ${seen.did.facts}` : seen.did.what === "left" ? ` ${seen.did.why}` : seen.did.what === "sent" ? ` ${seen.did.instance} ${seen.did.how}` : seen.did.what === "instance" || seen.did.what === "done" ? ` ${seen.did.instance}` : seen.did.what === "met" ? ` ${seen.did.conditions} ${seen.did.arguments.map((a) => a.known).join(",")}` : ""}`);
       return;
     }
-    // The end of a call and a binding evaluated are told too, since 2026-12-10, and have a test of their own at the end.
+    // The end of a call and a binding evaluated are told too, and have a test of their own at the end.
     if (seen.kind === "result" || seen.kind === "bound") return;
     const where = seen.at === undefined ? "?" : `${seen.at.start.line}`;
     const what = seen.kind === "branch" ? seen.taken : seen.kind === "claim" ? seen.outcome : seen.kind === "effect" ? `${seen.capability}.${seen.operation}` : seen.kind === "refutation" ? seen.reason : "";
@@ -3344,7 +3326,7 @@ test("the host is told what the specializer did: a specialization begun and ende
   did.length = 0;
   const made = k.evaluate(call(kp("specialize"), self.f as never, steps(k, 1_000)));
   assert.equal(k.kind(k.current(made.value)), "composed-function");
-  // What is held is loose, as ruled on 2026-12-09 while the specializer is still being changed: the specialization
+  // What is held is loose: the specialization
   // is told from its beginning to its end, with what the branch learnt, the call met, and where it went.
   assert.equal(did[0], "begun");
   assert.equal(did[did.length - 1], "ended made");
@@ -3371,7 +3353,7 @@ test("the host is told of a claim that waits and of its outcome when the answer 
   assert.deepEqual(told, ["claim@1 decided", "effect@2 output.write"]);
 });
 
-// ---- Check reaches every claim (2026-11-23) ------------------------------------------------
+// ---- Check reaches every claim ------------------------------------------------
 //
 // "Check reaches every claim": `check` evaluates ahead, takes both branches of an unknown
 // conditional, and then goes over everything the evaluation left untouched.
@@ -3381,12 +3363,11 @@ const recordsOf = (r: { claims: readonly { at?: { start: { line: number } }; dec
   r.claims.map((c) => `${c.at?.start.line ?? "?"}: ${c.decided} ${c.refuted} ${c.waiting}`).sort();
 
 /**
- * A check, as whoever asks for one makes it since the kernel's own call `check` was removed
- * (2026-12-02): a speculative evaluation, and then a speculative evaluation of everything a
+ * A check, as whoever asks for one makes it:
+ * a speculative evaluation, and then a speculative evaluation of everything a
  * result lists as untouched, a function with a cell for each parameter, until nothing is
  * left. The records of a claim reached more than once are added up by its place. A part
  * that comes out refuted with no claim of that run refuted is listed among the refutations.
- * The tests below were written for the kernel's call and hold what they held, through this.
  */
 const check = (k: Kernel, expression: Value, limits: { steps: number }) => {
   const first = k.evaluate(expression, { ...limits, speculative: true });
@@ -3473,10 +3454,9 @@ test("check finds a refutation that is no claim, says where, and tells a host th
   assert.equal(checked.refutations?.length, 1);
   assert.match(checked.refutations?.[0].reason ?? "", /t\.nowhere is bound by no block/);
   assert.equal(checked.refutations?.[0].at?.start.line, 2);
-  // (Until 2026-12-02 this test also held that a host that listens is told of the refutation by an observation. The
-  // kernel's call `check` evaluated the function's body as a part of one evaluation, and told. Now whoever checks
+  // A host that listens is told of no refutation here. Whoever checks
   // evaluates the function by itself, and that evaluation's own result is the refutation: there is no part to tell of.
-  // A part of one evaluation that is refuted is still told: the test after this one holds it, for a conditional's branch.)
+  // A part of one evaluation that is refuted is told: the test after this one holds it, for a conditional's branch.
   assert.deepEqual(told.filter((t) => t.startsWith("refutation")), []);
   // An evaluation gives no such list.
   assert.equal(k.evaluate(program).refutations, undefined);
@@ -3517,7 +3497,7 @@ test("a host that listens to a check is told that a conditional under an unknown
   assert.deepEqual(told, ["branch@4 both ahead"]);
 });
 
-// ---- Four findings of the acceptance stream on `check`, 2026-11-23 ----------------
+// ---- Four more things a check holds ----------------
 
 test("a check opens a call a run would make, a function that calls itself among them: a claim that rests on one is decided or refuted", () => {
   const { k, dec, isZero, call, kp } = setup();
@@ -3576,9 +3556,9 @@ test("a check opens a function nothing binds by name: one written as an entry, a
   assert.deepEqual(k.evaluate(call(k.composedFunction([f], byte(k, 0)), falseClaim())).claims, []);
 });
 
-// ---- An evaluation ahead of what is done, and what it leaves untouched (2026-11-29) -------
+// ---- An evaluation ahead of what is done, and what it leaves untouched -------
 //
-// By the maintainer's ruling: a check is an ordinary evaluation with two things asked of it,
+// A check is an ordinary evaluation with two things asked of it,
 // to perform nothing and to take both branches, and whoever asks chooses what else is gone
 // into, from a list of what the evaluation did not touch.
 
@@ -3684,8 +3664,7 @@ test("a module's function is a function called, and a speculative evaluation has
   assert.equal(k.evaluate(forever, { steps: 500, speculative: true }).ended, "limit");
 });
 
-// (Until 2026-12-02 this test compared the kernel's call `check` with the same thing done by hand. The call is removed,
-// and `check` above is the test file's own, so the comparison now holds the helper to the loop written out here.)
+// `check` above is the test file's own, so the comparison holds the helper to the loop written out here.
 test("a check is a speculative evaluation and then all it left untouched: the two find the same claims", () => {
   const { k, call, program } = untouchedProgram();
   const checked = recordsOf(check(k, program, { steps: 10_000 })).map((r) => r.split(":")[0]);
@@ -3722,7 +3701,7 @@ test("the list has a function once, however often it was closed or copied, and n
   assert.deepEqual(shown(copied), ["function, called at 4", "function, called at 5"]);
 });
 
-// Chunk E7 of the book pass, second part: the meaning rules written in Allegretto write a
+// The meaning rules written in Allegretto write a
 // module's function as a description, and a description's own keys are symbols.
 test("a description writes an entry keyed by a module's key as `keyed`, and the function built from it is the same module", () => {
   const { k, call, kp } = setup();
@@ -3742,8 +3721,8 @@ test("a description writes an entry keyed by a module's key as `keyed`, and the 
   assert.equal(form(k, written.parts[0]).form, "param");
   assert.equal(form(k, written.parts[1]).form, "bits");
   // Built again it is the same function: as a module it has the identity of the one written by hand.
-  // (The entry `a` is keyed by its symbol in the description, as in the structure: until this chunk
-  // a description quoted the symbol, and the structure built from it had another identity.)
+  // (The entry `a` is keyed by its symbol in the description, as in the structure: were the symbol
+  // quoted in the description, the structure built from it would have another identity.)
   const built = k.evaluate(call(kp("build"), d, k.structure([])));
   assert.equal(built.refuted, false);
   assert.equal(k.moduleOf(k.module(built.value, 1)), k.moduleOf(k.module(fn, 1)));
@@ -3774,7 +3753,7 @@ test("build refuses a `keyed` entry whose key is neither a key nor a parameter, 
   assert.match(k.reasonOf(named.value) ?? "", /not a description/);
 });
 
-// Chunk E9 of the book pass: the loader written in Allegretto makes a module through a capability, which
+// The loader written in Allegretto makes a module through a capability, which
 // answers with the module's identity, since a primitive function returns data. `made` gives the module.
 test("`made` gives the module this kernel made under an identity, and refutes where it made none", () => {
   const { k, add, call, kp } = setup();
@@ -3798,11 +3777,8 @@ test("`made` gives the module this kernel made under an identity, and refutes wh
   assert.equal(k.moduleOf(k.composedFunction([], byte(k, 1))), undefined);
 });
 
-// Chunk K16 of the book pass, the host's stack (2026-12-07). The machine keeps a function that
-// calls itself off the host's stack, and from this date an expression nested in its own
-// arguments too. The walks over an expression that are not evaluation (tying its names,
-// putting arguments in place, describing) still stand on the host's stack, and fail some
-// thousands of levels deep: B-207 (the walks over an expression made iterative).
+// The host's stack. The machine keeps a function that calls itself off the host's stack,
+// and an expression nested in its own arguments too.
 test("an expression nested a thousand deep in its own arguments is evaluated", () => {
   const { k, add, call } = setup();
   const x = k.param("x");
@@ -3819,7 +3795,7 @@ test("an expression nested a thousand deep in its own arguments is evaluated", (
   assert.equal(num(k, k.evaluate(call(made.value, byte(k, 2)), { steps: 100_000 }).value), 2002 % 256);
 });
 
-// Chunk K16 of the book pass. Where what is left of a specialization reads a name of a block
+// Where what is left of a specialization reads a name of a block
 // evaluated while specializing, the scope the name is read in holds the specialization's own
 // unknowns and no call fills them. So the kernel writes the block out in what it makes.
 test("a function written in a block of the body, left in what is specialized: the answer is the original's", () => {
@@ -3839,7 +3815,7 @@ test("a function written in a block of the body, left in what is specialized: th
   assert.notEqual(made.value, f);
 });
 
-// Chunk K16 of the book pass (2026-12-09): a second measure beside steps. The depth of an
+// A second measure beside steps. The depth of an
 // evaluation is the most calls it kept waiting at once.
 test("the depth of an evaluation: a function that calls itself and then adds goes deep, a loop does not", () => {
   const { k, add, dec, isZero, call, kp } = setup();
@@ -3856,7 +3832,7 @@ test("the depth of an evaluation: a function that calls itself and then adds goe
   assert.ok((flat.depth ?? 0) < 20, `the loop's depth is ${flat.depth}`);
 });
 
-// Chunk K16 of the book pass (2026-12-09). A specialized instance is made once and called from anywhere, so
+// A specialized instance is made once and called from anywhere, so
 // its body is evaluated knowing nothing of the branch that first reached it. A specialized instance's
 // unknowns are its own parameters, and a fact about the caller's expressions matches none
 // of them. What is no parameter and yet not known is a cell not yet filled: a fact about
@@ -3943,7 +3919,7 @@ test("a parameter handed on as an argument, bound in a block, or written as an e
   assert.deepEqual(k.entriesOf(s).map(([, e]) => num(k, k.evaluate(e).value)), [4, 8]);
 });
 
-// ---- More told to a host that listens (2026-12-10) ------------------------------------------
+// ---- More told to a host that listens ------------------------------------------
 //
 // The steps spent on every kind, what a call was
 // handed, the end of a call, and a binding evaluated.
@@ -4012,7 +3988,7 @@ test("a host that listens is told what a call was handed, each call's end with i
   assert.ok(steps[steps.length - 1] <= told.steps);
 });
 
-// ---- A pause at a thing told, and what is open at it (2026-12-11) ---------------------------
+// ---- A pause at a thing told, and what is open at it ---------------------------
 //
 // The observer may answer "pause", and
 // `open` gives the calls open at a pause and inside a call of the observer.
@@ -4160,7 +4136,7 @@ test("a pause asked inside a specialization takes effect when the specialization
   k.observe(undefined);
 });
 
-// ---- An expression evaluated in the scope of a pause (2026-12-11) ---------------------------
+// ---- An expression evaluated in the scope of a pause ---------------------------
 
 test("an expression evaluated in the scope of a pause reads the names of the open call, performs nothing, and leaves the run its steps", () => {
   const quiet = setup();

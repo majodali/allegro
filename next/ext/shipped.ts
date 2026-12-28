@@ -1,8 +1,6 @@
 // The standard language, shipped built: its modules as records.
 //
-// Whose: the kernel stream (lane R). Chunk N2f of docs/plans/book-pass.md
-// section 7, ruled by the maintainer on 2026-12-04 on PR #415. The
-// platform's parser engine ships already built (next/ext/built.ts). So
+// The platform's parser engine ships already built (next/ext/built.ts). So
 // does the language the platform is used through: a text read as the
 // standard language finds the module `standard` among the platform's
 // modules, already made, and no text of it is read.

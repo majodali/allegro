@@ -1,8 +1,6 @@
-// The grammar of Allegretto (B-196 (the rebuild's acceptance side), chunk
-// Q5 (the first notation and the bootstrap), parts 2 and 4), as
-// next/ext/allegretto/forms.md §5 states it: the present tree's base
-// grammar with the standard language's productions removed, and seven
-// added.
+// The grammar of Allegretto, as next/ext/allegretto/forms.md §5 states
+// it: the base grammar of the earlier parser engine with the standard
+// language's productions removed, and seven added.
 //
 // It reads with the earlier parser engine, whose three files are under
 // next/bootstrap/grammar2/ until the engine written in Allegro replaces
@@ -19,12 +17,11 @@
 // value.
 //
 // How the grammar is made. `buildLeftRecursiveBaseGrammar` returns a new
-// value on every call, in the specification form that the present
-// tree's own grammar extension edits (grammar2/fragments.ts at the tag present-tree). This
+// value on every call, in the specification form. This
 // file edits that value: it removes productions and alternatives by name,
 // adds productions built with the engine's own constructors, and then has
-// `ladderLevels` rewrite the precedence levels, as the earlier tree did
-// after its edits. After the edits every production still referred to must exist,
+// `ladderLevels` rewrite the precedence levels.
+// After the edits every production still referred to must exist,
 // and every removed one must be unreferenced; `allegrettoGrammar` checks
 // both and throws otherwise, so a change in the base grammar
 // shows here as an error and never as a silently different grammar.
@@ -47,7 +44,8 @@
 // `none`, `error x`, `when`, `x instanceof T` and `type of x` are refused
 // by the parse and never read as names. A text may not hold `{`: with
 // interpolation removed, `"a{x}"` is refused rather than read as the
-// characters `a{x}`, which would give a present text a different meaning.
+// characters `a{x}`, which would give a text of the base grammar a
+// different meaning.
 //
 // What it adds (forms.md §5 and §6): the symbol literal `` `name ``; `++`,
 // on a level of its own between the comparisons and `+`; the statement
@@ -56,7 +54,7 @@
 // at the top level; and an entry `[k]: e` of a structure literal, whose
 // key is any expression, a key's name among them. `import NAME` takes the
 // lists of forms.md §2 "The module", `with a: e, b: f` and `without c, d`,
-// each comma-separated, in either order (chunk Q5, part 5). `use NAME`,
+// each comma-separated, in either order. `use NAME`,
 // with the same lists, is parsed so that the reader can refuse it with a
 // reason: its notation needs the parser engine written in Allegretto.
 // `use` is a reserved word, as forms.md §2 says; `with` and `without` are
@@ -64,14 +62,15 @@
 // forms.md §5 does not list. `sync` before an indented block, a form of
 // forms.md §2 "Bindings and blocks", is read wherever an indented block
 // may stand; `sync` is no keyword, and stays a name elsewhere. `then` is
-// no longer reserved, since forms.md §2 binds the kernel primitive `then`
-// to that name; the word of `if c then a else b` still reads as before.
+// not reserved, because forms.md §2 binds the kernel primitive `then`
+// to that name; the word of `if c then a else b` reads as in the base
+// grammar.
 //
 // The precedence, loosest first, is forms.md's: `|>`; `||`; `&&`; `==`
 // `!=`; `<` `>` `<=` `>=`; `++`; `+` `-`; `*` `/` `%`; prefix `-` `!`;
 // application, `.` and `[ ]`. All binary operators group to the left.
 
-// ── The present grammar value, as this file reads and writes it ────────
+// ── The base grammar value, as this file reads and writes it ───────────
 
 /** A grammar rule (grammar2/types.ts `Rule`), as far as this file reads it. */
 export type Rule =
@@ -270,7 +269,7 @@ function addProduction(g: Grammar, name: string, rule: Rule): void {
   g.productions.set(name, { name, rule });
 }
 
-/** Builds Allegretto's grammar: a new value on every call, never shared with the present tree. */
+/** Builds Allegretto's grammar: a new value on every call, shared with nothing. */
 export function allegrettoGrammar(): Grammar {
   const { lit, regex, nonterm, seq, alt, rep, opt } = present;
   const g = present.buildLeftRecursiveBaseGrammar();
@@ -348,8 +347,8 @@ export function allegrettoGrammar(): Grammar {
   // primitive to it. The base grammar reserves it; nothing reads it as a name where the word is due.
   const keywords = g.reserved.get("keywords");
   if (keywords === undefined || !keywords.delete("then")) throw new Error("the present base grammar does not reserve then");
-  // `use` is a reserved word, as `import` is, and no name (forms.md §2, by the maintainer's ruling of
-  // 2026-12-04: Allegretto reserves the seven words its own forms need). The base grammar has no such word.
+  // `use` is a reserved word, as `import` is, and no name (forms.md §2:
+  // Allegretto reserves the seven words its own forms need). The base grammar has no such word.
   keywords.add("use");
 
   // Every reference resolves, and nothing removed is still referred to.

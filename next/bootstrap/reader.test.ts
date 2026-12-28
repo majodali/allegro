@@ -1,6 +1,6 @@
 // Tests of the reader of Allegretto (next/bootstrap/reader.ts): the
-// engine's parse tree read into the reader's syntax tree, never through
-// the present tree builder. Run by `npm run test:next`.
+// engine's parse tree read into the reader's syntax tree, through no
+// tree builder. Run by `npm run test:next`.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

@@ -1,6 +1,6 @@
 // Under check alone every input is unknown. The claim over the input n
 // waits on it, and the claim over nothing unknown is decided. A claim
-// that waits is neither refuted nor logged (the maintainer, 2026-11-23),
+// that waits is neither refuted nor logged,
 // so the check finds no refutation and the launch completes. The summary
 // counts the claim that waits as undecided.
 capability output

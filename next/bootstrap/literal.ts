@@ -1,6 +1,4 @@
-// A literal of Allegretto read as plain data (B-196 (the rebuild's
-// acceptance side), chunk Q7 (the minimal launcher and the output
-// capability), part 3): how an input's value is written on the command
+// A literal of Allegretto read as plain data: how an input's value is written on the command
 // (`npm run allegretto -- f.alg --input n=42`, next/launch/allegretto.ts)
 // and in a program's `// input:` and `// later:` lines
 // (next/corpus/allegretto/README.md).

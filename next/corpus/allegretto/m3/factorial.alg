@@ -1,7 +1,7 @@
 // Recursion on a known argument, printed through int.text. fact is the
-// present tree's factorial of src/test/base.ts, renamed, and the text of
-// the case grammar2/base: factorial (recursive) of
-// src/test/grammar2-language.ts.
+// factorial of the case test:base:factorial, and the text of
+// the case grammar2/base: factorial (recursive).
+//
 // realises: test:base:factorial
 // realises: test:grammar2-language:grammar2/base: factorial (recursive)
 capability output

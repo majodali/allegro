@@ -1,15 +1,7 @@
-// Tests of the minimal launcher (B-196 (the rebuild's acceptance side),
-// chunk Q7 (the minimal launcher), parts 1 to 3, and chunk Q5 (the first
-// notation and the bootstrap), part 3): next/launch/launcher.ts
+// Tests of the minimal launcher: next/launch/launcher.ts
 // and the output capability next/launch/output.ts, on the kernel
 // `createKernel` of next/kernel/create.ts gives. Run by
-// `npm run test:next`. The tests of what a result holds are chunk Q13
-// (check and run as configurations, and what a result holds), part 1; of
-// the configuration's sources, part 2; of phases, part 3; of a check, and
-// check then run, part 5; of the test phase, part 6; of a check on
-// ordinary evaluation, and the checks, part 7. The tests of the
-// two commands' exit code with check output are chunk Q16 (the
-// capabilities the launchers ship), part 3.
+// `npm run test:next`.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -373,7 +365,7 @@ const NEVER_ENDS: SavedProgram = (() => {
 
 test("with no step budget a run that ends at the kernel's own limit says that no budget was set", async () => {
   // A kernel that stops at a limit of its own: it gives every evaluation 50 steps, though the launcher sets none.
-  // The launcher gives no default budget (the maintainer's ruling of 2026-11-20), so on a kernel with no
+  // The launcher gives no default budget, so on a kernel with no
   // limit of its own this program would not end; the test does not rest on where a kernel's stack runs out.
   const stopsByItself = (): Kernel => {
     const inner = createKernel();
@@ -426,8 +418,8 @@ test("a cell that no capability will answer ends the run as waiting, not complet
   assert.deepEqual(outcome.lines, []);
 });
 
-// "A free name never gets a value": ruled 2026-11-17. These two tests rest
-// on the ruling alone: a run whose record uses a name nothing binds never
+// "A free name never gets a value". These two tests rest
+// on the decision alone: a run whose record uses a name nothing binds never
 // completes, writes nothing through that name, and is told which name. How
 // the kernel says so is the kernel's: it refuses to make a module with a
 // free name, so the record does not load.
@@ -553,7 +545,7 @@ test("the launcher and the output capability reach no host API", () => {
 });
 
 
-// ── Inputs (chunk Q7, part 3) ─────────────────────────────────────────
+// ── Inputs ────────────────────────────────────────────────────────────
 
 /** The record the emitter writes for an Allegretto text, as JSON round-trips it. */
 function emitted(text: string): SavedProgram {
@@ -759,7 +751,7 @@ test("npm run allegretto takes --input and --later: each later phase in the orde
 });
 
 
-// ── Imports (chunk Q7, part 4) ────────────────────────────────────────
+// ── Imports ───────────────────────────────────────────────────────────
 
 /** The records of a main text and the texts it imports, as the bootstrap's driver emits them, in load order, as JSON round-trips them. */
 function drivenRecords(main: string, files: { readonly [name: string]: string }): SavedProgram[] {
@@ -890,7 +882,7 @@ test("npm run allegretto runs a text that imports: the imported texts are found 
 });
 
 
-// ── What a result holds (chunk Q13, part 1) ───────────────────────────
+// ── What a result holds ───────────────────────────────────────────────
 //
 // Every test here asserts what must be
 // present in a result, never that something is absent, and no step count.
@@ -1079,7 +1071,7 @@ test("the result holds no kernel handle: it survives JSON unchanged", async () =
   }
 });
 
-// ── Where a claim was written (chunks Q5 and Q13, 2026-11-23) ─────────
+// ── Where a claim was written ─────────────────────────────────────────
 //
 // `at` is the plain data of the kernel's `ClaimRecord.at`, copied as
 // the kernel gives it. `key` is the claim's key. The names are the kernel's.
@@ -1141,7 +1133,7 @@ test("the word for one claim is the summary's rule, with waiting kept apart from
 });
 
 
-// ── A configuration from its sources (chunk Q13, part 2) ──────────────
+// ── A configuration from its sources ──────────────────────────────────
 //
 // The two commands end to end, on a temporary directory: lines and exit
 // codes only. The resolver's rules are tested in
@@ -1219,7 +1211,7 @@ test("npm run launch resolves from its flags and the launcher: --ceiling narrows
 });
 
 test("no setting comes from the environment: with ALLEGRO_STEPS set, each command runs as it does without it", () => {
-  // The maintainer, 2026-11-25: "command line only" means ALLEGRO_STEPS should be removed.
+  // Settings come from the command line only: ALLEGRO_STEPS sets nothing.
   for (const value of ["0", "many"]) {
     for (const [entry, file] of [["terminal.ts", FIXTURE], ["allegretto.ts", FIXTURE_TEXT]] as const) {
       const r = command(entry, [file], { ALLEGRO_STEPS: value });
@@ -1244,14 +1236,14 @@ test("a launch resolved on the terminal: the result's restsOn names the kernel",
 });
 
 
-// ── Phases (chunk Q13, part 3) ────────────────────────────────────────
+// ── Phases ────────────────────────────────────────────────────────────
 //
 // A phase is what it supplies (`Configuration.phases`). A declared
 // capability no phase has supplied yet is a fresh cell. Every test here
 // asserts what must be present. The
 // phase `CHECK` below is named check and is no check (`Phase.check` is
 // unset): it holds the path a first phase that is no check takes, which
-// nothing shipped uses since part 5.
+// nothing shipped uses.
 
 const CHECK = { name: "check", capabilities: [] } as const;
 const checkOnly = (ceiling: readonly string[] = ["output"]): Configuration => ({ ceiling, phases: [CHECK] });
@@ -1431,7 +1423,7 @@ test("npm run allegretto under --phases check: a false claim after a statement b
 });
 
 
-// ── Check output and the exit code (chunk Q16, part 3) ────────────────
+// ── Check output and the exit code ────────────────────────────────────
 //
 // Both commands end to end: what is printed, what is written to stderr,
 // and the exit code, the higher of the end's code and the highest status
@@ -1489,11 +1481,11 @@ test("both commands under --phases check: report is not needed, so no message an
 });
 
 
-// ── A check, and check then run (chunk Q13, part 5) ───────────────────
+// ── A check, and check then run ───────────────────────────────────────
 //
 // A first phase that is a check (`Phase.check`) is evaluations the
-// launcher makes with `speculative` (part 7, below, has the checks that
-// choose them). Every test here asserts
+// launcher makes with `speculative` (the checks that
+// choose them are tested below). Every test here asserts
 // what must be present: a word, an end, a count above zero. It holds no
 // count of evaluations under check, since the kernel may count one twice.
 
@@ -1719,7 +1711,7 @@ test("both commands under --phases check and --phases check,run: the lines, the 
 });
 
 
-// ── The test phase (chunk Q13, part 6) ────────────────────────────────
+// ── The test phase ────────────────────────────────────────────────────
 //
 // A test phase (`Phase.test`) loads a test module by an ordinary
 // evaluation of its function, and then calls each test, an entry of the
@@ -1873,7 +1865,7 @@ test("a run has no tests", async () => {
   assert.equal(outcome.tests, undefined);
 });
 
-// ── The test phase on both commands (chunk Q13, part 6) ───────────────
+// ── The test phase on both commands ───────────────────────────────────
 //
 // Both commands end to end: what is printed, what is written to stderr,
 // and the exit code. What the lines and messages hold is tested in
@@ -1950,7 +1942,7 @@ test("both commands under --phases check,test: a false claim no test calls is re
 });
 
 
-// ── A check on ordinary evaluation, and the checks (chunk Q13, part 7) ─
+// ── A check on ordinary evaluation, and the checks ────────────────────
 //
 // A check is evaluations the launcher makes with `speculative`: the
 // program as written, then what the checks choose of what was left
@@ -2196,7 +2188,7 @@ test("a check's findings are handed to onFindings once, when the check is over: 
   assert.equal(called, 0);
 });
 
-// ── The checks on both commands (chunk Q13, part 7) ───────────────────
+// ── The checks on both commands ───────────────────────────────────────
 //
 // Both commands end to end: the setting check from the command line and
 // the project's file, the findings on stderr before the end, and the exit

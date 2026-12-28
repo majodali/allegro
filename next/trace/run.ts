@@ -4,8 +4,6 @@
 // with the capability `output`. A text of the standard language is read in its usual configuration
 // (next/ext/standard/configuration.ts). The loading is not recorded: `runFile` tells an observer of the run
 // only.
-//
-// Whose: the trace observer stream (lane T). Chunk T1 of docs/plans/trace-observer.md.
 
 import * as fs from "node:fs";
 

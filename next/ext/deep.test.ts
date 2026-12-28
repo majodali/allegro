@@ -1,7 +1,6 @@
 // A function nested deep is saved, loaded and run.
 //
-// Whose: the kernel stream (lane R). B-207 (the walks over an expression made
-// iterative) of docs/backlog.md. The walks of next/kernel/core.ts are tested
+// The walks of next/kernel/core.ts over an expression are tested
 // one by one in next/kernel/deep.test.ts; here the saver of next/ext/save.ts
 // is, and with it the whole path a program takes: described, recorded, read
 // back, made a module, and run.

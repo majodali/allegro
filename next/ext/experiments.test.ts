@@ -1,19 +1,17 @@
 // Experiments: cases where a large gain from specialization is hoped for.
 //
-// Whose: the kernel stream (lane R). Chunk K16 of docs/plans/book-pass.md
-// section 5; ruled 2026-12-09 (section 7). Each case has three functions
+// Each case has three functions
 // of one argument: the program as one would write it in general (`spec`,
 // which is specialized), and the same written by hand for the one known
 // thing (`hand`). The measure is how far the function made has come
-// from the program toward the one written by hand, by the maintainer's
-// ruling of 2026-12-10:
+// from the program toward the one written by hand:
 //
 //   (log(made) - log(program)) / (log(hand) - log(program))
 //
 // It is 0 where the function made is no better than the program and 1
 // where it is as good as the one written by hand; logarithms make it a
 // measure of proportion, not of difference. Above 1 it is better than
-// the hand's. A second measure stands beside steps, by ruling of 2026-12-09:
+// the hand's. A second measure stands beside steps:
 // depth, the most calls the kernel kept waiting at once. A function that
 // calls itself and then adds takes the steps of a loop and a hundred
 // times its depth.
@@ -28,7 +26,7 @@
 // its measure. The last test prints the whole table.
 //
 // A case passes its to-do when the specializer has learnt what the case
-// asks of it. The mark is then taken off, in the PR that teaches it.
+// asks of it. The mark is then taken off.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -107,8 +105,7 @@ const scores = (m: Measured): { steps: number | undefined; depth: number | undef
 const written = (x: number | undefined): string => (x === undefined ? "  --" : x.toFixed(2));
 /**
  * On par: above 0.9 where there is something to come toward, and otherwise no worse than the program in steps. In
- * depth, where the hand's is no better than the program's, no deeper than the hand's (ruled 2026-12-05; before, no
- * deeper than the program's).
+ * depth, where the hand's is no better than the program's, no deeper than the hand's.
  */
 const onPar = (m: Measured): boolean => {
   const s = scores(m);
@@ -133,15 +130,15 @@ for (const name of Object.keys(CASES)) {
 }
 
 // The gate's fact reaches the terminal, two instances down: what an instance called asked is asked by the body
-// that calls it. Measured 96 steps on 2026-12-15, and 160 before; the one written by hand takes 71.
+// that calls it. The function made takes 96 steps; the one written by hand takes 71.
 test("gate_then_test: a test the gate made is not made again by the form it reads", (t) => {
   const m = measure("gate_then_test");
   t.diagnostic(shown(m));
   assert.ok(m.ends && m.alike && m.made <= 110, shown(m));
 });
 
-// A choice met again in the side its condition chose is that side. Measured 23 steps on 2026-12-15, and 25
-// before; the one written by hand takes 24. It is deeper than that one by the two parts of the condition.
+// A choice met again in the side its condition chose is that side. The function made takes 23 steps; the one
+// written by hand takes 24. It is deeper than that one by the two parts of the condition.
 test("chosen_twice: a choice met in its own side is that side", (t) => {
   const m = measure("chosen_twice");
   t.diagnostic(shown(m));

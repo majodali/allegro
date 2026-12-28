@@ -1,8 +1,8 @@
 // A grammar for Allegretto written flat, as a value.
 //
-// Whose: the kernel stream (lane R). It is the text the engine's speed
-// is measured on (docs/plans/book-pass.md section 10.6 item 1), and a
-// first part of Allegretto's own grammar, which a later chunk completes.
+// It is the text the engine's speed
+// is measured on, and a
+// first part of Allegretto's own grammar.
 //
 // Flat means with no indented block: a module of declarations, bindings
 // and statements, each beginning in the first column, where a line that
@@ -26,8 +26,8 @@
 // function are read where a whole expression may stand, and inside
 // brackets anywhere else.
 //
-// The forms give no descriptions yet, but for the row: that is a later
-// chunk's, with the rest of Allegretto's grammar.
+// The forms give no descriptions yet,
+// but for the row.
 import class
 import grammar
 import levels

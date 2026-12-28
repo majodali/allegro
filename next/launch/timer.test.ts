@@ -1,6 +1,5 @@
-// Tests of the timer capability and its clocks (B-196 (the rebuild's
-// acceptance side), chunk Q7 (the minimal launcher and the output
-// capability), part 5): next/launch/timer.ts and next/launch/clock.ts,
+// Tests of the timer capability and its clocks:
+// next/launch/timer.ts and next/launch/clock.ts,
 // through the launcher of next/launch/launcher.ts on the kernel
 // `createKernel` of next/kernel/create.ts gives. Run
 // by `npm run test:next`.
