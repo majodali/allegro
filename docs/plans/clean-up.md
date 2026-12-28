@@ -1570,8 +1570,30 @@ from `next/kernel/interface.ts`:
 - The outcome `"as written"` of a specialization's end, which
   nothing gave.
 
-The file is 987 lines, about 700 of them comment. The comment
+The file is 989 lines, about 700 of them comment. The comment
 pass (§17) took the history and the streams out of it. What is
 left is the statement of each call and each kind, which a host's
 author reads. It is kept.
+
+## 19. The kernel's tests split by subject: built 2026-12-28
+
+§4 item 5. `next/kernel/kernel.test.ts`, 4,201 lines, is eight
+files of tests and one of what they share:
+
+| File | Tests | Lines |
+|---|---|---|
+| `kernel.test.ts` | 40 | 693 |
+| `kernel-modules.test.ts` | 22 | 452 |
+| `kernel-values.test.ts` | 20 | 507 |
+| `kernel-evaluation.test.ts` | 30 | 665 |
+| `kernel-waiting.test.ts` | 41 | 719 |
+| `kernel-specializing.test.ts` | 9 | 170 |
+| `kernel-observer.test.ts` | 10 | 350 |
+| `kernel-check.test.ts` | 28 | 544 |
+| `kernel-testing.ts` | 18 declarations shared | 200 |
+
+Each test moved whole, with its comments. The 202 tests run
+under the same names before and after, and all pass. A
+declaration that tests of more than one file use is in
+`kernel-testing.ts`; one that a single file uses stayed with it.
 

@@ -16,7 +16,7 @@ Three files are named so often that they are written short:
 |---|---|
 | the specializer's tests | `next/ext/specialize.test.ts` |
 | the typed tests | `next/ext/standard/specialized.test.ts` |
-| the kernel's tests | `next/kernel/kernel.test.ts` |
+| the kernel's tests | `next/kernel/kernel-specializing.test.ts` |
 
 What is ruled and not built is not stated here. Section 15 says
 where it is listed.
