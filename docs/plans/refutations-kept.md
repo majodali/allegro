@@ -1,7 +1,7 @@
 # A refutation kept where a field read is answered: proposed
 
-> **Status: proposed** on 2026-12-28 at the maintainer's request.
-> Nothing of it is built on main. §7 holds the asks.
+> **Status: active.** Proposed on 2026-12-28 at the maintainer's request and ruled the same day: the four asks of §7 as recommended.
+> §5 holds the order of building.
 >
 > **Reader**: the maintainer. The reader knows `specialize`, the
 > rules that answer a field read (`docs/plans/knowledge.md`) and
@@ -173,9 +173,9 @@ main, the work stops and is reported before more is built.
 - **B-235 is not mended here.** A field read that answers a symbol
   is still refused.
 - **Other primitives that need a value and are answered without
-  it are not surveyed.** `carried` and the primitives carried into
-  a choice (B-232) are the two found. Step 1 adds a probe of
-  `get`, `count` and `kind` on a value not known.
+  it.** `carried` and the primitives carried into a choice (B-232)
+  are the two found. Ten probes of `kind`, `count` and `get` on a
+  value not known, run on 2026-12-28, found no other.
 
 ## 7. Asks
 
