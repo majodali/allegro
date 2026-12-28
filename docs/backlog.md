@@ -1067,10 +1067,27 @@
   `claude/instance-answer-opened` and recorded in
   `docs/plans/knowledge.md` §6.20, loss 1. Evaluated later under a
   lower count, a function's call to itself is opened again and not
-  left as a call. The fault is in the tree as merged; no case there
-  reaches it. Keeping the count with the value ends it and costs the
-  case `float` about 100 steps alone. Done when a case reaches the
-  fault and the count is kept, or the fault is shown unreachable.
+  left as a call. Keeping the count with the value ends it and costs
+  the case `float` about 100 steps alone.
+  - **A case reaches it** (found by `majodali/allegro-optimize`,
+    `survey/b225.ts`; run on main 2026-12-28). The text:
+
+    ```
+    byte(t, at) => if at * 8 >= bits.length(t) then 0 - 1 else bits.int(bits.slice(t, at * 8, 8))
+    run(t, at) => if byte(t, at) == 32 then more(run(t, at + 1)) else {n: 0}
+    more(rest) => {n: rest.n + 1}
+    export f(t) => run(t, 0).n
+    ```
+
+    `specialize` of `f` with 20,000 steps makes nothing. With
+    `1 + run(t, at + 1)` in place of the entry it is made in 30.
+  - **A mend exists there**, `survey/b225.patch`, written against
+    `next/kernel/machine.ts` at commit `e3f8088e`: `openWhere` keeps
+    `unsure` beside `opened`, and a value put off is evaluated under
+    at least that count. Here `openWhere` is in
+    `next/kernel/machine-evaluation.ts`. The mend is placed by hand
+    and has not been run on this tree.
+  Done when the case is a test and the count is kept.
 - [ ] **B-226** (what is left of the gate's time) · T-tooling · Filed
   2026-12-17. The gate took 180 s with the records reused
   (`docs/records/gate-time-2026-12-17.md`). Left, none urgent: the
@@ -1212,6 +1229,26 @@
   - `next/corpus/harness.ts` ignores a flag it does not know.
   Done when each line is mended, struck, or moved to an item of
   its own.
+- [ ] **B-232** (`specialize` may lose a refutation) · L0 · Filed
+  2026-12-28. Found by `majodali/allegro-optimize`
+  (`survey/refusal.ts`) and run on main the same day. The text:
+
+  ```
+  export f(x) => (if x + 1 == 5 then 1 else 2) == 9
+  ```
+
+  `f` of a text is refuted as written: a text is no integer. The
+  function `specialize` makes of `f` answers false. Whichever way
+  the condition comes out the whole is false, so the condition is
+  dropped, and its refutation with it. No mend is known. Done when
+  the case is a test and the function made refutes where the one
+  written does.
+- [ ] **B-233** (`createCore` held) · L0 · Filed 2026-12-28.
+  `createCore` of `next/kernel/core.ts` is 1,907 lines, the longest
+  function. Splitting it is held: `majodali/allegro-optimize`
+  changes its copy of `core.ts`, and a split here widens the gap.
+  Done when it is decided whether that compiler comes over, and the
+  split is made or struck.
 - [ ] **B-144** · T-docs · T-tooling · **"What's next" has no check, so a
   blocked item can be recommended as ready.** Raised by the maintainer,
   2026-09, after B-128 was proposed as unblocked while B-112 — named as its
