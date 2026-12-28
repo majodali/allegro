@@ -4,7 +4,7 @@
 > stable id (`B-###`) whose meaning never changes. The head is
 > sequenced; the tail is banded by layer and track.
 >
-> The clean-up of `docs/plans/clean-up.md` cut this file to its open
+> The clean-up cut this file to its open
 > items on 2026-12-14: 150 closed items and the account of the lanes
 > were removed, and are in the repository's history. An id a document
 > or a comment cites and this file no longer holds is a closed item.
@@ -1105,7 +1105,7 @@
   was loaded, with a test that loads the two texts in one kernel.
 - [ ] **B-229** (the type system: what is ruled and not built) · L2 ·
   Filed 2026-12-18, when the records that held these rulings were
-  removed (`docs/plans/clean-up.md` §11). The chapter
+  removed. The chapter
   `docs/book/standard/types.md` states what is built. Each line is
   one ruling; none is urgent, and each is built when a case asks.
   - The form that gives a value with one field changed, and with
@@ -1180,7 +1180,7 @@
   own.
 - [ ] **B-231** (what the comment pass found) · L0 · L1 · Filed
   2026-12-28. Removing history from the comments of `next/`
-  (`docs/plans/clean-up.md` §17) showed these. None is mended.
+  showed these. None is mended.
   - `next/kernel/machine-rules.ts`, `keyOf`: an expression with no
     key for want of an answer is remembered nowhere, so the work
     grows with the square of the depth above it. The comment there

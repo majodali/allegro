@@ -42,7 +42,7 @@ The program is done when milestone 9 of §5 is signed: every case of the
 by ruling passes on the [new tree](#def-new-tree), and the parser engine
 written in Allegro has replaced the bootstrap parser. A third clause,
 that the [present tree](#def-present-tree) is deleted, was struck on
-2026-12-23: cut two of `docs/plans/clean-up.md` deleted it early. Three
+2026-12-23: the clean-up deleted it early. Three
 files of its parser engine remain under `next/bootstrap/grammar2/` and
 go at milestone 8.
 
@@ -119,7 +119,7 @@ kernel is an extension, and there is one way to extend" allows no
 interim stage with host code inside extensions. In a new tree the same
 order works: nothing above a chapter exists yet.
 
-**What the present tree was for, until cut two of `docs/plans/clean-up.md` deleted it on 2026-12-23.** Three jobs: it parses the
+**What the present tree was for, until the clean-up deleted it on 2026-12-23.** Three jobs: it parses the
 [first notation](#def-first-notation) for the bootstrap; it is the
 oracle the comparison harness runs beside the new kernel; and its
 suite, demos and pins are the raw material of the
@@ -149,7 +149,7 @@ the kernel's evaluation chapter.
 **This plan's own chunks** are documents; the header's commands decide
 them.
 
-**(Ruled otherwise on 2026-12-14: the present tree's gate left CI, `docs/plans/clean-up.md` §9. The tree stays as the oracle and as the bootstrap's parser until it is deleted.)** **The present tree's gate stays green.** `npm run test:shards` remains
+**(Ruled otherwise on 2026-12-14: the present tree's gate left CI. The tree stays as the oracle and as the bootstrap's parser until it is deleted.)** **The present tree's gate stays green.** `npm run test:shards` remains
 in CI unchanged. It is the oracle's health, not a constraint on the new
 tree: no case of it binds the new tree except through its class in the
 acceptance corpus.
@@ -228,7 +228,7 @@ the maintainer by a runnable command and signed in §7.
 | 6 | Rung 2 passes: grammar extension and units of measure | both |
 | 7 | Rungs 3 and 4 pass: planning and the loop over a plan | both |
 | 8 | The parser engine written in Allegro replaces the bootstrap parser | kernel stream |
-| 9 | Every due case of the corpus passes (the present tree was deleted early, by cut two of `docs/plans/clean-up.md`) | both |
+| 9 | Every due case of the corpus passes (the present tree was deleted early, by the clean-up) | both |
 
 **This plan's chunks.**
 

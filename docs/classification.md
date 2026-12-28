@@ -70,7 +70,7 @@ when the pinned methodology version carries merge-on-green as a
 standard, which the maintainer says an upcoming version will.
 
 **D-3 — one session, no lanes** (the methodology's parallel lanes and
-streams; recorded 2026-12-13, owner `docs/plans/clean-up.md` §9). The
+streams; recorded 2026-12-13, ruled by the maintainer). The
 maintainer suspended all lanes: one session may edit every file of the
 repository. While it holds:
 
@@ -88,7 +88,7 @@ gone for good.
 
 **D-4 — the pull request is the record** (K-rules on status documents
 and the deliverable map of W-008 (reports map their deliverables) as this project applied them; recorded
-2026-12-13, owner `docs/plans/clean-up.md` §9). A change no longer
+2026-12-13, ruled by the maintainer). A change no longer
 edits four status documents (`docs/CHANGELOG.md`, `docs/backlog.md`,
 the plans manifest, a record file). A proposal with asks is the pull
 request's description; a ruling is the merge, or a line in
