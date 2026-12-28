@@ -347,9 +347,25 @@ export function makeEvaluation(m: MachineState) {
       x = s instanceof Call ? yield s : s;
     }
   };
+  const ALSO = kernelPrims.get("also");
+  /**
+   * While a function is specialized, a value needed that is `also(first, value)` with the value known: the
+   * value is used as known, and what comes of using it is given after the first. The first is evaluated where
+   * the value was needed, as it is in the function as written, so a refutation in it is kept.
+   */
+  const alsoKnown = (x: V): { readonly first: V; readonly value: V } | undefined => {
+    if (m.programs === undefined) return undefined;
+    const e = ru.leftOf(x);
+    return e instanceof Expr && ru.leftOf(e.fn) === ALSO && e.args.length === 2 && known(e.args[1]) ? { first: e.args[0], value: e.args[1] } : undefined;
+  };
+  const afterFirst = (first: V, s: Step): Step => after(s, (r) => (r instanceof Refuted ? r : new Expr(ALSO as V, [first, r])));
   /** What is to be done with a value that is needed. Ahead of what is done nothing waits. */
   const needed = (s: Step, scope: ScopeV, k: (x: V) => Step): Step =>
-    after(s, (x) => (m.ahead || awaited(x) === undefined ? k(x) : after(framed(needGen(x, scope, evaluate), { pass: true }), k)));
+    after(s, (x) => {
+      const through = alsoKnown(x);
+      if (through !== undefined) return afterFirst(through.first, k(through.value));
+      return m.ahead || awaited(x) === undefined ? k(x) : after(framed(needGen(x, scope, evaluate), { pass: true }), k);
+    });
   /** The value of an evaluation, once it waits for nothing that will come. */
   const needStep = (s: Step, scope: ScopeV): Step =>
     s instanceof Call ? framed(needFromGen(s, scope), { pass: true }) : m.ahead || awaited(s) === undefined ? s : framed(needGen(s, scope, evaluate), { pass: true });
@@ -425,7 +441,19 @@ export function makeEvaluation(m: MachineState) {
    * it: where one comes to wait, the next is started all the same. Then every one is
    * needed. A refutation ends it.
    */
-  const each = (items: readonly V[], scope: ScopeV, one: (a: V, scope: ScopeV) => Step, k: (args: V[]) => Step): Step => {
+  const each = (items: readonly V[], scope: ScopeV, one: (a: V, scope: ScopeV) => Step, given: (args: V[]) => Step): Step => {
+    // An argument that is `also(first, value)` with the value known is used as the value: see `alsoKnown`.
+    const k = (args: V[]): Step => {
+      if (m.programs === undefined) return given(args);
+      const firsts: V[] = [];
+      const used = args.map((a) => {
+        const through = alsoKnown(a);
+        if (through === undefined) return a;
+        firsts.push(through.first);
+        return through.value;
+      });
+      return firsts.reduceRight((s: Step, first) => afterFirst(first, s), given(firsts.length === 0 ? args : used));
+    };
     const args: V[] = [];
     for (let i = 0; i < items.length; i++) {
       const s = one(items[i], scope);
@@ -767,7 +795,8 @@ export function makeEvaluation(m: MachineState) {
             // was called. Either way the one place says, and what it says is evaluated: a writer's is as written.
             const field = seen(name);
             const said = field instanceof Sym ? ru.asked(m.programs, { of: value, field }) : undefined;
-            if (said !== undefined) return evaluate(said.value, scope);
+            // The value read is needed as written, and here it is not evaluated: the answer is given after it.
+            if (said !== undefined) return known(value) ? evaluate(said.value, scope) : afterFirst(value, evaluate(said.value, scope));
             // The field is one of a set of values, and which is not known here: the value handed over is noted,
             // so that the call it was handed to is carried into the branches that tell the values apart.
             if (field instanceof Sym && m.programs.within === 0 && typeof v.args[0] === "object" && v.args[0] !== null && (ru.possible(m.programs, value, field)?.length ?? 0) > 1) metASet.add(v.args[0]);

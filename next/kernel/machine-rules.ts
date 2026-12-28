@@ -732,6 +732,20 @@ export function makeRules(m: MachineState) {
         return a.filter((x) => b.some((y) => y.fqn === x.fqn));
       },
     },
+    {
+      name: "what is given after another",
+      says: "a value given after another is evaluated carries what the value itself carries",
+      answers: (p, q) => {
+        const w = leftOf(q.of);
+        const f = w instanceof Expr ? leftOf(w.fn) : undefined;
+        return w instanceof Expr && f instanceof KernelPrim && f.name === "also" && w.args.length === 2 ? asked(p, { ...q, of: w.args[1] }) : undefined;
+      },
+      fields: (p, of) => {
+        const w = leftOf(of);
+        const f = w instanceof Expr ? leftOf(w.fn) : undefined;
+        return w instanceof Expr && f instanceof KernelPrim && f.name === "also" && w.args.length === 2 ? RULES.flatMap((rule) => rule.fields?.(p, w.args[1]) ?? []) : [];
+      },
+    },
   ];
   /**
    * The values a field of this may hold, where that is known as a set: read by the shape of what is left, telling
@@ -752,6 +766,7 @@ export function makeRules(m: MachineState) {
         if (sets.length === 0 || sets.some((x) => x === undefined)) return undefined;
         return sets.length === 1 ? sets[0] : united(sets[0] as readonly V[], sets[1] as readonly V[]);
       }
+      if (f instanceof KernelPrim && f.name === "also" && w.args.length === 2) return possible(p, w.args[1], field, depth + 1);
       const instance = sp.instanceNamed(p, f);
       if (instance !== undefined) return instance.gives?.get(field.fqn)?.values;
       if (f instanceof Writer && w.args.length === 2 && f.field.fqn === field.fqn) return [w.args[1]];
