@@ -1597,3 +1597,28 @@ under the same names before and after, and all pass. A
 declaration that tests of more than one file use is in
 `kernel-testing.ts`; one that a single file uses stayed with it.
 
+## 20. Dead code found by tool: built 2026-12-28
+
+§4 item 6. Two tools were asked: `npm run measure` for exports
+that no file names, and the gate's compiler with its check for
+names declared and never read.
+
+- No export is named in no file.
+- 115 imported names that nothing read are removed, in 13 files.
+  Most were in the eight files the kernel's tests were split
+  into, which each took the old file's whole list.
+- A set of functions that the machine wrote to and never read,
+  `met` of `next/kernel/machine-evaluation.ts`, is removed with
+  its two writes and the constant read from it.
+- Three unused constants are removed: one in
+  `next/ext/reading-score.ts`, one in `next/ext/standard.test.ts`
+  and one in a test of the kernel.
+
+After it the compiler's check finds no name declared and never
+read under `next/`, the earlier parser engine apart. The check is
+not in the gate.
+
+Not removed: 114 exports that only their own file names, where
+only the word `export` is spare, and 114 that only tests name.
+`Root` and `Group` of `next/kernel/values.ts` are used.
+

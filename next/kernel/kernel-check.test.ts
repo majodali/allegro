@@ -4,15 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import type { Untouched, Kernel, Place, PrimitiveDeclaration, Rest, Value } from "./interface.js";
-import { createKernel } from "./create.js";
-import { InterfaceError, LimitFailure } from "./interface.js";
-import { Refusal } from "./interface.js";
-import { load, type SavedProgram } from "./saved-program.js";
-import { launch } from "../launch/launcher.js";
-import { output } from "../launch/output.js";
+import type { Untouched, Rest, Value } from "./interface.js";
 import { byte, check, form, hash, listening, num, place, sayer, setup, within } from "./kernel-testing.js";
 
 // ---- Check reaches every claim ------------------------------------------------
@@ -67,7 +59,7 @@ test("check takes one branch where the condition is known, and reaches an argume
 });
 
 test("check finds a refutation that is no claim, says where, and tells a host that listens", () => {
-  const { k, add, call, told } = listening();
+  const { k, add, told } = listening();
   const line = (n: number) => place("m.alg", n, 1, 10);
   const [f, x] = [k.symbol("t.f"), k.param("x")];
   // f(x) = x + nowhere      -- the name nowhere is bound by nothing; f is never called

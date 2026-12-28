@@ -59,9 +59,7 @@
 // `--next`, over the committed programs.
 
 import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
-import { spawn } from "child_process";
 import { CASES_PATH, type Case, type CaseClass, type Corpus, type PinCase } from "../tools/corpus.js";
 import type { CreateKernel } from "../kernel/interface.js";
 import { milestoneOf, programFiles, readPins, readUnder, runProgram } from "./allegretto.js";

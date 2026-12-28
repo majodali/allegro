@@ -25,12 +25,6 @@ const reading = (file: string): string | undefined => {
   const at = fs.existsSync(file) ? file : path.dirname(file) === DIR && path.basename(file) === "ratio.alg" ? "next/ext/examples/ratio.alg" : undefined;
   return at === undefined ? undefined : fs.readFileSync(at, "utf8");
 };
-/**
- * The same, with the standard module's text beside the programs. The module ships built (next/ext/shipped.ts),
- * so a program finds it among the platform's and no text of it is read. A text beside a program hides the
- * platform's module: what a loader does with a language whose text it must read is tested with this.
- */
-const withText = (file: string): string | undefined => (file === `${DIR}/standard.alg` ? fs.readFileSync(`${STANDARD}/standard.alg`, "utf8") : reading(file));
 const told = (r: Ran): string => JSON.stringify({ lines: r.lines, findings: r.findings, refuted: r.refuted });
 
 // A loading that reads the standard module's text builds the language, which takes more than a minute (measured:

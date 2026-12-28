@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Kernel, PrimitiveDeclaration, Value } from "./interface.js";
+import type { PrimitiveDeclaration, Value } from "./interface.js";
 import { createKernel } from "./create.js";
 
 const hash = (n: number) => "sha256:" + n.toString(16).padStart(64, "0");
