@@ -1222,23 +1222,13 @@
   (`carriedIn` of `next/kernel/machine-rules.ts`). Two tests of
   `next/ext/specialize.test.ts` hold it.
 - [ ] **B-234** (`specialize` may lose a refutation: a field read
-  from a choice) · L0 · Filed 2026-12-28. The same loss as B-232 by
-  another rule, "what both branches carry" of
-  `next/kernel/machine-rules.ts`. The text:
-
-  ```
-  import rules
-  mark = register(`mark, rules.nothing)
-  export f(x) => carried(if x + 1 == 5 then mark(1, 7) else mark(2, 7), `mark, 0)
-  ```
-
-  `f` of a text is refuted as written, and the function made
-  answers 7.
-  The mend is not the one of B-232 as it stands: the answer to a
-  field read is what lets a later choice be decided, and an answer
-  given by `also` is no longer a known value. Done when a design
-  keeps both the refutation and the answer known, the case is a
-  test, and the function made refutes where the one written does.
+  that a rule answers) · L0 · Filed 2026-12-28. `carried` needs
+  the value it reads. While a function is specialized, a rule may
+  answer the read and the value is not evaluated: a refutation in
+  it is gone. Every rule that answers does this.
+  `docs/plans/refutations-kept.md` holds the cases, what two
+  trials showed and the design proposed. Done when the cases are
+  tests and each function made refutes where the one written does.
 - [ ] **B-235** (`specialize` refuses a function whose field read
   answers a symbol) · L0 · Filed 2026-12-28. With `mark` as in
   B-234, `specialize` of
