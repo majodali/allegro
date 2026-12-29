@@ -746,7 +746,7 @@ export function makeRules(m: MachineState) {
       answers: (p, q) => {
         const w = leftOf(q.of);
         const f = w instanceof Expr ? leftOf(w.fn) : undefined;
-        return w instanceof Expr && f instanceof KernelPrim && (f.name === "also" || f.name === "then") && w.args.length === 2 ? asked(p, { ...q, of: w.args[1] }) : undefined;
+        return w instanceof Expr && f instanceof KernelPrim && (f.name === "also" || f.name === "then") && w.args.length === 2 ? asked(p, { ...q, of: w.args[1] }, false) : undefined;
       },
       fields: (p, of) => {
         const w = leftOf(of);
@@ -786,7 +786,7 @@ export function makeRules(m: MachineState) {
    * instance that knows nothing, while its body is evaluated, notes what is asked, in its own terms: only of
    * that can knowledge apply to the function. What an answer rests on is noted as used.
    */
-  const asked = (p: NonNullable<typeof m.programs>, q: Question): Answer | undefined => {
+  const asked = (p: NonNullable<typeof m.programs>, q: Question, told = true): Answer | undefined => {
     let [answer, by]: [Answer | undefined, Rule | undefined] = [undefined, undefined];
     for (const rule of RULES) {
       answer = rule.answers(p, q);
@@ -805,14 +805,14 @@ export function makeRules(m: MachineState) {
       }
     }
     if (answer === undefined || by === undefined) {
-      if (q.field !== undefined && observed() && !known(q.of) && !(q.of instanceof Refuted)) {
+      if (told && q.field !== undefined && observed() && !known(q.of) && !(q.of instanceof Refuted)) {
         const among = possible(p, q.of, q.field)?.length ?? 0;
         did(q.of, { what: "field", field: q.field.fqn, answered: false, ...(among > 1 ? { among } : {}) });
       }
       return undefined;
     }
     for (const fact of answer.rests) for (const used of p.using) used.add(fact);
-    if (observed()) did(q.of, q.field === undefined ? { what: "used", rule: by.name, fact: factTold(answer.rests[0] ?? { key: 0, value: answer.value, about: q.of }) } : { what: "field", field: q.field.fqn, answered: true, rule: by.name });
+    if (told && observed()) did(q.of, q.field === undefined ? { what: "used", rule: by.name, fact: factTold(answer.rests[0] ?? { key: 0, value: answer.value, about: q.of }) } : { what: "field", field: q.field.fqn, answered: true, rule: by.name });
     return answer;
   };
   /** What is known of an expression left: its value, where the one place says. Otherwise the expression. */
