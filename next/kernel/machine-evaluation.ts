@@ -353,9 +353,24 @@ export function makeEvaluation(m: MachineState) {
    * value is used as known, and what comes of using it is given after the first. The first is evaluated where
    * the value was needed, as it is in the function as written, so a refutation in it is kept.
    */
+  // The operations that need their first argument before anything else they do.
+  const NEEDS_FIRST = new Set(["if", "also", "then", "get", "same", "kind", "count", "key"]);
+  /**
+   * Whether evaluating `v` evaluates `f` before anything else that could be refuted: `v` is an application whose
+   * first argument is needed first, and that argument is `f` or in turn evaluates `f` first. Then `also(f, v)` is
+   * `v`: the same thing is evaluated, in the same order, and the same refutation is the one come to.
+   */
+  const evaluatesFirst = (v: V, f: V, depth: number): boolean => {
+    const x = ru.leftOf(v);
+    if (!(x instanceof Expr) || x.args.length === 0 || depth > 8) return false;
+    const head = ru.leftOf(x.fn);
+    if (!((head instanceof KernelPrim && NEEDS_FIRST.has(head.name)) || head instanceof Prim || head instanceof Writer)) return false;
+    return (ru.leftOf(x.args[0]) ?? x.args[0]) === f || evaluatesFirst(x.args[0], f, depth + 1);
+  };
   /** `r` given after `first` is evaluated. What `r` is already given after is not written a second time. */
   const givenAfter = (first: V, r: V): V => {
     const f = ru.leftOf(first) ?? first;
+    if (evaluatesFirst(r, f, 0)) return r;
     for (let x = ru.leftOf(r), depth = 0; x instanceof Expr && ru.leftOf(x.fn) === ALSO && x.args.length === 2 && depth < 16; x = ru.leftOf(x.args[1]), depth++) if ((ru.leftOf(x.args[0]) ?? x.args[0]) === f) return r;
     return new Expr(ALSO as V, [first, r]);
   };
