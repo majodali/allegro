@@ -1276,12 +1276,12 @@
   is stated for a primitive as a whole or for arguments of stated
   types, and who checks the statement. Done when the question is
   answered in a plan, or the item is struck.
-- [ ] **B-233** (`createCore` held) · L0 · Filed 2026-12-28.
+- [ ] **B-233** (`createCore` split) · L0 · Filed 2026-12-28.
   `createCore` of `next/kernel/core.ts` is 1,907 lines, the longest
-  function. Splitting it is held: `majodali/allegro-optimize`
-  changes its copy of `core.ts`, and a split here widens the gap.
-  Done when it is decided whether that compiler comes over, and the
-  split is made or struck.
+  function. It was held while `majodali/allegro-optimize` changed
+  its copy of `core.ts`. Released by the maintainer on 2026-12-29:
+  it is split whenever it suits. Done when the split is made or
+  the item is struck.
 - [ ] **B-144** · T-docs · T-tooling · **"What's next" has no check, so a
   blocked item can be recommended as ready.** Raised by the maintainer,
   2026-09, after B-128 was proposed as unblocked while B-112 — named as its
