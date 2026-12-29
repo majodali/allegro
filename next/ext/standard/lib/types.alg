@@ -220,7 +220,12 @@ items_joined(a, b) => items_range(b, 0, count(b), items_range(a, 0, count(a), []
 // says so in `generic`.
 export is_array(t) => t.name == "Array" || count(t) == 4 && key(t, 2) == `generic && t.generic == "Array"
 an_array(sign, b) => if is_array(type_of(b)) then b else refuse("no " ++ sign ++ " of Array and " ++ type_of(b).name)
+// What an array shows: what each item shows, in brackets, with ", " between. An item whose type has no `shown` refuses.
+shown_items(a, i, out) => if i == count(a) then out else shown_items(a, i + 1, out ++ (if i == 0 then "" else ", ") ++ shown_item(a[i]))
+shown_item(v) => shown_by(type_of(v), members.named(type_of(v).members, `shown, 0), v)
+shown_by(t, e, v) => if count(e) > 0 && e.kind == `method then apply(e.f, [v]) else refuse("no shown on " ++ t.name)
 export Array = {name: "Array", members: members_of("Array", {
+  shown: a => typed("[" ++ shown_items(a, 0, "") ++ "]", String),
   slice: with_defaults((a, start, end) => typed(items_range(a, text_upto(text_place("slice", start), count(a)), text_upto(text_place("slice", end), count(a)), []), Array),
     [[], [], (a, start) => typed(count(a), Int)]),
   concat: (a, b) => typed(items_joined(a, an_array("concat", b)), Array),
