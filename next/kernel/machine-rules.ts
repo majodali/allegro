@@ -190,6 +190,8 @@ export function makeRules(m: MachineState) {
     }
     // A truth that carries a field is the truth it was written on: what is learned of the one is learned of the other.
     if (f instanceof Writer && c.args.length === 2) facts.push(...learnt(p, c.args[0], held));
+    // A truth given after another thing is evaluated is that truth: what is learned of the one is learned of the other.
+    if (f instanceof KernelPrim && f.name === "also" && c.args.length === 2) facts.push(...learnt(p, c.args[1], held));
     // `a != b` is written as a choice between false and true on `a == b`: what is learned of it is learned of the equality.
     if (f instanceof KernelPrim && f.name === "if" && c.args.length === 3) {
       const [yes, no] = [leftOf(c.args[1]), leftOf(c.args[2])];
@@ -734,16 +736,16 @@ export function makeRules(m: MachineState) {
     },
     {
       name: "what is given after another",
-      says: "a value given after another is evaluated carries what the value itself carries",
+      says: "a value given after another is evaluated, or after another is over, carries what the value itself carries",
       answers: (p, q) => {
         const w = leftOf(q.of);
         const f = w instanceof Expr ? leftOf(w.fn) : undefined;
-        return w instanceof Expr && f instanceof KernelPrim && f.name === "also" && w.args.length === 2 ? asked(p, { ...q, of: w.args[1] }) : undefined;
+        return w instanceof Expr && f instanceof KernelPrim && (f.name === "also" || f.name === "then") && w.args.length === 2 ? asked(p, { ...q, of: w.args[1] }) : undefined;
       },
       fields: (p, of) => {
         const w = leftOf(of);
         const f = w instanceof Expr ? leftOf(w.fn) : undefined;
-        return w instanceof Expr && f instanceof KernelPrim && f.name === "also" && w.args.length === 2 ? RULES.flatMap((rule) => rule.fields?.(p, w.args[1]) ?? []) : [];
+        return w instanceof Expr && f instanceof KernelPrim && (f.name === "also" || f.name === "then") && w.args.length === 2 ? RULES.flatMap((rule) => rule.fields?.(p, w.args[1]) ?? []) : [];
       },
     },
   ];
@@ -766,7 +768,7 @@ export function makeRules(m: MachineState) {
         if (sets.length === 0 || sets.some((x) => x === undefined)) return undefined;
         return sets.length === 1 ? sets[0] : united(sets[0] as readonly V[], sets[1] as readonly V[]);
       }
-      if (f instanceof KernelPrim && f.name === "also" && w.args.length === 2) return possible(p, w.args[1], field, depth + 1);
+      if (f instanceof KernelPrim && (f.name === "also" || f.name === "then") && w.args.length === 2) return possible(p, w.args[1], field, depth + 1);
       const instance = sp.instanceNamed(p, f);
       if (instance !== undefined) return instance.gives?.get(field.fqn)?.values;
       if (f instanceof Writer && w.args.length === 2 && f.field.fqn === field.fqn) return [w.args[1]];
