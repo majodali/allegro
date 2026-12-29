@@ -13,8 +13,10 @@ name_of(v) => value.type_of(v).name
 // Every type has a name and its members: its methods and its computed members in one collection.
 claim(types.Int.name == "Int" && types.Float.name == "Float" && types.String.name == "String")
 claim(types.Bool.name == "Bool" && types.Object.name == "Object" && types.Array.name == "Array")
-// Each holds exactly what it holds now: Array one computed member (`length`) and five methods (`slice`, `concat`, `map`, `filter`, `reduce`); Object one method (`keys`) and no computed member.
-claim(count(types.Array.members) == 6 && types.Array.members.length.kind == `computed && types.Array.members.slice.kind == `method)
+// Each holds exactly what it holds now: Array one computed member (`length`) and six methods (`shown`, `slice`, `concat`, `map`, `filter`, `reduce`); Object one method (`keys`) and no computed member.
+claim(count(types.Array.members) == 7 && types.Array.members.length.kind == `computed && types.Array.members.slice.kind == `method)
+// An array shows what each item shows, in brackets; an empty one shows the brackets.
+claim(types.Array.members.shown.f(value.typed([int(1), int(2)], types.Array)) == "[1, 2]" && types.Array.members.shown.f(value.typed([], types.Array)) == "[]")
 claim(count(types.Object.members) == 1 && types.Object.members.keys.kind == `method)
 
 // Int: a sign gives an Int, a comparison a Bool, and what it shows is a String.
