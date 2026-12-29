@@ -360,6 +360,19 @@ export function makeEvaluation(m: MachineState) {
    * first argument is needed first, and that argument is `f` or in turn evaluates `f` first. Then `also(f, v)` is
    * `v`: the same thing is evaluated, in the same order, and the same refutation is the one come to.
    */
+  // TRIAL: a need is not written where the value evaluates the same thing on every path, in whatever order.
+  const ANY_ORDER = true;
+  const evaluatesSurely = (v: V, f: V, depth: number): boolean => {
+    const x = ru.leftOf(v) ?? v;
+    if (sameNeed(x, f)) return depth > 0;
+    if (!(x instanceof Expr) || depth > 12) return false;
+    const head = ru.leftOf(x.fn);
+    if (head instanceof KernelPrim && head.name === "if" && x.args.length === 3) return evaluatesSurely(x.args[0], f, depth + 1) || (evaluatesSurely(x.args[1], f, depth + 1) && evaluatesSurely(x.args[2], f, depth + 1));
+    if (head instanceof KernelPrim && (head.name === "also" || head.name === "then")) return x.args.some((a) => evaluatesSurely(a, f, depth + 1));
+    if (head instanceof Writer) return evaluatesSurely(x.args[0], f, depth + 1);
+    if ((head instanceof KernelPrim && (head.name === "get" || head.name === "same" || head.name === "kind" || head.name === "count" || head.name === "key")) || head instanceof Prim) return x.args.some((a) => evaluatesSurely(a, f, depth + 1));
+    return false;
+  };
   const evaluatesFirst = (v: V, f: V, depth: number): boolean => {
     const x = ru.leftOf(v);
     if (!(x instanceof Expr) || x.args.length === 0 || depth > 8) return false;
@@ -400,6 +413,7 @@ export function makeEvaluation(m: MachineState) {
     const all = [...before, ...chain.filter((x) => !before.some((y) => sameNeed(x, y)))];
     const value = ru.leftOf(base) ?? base;
     while (all.length > 0 && (sameNeed(all[all.length - 1], value) || evaluatesFirst(base, all[all.length - 1], 0))) all.pop();
+    if (ANY_ORDER) for (let i = all.length - 1; i >= 0; i--) if (evaluatesSurely(base, all[i], 0)) all.splice(i, 1);
     // Nothing new before it, and nothing taken away: `r` as it is.
     if (all.length === chain.length && all.every((x, i) => x === chain[i]) && added <= chain.length && chainIsFlat(r, chain.length)) return r;
     return all.reduceRight((rest, x) => new Expr(ALSO as V, [x, rest]), base);
