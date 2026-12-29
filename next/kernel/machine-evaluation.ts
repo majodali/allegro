@@ -792,7 +792,15 @@ export function makeEvaluation(m: MachineState) {
     if (fn instanceof KernelPrim) {
       if (v.args.length !== fn.arity) return new Refuted(`"${fn.name}" takes ${fn.arity} argument(s) and was given ${v.args.length}`, undefined);
       // A field's writer: the value given, carrying the field. The value is needed; what the field holds is kept as it is.
-      if (fn instanceof Writer) return after(evaluate(v.args[0], scope), (value) => (value instanceof Refuted ? value : known(value) ? written(fn, value, later(v.args[1], scope)) : m.programs !== undefined ? after(evaluate(v.args[1], scope), (held) => new Expr(fn, [value, held])) : new Expr(fn, [value, later(v.args[1], scope)])));
+      if (fn instanceof Writer)
+        return after(evaluate(v.args[0], scope), (value) => {
+          if (value instanceof Refuted) return value;
+          if (known(value)) return written(fn, value, later(v.args[1], scope));
+          // A value given after another is written on as the value, and what is written is given after the other: see `alsoKnown`.
+          const through = alsoKnown(value);
+          if (through !== undefined && known(through.value)) return afterFirst(through.first, written(fn, through.value, later(v.args[1], scope)));
+          return m.programs !== undefined ? after(evaluate(v.args[1], scope), (held) => new Expr(fn, [value, held])) : new Expr(fn, [value, later(v.args[1], scope)]);
+        });
       if (fn.name === "carried") {
         // The value and the field's name are needed. What is given where the field is not carried is evaluated only then.
         return each([v.args[0], v.args[1]], scope, evaluate, ([value, name]) => {
