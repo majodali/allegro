@@ -133,6 +133,7 @@ export Array = types.Array
 export Any = types.Any
 export Object = types.Object
 export Function = put(types.Function, `of, defined.signature_of)
+export signature_of = defined.signature_of
 export None = types.None
 export Error = types.Error
 // `T.where(f)` is a method of every type: next/ext/standard/lib/defined.alg, which the module of the types cannot import.
@@ -195,7 +196,7 @@ member_from(p, t, name, e) =>
 // The type is asked first: where it is known and the kind is not, the test is decided without the kind.
 is_plain(p) => count(carried(p, `type, [])) == 0 && kind(p) == `structure
 // A type is known by its shape: a structure with no type whose first entries are its name and its members.
-is_type(p) => count(p) > 1 && key(p, 0) == `name && key(p, 1) == `members
+is_type = types.is_type
 // A member of a value by its symbol, which `A.symbol("x")` gives: the way to one of two members held apart.
 by_symbol(p, t, s) => symbol_from(p, t, members.under(t.members, s, 0))
 symbol_from(p, t, i) =>
@@ -452,12 +453,24 @@ parts_from(more, i, out) => if i == count(more) then out else parts_from(more, i
 
 operand_forms = [text_of_parts, giving(word("none"), (v, at) => {k: `from, module: "standard", name: "none", at: at})]
 
+// A type as an annotation writes it. `(A, B) => R` is the signature of a function of an `A` and a `B` that gives
+// an `R`: `Function.of([A, B], R)`. The arrow takes all to its right, so `(A) => (B) => R` gives a function that
+// gives a function. A type applied to such a type is written `Array[(A) => R]`. Anything else is an expression.
+// Only an annotation reads this way: elsewhere `(A) => R` is a function of a parameter named `A`.
+// The text reads one way: an expression is read only where neither of the two forms before it stands.
+signature_head = seq([allegretto.between("(", allegretto.listed(grammar.ref(`type)), ")"), sign("=>")])
+applied_type = seq([type_head, allegretto.between("[", grammar.ref(`type), "]"), grammar.guard(grammar.alt([grammar.lit("."), grammar.lit("["), grammar.lit("(")]), false)])
+type_forms = grammar.alt([
+  giving(seq([signature_head, grammar.ref(`type)]), (v, at) => calling("signature_of", [calling("array", [{k: `list, items: v[0][0].v, at: at}], at), v[1]], at)),
+  giving(applied_type, (v, at) => calling("at", [v[0], v[1].v], at)),
+  giving(seq([grammar.guard(signature_head, false), grammar.guard(applied_type, false), grammar.ref(`operators)]), (v, at) => v[2])])
+
 // A function with types. A parameter is a name, with a type or without one; R may follow the brackets.
 // Three dots before the last parameter's name: it takes every argument left, as an array.
 parameter = grammar.alt([
   giving(seq([sign("..."), name]), (v, at) => {name: v[1], type: [], default: [], rest: true}),
-  giving(seq([name, opt(seq([sign(":"), grammar.ref(`operators)])), opt(seq([sign("="), grammar.ref(`expression)]))]), (v, at) => {name: v[0], type: v[1], default: v[2], rest: false})])
-typed_head = seq([allegretto.between("(", allegretto.listed(parameter), ")"), opt(seq([sign(":"), grammar.ref(`operators)]))])
+  giving(seq([name, opt(seq([sign(":"), grammar.ref(`type)])), opt(seq([sign("="), grammar.ref(`expression)]))]), (v, at) => {name: v[0], type: v[1], default: v[2], rest: false})])
+typed_head = seq([allegretto.between("(", allegretto.listed(parameter), ")"), opt(seq([sign(":"), grammar.ref(`type)]))])
 // Not Allegretto's function, which writes no type.
 not_plain = grammar.guard(seq([allegretto.parameters, grammar.lit("=>")]), false)
 names_of(ps, i, out) => if i == count(ps) then out else names_of(ps, i + 1, put(out, [], ps[i].name))
@@ -493,6 +506,8 @@ function_with_types(ps, r, body, at) =>
     {k: `lambda, params: names_of(ps, 0, []), body: returned(r, claimed(ps, 0, body, at), at), at: at}], at)
 
 typed_function = giving(seq([not_plain, typed_head, sign("=>"), grammar.ref(`expression)]), (v, at) => function_with_types(v[1][0].v, v[1][1], v[3], at))
+// One parameter with its type and no brackets: `x: Int => x * 2`.
+typed_one = giving(seq([name, sign(":"), grammar.ref(`type), sign("=>"), grammar.ref(`expression)]), (v, at) => function_with_types([{name: v[0], type: [[0, v[2]]], default: [], rest: false}], [], v[4], at))
 
 // ---- Matching ----
 
@@ -591,11 +606,11 @@ condition_levels = [levels.level(`or_word, ["or"], `left), levels.after(levels.l
 conditions = levels.row_ending(grammar.ref(`operators), grammar.ref(`taking), condition_levels, word, (sign, left, right, at) =>
   if sign == "and" then calling("both", [left, right], at) else calling("either", [left, right], at))
 
-taking_forms = [typed_function, when_forms[0], when_forms[1]]
+taking_forms = [typed_function, typed_one, when_forms[0], when_forms[1]]
 
 // The lines: a binding with a type, and a function with types under a name.
 line_forms = [
-  giving(seq([opt(word("export")), name, sign(":"), grammar.ref(`operators), grammar.lit("="), grammar.ref(`body)]), (v, at) =>
+  giving(seq([opt(word("export")), name, sign(":"), grammar.ref(`type), grammar.lit("="), grammar.ref(`body)]), (v, at) =>
     {header: false, k: `binding, name: v[1], value: calling("conforming", [v[5], v[3]], at), exported: count(v[0]) == 1, at: at}),
   giving(seq([opt(word("export")), grammar.guard(seq([allegretto.plain_name, allegretto.parameters, grammar.lit("=>")]), false), allegretto.plain_name, typed_head, grammar.lit("=>"), grammar.ref(`body)]), (v, at) =>
     {header: false, k: `binding, name: v[2], value: function_with_types(v[3][0].v, v[3][1], v[5], at), exported: count(v[0]) == 1, at: at})]
@@ -615,6 +630,7 @@ with_forms(form, more) => grammar.alt(with_each(more, 0, [form]))
 export language = [
   change.reserve(`keywords, ["none", "when", "is", "of", "and", "or", "error", "instanceof", "subtypeof"]),
   change.add(`pattern, pattern_forms),
+  change.add(`type, type_forms),
   change.add(`conditions, conditions),
   change.wrap(`expression, form => grammar.alt([grammar.ref(`taking), grammar.ref(`conditions)])),
   change.wrap(`primary, form => with_forms(grammar.giving(form, alone), operand_forms)),

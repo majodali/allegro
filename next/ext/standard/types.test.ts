@@ -222,6 +222,44 @@ print(describe(42))
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["7", "12", "0", "0", "300", "42"]], told(r));
 });
 
+test("a function type in an annotation: `(A, B) => R` is `Function.of([A, B], R)`, the arrow takes all to its right, and a type may be applied to one", () => {
+  const r = standard(`inc(x: Int): Int => x + 1
+add(x: Int, y: Int): Int => x + y
+apply1(f: (Int) => Int, x: Int): Int => f(x)
+apply2(f: (Int, Int) => Int, a: Int, b: Int): Int => f(a, b)
+run(f: () => Int): Int => f()
+make_adder(n: Int): (Int) => Int =>
+  (x: Int): Int => x + n
+curried(f: (Int) => (Int) => Int, a: Int, b: Int): Int => (f(a))(b)
+fns: Array[(Int) => Int] = [inc, inc]
+print(apply1(inc, 41))
+print(apply2(add, 3, 4))
+print(run((): Int => 99))
+print(curried(make_adder, 3, 4))
+print(fns[0](5) + fns[1](5))
+print([1, 2].map(x: Int => x * 2))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["42", "7", "99", "7", "12", "[2, 4]"]], told(r));
+});
+
+test("an array of functions written with types has a type: the functions' own, read as a type by its shape", () => {
+  const r = standard(`inc(x: Int): Int => x + 1
+fns = [inc, inc]
+print(fns.length)
+print(fns[1](5))
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["2", "6"]], told(r));
+});
+
+test("a function type in an annotation is a claim: a function of another signature is refused", () => {
+  const r = standard(`add(x: Int, y: Int): Int => x + y
+apply1(f: (Int) => Int, x: Int): Int => f(x)
+print(apply1(add, 41))
+`);
+  assert.equal(r.refuted !== undefined, true, told(r));
+  assert.deepEqual(r.lines, []);
+});
+
 test("`when` with a shape: a name alone binds the entry whatever binds the name around it, and a name with a pattern still compares", () => {
   const r = standard(`x = 1
 y = 0

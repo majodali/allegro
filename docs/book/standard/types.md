@@ -685,7 +685,12 @@ is asked"; "`when` with a shape: a name alone is the entry of that
 name, a name with a pattern is matched further, and the names
 bound are the pattern's only"; "`when` with a shape: a name alone
 binds the entry whatever binds the name around it, and a name with
-a pattern still compares"; "`when` reads the names around it
+a pattern still compares"; "a function type in an annotation: `(A, B) => R` is
+`Function.of([A, B], R)`, the arrow takes all to its right, and a
+type may be applied to one"; "a function type in an annotation is
+a claim: a function of another signature is refused"; "an array of
+functions written with types has a type: the functions' own, read
+as a type by its shape"; "`when` reads the names around it
 in its clauses and in what a pattern compares with, and refuses
 where no line fits"; "by name, a value fits where it is of the
 type and has each entry named; with no name the type alone is

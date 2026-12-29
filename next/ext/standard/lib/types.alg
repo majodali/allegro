@@ -110,11 +110,14 @@ with_defaults(f, defaults) => typed(f, {defaults: defaults, name: "Function", me
 // A type carries no field: a field on it is handed to every primitive that reads it, which a call pays for
 // (measured: 361 steps a call for 281). It is known by its shape: a structure with no type whose first entries
 // are `name` and `members`. `type_of` here is `type_of` of value.alg with that one case more, looked at last.
+// The type a function written with types carries is one too: it begins `name`, `params`, or with `defaults` or
+// `rest`, which the function that applies it reads first.
+export is_type(v) => count(v) > 1 && ((key(v, 0) == `name && (key(v, 1) == `members || key(v, 1) == `params)) || key(v, 0) == `defaults || key(v, 0) == `rest)
 export type_of(v) => type_or(v, carried(v, `type, []))
 type_or(v, t) =>
   if count(t) > 0 then t
   else if kind(v) == `function then Function
-  else if kind(v) == `structure && count(v) > 1 && key(v, 0) == `name && key(v, 1) == `members then Type
+  else if kind(v) == `structure && is_type(v) then Type
   else refuse("a value with no type: no function of the standard language made it")
 export has_type(v, t) => type_of(v).name == t.name
 export member_symbol = members.member_symbol
