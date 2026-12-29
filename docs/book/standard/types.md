@@ -683,7 +683,9 @@ name not bound is bound and one that is bound is compared";
 `when` inside ends with its own lines, and a condition after `and`
 is asked"; "`when` with a shape: a name alone is the entry of that
 name, a name with a pattern is matched further, and the names
-bound are the pattern's only"; "`when` reads the names around it
+bound are the pattern's only"; "`when` with a shape: a name alone
+binds the entry whatever binds the name around it, and a name with
+a pattern still compares"; "`when` reads the names around it
 in its clauses and in what a pattern compares with, and refuses
 where no line fits"; "by name, a value fits where it is of the
 type and has each entry named; with no name the type alone is
