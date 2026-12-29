@@ -1221,14 +1221,15 @@
   with it. The answer is now given after the condition, by `also`
   (`carriedIn` of `next/kernel/machine-rules.ts`). Two tests of
   `next/ext/specialize.test.ts` hold it.
-- [ ] **B-234** (`specialize` may lose a refutation: a field read
-  that a rule answers) · L0 · Filed 2026-12-28. `carried` needs
-  the value it reads. While a function is specialized, a rule may
-  answer the read and the value is not evaluated: a refutation in
-  it is gone. Every rule that answers does this.
-  `docs/plans/refutations-kept.md` holds the cases, what two
-  trials showed and the design proposed. Done when the cases are
-  tests and each function made refutes where the one written does.
+- [x] **B-234** (`specialize` may lose a refutation: a field read
+  that a rule answers) · L0 · Filed 2026-12-28, done 2026-12-29.
+  `carried` needs the value it reads. While a function was
+  specialized, a rule answered the read and the value was not
+  evaluated: a refutation in it was gone. The answer is now given
+  after the value, by `also`, and the specializer knows through
+  it. `docs/plans/refutations-kept.md` holds the design, what the
+  building found (§3.1) and the measure (§5.1). Six tests of
+  `next/ext/specialize.test.ts` hold it.
 - [ ] **B-235** (`specialize` refuses a function whose field read
   answers a symbol) · L0 · Filed 2026-12-28. With `mark` as in
   B-234, `specialize` of

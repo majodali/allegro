@@ -190,6 +190,8 @@ export function makeRules(m: MachineState) {
     }
     // A truth that carries a field is the truth it was written on: what is learned of the one is learned of the other.
     if (f instanceof Writer && c.args.length === 2) facts.push(...learnt(p, c.args[0], held));
+    // A truth given after another thing is evaluated is that truth: what is learned of the one is learned of the other.
+    if (f instanceof KernelPrim && f.name === "also" && c.args.length === 2) facts.push(...learnt(p, c.args[1], held));
     // `a != b` is written as a choice between false and true on `a == b`: what is learned of it is learned of the equality.
     if (f instanceof KernelPrim && f.name === "if" && c.args.length === 3) {
       const [yes, no] = [leftOf(c.args[1]), leftOf(c.args[2])];
@@ -396,6 +398,12 @@ export function makeRules(m: MachineState) {
    * `undefined` is a part that gives no answer: it is refuted. A shape not read here gives nothing,
    * which is always right. The reading follows conditionals and nothing else that nests, and stops at a depth.
    */
+  /** The value of what is given after other things are evaluated: what `also` gives, however deep. */
+  const givenValue = (v: V): V => {
+    let x = v;
+    for (let e = leftOf(x), depth = 0; e instanceof Expr && leftOf(e.fn) === ALSO && e.args.length === 2 && depth < 16; e = leftOf(x), depth++) x = e.args[1];
+    return x;
+  };
   const givesOf = (p: NonNullable<typeof m.programs>, v: V, of: Specialized, facts: readonly Fact[], depth = 0): Given | undefined => {
     const x = leftOf(v);
     if (x === undefined || depth > 64) return NOTHING_GIVEN;
@@ -409,11 +417,11 @@ export function makeRules(m: MachineState) {
     if (x instanceof Expr) {
       const f = leftOf(x.fn);
       if (f instanceof Writer && x.args.length === 2) {
-        const held = seen(x.args[1]);
+        const held = seen(givenValue(x.args[1]));
         return settledBefore(p, held) ? new Map([[f.field.fqn, { field: f.field, values: [held] }]]) : NOTHING_GIVEN;
       }
       if (f instanceof KernelPrim && f.name === "if" && x.args.length === 3) return joined(givesOf(p, x.args[1], of, facts, depth + 1), givesOf(p, x.args[2], of, facts, depth + 1));
-      if (f instanceof KernelPrim && f.name === "then" && x.args.length === 2) return givesOf(p, x.args[1], of, facts, depth + 1);
+      if (f instanceof KernelPrim && (f.name === "then" || f.name === "also") && x.args.length === 2) return givesOf(p, x.args[1], of, facts, depth + 1);
       if (f instanceof KernelPrim && f.name === "refuse") return undefined;
       const instance = sp.instanceNamed(p, f);
       // A path whose answer is the answer of a call of the instance itself takes nothing away: what the paths that
@@ -425,7 +433,7 @@ export function makeRules(m: MachineState) {
     if (!(x instanceof Bits || x instanceof Struct || x instanceof Fn) || !settledBefore(p, x)) return NOTHING_GIVEN;
     const carried = new Map<string, { readonly field: Sym; readonly values: readonly V[] }>();
     for (const [field, held] of carriedBy(x) ?? []) {
-      const value = seen(held);
+      const value = seen(givenValue(held));
       if (settledBefore(p, value)) carried.set(field.fqn, { field, values: [value] });
     }
     return carried;
@@ -513,7 +521,7 @@ export function makeRules(m: MachineState) {
     if (f instanceof Writer && x.args.length === 2) return eachAt(p, x.args[0], field, within, rests, depth + 1);
     if (f instanceof KernelPrim) {
       if (f.name === "refuse") return NO_ENTRY;
-      if (f.name === "then" && x.args.length === 2) return eachAt(p, x.args[1], field, within, rests, depth + 1);
+      if ((f.name === "then" || f.name === "also") && x.args.length === 2) return eachAt(p, x.args[1], field, within, rests, depth + 1);
       if (f.name === "if" && x.args.length === 3) {
         const [a, b] = [x.args[1], x.args[2]].map((branch) => (refusal(branch) ? NO_ENTRY : eachAt(p, branch, field, within, rests, depth + 1)));
         return alike(a, b);
@@ -588,7 +596,7 @@ export function makeRules(m: MachineState) {
     }
     if (f instanceof KernelPrim) {
       if (f.name === "refuse") return NO_ENTRY;
-      if (f.name === "then" && x.args.length === 2) return entryCarries(p, x.args[1], field, within, rests, depth + 1);
+      if ((f.name === "then" || f.name === "also") && x.args.length === 2) return entryCarries(p, x.args[1], field, within, rests, depth + 1);
       if (f.name === "if" && x.args.length === 3) {
         const [a, b] = [x.args[1], x.args[2]].map((branch) => (refusal(branch) ? NO_ENTRY : entryCarries(p, branch, field, within, rests, depth + 1)));
         return alike(a, b);
@@ -599,6 +607,20 @@ export function makeRules(m: MachineState) {
     }
     const given = sp.instanceNamed(p, f)?.gives?.get(field.fqn);
     return given !== undefined && given.values.length === 1 ? given.values[0] : undefined;
+  };
+  const GIVEN_AFTER: Rule = {
+    name: "what is given after another",
+    says: "a value given after another is evaluated, or after another is over, carries what the value itself carries",
+    answers: (p, q) => {
+      const w = leftOf(q.of);
+      const f = w instanceof Expr ? leftOf(w.fn) : undefined;
+      return w instanceof Expr && f instanceof KernelPrim && (f.name === "also" || f.name === "then") && w.args.length === 2 ? asked(p, { ...q, of: w.args[1] }, false) : undefined;
+    },
+    fields: (p, of) => {
+      const w = leftOf(of);
+      const f = w instanceof Expr ? leftOf(w.fn) : undefined;
+      return w instanceof Expr && f instanceof KernelPrim && (f.name === "also" || f.name === "then") && w.args.length === 2 ? RULES.flatMap((rule) => rule.fields?.(p, w.args[1]) ?? []) : [];
+    },
   };
   const RULES: readonly Rule[] = [
     {
@@ -667,7 +689,9 @@ export function makeRules(m: MachineState) {
           }
         }
         const value = seen(e);
-        return value instanceof Lazy || value instanceof Expr || value instanceof NameRef || value instanceof Refuted ? undefined : { value, rests: [] };
+        // What the field holds may be given after another thing is evaluated (`also`): it is answered as it is, and
+        // whoever reads the answer evaluates that thing.
+        return value instanceof Lazy || (value instanceof Expr && ev.alsoKnown(value) === undefined) || value instanceof NameRef || value instanceof Refuted ? undefined : { value, rests: [] };
       },
       fields: (_p, of) => {
         const x = leftOf(of);
@@ -732,6 +756,7 @@ export function makeRules(m: MachineState) {
         return a.filter((x) => b.some((y) => y.fqn === x.fqn));
       },
     },
+    GIVEN_AFTER,
   ];
   /**
    * The values a field of this may hold, where that is known as a set: read by the shape of what is left, telling
@@ -752,6 +777,7 @@ export function makeRules(m: MachineState) {
         if (sets.length === 0 || sets.some((x) => x === undefined)) return undefined;
         return sets.length === 1 ? sets[0] : united(sets[0] as readonly V[], sets[1] as readonly V[]);
       }
+      if (f instanceof KernelPrim && (f.name === "also" || f.name === "then") && w.args.length === 2) return possible(p, w.args[1], field, depth + 1);
       const instance = sp.instanceNamed(p, f);
       if (instance !== undefined) return instance.gives?.get(field.fqn)?.values;
       if (f instanceof Writer && w.args.length === 2 && f.field.fqn === field.fqn) return [w.args[1]];
@@ -763,7 +789,8 @@ export function makeRules(m: MachineState) {
    * instance that knows nothing, while its body is evaluated, notes what is asked, in its own terms: only of
    * that can knowledge apply to the function. What an answer rests on is noted as used.
    */
-  const asked = (p: NonNullable<typeof m.programs>, q: Question): Answer | undefined => {
+  /** `told` is false where the question is asked again of what a value is given after: no answer is then told once, by whoever asked. */
+  const asked = (p: NonNullable<typeof m.programs>, q: Question, told = true): Answer | undefined => {
     let [answer, by]: [Answer | undefined, Rule | undefined] = [undefined, undefined];
     for (const rule of RULES) {
       answer = rule.answers(p, q);
@@ -782,14 +809,15 @@ export function makeRules(m: MachineState) {
       }
     }
     if (answer === undefined || by === undefined) {
-      if (q.field !== undefined && observed() && !known(q.of) && !(q.of instanceof Refuted)) {
+      if (told && q.field !== undefined && observed() && !known(q.of) && !(q.of instanceof Refuted)) {
         const among = possible(p, q.of, q.field)?.length ?? 0;
         did(q.of, { what: "field", field: q.field.fqn, answered: false, ...(among > 1 ? { among } : {}) });
       }
       return undefined;
     }
     for (const fact of answer.rests) for (const used of p.using) used.add(fact);
-    if (observed()) did(q.of, q.field === undefined ? { what: "used", rule: by.name, fact: factTold(answer.rests[0] ?? { key: 0, value: answer.value, about: q.of }) } : { what: "field", field: q.field.fqn, answered: true, rule: by.name });
+    // An answer found through `also` or `then` was told where it was found, by the rule that found it.
+    if (by !== GIVEN_AFTER && observed()) did(q.of, q.field === undefined ? { what: "used", rule: by.name, fact: factTold(answer.rests[0] ?? { key: 0, value: answer.value, about: q.of }) } : { what: "field", field: q.field.fqn, answered: true, rule: by.name });
     return answer;
   };
   /** What is known of an expression left: its value, where the one place says. Otherwise the expression. */
@@ -910,7 +938,7 @@ export function makeRules(m: MachineState) {
       ({ tk, ev, sp } = parts);
     },
     leftOf, keyOf, did, factTold, learns, lapses, joinedAs, IF, carriedIn, choiceOf, truthOfComparison,
-    NOTHING_GIVEN, settledBefore, givenTold, givesOf, eachFields, NO_ENTRY, RULES, possible, asked, consulted,
+    NOTHING_GIVEN, settledBefore, givenTold, givesOf, givenValue, eachFields, NO_ENTRY, RULES, possible, asked, consulted,
     fieldKey, saidIn, knowing, holds,
   };
 }
