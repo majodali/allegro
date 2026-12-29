@@ -1244,12 +1244,32 @@
   symbol quoted (`next/kernel/machine-rules.ts`). Three tests of
   `next/ext/specialize.test.ts` hold it.
 - [ ] **B-236** (a condition that cannot be refuted is dropped) ·
-  L0 · Filed 2026-12-28, at the maintainer's word. Partial
-  evaluation tells whether an expression holds a possible
-  refutation. Where it holds none and its value is not used, it is
-  dropped: the `also` of B-232 goes for a condition such as
-  `x == 5`. Done when the kernel tells it and a test holds a
-  condition dropped and one kept.
+  L0 · Filed 2026-12-28, at the maintainer's word; restated
+  2026-12-29. Partial evaluation tells whether an expression holds
+  a possible refutation. Where it holds none and its value is not
+  used, it is dropped: the `also` of B-232 goes. An expression
+  holds none where both of these are so:
+  - **What it reads is already evaluated.** An argument is
+    evaluated only where it is needed, so reading a parameter may
+    evaluate the caller's argument, and that may be refuted. A
+    parameter is safe once something before it on the same path
+    evaluated it: in Allegro the claim of a typed parameter does.
+    In Allegretto nothing does, and `x == 5` may be refuted through
+    `x`.
+  - **Its operations cannot refute on what they are given.** The
+    kernel does not know this of a primitive today (B-237).
+
+  Waits for a case from a real program. Done when the kernel tells
+  it and a test holds a condition dropped and one kept.
+- [ ] **B-237** (a primitive's declaration says whether it is
+  total) · L0 · Filed 2026-12-29, at the maintainer's word: to be
+  considered. A primitive's declaration says whether it is pure. It
+  does not say whether the primitive can refuse what it is given,
+  so the kernel cannot tell that `int.add` of two Ints, say, is
+  never refuted. B-236 needs it. To settle first: whether totality
+  is stated for a primitive as a whole or for arguments of stated
+  types, and who checks the statement. Done when the question is
+  answered in a plan, or the item is struck.
 - [ ] **B-233** (`createCore` held) · L0 · Filed 2026-12-28.
   `createCore` of `next/kernel/core.ts` is 1,907 lines, the longest
   function. Splitting it is held: `majodali/allegro-optimize`
