@@ -524,7 +524,7 @@ export function makeSpecializer(m: MachineState) {
           // An entry given after what the answer itself is given after is the entry: where the structure is in
           // hand, that was evaluated.
           const before = allFirsts(e);
-          const y = seen(before !== undefined && before.length > 0 && before.every((b) => firsts.includes(b)) ? ru.givenValue(e) : e);
+          const y = seen(before !== undefined && before.length > 0 && before.every((b) => firsts.some((f) => f === b || (ru.keyOf(p, f) !== undefined && ru.keyOf(p, f) === ru.keyOf(p, b)))) ? ru.givenValue(e) : e);
           const at = y instanceof Param ? to.params.indexOf(y) : -1;
           if (at >= 0 && at < rest.length) entries.push([k, rest[at]]);
           else if (ru.settledBefore(p, y) && knownInFull(y)) entries.push([k, y]);

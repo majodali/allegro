@@ -365,7 +365,7 @@ export function makeEvaluation(m: MachineState) {
     if (!(x instanceof Expr) || x.args.length === 0 || depth > 8) return false;
     const head = ru.leftOf(x.fn);
     if (!((head instanceof KernelPrim && NEEDS_FIRST.has(head.name)) || head instanceof Prim || head instanceof Writer)) return false;
-    return (ru.leftOf(x.args[0]) ?? x.args[0]) === f || evaluatesFirst(x.args[0], f, depth + 1);
+    return sameNeed(ru.leftOf(x.args[0]) ?? x.args[0], f) || evaluatesFirst(x.args[0], f, depth + 1);
   };
   /** Adds to `into` each thing evaluating `v` evaluates, where `v` is those things given one after another (`also`). A known value is none. */
   const neededIn = (v: V, into: V[], depth: number): void => {
@@ -373,7 +373,15 @@ export function makeEvaluation(m: MachineState) {
     if (x instanceof Expr && ru.leftOf(x.fn) === ALSO && x.args.length === 2 && depth < 32) {
       neededIn(x.args[0], into, depth + 1);
       neededIn(x.args[1], into, depth + 1);
-    } else if (!(known(x) && !(x instanceof Refuted)) && !into.includes(x)) into.push(x);
+    } else if (!(known(x) && !(x instanceof Refuted)) && !into.some((y) => sameNeed(x, y))) into.push(x);
+  };
+  /** Whether two things evaluated are one: the same thing, or two expressions the specializer knows to be the same expression. */
+  const sameNeed = (a: V, b: V): boolean => {
+    if (a === b) return true;
+    const p = m.programs;
+    if (p === undefined || !(a instanceof Expr) || !(b instanceof Expr)) return false;
+    const key = ru.keyOf(p, a);
+    return key !== undefined && key === ru.keyOf(p, b);
   };
   /**
    * `r` given after `first` is evaluated. What is evaluated before `r` is written flat, each thing once, in the
@@ -389,9 +397,9 @@ export function makeEvaluation(m: MachineState) {
       neededIn(e.args[0], chain, 0);
       base = e.args[1];
     }
-    const all = [...before, ...chain.filter((x) => !before.includes(x))];
+    const all = [...before, ...chain.filter((x) => !before.some((y) => sameNeed(x, y)))];
     const value = ru.leftOf(base) ?? base;
-    while (all.length > 0 && (all[all.length - 1] === value || evaluatesFirst(base, all[all.length - 1], 0))) all.pop();
+    while (all.length > 0 && (sameNeed(all[all.length - 1], value) || evaluatesFirst(base, all[all.length - 1], 0))) all.pop();
     // Nothing new before it, and nothing taken away: `r` as it is.
     if (all.length === chain.length && all.every((x, i) => x === chain[i]) && added <= chain.length && chainIsFlat(r, chain.length)) return r;
     return all.reduceRight((rest, x) => new Expr(ALSO as V, [x, rest]), base);
