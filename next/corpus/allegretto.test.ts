@@ -939,7 +939,7 @@ test("a program with a language line that names no language, or two, fails and i
 
 test("the programs of the standard language are there, in milestone 4's directory, each with its language line, and each names cases", () => {
   const standard = FILES.filter((f) => readLanguage(text(f)).language === "standard");
-  for (const name of ["logical", "types", "objects", "arrays", "dot-access", "typed-types", "interfaces", "mixins", "generics", "functions", "modules/main", "pattern-match", "hof-effect-propagation-demo"]) assert.ok(standard.includes(`${PROGRAMS_DIR}/m4/${name}.alg`), name);
+  for (const name of ["logical", "types", "objects", "arrays", "dot-access", "typed-types", "interfaces", "mixins", "generics", "functions", "modules/main", "pattern-match", "hof-effect-propagation-demo", "fn-type-demo", "type-annotations"]) assert.ok(standard.includes(`${PROGRAMS_DIR}/m4/${name}.alg`), name);
   for (const file of standard) {
     assert.equal(milestoneOf(file), 4, file);
     assert.ok(readPins(text(file)).realises.length > 0, file);
