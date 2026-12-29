@@ -242,6 +242,47 @@ print([1, 2].map(x: Int => x * 2))
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["42", "7", "99", "7", "12", "[2, 4]"]], told(r));
 });
 
+test("two arrays are equal where they have as many items and each equals the one in its place; an array equals nothing else", () => {
+  const r = standard(`print([1, 2] == [1, 2])
+print([1, 2] != [1, 2])
+print([1, 2] == [1, 3])
+print([1, 2] == [1])
+print([[1, 2], [3]] == [[1, 2], [3]])
+print([1] == 1)
+print([] == [])
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "false", "false", "false", "true", "false", "true"]], told(r));
+});
+
+test("two objects are equal where they have the same names and each entry equals the entry of its name, in whatever order", () => {
+  const r = standard(`print({x: 1} == {x: 1})
+print({x: 1, y: 2} == {y: 2, x: 1})
+print({x: 1} == {x: 2})
+print({x: 1} == {y: 1})
+print({x: 1} == {x: 1, y: 2})
+print({x: 1} == 1)
+print({x: [1, {y: 2}]} == {x: [1, {y: 2}]})
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "true", "false", "false", "false", "false", "true"]], told(r));
+});
+
+test("an item whose type has no `eq` refuses the comparison of what holds it", () => {
+  const r = standard(`f(x: Int): Int => x
+print([f] == [f])
+`);
+  assert.equal(r.refuted, "no eq on Function", told(r));
+});
+
+test("an object shows its entries in the order written, and an error shows what was raised with it", () => {
+  const r = standard(`print({x: 10, y: 20})
+print({})
+print({a: [1, {b: "t"}]})
+print(error "something broke")
+print([error "e"])
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["{x: 10, y: 20}", "{}", "{a: [1, {b: t}]}", "error(something broke)", "[error(e)]"]], told(r));
+});
+
 test("an array of functions written with types has a type: the functions' own, read as a type by its shape", () => {
   const r = standard(`inc(x: Int): Int => x + 1
 fns = [inc, inc]

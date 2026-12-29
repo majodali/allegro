@@ -690,7 +690,13 @@ a pattern still compares"; "a function type in an annotation: `(A, B) => R` is
 type may be applied to one"; "a function type in an annotation is
 a claim: a function of another signature is refused"; "an array of
 functions written with types has a type: the functions' own, read
-as a type by its shape"; "`when` reads the names around it
+as a type by its shape"; "two arrays are equal where they have as
+many items and each equals the one in its place; an array equals
+nothing else"; "two objects are equal where they have the same
+names and each entry equals the entry of its name, in whatever
+order"; "an item whose type has no `eq` refuses the comparison of
+what holds it"; "an object shows its entries in the order written,
+and an error shows what was raised with it"; "`when` reads the names around it
 in its clauses and in what a pattern compares with, and refuses
 where no line fits"; "by name, a value fits where it is of the
 type and has each entry named; with no name the type alone is
