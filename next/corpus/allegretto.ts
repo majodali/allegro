@@ -244,7 +244,12 @@ export function readPins(text: string): Pins {
   const malformed: string[] = [];
   for (const line of text.split("\n")) {
     const m = /^\s*\/\/\s*(expect|end|yields|realises|input|later):\s?(.*)$/.exec(line);
-    if (m === null) continue;
+    if (m === null) {
+      // A pin written after the code of its line, as the programs of the standard language write some.
+      const after = /\S\s*\/\/\s*expect:\s?(.*)$/.exec(line);
+      if (after !== null) lines.push(after[1].trimEnd());
+      continue;
+    }
     if (m[1] === "expect") lines.push(m[2].trimEnd());
     else if (m[1] === "end") end = m[2].trim();
     else if (m[1] === "realises") realises.push(m[2].trim());
