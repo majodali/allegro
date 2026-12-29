@@ -227,7 +227,13 @@ an_array(sign, b) => if is_array(type_of(b)) then b else refuse("no " ++ sign ++
 shown_items(a, i, out) => if i == count(a) then out else shown_items(a, i + 1, out ++ (if i == 0 then "" else ", ") ++ shown_item(a[i]))
 shown_item(v) => shown_by(type_of(v), members.named(type_of(v).members, `shown, 0), v)
 shown_by(t, e, v) => if count(e) > 0 && e.kind == `method then apply(e.f, [v]) else refuse("no shown on " ++ t.name)
+// Two items are equal where the first's type says so: its `eq`, asked of both. A type with no `eq` refuses.
+eq_item(a, b) => eq_by(type_of(a), members.named(type_of(a).members, `eq, 0), a, b)
+eq_by(t, e, a, b) => if count(e) > 0 && e.kind == `method then apply(e.f, [a, b]) else refuse("no eq on " ++ t.name)
+// Two arrays are equal where they have as many items and each item equals the one in its place.
+items_equal(a, b, i) => i == count(a) || (if eq_item(a[i], b[i]) then items_equal(a, b, i + 1) else false)
 export Array = {name: "Array", members: members_of("Array", {
+  eq: (a, b) => truth(is_array(type_of(b)) && count(a) == count(b) && items_equal(a, b, 0)),
   shown: a => typed("[" ++ shown_items(a, 0, "") ++ "]", String),
   slice: with_defaults((a, start, end) => typed(items_range(a, text_upto(text_place("slice", start), count(a)), text_upto(text_place("slice", end), count(a)), []), Array),
     [[], [], (a, start) => typed(count(a), Int)]),
@@ -239,9 +245,21 @@ export Array = {name: "Array", members: members_of("Array", {
 // Helper of `Object.keys`: the names of an object's entries, in the order written; each is the symbol that names it, as `key` gives it.
 // One `put` per entry, and the kernel's `put` copies the structure each time: the work grows with the square of the entries.
 names(o, i, out) => if i == count(o) then out else names(o, i + 1, put(out, [], key(o, i)))
-export Object = {name: "Object", members: members_of("Object", {keys: o => typed(names(o, 0, []), Array)})}
+// Two objects are equal where they have the same names and each entry equals the entry of its name, in whatever order
+// they were written. An object shows its entries in the order written: `{x: 1, y: 2}`.
+// The braces are written as bytes 123 and 125: a brace in a text is not read here.
+open_brace = bits.slice(123, 56, 8)
+close_brace = bits.slice(125, 56, 8)
+has_name(o, k, i) => i < count(o) && (key(o, i) == k || has_name(o, k, i + 1))
+entries_equal(a, b, i) => i == count(a) || (if has_name(b, key(a, i), 0) && eq_item(a[i], get(b, key(a, i))) then entries_equal(a, b, i + 1) else false)
+shown_entries(o, i, out) => if i == count(o) then out else shown_entries(o, i + 1, out ++ (if i == 0 then "" else ", ") ++ spelling(key(o, i)) ++ ": " ++ shown_item(o[i]))
+export Object = {name: "Object", members: members_of("Object", {
+  eq: (a, b) => truth(type_of(b).name == "Object" && count(a) == count(b) && entries_equal(a, b, 0)),
+  shown: o => typed(open_brace ++ shown_entries(o, 0, "") ++ close_brace, String),
+  keys: o => typed(names(o, 0, []), Array)})}
 export Function = value.Function
 // The type every value conforms to: it asks for no member, by name or by symbol.
 export Any = {name: "Any", members: {}, loose: true}
 export None = {name: "None", members: members_of("None", {eq: (a, b) => truth(type_of(b).name == "None"), shown: a => typed("none", String)})}
-export Error = {name: "Error", members: members_of("Error", {})}
+// An error shows what was raised with it, in brackets after `error`.
+export Error = {name: "Error", members: members_of("Error", {shown: e => typed("error(" ++ shown_item(carried(e, `error, [])) ++ ")", String)})}
