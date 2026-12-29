@@ -367,12 +367,45 @@ export function makeEvaluation(m: MachineState) {
     if (!((head instanceof KernelPrim && NEEDS_FIRST.has(head.name)) || head instanceof Prim || head instanceof Writer)) return false;
     return (ru.leftOf(x.args[0]) ?? x.args[0]) === f || evaluatesFirst(x.args[0], f, depth + 1);
   };
-  /** `r` given after `first` is evaluated. What `r` is already given after is not written a second time. */
+  /** Adds to `into` each thing evaluating `v` evaluates, where `v` is those things given one after another (`also`). A known value is none. */
+  const neededIn = (v: V, into: V[], depth: number): void => {
+    const x = ru.leftOf(v) ?? v;
+    if (x instanceof Expr && ru.leftOf(x.fn) === ALSO && x.args.length === 2 && depth < 32) {
+      neededIn(x.args[0], into, depth + 1);
+      neededIn(x.args[1], into, depth + 1);
+    } else if (!(known(x) && !(x instanceof Refuted)) && !into.includes(x)) into.push(x);
+  };
+  /**
+   * `r` given after `first` is evaluated. What is evaluated before `r` is written flat, each thing once, in the
+   * order it is first evaluated; and the last of them is not written where `r` is that thing or evaluates it first.
+   */
   const givenAfter = (first: V, r: V): V => {
-    const f = ru.leftOf(first) ?? first;
-    if (evaluatesFirst(r, f, 0)) return r;
-    for (let x = ru.leftOf(r), depth = 0; x instanceof Expr && ru.leftOf(x.fn) === ALSO && x.args.length === 2 && depth < 16; x = ru.leftOf(x.args[1]), depth++) if ((ru.leftOf(x.args[0]) ?? x.args[0]) === f) return r;
-    return new Expr(ALSO as V, [first, r]);
+    const before: V[] = [];
+    neededIn(first, before, 0);
+    const added = before.length;
+    let base = r;
+    const chain: V[] = [];
+    for (let e = ru.leftOf(base), depth = 0; e instanceof Expr && ru.leftOf(e.fn) === ALSO && e.args.length === 2 && depth < 32; e = ru.leftOf(base), depth++) {
+      neededIn(e.args[0], chain, 0);
+      base = e.args[1];
+    }
+    const all = [...before, ...chain.filter((x) => !before.includes(x))];
+    const value = ru.leftOf(base) ?? base;
+    while (all.length > 0 && (all[all.length - 1] === value || evaluatesFirst(base, all[all.length - 1], 0))) all.pop();
+    // Nothing new before it, and nothing taken away: `r` as it is.
+    if (all.length === chain.length && all.every((x, i) => x === chain[i]) && added <= chain.length && chainIsFlat(r, chain.length)) return r;
+    return all.reduceRight((rest, x) => new Expr(ALSO as V, [x, rest]), base);
+  };
+  /** Whether `r` is `n` things, none of them an `also`, given one after another before its value. */
+  const chainIsFlat = (r: V, n: number): boolean => {
+    let [x, count] = [ru.leftOf(r), 0];
+    while (x instanceof Expr && ru.leftOf(x.fn) === ALSO && x.args.length === 2) {
+      const f = ru.leftOf(x.args[0]);
+      if (f instanceof Expr && ru.leftOf(f.fn) === ALSO) return false;
+      count++;
+      x = ru.leftOf(x.args[1]);
+    }
+    return count === n;
   };
   const alsoKnown = (x: V): { readonly first: V; readonly value: V } | undefined => {
     if (m.programs === undefined) return undefined;
@@ -1341,7 +1374,7 @@ export function makeEvaluation(m: MachineState) {
     const firstAfter = group.pending.size === 0 ? alsoKnown(first) : undefined;
     if (firstAfter !== undefined) {
       unheld(ctl);
-      return after(evaluate(v.args[1], scope), (r) => (r instanceof Refuted ? r : new Expr(fn, [firstAfter.first, r])));
+      return afterFirst(firstAfter.first, evaluate(v.args[1], scope));
     }
     // The first rests on something no answer will come for: what is left is an expression.
     let second: V;
