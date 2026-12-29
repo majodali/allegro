@@ -377,6 +377,27 @@ test("after a refuted statement the rest is evaluated ahead: a further refutatio
   assert.deepEqual(one.claims.map((c) => c.refuted), [1], "one refutation, one record");
 });
 
+// Looking ahead, a call of a function being opened stays a call, so a value that rests on one is not known.
+// It is worked out once all the same, and not again for each that reads it.
+test("looking ahead, a value that rests on a call left a call is not worked out again by each that reads it", () => {
+  const looked = (cell: boolean, n: number) => {
+    const { k, add, isZero, call, kp } = setup();
+    const [f, x] = [k.symbol("t.f"), k.param("x")];
+    const names = Array.from({ length: n + 1 }, (_, i) => k.symbol(`t.x${i}`));
+    // f(x) = x + 1; x0 = f(0); x1 = x0 + x0; and so on. Then a claim that is refuted or waits, and f of the last.
+    const sums = names.map((name, i): [Value, Value] => [name, i === 0 ? call(f, byte(k, 0)) : call(add, names[i - 1], names[i - 1])]);
+    const claim = call(kp("claim"), call(isZero, cell ? k.cell() : byte(k, 1)));
+    return k.evaluate(within(k, [[f, k.composedFunction([x], call(add, x, byte(k, 1)))], ...sums], call(kp("then"), claim, call(f, names[n]))), { steps: 5000 });
+  };
+  for (const cell of [false, true]) {
+    const [short, long] = [looked(cell, 10), looked(cell, 20)];
+    assert.equal(long.refuted, !cell);
+    assert.equal("cutShort" in long, false);
+    assert.equal(long.ended, "complete");
+    assert.ok(long.steps <= 2 * short.steps, `${long.steps} steps for twenty sums, and ${short.steps} for ten`);
+  }
+});
+
 // A refutation outranks a limit: looking ahead may use every step
 // that is left, the refutation stands all the same, and the result says it was cut short.
 test("a refutation outranks a limit: the steps may run out while looking for more, and the refutation stands", () => {
