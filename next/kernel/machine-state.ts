@@ -182,6 +182,8 @@ export interface Fact { readonly key: number; readonly value: V; readonly about:
 export interface Specialized {
   readonly fn: Fn;
   readonly args: readonly (V | undefined)[];
+  /** For an argument not known that is `also(first, value)` with the value known: the value. The instance knows it, and its parameter is still handed over. */
+  readonly knownAfter?: readonly (V | undefined)[];
   /** The knowledge it was made with, as `knowing` writes it: none for the instance that knows nothing. */
   readonly knowing: string;
   readonly params: Param[];

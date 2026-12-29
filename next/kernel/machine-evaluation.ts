@@ -347,9 +347,33 @@ export function makeEvaluation(m: MachineState) {
       x = s instanceof Call ? yield s : s;
     }
   };
+  const ALSO = kernelPrims.get("also");
+  /**
+   * While a function is specialized, a value needed that is `also(first, value)` with the value known: the
+   * value is used as known, and what comes of using it is given after the first. The first is evaluated where
+   * the value was needed, as it is in the function as written, so a refutation in it is kept.
+   */
+  const alsoKnown = (x: V): { readonly first: V; readonly value: V } | undefined => {
+    if (m.programs === undefined) return undefined;
+    const e = ru.leftOf(x);
+    if (!(e instanceof Expr) || ru.leftOf(e.fn) !== ALSO || e.args.length !== 2) return undefined;
+    // A value: bits, a symbol, a structure, a function. A structure is one whatever is known of its entries.
+    const y = seen(e.args[1]);
+    if (!(y instanceof Expr || y instanceof Lazy || y instanceof Param || y instanceof NameRef || y instanceof Refuted || y instanceof CellV)) return { first: e.args[0], value: e.args[1] };
+    // A value given after one thing, itself given after another: the value, after both. The same thing twice is needed once.
+    const inner = alsoKnown(e.args[1]);
+    if (inner === undefined) return undefined;
+    const same = e.args[0] === inner.first || (ru.leftOf(e.args[0]) !== undefined && ru.leftOf(e.args[0]) === ru.leftOf(inner.first));
+    return { first: same ? inner.first : new Expr(ALSO as V, [e.args[0], inner.first]), value: inner.value };
+  };
+  const afterFirst = (first: V, s: Step): Step => after(s, (r) => (r instanceof Refuted ? r : new Expr(ALSO as V, [first, r])));
   /** What is to be done with a value that is needed. Ahead of what is done nothing waits. */
   const needed = (s: Step, scope: ScopeV, k: (x: V) => Step): Step =>
-    after(s, (x) => (m.ahead || awaited(x) === undefined ? k(x) : after(framed(needGen(x, scope, evaluate), { pass: true }), k)));
+    after(s, (x) => {
+      const through = alsoKnown(x);
+      if (through !== undefined) return afterFirst(through.first, k(through.value));
+      return m.ahead || awaited(x) === undefined ? k(x) : after(framed(needGen(x, scope, evaluate), { pass: true }), k);
+    });
   /** The value of an evaluation, once it waits for nothing that will come. */
   const needStep = (s: Step, scope: ScopeV): Step =>
     s instanceof Call ? framed(needFromGen(s, scope), { pass: true }) : m.ahead || awaited(s) === undefined ? s : framed(needGen(s, scope, evaluate), { pass: true });
@@ -425,7 +449,19 @@ export function makeEvaluation(m: MachineState) {
    * it: where one comes to wait, the next is started all the same. Then every one is
    * needed. A refutation ends it.
    */
-  const each = (items: readonly V[], scope: ScopeV, one: (a: V, scope: ScopeV) => Step, k: (args: V[]) => Step): Step => {
+  const each = (items: readonly V[], scope: ScopeV, one: (a: V, scope: ScopeV) => Step, given: (args: V[]) => Step): Step => {
+    // An argument that is `also(first, value)` with the value known is used as the value: see `alsoKnown`.
+    const k = (args: V[]): Step => {
+      if (m.programs === undefined) return given(args);
+      const firsts: V[] = [];
+      const used = args.map((a) => {
+        const through = alsoKnown(a);
+        if (through === undefined) return a;
+        firsts.push(through.first);
+        return through.value;
+      });
+      return firsts.reduceRight((s: Step, first) => afterFirst(first, s), given(firsts.length === 0 ? args : used));
+    };
     const args: V[] = [];
     for (let i = 0; i < items.length; i++) {
       const s = one(items[i], scope);
@@ -767,7 +803,8 @@ export function makeEvaluation(m: MachineState) {
             // was called. Either way the one place says, and what it says is evaluated: a writer's is as written.
             const field = seen(name);
             const said = field instanceof Sym ? ru.asked(m.programs, { of: value, field }) : undefined;
-            if (said !== undefined) return evaluate(said.value, scope);
+            // The value read is needed as written, and here it is not evaluated: the answer is given after it.
+            if (said !== undefined) return known(value) ? evaluate(said.value, scope) : afterFirst(value, evaluate(said.value, scope));
             // The field is one of a set of values, and which is not known here: the value handed over is noted,
             // so that the call it was handed to is carried into the branches that tell the values apart.
             if (field instanceof Sym && m.programs.within === 0 && typeof v.args[0] === "object" && v.args[0] !== null && (ru.possible(m.programs, value, field)?.length ?? 0) > 1) metASet.add(v.args[0]);
@@ -1194,24 +1231,28 @@ export function makeEvaluation(m: MachineState) {
     const mine = new Map<string, Rest>();
     const c = framed(passGen(() => needStep(evaluate(v.args[0], scope), scope)), undefined);
     c.collector = mine;
-    const claimed: V = yield c;
+    const evaluated: V = yield c;
+    // A claim of `also(first, value)` is the claim of the value, given after the first: see `alsoKnown`.
+    const after_ = alsoKnown(evaluated);
+    const claimed = after_ === undefined ? evaluated : after_.value;
+    const given = (r: V): V => (after_ === undefined || r instanceof Refuted ? r : new Expr(ALSO as V, [after_.first, r]));
     ctl.onSuspend = undefined;
     if (waits) waitingAt.set(site, (waitingAt.get(site) ?? 1) - 1);
     const rests = [...mine.values()];
     rests.forEach(rest);
-    if (claimed instanceof Refuted) return tallied(v, claimed, rests);
+    if (claimed instanceof Refuted) return given(tallied(v, claimed, rests));
     // What decides the claim answered that it cannot tell: the claim is done, and undecided.
     const told = through(claimed);
-    if (told instanceof Decided && told.outcome === "undecided") return tallied(v, new Decided(told.inner, [{ kind: "kernel", variant: VARIANT }, ...rests], "undecided", told.reason), rests);
+    if (told instanceof Decided && told.outcome === "undecided") return given(tallied(v, new Decided(told.inner, [{ kind: "kernel", variant: VARIANT }, ...rests], "undecided", told.reason), rests));
     if (truthOf(claimed) === true) {
       // A claim that rests on an assumption is no stronger than assumed.
       // And one that rests on a sample is no stronger than sampled.
       const assumed = rests.some((r) => r.kind === "assumption");
       const sampled = rests.some((r) => r.kind === "kernel" && r.sampled !== undefined);
-      return tallied(v, new Decided(seen(claimed), [{ kind: "kernel", variant: VARIANT }, ...rests], assumed ? "assumed" : sampled ? "sampled" : "decided"), rests);
+      return given(tallied(v, new Decided(seen(claimed), [{ kind: "kernel", variant: VARIANT }, ...rests], assumed ? "assumed" : sampled ? "sampled" : "decided"), rests));
     }
-    if (known(claimed)) return tallied(v, new Refuted("a claim that is not true", claimed), rests);
-    return tallied(v, new Expr(fn, [claimed]), rests);
+    if (known(claimed)) return given(tallied(v, new Refuted("a claim that is not true", claimed), rests));
+    return given(tallied(v, new Expr(fn, [claimed]), rests));
   };
   const thenGen = function* (v: Expr, fn: KernelPrim, scope: ScopeV, ctl: Ctl): Gen {
     // The first is over, and only then the second. Over means its value is known and
@@ -1252,6 +1293,12 @@ export function makeEvaluation(m: MachineState) {
       unheld(ctl);
       return evaluate(v.args[1], scope);
     }
+    // A first that is `also(before, value)` is over once what is before it is: the second follows that.
+    const firstAfter = group.pending.size === 0 ? alsoKnown(first) : undefined;
+    if (firstAfter !== undefined) {
+      unheld(ctl);
+      return after(evaluate(v.args[1], scope), (r) => (r instanceof Refuted ? r : new Expr(fn, [firstAfter.first, r])));
+    }
     // The first rests on something no answer will come for: what is left is an expression.
     let second: V;
     if (looked !== undefined) second = looked;
@@ -1288,6 +1335,8 @@ export function makeEvaluation(m: MachineState) {
     ctl.boundary = false;
     if (first instanceof Refuted) return new Call(lookAheadGen(v.args[1], scope, first), undefined);
     if (known(first)) return evaluate(v.args[1], scope);
+    const firstAfter = alsoKnown(first);
+    if (firstAfter !== undefined) return afterFirst(firstAfter.first, evaluate(v.args[1], scope));
     if (!m.ahead) {
       // The first waits for an answer that will come: it is a task.
       const slot = first instanceof Lazy && taskOf.get(first)?.slot === first ? first : awaited(first) !== undefined ? spawn(first, scope) : undefined;

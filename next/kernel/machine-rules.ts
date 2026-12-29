@@ -413,7 +413,7 @@ export function makeRules(m: MachineState) {
         return settledBefore(p, held) ? new Map([[f.field.fqn, { field: f.field, values: [held] }]]) : NOTHING_GIVEN;
       }
       if (f instanceof KernelPrim && f.name === "if" && x.args.length === 3) return joined(givesOf(p, x.args[1], of, facts, depth + 1), givesOf(p, x.args[2], of, facts, depth + 1));
-      if (f instanceof KernelPrim && f.name === "then" && x.args.length === 2) return givesOf(p, x.args[1], of, facts, depth + 1);
+      if (f instanceof KernelPrim && (f.name === "then" || f.name === "also") && x.args.length === 2) return givesOf(p, x.args[1], of, facts, depth + 1);
       if (f instanceof KernelPrim && f.name === "refuse") return undefined;
       const instance = sp.instanceNamed(p, f);
       // A path whose answer is the answer of a call of the instance itself takes nothing away: what the paths that
@@ -513,7 +513,7 @@ export function makeRules(m: MachineState) {
     if (f instanceof Writer && x.args.length === 2) return eachAt(p, x.args[0], field, within, rests, depth + 1);
     if (f instanceof KernelPrim) {
       if (f.name === "refuse") return NO_ENTRY;
-      if (f.name === "then" && x.args.length === 2) return eachAt(p, x.args[1], field, within, rests, depth + 1);
+      if ((f.name === "then" || f.name === "also") && x.args.length === 2) return eachAt(p, x.args[1], field, within, rests, depth + 1);
       if (f.name === "if" && x.args.length === 3) {
         const [a, b] = [x.args[1], x.args[2]].map((branch) => (refusal(branch) ? NO_ENTRY : eachAt(p, branch, field, within, rests, depth + 1)));
         return alike(a, b);
@@ -588,7 +588,7 @@ export function makeRules(m: MachineState) {
     }
     if (f instanceof KernelPrim) {
       if (f.name === "refuse") return NO_ENTRY;
-      if (f.name === "then" && x.args.length === 2) return entryCarries(p, x.args[1], field, within, rests, depth + 1);
+      if ((f.name === "then" || f.name === "also") && x.args.length === 2) return entryCarries(p, x.args[1], field, within, rests, depth + 1);
       if (f.name === "if" && x.args.length === 3) {
         const [a, b] = [x.args[1], x.args[2]].map((branch) => (refusal(branch) ? NO_ENTRY : entryCarries(p, branch, field, within, rests, depth + 1)));
         return alike(a, b);
@@ -732,6 +732,20 @@ export function makeRules(m: MachineState) {
         return a.filter((x) => b.some((y) => y.fqn === x.fqn));
       },
     },
+    {
+      name: "what is given after another",
+      says: "a value given after another is evaluated carries what the value itself carries",
+      answers: (p, q) => {
+        const w = leftOf(q.of);
+        const f = w instanceof Expr ? leftOf(w.fn) : undefined;
+        return w instanceof Expr && f instanceof KernelPrim && f.name === "also" && w.args.length === 2 ? asked(p, { ...q, of: w.args[1] }) : undefined;
+      },
+      fields: (p, of) => {
+        const w = leftOf(of);
+        const f = w instanceof Expr ? leftOf(w.fn) : undefined;
+        return w instanceof Expr && f instanceof KernelPrim && f.name === "also" && w.args.length === 2 ? RULES.flatMap((rule) => rule.fields?.(p, w.args[1]) ?? []) : [];
+      },
+    },
   ];
   /**
    * The values a field of this may hold, where that is known as a set: read by the shape of what is left, telling
@@ -752,6 +766,7 @@ export function makeRules(m: MachineState) {
         if (sets.length === 0 || sets.some((x) => x === undefined)) return undefined;
         return sets.length === 1 ? sets[0] : united(sets[0] as readonly V[], sets[1] as readonly V[]);
       }
+      if (f instanceof KernelPrim && f.name === "also" && w.args.length === 2) return possible(p, w.args[1], field, depth + 1);
       const instance = sp.instanceNamed(p, f);
       if (instance !== undefined) return instance.gives?.get(field.fqn)?.values;
       if (f instanceof Writer && w.args.length === 2 && f.field.fqn === field.fqn) return [w.args[1]];

@@ -44,6 +44,7 @@ export function makeSpecializer(m: MachineState) {
 
   const THEN = kernelPrims.get("then");
   const SAME = kernelPrims.get("same");
+  const ALSO = kernelPrims.get("also");
   const GET = kernelPrims.get("get");
   /** The most levels of a path that ends a loop: a deeper one is not moved, and the loop is not split. */
   const SPLIT_DEPTH = 150;
@@ -438,6 +439,15 @@ export function makeSpecializer(m: MachineState) {
       if (typeof x === "object" && x !== null && (p.anew.has(x) || holdsAnUnknown(x, open?.[i])) && !(open !== undefined && sameInformation(open[i], x) && contained(p, x, new Set()))) return inPart(x, i);
       return x;
     });
+    // An argument that is `also(first, value)` with the value known is not known: evaluating it evaluates the
+    // first, which may be refuted. The instance is made knowing the value all the same: its parameter is handed
+    // over as any unknown is, and reads in its body as `also(parameter, value)`. What the body decides by the
+    // value, it decides; where it needs the parameter, the caller's argument is evaluated, and the first with it.
+    const knownAfter = met.map((l, i): V | undefined => {
+      if (args[i] !== undefined) return undefined;
+      const e = ru.leftOf(l);
+      return e instanceof Expr && ru.leftOf(e.fn) === ALSO && e.args.length === 2 && known(e.args[1]) && ru.settledBefore(p, seen(e.args[1])) ? e.args[1] : undefined;
+    });
     const rest = given.flatMap((l, i) => (args[i] === undefined ? [l] : (partsGiven.get(i) ?? [])));
     // With nothing known of the arguments and nothing known around the call, the call stays a call of the function as written.
     // What is handed over and not known may still carry a field that is: an argument, or an entry of a
@@ -456,7 +466,7 @@ export function makeSpecializer(m: MachineState) {
       });
       ru.did(site, { what: "met", function: out(fn), conditions: m.unsure, arguments: told });
     }
-    if (p.facts.length === 0 && carried.length === 0 && args.every((a) => a === undefined)) {
+    if (p.facts.length === 0 && carried.length === 0 && args.every((a) => a === undefined) && knownAfter.every((a) => a === undefined)) {
       if (observed()) ru.did(site, { what: "left", function: out(fn), why: "nothing known" });
       return new Expr(asWritten, given);
     }
@@ -465,7 +475,7 @@ export function makeSpecializer(m: MachineState) {
     // what it was made to know. Where the call knows no argument and nothing more of what the body
     // looks up, evaluating the body again would leave it as it is: the call stays a call of the instance.
     const more = writtenAsks.get(writtenOf(fn));
-    if (more !== undefined && args.every((a) => a === undefined) && ru.knowing(p, places, more, carried).text === "") {
+    if (more !== undefined && args.every((a) => a === undefined) && knownAfter.every((a) => a === undefined) && ru.knowing(p, places, more, carried).text === "") {
       if (observed()) ru.did(site, { what: "left", function: out(fn), why: "knows nothing more" });
       return new Expr(asWritten, given);
     }
@@ -505,7 +515,9 @@ export function makeSpecializer(m: MachineState) {
       const call = new Expr(to.ref, rest);
       return to.whole && to.split !== undefined ? finished(p, to, call, scope) : call;
     };
-    const sameArguments = (c: Specialized): boolean => c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameArgument(a, args[i] as V)));
+    const sameArguments = (c: Specialized): boolean =>
+      c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameArgument(a, args[i] as V))) &&
+      knownAfter.every((a, i) => (a === undefined ? c.knownAfter?.[i] === undefined : c.knownAfter?.[i] !== undefined && sameInformation(a, c.knownAfter[i] as V)));
     const argsFound = args;
     // Evaluates the body of a new instance, knowing the facts given and no others.
     const made = (knowingText: string, facts: Fact[], general: boolean, then: (instance: Specialized) => Step, of?: Specialized, knows: readonly string[] = []): Step => {
@@ -527,7 +539,7 @@ export function makeSpecializer(m: MachineState) {
         templates.set(again, own);
         return again;
       });
-      const instance: Specialized = { fn, args, knowing: knowingText, params: fn.params.flatMap((q, i) => (args[i] === undefined ? [new Param(q.name)] : args[i] instanceof Struct ? (templates.get(args[i] as Struct) ?? []) : [])), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), questions: [], places, whole: false, general: of, knows };
+      const instance: Specialized = { fn, args, knownAfter, knowing: knowingText, params: fn.params.flatMap((q, i) => (args[i] === undefined ? [new Param(q.name)] : args[i] instanceof Struct ? (templates.get(args[i] as Struct) ?? []) : [])), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), questions: [], places, whole: false, general: of, knows };
       // What an unknown stands for is set once, here, where the unknown is made: so it was evaluated before the
       // unknown existed, and following `standsFor` leads down and never round (`keyOf`, `saidIn`).
       instance.params.forEach((q, i) => {
@@ -543,7 +555,10 @@ export function makeSpecializer(m: MachineState) {
       const env = new Map(
         fn.params.map((q, i) => {
           const a = args[i];
-          if (a === undefined) return [q, instance.params[next++]] as const;
+          if (a === undefined) {
+            const unknown = instance.params[next++];
+            return [q, knownAfter[i] === undefined ? unknown : new Expr(ALSO as V, [unknown, knownAfter[i] as V])] as const;
+          }
           if (a instanceof Struct) next += templates.get(a)?.length ?? 0;
           return [q, a] as const;
         }),
@@ -577,7 +592,7 @@ export function makeSpecializer(m: MachineState) {
               const f = ru.leftOf(x.fn);
               if (f instanceof Writer && x.args.length === 2) stack.push(x.args[0]);
               else if (f instanceof KernelPrim && f.name === "if" && x.args.length === 3) stack.push(x.args[1], x.args[2]);
-              else if (f instanceof KernelPrim && f.name === "then" && x.args.length === 2) stack.push(x.args[1]);
+              else if (f instanceof KernelPrim && (f.name === "then" || f.name === "also") && x.args.length === 2) stack.push(x.args[1]);
               else if (f instanceof KernelPrim && f.name === "put" && x.args.length === 3) (stack.push(x.args[0]), ahead.push(x.args[2]));
               else if (instanceNamed(p, f) !== undefined) stack.push(...x.args);
             }
