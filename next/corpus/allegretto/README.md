@@ -26,7 +26,7 @@ Each statement is a comment line of its own:
 | Line | Says |
 |---|---|
 | `// realises: <case id>` | the program shows this case; one line per case, the id exactly as in `next/corpus/cases.json` |
-| `// expect: <line>` | a line the program prints; the lines in order, each compared exactly |
+| `// expect: <line>` | a line the program prints; the lines in order, each compared exactly. It may also stand after the code of a line: `print(x) // expect: 3` |
 | `// end: <how>` | how the run ends: `completed`, `refuted: <the reason the kernel gives>`, `waiting: <the reason the launcher gives>`, or `refused: <the reason>`; every program has one |
 | `// summary: <word>` | the run's summary, the weakest strength among its claims: `refuted`, `undecided`, `assumed`, `sampled` or `decided`; at most one line (see "The summary") |
 | `// claim at: <line>:<column> <word>` | the claim written at that line and column of the program's own text came out with this word: `decided`, `sampled`, `assumed`, `undecided`, `refuted` or `waiting`; several lines may be written (see "A claim by its place") |
