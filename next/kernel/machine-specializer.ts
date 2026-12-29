@@ -487,18 +487,27 @@ export function makeSpecializer(m: MachineState) {
       // call hands them over: each is an unknown of the instance, or known. Otherwise the call stays a call.
       const firsts: V[] = [];
       let translated = to.whole && to.left !== undefined;
-      const firstsOf = (v: V, depth: number): void => {
+      /** Adds to `into` what `v`, the first of an `also`, has evaluated, as this call hands it over. False where it cannot be said so. */
+      const firstsOf = (v: V, into: V[], depth: number): boolean => {
         const e = ru.leftOf(v);
-        if (e instanceof Expr && ru.leftOf(e.fn) === ALSO && e.args.length === 2 && depth < 16) {
-          firstsOf(e.args[0], depth + 1);
-          return;
-        }
+        if (e instanceof Expr && ru.leftOf(e.fn) === ALSO && e.args.length === 2 && depth < 16) return firstsOf(e.args[0], into, depth + 1) && firstsOf(e.args[1], into, depth + 1);
         const y = e === undefined ? undefined : seen(e);
         const at = y instanceof Param ? to.params.indexOf(y) : -1;
-        if (at >= 0 && at < rest.length) firsts.push(rest[at]);
-        else if (!(y !== undefined && known(y) && ru.settledBefore(p, y))) translated = false;
+        if (at >= 0 && at < rest.length) into.push(rest[at]);
+        else if (!(y !== undefined && known(y) && ru.settledBefore(p, y))) return false;
+        return true;
       };
-      if (translated) for (let e = ru.leftOf(to.left as V), depth = 0; e instanceof Expr && ru.leftOf(e.fn) === ALSO && e.args.length === 2 && depth < 16; e = ru.leftOf(e.args[1]), depth++) firstsOf(e.args[0], 0);
+      /** What `v` is given after, as this call hands it over: `undefined` where it cannot be said so. */
+      const allFirsts = (v: V): V[] | undefined => {
+        const into: V[] = [];
+        for (let e = ru.leftOf(v), depth = 0; e instanceof Expr && ru.leftOf(e.fn) === ALSO && e.args.length === 2 && depth < 16; e = ru.leftOf(e.args[1]), depth++) if (!firstsOf(e.args[0], into, 0)) return undefined;
+        return into;
+      };
+      if (translated) {
+        const all = allFirsts(to.left as V);
+        if (all === undefined) translated = false;
+        else firsts.push(...all);
+      }
       const givenAfterAll = (value: V): V => firsts.reduceRight((r, first) => ev.givenAfter(first, r), value);
       const answer = translated ? ru.leftOf(ru.givenValue(to.left as V)) : undefined;
       // A structure with an entry left unevaluated is not a known answer: the entry is an expression over what
@@ -512,7 +521,10 @@ export function makeSpecializer(m: MachineState) {
       if (answer instanceof Struct && to.whole && to.split === undefined) {
         const entries: (readonly [V | null, V])[] = [];
         for (const [k, e] of answer.entries) {
-          const y = seen(e);
+          // An entry given after what the answer itself is given after is the entry: where the structure is in
+          // hand, that was evaluated.
+          const before = allFirsts(e);
+          const y = seen(before !== undefined && before.length > 0 && before.every((b) => firsts.includes(b)) ? ru.givenValue(e) : e);
           const at = y instanceof Param ? to.params.indexOf(y) : -1;
           if (at >= 0 && at < rest.length) entries.push([k, rest[at]]);
           else if (ru.settledBefore(p, y) && knownInFull(y)) entries.push([k, y]);
