@@ -353,6 +353,12 @@ export function makeEvaluation(m: MachineState) {
    * value is used as known, and what comes of using it is given after the first. The first is evaluated where
    * the value was needed, as it is in the function as written, so a refutation in it is kept.
    */
+  /** `r` given after `first` is evaluated. What `r` is already given after is not written a second time. */
+  const givenAfter = (first: V, r: V): V => {
+    const f = ru.leftOf(first) ?? first;
+    for (let x = ru.leftOf(r), depth = 0; x instanceof Expr && ru.leftOf(x.fn) === ALSO && x.args.length === 2 && depth < 16; x = ru.leftOf(x.args[1]), depth++) if ((ru.leftOf(x.args[0]) ?? x.args[0]) === f) return r;
+    return new Expr(ALSO as V, [first, r]);
+  };
   const alsoKnown = (x: V): { readonly first: V; readonly value: V } | undefined => {
     if (m.programs === undefined) return undefined;
     const e = ru.leftOf(x);
@@ -363,10 +369,9 @@ export function makeEvaluation(m: MachineState) {
     // A value given after one thing, itself given after another: the value, after both. The same thing twice is needed once.
     const inner = alsoKnown(e.args[1]);
     if (inner === undefined) return undefined;
-    const same = e.args[0] === inner.first || (ru.leftOf(e.args[0]) !== undefined && ru.leftOf(e.args[0]) === ru.leftOf(inner.first));
-    return { first: same ? inner.first : new Expr(ALSO as V, [e.args[0], inner.first]), value: inner.value };
+    return { first: givenAfter(e.args[0], inner.first), value: inner.value };
   };
-  const afterFirst = (first: V, s: Step): Step => after(s, (r) => (r instanceof Refuted ? r : new Expr(ALSO as V, [first, r])));
+  const afterFirst = (first: V, s: Step): Step => after(s, (r) => (r instanceof Refuted ? r : givenAfter(first, r)));
   /** What is to be done with a value that is needed. Ahead of what is done nothing waits. */
   const needed = (s: Step, scope: ScopeV, k: (x: V) => Step): Step =>
     after(s, (x) => {
@@ -1243,7 +1248,7 @@ export function makeEvaluation(m: MachineState) {
     // A claim of `also(first, value)` is the claim of the value, given after the first: see `alsoKnown`.
     const after_ = alsoKnown(evaluated);
     const claimed = after_ === undefined ? evaluated : after_.value;
-    const given = (r: V): V => (after_ === undefined || r instanceof Refuted ? r : new Expr(ALSO as V, [after_.first, r]));
+    const given = (r: V): V => (after_ === undefined || r instanceof Refuted ? r : givenAfter(after_.first, r));
     ctl.onSuspend = undefined;
     if (waits) waitingAt.set(site, (waitingAt.get(site) ?? 1) - 1);
     const rests = [...mine.values()];

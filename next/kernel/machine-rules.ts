@@ -398,6 +398,12 @@ export function makeRules(m: MachineState) {
    * `undefined` is a part that gives no answer: it is refuted. A shape not read here gives nothing,
    * which is always right. The reading follows conditionals and nothing else that nests, and stops at a depth.
    */
+  /** The value of what is given after other things are evaluated: what `also` gives, however deep. */
+  const givenValue = (v: V): V => {
+    let x = v;
+    for (let e = leftOf(x), depth = 0; e instanceof Expr && leftOf(e.fn) === ALSO && e.args.length === 2 && depth < 16; e = leftOf(x), depth++) x = e.args[1];
+    return x;
+  };
   const givesOf = (p: NonNullable<typeof m.programs>, v: V, of: Specialized, facts: readonly Fact[], depth = 0): Given | undefined => {
     const x = leftOf(v);
     if (x === undefined || depth > 64) return NOTHING_GIVEN;
@@ -411,7 +417,7 @@ export function makeRules(m: MachineState) {
     if (x instanceof Expr) {
       const f = leftOf(x.fn);
       if (f instanceof Writer && x.args.length === 2) {
-        const held = seen(x.args[1]);
+        const held = seen(givenValue(x.args[1]));
         return settledBefore(p, held) ? new Map([[f.field.fqn, { field: f.field, values: [held] }]]) : NOTHING_GIVEN;
       }
       if (f instanceof KernelPrim && f.name === "if" && x.args.length === 3) return joined(givesOf(p, x.args[1], of, facts, depth + 1), givesOf(p, x.args[2], of, facts, depth + 1));
@@ -427,7 +433,7 @@ export function makeRules(m: MachineState) {
     if (!(x instanceof Bits || x instanceof Struct || x instanceof Fn) || !settledBefore(p, x)) return NOTHING_GIVEN;
     const carried = new Map<string, { readonly field: Sym; readonly values: readonly V[] }>();
     for (const [field, held] of carriedBy(x) ?? []) {
-      const value = seen(held);
+      const value = seen(givenValue(held));
       if (settledBefore(p, value)) carried.set(field.fqn, { field, values: [value] });
     }
     return carried;
