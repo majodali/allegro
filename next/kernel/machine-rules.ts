@@ -18,7 +18,7 @@ import type { Specializer } from "./machine-specializer.js";
 /** Makes the rules of facts and fields of one machine, over its state record. */
 export function makeRules(m: MachineState) {
   const {
-    kernelPrims, settled, TRUE, FALSE, out, seen, known, keep, sameInformation, fieldsExist, carriedBy,
+    kernelPrims, settled, TRUE, FALSE, out, seen, through, known, keep, sameInformation, fieldsExist, carriedBy,
     truthOf, tell, observed,
   } = m.core;
   const { writtenOut, heldLeft, unknownOf } = m;
@@ -688,7 +688,8 @@ export function makeRules(m: MachineState) {
             m.collectors.pop();
           }
         }
-        const value = seen(e);
+        // A symbol that is data is answered quoted: put into a body bare, it would be read as a name.
+        const value = seen(e) instanceof Sym && through(e) instanceof Quoted ? through(e) : seen(e);
         // What the field holds may be given after another thing is evaluated (`also`): it is answered as it is, and
         // whoever reads the answer evaluates that thing.
         return value instanceof Lazy || (value instanceof Expr && ev.alsoKnown(value) === undefined) || value instanceof NameRef || value instanceof Refuted ? undefined : { value, rests: [] };
