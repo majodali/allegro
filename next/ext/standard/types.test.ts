@@ -222,6 +222,18 @@ print(describe(42))
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["7", "12", "0", "0", "300", "42"]], told(r));
 });
 
+test("`when` with a shape: a name alone binds the entry whatever binds the name around it, and a name with a pattern still compares", () => {
+  const r = standard(`x = 1
+y = 0
+point = {x: 3, y: 4}
+print(when point is {x, y} then x + y else 0)
+print(x + y)
+print(when point is {x: x} then 1 else 0)
+print(when point is {x: px, y} then px * y else 0)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["7", "1", "0", "12"]], told(r));
+});
+
 test("`when` reads the names around it in its clauses and in what a pattern compares with, and refuses where no line fits", () => {
   const r = standard(`b = 100
 names = 1000
