@@ -388,8 +388,18 @@ export function makeEvaluation(m: MachineState) {
   };
   const afterFirst = (first: V, s: Step): Step => after(s, (r) => (r instanceof Refuted ? r : givenAfter(first, r)));
   /** What is to be done with a value that is needed. Ahead of what is done nothing waits. */
+  /**
+   * `x` where it is `also(first, value)` and the value is not yet evaluated: the same with the value evaluated.
+   * It is asked where `x` is needed, and what needs `also(first, value)` needs the value.
+   */
+  const withValue = (x: V, scope: ScopeV): Step => {
+    if (m.programs === undefined) return x;
+    const e = ru.leftOf(x);
+    if (!(e instanceof Expr) || ru.leftOf(e.fn) !== ALSO || e.args.length !== 2 || !(e.args[1] instanceof Lazy) || ru.leftOf(e.args[1]) !== undefined || e.args[1].busy) return x;
+    return after(needStep(evaluate(e.args[1], scope), scope), (r) => (r instanceof Refuted ? r : after(withValue(r, scope), (inner) => (inner instanceof Refuted ? inner : givenAfter(e.args[0], inner)))));
+  };
   const needed = (s: Step, scope: ScopeV, k: (x: V) => Step): Step =>
-    after(s, (x) => {
+    after(after(s, (x0) => withValue(x0, scope)), (x) => {
       const through = alsoKnown(x);
       if (through !== undefined) return afterFirst(through.first, k(through.value));
       return m.ahead || awaited(x) === undefined ? k(x) : after(framed(needGen(x, scope, evaluate), { pass: true }), k);
@@ -471,8 +481,13 @@ export function makeEvaluation(m: MachineState) {
    */
   const each = (items: readonly V[], scope: ScopeV, one: (a: V, scope: ScopeV) => Step, given: (args: V[]) => Step): Step => {
     // An argument that is `also(first, value)` with the value known is used as the value: see `alsoKnown`.
-    const k = (args: V[]): Step => {
-      if (m.programs === undefined) return given(args);
+    const k = (found: V[]): Step => {
+      if (m.programs === undefined) return given(found);
+      // Each is needed, so one that is `also(first, value)` has its value evaluated: see `withValue`.
+      const valued = (i: number, args: V[]): Step => (i === args.length ? known_(args) : after(withValue(args[i], scope), (a) => (a instanceof Refuted ? a : a === args[i] ? valued(i + 1, args) : valued(i + 1, args.map((x, j) => (j === i ? a : x))))));
+      return valued(0, found);
+    };
+    const known_ = (args: V[]): Step => {
       const firsts: V[] = [];
       const used = args.map((a) => {
         const through = alsoKnown(a);

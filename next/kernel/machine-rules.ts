@@ -689,7 +689,9 @@ export function makeRules(m: MachineState) {
           }
         }
         const value = seen(e);
-        return value instanceof Lazy || value instanceof Expr || value instanceof NameRef || value instanceof Refuted ? undefined : { value, rests: [] };
+        // What the field holds may be given after another thing is evaluated (`also`): it is answered as it is, and
+        // whoever reads the answer evaluates that thing.
+        return value instanceof Lazy || (value instanceof Expr && ev.alsoKnown(value) === undefined) || value instanceof NameRef || value instanceof Refuted ? undefined : { value, rests: [] };
       },
       fields: (_p, of) => {
         const x = leftOf(of);
