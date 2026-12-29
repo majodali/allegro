@@ -1754,7 +1754,7 @@ export function makeEvaluation(m: MachineState) {
     wire: (parts: Parts): void => {
       ({ tk, ru, sp } = parts);
     },
-    ownerOf, found, rest, CLAIM, after, needStep, claimWaits, evaluate, applied, openingGen,
+    ownerOf, found, rest, CLAIM, after, needStep, claimWaits, evaluate, applied, openingGen, alsoKnown, givenAfter,
   };
 }
 

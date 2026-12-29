@@ -431,7 +431,13 @@ export function makeSpecializer(m: MachineState) {
       partsGiven.set(i, unknown);
       return template;
     };
-    const args = met.map((l, i): V | undefined => {
+    // An argument that is `also(first, value)` is not known: evaluating it evaluates the first, which may be
+    // refuted. The instance is made knowing the value all the same, in whole or in part. It is handed the first
+    // as one unknown more, and its parameter reads in its body as `also(that unknown, value)`: what the body
+    // decides by the value, it decides; where it needs the parameter, the first is evaluated.
+    const after = met.map((l) => ev.alsoKnown(l));
+    const found = met.map((l0, i): V | undefined => {
+      const l = after[i]?.value ?? l0;
       const x = seen(l);
       // A symbol that is data is known. It is handed over quoted: put into the body bare, it would be read as a name.
       if (x instanceof Sym && through(l) instanceof Quoted) return through(l);
@@ -439,16 +445,10 @@ export function makeSpecializer(m: MachineState) {
       if (typeof x === "object" && x !== null && (p.anew.has(x) || holdsAnUnknown(x, open?.[i])) && !(open !== undefined && sameInformation(open[i], x) && contained(p, x, new Set()))) return inPart(x, i);
       return x;
     });
-    // An argument that is `also(first, value)` with the value known is not known: evaluating it evaluates the
-    // first, which may be refuted. The instance is made knowing the value all the same: its parameter is handed
-    // over as any unknown is, and reads in its body as `also(parameter, value)`. What the body decides by the
-    // value, it decides; where it needs the parameter, the caller's argument is evaluated, and the first with it.
-    const knownAfter = met.map((l, i): V | undefined => {
-      if (args[i] !== undefined) return undefined;
-      const e = ru.leftOf(l);
-      return e instanceof Expr && ru.leftOf(e.fn) === ALSO && e.args.length === 2 && known(e.args[1]) && ru.settledBefore(p, seen(e.args[1])) ? e.args[1] : undefined;
-    });
-    const rest = given.flatMap((l, i) => (args[i] === undefined ? [l] : (partsGiven.get(i) ?? [])));
+    /** The first of an argument known after it, where something is known of the argument: handed over as an unknown. */
+    const needAt = met.map((_, i): V | undefined => (found[i] === undefined ? undefined : after[i]?.first));
+    const args = found;
+    const rest = given.flatMap((l, i) => (args[i] === undefined ? [l] : [...(needAt[i] === undefined ? [] : [needAt[i] as V]), ...(partsGiven.get(i) ?? [])]));
     // With nothing known of the arguments and nothing known around the call, the call stays a call of the function as written.
     // What is handed over and not known may still carry a field that is: an argument, or an entry of a
     // structure known in part. That is a field fact of it, in force at this call and no further: the
@@ -466,7 +466,7 @@ export function makeSpecializer(m: MachineState) {
       });
       ru.did(site, { what: "met", function: out(fn), conditions: m.unsure, arguments: told });
     }
-    if (p.facts.length === 0 && carried.length === 0 && args.every((a) => a === undefined) && knownAfter.every((a) => a === undefined)) {
+    if (p.facts.length === 0 && carried.length === 0 && args.every((a) => a === undefined)) {
       if (observed()) ru.did(site, { what: "left", function: out(fn), why: "nothing known" });
       return new Expr(asWritten, given);
     }
@@ -475,7 +475,7 @@ export function makeSpecializer(m: MachineState) {
     // what it was made to know. Where the call knows no argument and nothing more of what the body
     // looks up, evaluating the body again would leave it as it is: the call stays a call of the instance.
     const more = writtenAsks.get(writtenOf(fn));
-    if (more !== undefined && args.every((a) => a === undefined) && knownAfter.every((a) => a === undefined) && ru.knowing(p, places, more, carried).text === "") {
+    if (more !== undefined && args.every((a) => a === undefined) && ru.knowing(p, places, more, carried).text === "") {
       if (observed()) ru.did(site, { what: "left", function: out(fn), why: "knows nothing more" });
       return new Expr(asWritten, given);
     }
@@ -483,12 +483,29 @@ export function makeSpecializer(m: MachineState) {
       // A known answer is the value: where the instance's
       // body left a value that is known and was there before the specialization, a call of it is that value, and
       // whoever reads it can decide more. The body left it needing none of what the call hands over.
-      const answer = to.whole && to.left !== undefined ? ru.leftOf(to.left) : undefined;
+      // An answer given after other things are evaluated (`also`) is the answer, given after the same things as this
+      // call hands them over: each is an unknown of the instance, or known. Otherwise the call stays a call.
+      const firsts: V[] = [];
+      let translated = to.whole && to.left !== undefined;
+      const firstsOf = (v: V, depth: number): void => {
+        const e = ru.leftOf(v);
+        if (e instanceof Expr && ru.leftOf(e.fn) === ALSO && e.args.length === 2 && depth < 16) {
+          firstsOf(e.args[0], depth + 1);
+          return;
+        }
+        const y = e === undefined ? undefined : seen(e);
+        const at = y instanceof Param ? to.params.indexOf(y) : -1;
+        if (at >= 0 && at < rest.length) firsts.push(rest[at]);
+        else if (!(y !== undefined && known(y) && ru.settledBefore(p, y))) translated = false;
+      };
+      if (translated) for (let e = ru.leftOf(to.left as V), depth = 0; e instanceof Expr && ru.leftOf(e.fn) === ALSO && e.args.length === 2 && depth < 16; e = ru.leftOf(e.args[1]), depth++) firstsOf(e.args[0], 0);
+      const givenAfterAll = (value: V): V => firsts.reduceRight((r, first) => ev.givenAfter(first, r), value);
+      const answer = translated ? ru.leftOf(ru.givenValue(to.left as V)) : undefined;
       // A structure with an entry left unevaluated is not a known answer: the entry is an expression over what
       // this instance was handed, and another call hands over something else.
       const answered = answer !== undefined && (answer instanceof Bits || answer instanceof Struct || answer instanceof Fn) && ru.settledBefore(p, answer) && knownInFull(answer);
       if (observed()) ru.did(site, { what: "sent", function: out(fn), instance: numberOfInstance(to), how, applies: applies.map(ru.factTold), answered });
-      if (answered) return answer as V;
+      if (answered) return givenAfterAll(answer as V);
       // An answer that is a structure made of what is known and of what the instance was handed, each as it was
       // handed: a call of it is that structure, written with what this call hands over. Whoever is handed it
       // then knows its shape and the entries that are known.
@@ -507,7 +524,7 @@ export function makeSpecializer(m: MachineState) {
           built.add(written);
           p.anew.add(written);
           writtenOut.add(written);
-          return written;
+          return givenAfterAll(written);
         }
       }
       // Called from another body while its own is open, the instance reaches itself through others: it is not split.
@@ -516,8 +533,7 @@ export function makeSpecializer(m: MachineState) {
       return to.whole && to.split !== undefined ? finished(p, to, call, scope) : call;
     };
     const sameArguments = (c: Specialized): boolean =>
-      c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameArgument(a, args[i] as V))) &&
-      knownAfter.every((a, i) => (a === undefined ? c.knownAfter?.[i] === undefined : c.knownAfter?.[i] !== undefined && sameInformation(a, c.knownAfter[i] as V)));
+      c.args.every((a, i) => (a === undefined ? args[i] === undefined : args[i] !== undefined && sameArgument(a, args[i] as V))) && needAt.every((a, i) => (a !== undefined) === (c.after?.[i] === true));
     const argsFound = args;
     // Evaluates the body of a new instance, knowing the facts given and no others.
     const made = (knowingText: string, facts: Fact[], general: boolean, then: (instance: Specialized) => Step, of?: Specialized, knows: readonly string[] = []): Step => {
@@ -539,7 +555,7 @@ export function makeSpecializer(m: MachineState) {
         templates.set(again, own);
         return again;
       });
-      const instance: Specialized = { fn, args, knownAfter, knowing: knowingText, params: fn.params.flatMap((q, i) => (args[i] === undefined ? [new Param(q.name)] : args[i] instanceof Struct ? (templates.get(args[i] as Struct) ?? []) : [])), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), questions: [], places, whole: false, general: of, knows };
+      const instance: Specialized = { fn, args, after: needAt.map((a) => a !== undefined), knowing: knowingText, params: fn.params.flatMap((q, i) => (args[i] === undefined ? [new Param(q.name)] : [...(needAt[i] === undefined ? [] : [new Param(q.name)]), ...(args[i] instanceof Struct ? (templates.get(args[i] as Struct) ?? []) : [])])), ref: new Param(`kernel.specialized.${p.made.length + 1}`), asks: new Set(), questions: [], places, whole: false, general: of, knows };
       // What an unknown stands for is set once, here, where the unknown is made: so it was evaluated before the
       // unknown existed, and following `standsFor` leads down and never round (`keyOf`, `saidIn`).
       instance.params.forEach((q, i) => {
@@ -556,11 +572,11 @@ export function makeSpecializer(m: MachineState) {
         fn.params.map((q, i) => {
           const a = args[i];
           if (a === undefined) {
-            const unknown = instance.params[next++];
-            return [q, knownAfter[i] === undefined ? unknown : new Expr(ALSO as V, [unknown, knownAfter[i] as V])] as const;
+            return [q, instance.params[next++]] as const;
           }
+          const first = needAt[i] === undefined ? undefined : instance.params[next++];
           if (a instanceof Struct) next += templates.get(a)?.length ?? 0;
-          return [q, a] as const;
+          return [q, first === undefined ? a : new Expr(ALSO as V, [first, a])] as const;
         }),
       );
       // The instance's body is a body: what it does first, it does whenever it is called. So the
