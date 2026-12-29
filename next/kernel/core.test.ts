@@ -186,3 +186,31 @@ test("an expression put off is held as written: evaluated it is not tied, and re
   assert.equal(other.value, other.written);
   assert.equal(ties, 1);
 });
+
+// ---- The digest of a module is kept ------------------------------------------
+
+/** The kernel's claim of a value, and a function that holds the claim and a part. */
+const claimed = (core: ReturnType<typeof createCore>, part: V): { f: Fn; claim: Expr } => {
+  const claim = new Expr(core.kernelPrims.get("claim") as V, [number(1)]);
+  return { claim, f: new Fn([new Param("x")], new Struct([[null, claim], [null, part]])) };
+};
+
+test("a module is gone through once for the keys of its claims, however many are asked for", () => {
+  const core = createCore();
+  const part = new Counted([[null, number(2)]]);
+  const { f, claim } = claimed(core, part);
+  const first = core.claimKey(claim, f, []);
+  const { reads } = part;
+  // Each key looks for the claim in the function, which reads the part once. It does not read it for the digest again.
+  assert.equal(core.claimKey(claim, f, []), first);
+  assert.equal(part.reads - reads, reads - 1);
+});
+
+test("the digest of a module that holds a value put off is not kept: its content may be another later", () => {
+  const core = createCore();
+  const later = new Lazy(number(2), new ScopeV(undefined));
+  const { f, claim } = claimed(core, new Struct([[null, later]]));
+  const before = core.claimKey(claim, f, []);
+  later.value = number(3);
+  assert.notEqual(core.claimKey(claim, f, []), before);
+});

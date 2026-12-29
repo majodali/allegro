@@ -330,6 +330,13 @@ export const makeState = () => {
     unsure: 0,
     reaching: undefined as Reaching | undefined,
     opened: undefined as Opened | undefined,
+    /**
+     * While what is written after a refutation, or after a claim that waits, is looked over: the values that were worked out and are
+     * still not known, each with the functions being opened then, and how much had moved on when that began. See `lookedOver`.
+     */
+    lookedOver: undefined as Map<Lazy, { readonly opened: Opened | undefined; readonly moved: number }> | undefined,
+    /** How often a value came to be known or a function was opened: where neither happened, looking again finds nothing. */
+    moved: 0,
     /** The sequences whose first part is being evaluated now, outermost first. */
     groups: [] as MGroup[],
     /** True while a call into the kernel is running: only then is laying out a joined value charged. */

@@ -128,6 +128,25 @@ export function makeEvaluation(m: MachineState) {
     return false;
   };
   /**
+   * True for a value that looking over it again would find nothing new in. Since it was last looked over no value
+   * came to be known and no function was opened, and none was being opened then that is not being opened now: a call
+   * left then is left now.
+   */
+  const lookedOver = (v: Lazy): boolean => {
+    const last = m.lookedOver?.get(v);
+    if (last === undefined || last.moved !== m.moved) return false;
+    for (let o = last.opened; o !== undefined && o !== m.opened; o = o.up) if (!isOpening(o.fn)) return false;
+    return true;
+  };
+  /**
+   * Evaluating ahead, a call of a function being opened is left a call, and a value that rests on one is not known.
+   * From here on such values are noted. Without that each that reads one would work it out again: twice as often for
+   * each `x = y + y` on the way to it.
+   */
+  const lookOver = (): void => {
+    if (m.programs === undefined && m.reaching === undefined) m.lookedOver ??= new Map();
+  };
+  /**
    * The conditions not decided that a call of a function being opened is measured against. Specializing, that
    * is the count there was when the function was last opened, in the same body: a call of itself met under no
    * condition more is one a run that opened the function comes to, whatever is undecided around the first call.
@@ -500,8 +519,9 @@ export function makeEvaluation(m: MachineState) {
    * The cells it meets are noted for the frame that holds what was evaluated.
    */
   const aheadOf = (e: V, scope: ScopeV, ctl: Ctl): V => {
-    const [before, seenBefore] = [m.ahead, m.seenAhead];
+    const [before, seenBefore, lookedBefore] = [m.ahead, m.seenAhead, m.lookedOver];
     m.ahead = true;
+    lookOver();
     const met = (m.seenAhead = new Set<CellV>());
     const waitingBefore = new Map(waitingAt);
     try {
@@ -509,6 +529,7 @@ export function makeEvaluation(m: MachineState) {
     } finally {
       m.ahead = before;
       m.seenAhead = seenBefore;
+      m.lookedOver = lookedBefore;
       ctl.cells = [...met];
       // A claim in what is held waits, and is counted so. The count is taken back when
       // what is held is evaluated in earnest, where the claim is counted as it comes out.
@@ -734,6 +755,10 @@ export function makeEvaluation(m: MachineState) {
           return fit.value.done ? fit.value.value : fit.value;
         }
       }
+      if (lookedOver(v)) {
+        v.rests.forEach(rest);
+        return v;
+      }
       return framed(lazyGen(v), { lazy: v, pass: true });
     }
     if (v instanceof Struct) {
@@ -784,6 +809,7 @@ export function makeEvaluation(m: MachineState) {
   };
   const lazyGen = function* (v: Lazy): Gen {
     v.busy = true;
+    const movedBefore = m.moved;
     const mine = new Map<string, Rest>();
     let r: V;
     // A value of the program, worked out while a function is specialized: what is made meanwhile is the program's.
@@ -859,11 +885,15 @@ export function makeEvaluation(m: MachineState) {
     if (r instanceof Refuted && p !== undefined && !counted) refutedAs(r, written, v.scope);
     if (r instanceof Refuted || known(r)) {
       v.done = true;
+      m.moved++;
       // In a run, a value that is known lets go of the scope of the call it was written in: a loop of a
       // million turns would otherwise keep a million scopes, each held by the argument of the next.
       if (p === undefined && !m.ahead && v.scope.params !== undefined) v.scope = NO_SCOPE;
     }
-    else m.finals?.add(v);
+    else {
+      m.finals?.add(v);
+      m.lookedOver?.set(v, { opened: m.opened, moved: movedBefore });
+    }
     // What waited for this value in other tasks goes on.
     if (waitersOf.has(v)) tk.woke(v, r);
     return v.done ? r : v; // Not done, it still waits. It stays one thing, so whatever is left in it is done once.
@@ -1212,7 +1242,7 @@ export function makeEvaluation(m: MachineState) {
         // The frame that waits for the body says which call it keeps open, for a host that asks what is open.
         return body instanceof Call ? framed(afterGen(body, end), { open: { fn, call: v, given, inner, site: scope } }) : end(body);
       };
-      if (!leftAsCall) m.reaching?.opened.add(fn);
+      if (!leftAsCall) (m.reaching?.opened.add(fn), m.moved++);
       // The body is evaluated from `run`, in place of this call: a function that calls itself
       // as the value of its body goes round with no frame kept for each turn.
       // In a run the arguments are put in nowhere: a parameter is looked up when it is evaluated.
@@ -1778,8 +1808,9 @@ export function makeEvaluation(m: MachineState) {
    * where the steps run out while looking, the looking stops and the refutation stands.
    */
   const lookAheadGen = function* (rest: V, scope: ScopeV, refutation: V): Gen {
-    const before = m.ahead;
+    const [before, lookedBefore] = [m.ahead, m.lookedOver];
     m.ahead = true;
+    lookOver();
     try {
       const s = evaluate(rest, scope);
       if (s instanceof Call) yield s;
@@ -1788,6 +1819,7 @@ export function makeEvaluation(m: MachineState) {
       m.cut = true;
     } finally {
       m.ahead = before;
+      m.lookedOver = lookedBefore;
     }
     return refutation;
   };
