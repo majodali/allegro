@@ -1226,7 +1226,7 @@ const READS = {
 } as const;
 
 Object.entries(READS).forEach(([name, body], at) => {
-  test(`a field read answered by a rule keeps the refutation of the value read: ${name}`, { todo: "B-234: the value read is not evaluated in what is left" }, () => {
+  test(`a field read answered by a rule keeps the refutation of the value read: ${name}`, () => {
     const text = [
       "import rules",
       "mark = register(`mark, rules.nothing)",

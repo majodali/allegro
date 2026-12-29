@@ -349,37 +349,24 @@ export function makeEvaluation(m: MachineState) {
   };
   const ALSO = kernelPrims.get("also");
   /**
-   * While a function is specialized, a value needed that is `also(first, value)` with the value known: the
-   * value is used as known, and what comes of using it is given after the first. The first is evaluated where
-   * the value was needed, as it is in the function as written, so a refutation in it is kept.
+   * Whether evaluating `v` evaluates `f` on every path: `v` is `f`, or an application that needs an argument
+   * that does, or a choice whose condition does or whose branches both do. Then `also(f, v)` is `v`: no
+   * refutation is lost. Where `f` and another part of `v` would both be refuted, the one come to first may be
+   * the other (ruled by the maintainer on 2026-12-29: `docs/plans/refutations-kept.md` §3).
    */
-  // The operations that need their first argument before anything else they do.
-  const NEEDS_FIRST = new Set(["if", "also", "then", "get", "same", "kind", "count", "key"]);
-  /**
-   * Whether evaluating `v` evaluates `f` before anything else that could be refuted: `v` is an application whose
-   * first argument is needed first, and that argument is `f` or in turn evaluates `f` first. Then `also(f, v)` is
-   * `v`: the same thing is evaluated, in the same order, and the same refutation is the one come to.
-   */
-  // TRIAL: a need is not written where the value evaluates the same thing on every path, in whatever order.
-  const ANY_ORDER = true;
   const evaluatesSurely = (v: V, f: V, depth: number): boolean => {
     const x = ru.leftOf(v) ?? v;
-    if (sameNeed(x, f)) return depth > 0;
+    if (sameNeed(x, f)) return true;
     if (!(x instanceof Expr) || depth > 12) return false;
     const head = ru.leftOf(x.fn);
     if (head instanceof KernelPrim && head.name === "if" && x.args.length === 3) return evaluatesSurely(x.args[0], f, depth + 1) || (evaluatesSurely(x.args[1], f, depth + 1) && evaluatesSurely(x.args[2], f, depth + 1));
     if (head instanceof KernelPrim && (head.name === "also" || head.name === "then")) return x.args.some((a) => evaluatesSurely(a, f, depth + 1));
     if (head instanceof Writer) return evaluatesSurely(x.args[0], f, depth + 1);
-    if ((head instanceof KernelPrim && (head.name === "get" || head.name === "same" || head.name === "kind" || head.name === "count" || head.name === "key")) || head instanceof Prim) return x.args.some((a) => evaluatesSurely(a, f, depth + 1));
+    if ((head instanceof KernelPrim && NEEDS_ALL.has(head.name)) || head instanceof Prim) return x.args.some((a) => evaluatesSurely(a, f, depth + 1));
     return false;
   };
-  const evaluatesFirst = (v: V, f: V, depth: number): boolean => {
-    const x = ru.leftOf(v);
-    if (!(x instanceof Expr) || x.args.length === 0 || depth > 8) return false;
-    const head = ru.leftOf(x.fn);
-    if (!((head instanceof KernelPrim && NEEDS_FIRST.has(head.name)) || head instanceof Prim || head instanceof Writer)) return false;
-    return sameNeed(ru.leftOf(x.args[0]) ?? x.args[0], f) || evaluatesFirst(x.args[0], f, depth + 1);
-  };
+  // The kernel's operations that need every argument they are given.
+  const NEEDS_ALL = new Set(["get", "same", "kind", "count", "key"]);
   /** Adds to `into` each thing evaluating `v` evaluates, where `v` is those things given one after another (`also`). A known value is none. */
   const neededIn = (v: V, into: V[], depth: number): void => {
     const x = ru.leftOf(v) ?? v;
@@ -398,7 +385,7 @@ export function makeEvaluation(m: MachineState) {
   };
   /**
    * `r` given after `first` is evaluated. What is evaluated before `r` is written flat, each thing once, in the
-   * order it is first evaluated; and the last of them is not written where `r` is that thing or evaluates it first.
+   * order it is first evaluated; and none is written that `r` itself evaluates on every path (`evaluatesSurely`).
    */
   const givenAfter = (first: V, r: V): V => {
     const before: V[] = [];
@@ -411,9 +398,7 @@ export function makeEvaluation(m: MachineState) {
       base = e.args[1];
     }
     const all = [...before, ...chain.filter((x) => !before.some((y) => sameNeed(x, y)))];
-    const value = ru.leftOf(base) ?? base;
-    while (all.length > 0 && (sameNeed(all[all.length - 1], value) || evaluatesFirst(base, all[all.length - 1], 0))) all.pop();
-    if (ANY_ORDER) for (let i = all.length - 1; i >= 0; i--) if (evaluatesSurely(base, all[i], 0)) all.splice(i, 1);
+    for (let i = all.length - 1; i >= 0; i--) if (evaluatesSurely(base, all[i], 0)) all.splice(i, 1);
     // Nothing new before it, and nothing taken away: `r` as it is.
     if (all.length === chain.length && all.every((x, i) => x === chain[i]) && added <= chain.length && chainIsFlat(r, chain.length)) return r;
     return all.reduceRight((rest, x) => new Expr(ALSO as V, [x, rest]), base);
@@ -429,6 +414,11 @@ export function makeEvaluation(m: MachineState) {
     }
     return count === n;
   };
+  /**
+   * While a function is specialized, a value that is `also(first, value)` with the value known: the two. Where
+   * such a value is needed, the value is used as known and what comes of using it is given after the first. The
+   * first is evaluated where the value was needed, as in the function as written, so a refutation in it is kept.
+   */
   const alsoKnown = (x: V): { readonly first: V; readonly value: V } | undefined => {
     if (m.programs === undefined) return undefined;
     const e = ru.leftOf(x);
