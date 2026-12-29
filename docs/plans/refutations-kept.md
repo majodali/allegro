@@ -203,7 +203,7 @@ Steps a call, on main and as built, from
 |---|---|---|
 | Numbers, from its entry | 21 | 21 |
 | Shapes, from its entry | 21 | 21 |
-| Arrays, from its entry | 20 | 26 |
+| Arrays, from its entry | 20 | 24 |
 | Counted, from its entry | 31 | 34 |
 | Narrowed function | 34 | 34 |
 | A value passed down two turns | 57 | 57 |

@@ -444,10 +444,14 @@ export function makeEvaluation(m: MachineState) {
     return after(needStep(evaluate(e.args[1], scope), scope), (r) => (r instanceof Refuted ? r : after(withValue(r, scope), (inner) => (inner instanceof Refuted ? inner : givenAfter(e.args[0], inner)))));
   };
   const needed = (s: Step, scope: ScopeV, k: (x: V) => Step): Step =>
-    after(after(s, (x0) => withValue(x0, scope)), (x) => {
-      const through = alsoKnown(x);
-      if (through !== undefined) return afterFirst(through.first, k(through.value));
-      return m.ahead || awaited(x) === undefined ? k(x) : after(framed(needGen(x, scope, evaluate), { pass: true }), k);
+    after(s, (x0) => {
+      const use = (x: V): Step => {
+        const through = alsoKnown(x);
+        if (through !== undefined) return afterFirst(through.first, k(through.value));
+        return m.ahead || awaited(x) === undefined ? k(x) : after(framed(needGen(x, scope, evaluate), { pass: true }), k);
+      };
+      const valued = withValue(x0, scope);
+      return valued === x0 ? use(x0) : after(valued, use);
     });
   /** The value of an evaluation, once it waits for nothing that will come. */
   const needStep = (s: Step, scope: ScopeV): Step =>
