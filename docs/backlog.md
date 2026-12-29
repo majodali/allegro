@@ -1276,6 +1276,28 @@
   is stated for a primitive as a whole or for arguments of stated
   types, and who checks the statement. Done when the question is
   answered in a plan, or the item is struck.
+- [ ] **B-238** (compiled code as a third kernel variant) · L0 ·
+  Filed 2026-12-29, at the maintainer's word. Nothing is started.
+  `majodali/allegro-optimize` hands a call to JavaScript compiled
+  from the function as written, or as `specialize` made it, and the
+  machine goes on wherever that refuses (its `proposals/README.md`
+  §4, read at its commit `48be805`). Its measurements: whole
+  programs 20 to 200 times faster where compiled code answers the
+  outermost calls; up to 40% slower where every call is small. The
+  compiler is about 3,760 lines, and the kernel needs about 270
+  lines of hooks. Anything brought over is planned and integrated
+  by hand. To rule first, as that document lists them:
+  - **Steps.** Compiled code may count fewer steps than the
+    machine, so a budget ends a program at another place and two
+    kernels' counts do not agree.
+  - **Claims of a refuted program.** They may be counted otherwise
+    than on the machine, in about 1 of 500 random programs.
+  - **What a claim rests on.** Compiled code names what a claim may
+    rest on, and so perhaps more.
+  - **Whether the hooks are wanted without the compiler.**
+
+  Done when a plan answers the four and is approved, or the item is
+  struck.
 - [ ] **B-233** (`createCore` split) · L0 · Filed 2026-12-28.
   `createCore` of `next/kernel/core.ts` is 1,907 lines, the longest
   function. It was held while `majodali/allegro-optimize` changed
