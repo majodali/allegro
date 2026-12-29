@@ -608,6 +608,20 @@ export function makeRules(m: MachineState) {
     const given = sp.instanceNamed(p, f)?.gives?.get(field.fqn);
     return given !== undefined && given.values.length === 1 ? given.values[0] : undefined;
   };
+  const GIVEN_AFTER: Rule = {
+    name: "what is given after another",
+    says: "a value given after another is evaluated, or after another is over, carries what the value itself carries",
+    answers: (p, q) => {
+      const w = leftOf(q.of);
+      const f = w instanceof Expr ? leftOf(w.fn) : undefined;
+      return w instanceof Expr && f instanceof KernelPrim && (f.name === "also" || f.name === "then") && w.args.length === 2 ? asked(p, { ...q, of: w.args[1] }, false) : undefined;
+    },
+    fields: (p, of) => {
+      const w = leftOf(of);
+      const f = w instanceof Expr ? leftOf(w.fn) : undefined;
+      return w instanceof Expr && f instanceof KernelPrim && (f.name === "also" || f.name === "then") && w.args.length === 2 ? RULES.flatMap((rule) => rule.fields?.(p, w.args[1]) ?? []) : [];
+    },
+  };
   const RULES: readonly Rule[] = [
     {
       name: "what an instance gives back",
@@ -740,20 +754,7 @@ export function makeRules(m: MachineState) {
         return a.filter((x) => b.some((y) => y.fqn === x.fqn));
       },
     },
-    {
-      name: "what is given after another",
-      says: "a value given after another is evaluated, or after another is over, carries what the value itself carries",
-      answers: (p, q) => {
-        const w = leftOf(q.of);
-        const f = w instanceof Expr ? leftOf(w.fn) : undefined;
-        return w instanceof Expr && f instanceof KernelPrim && (f.name === "also" || f.name === "then") && w.args.length === 2 ? asked(p, { ...q, of: w.args[1] }, false) : undefined;
-      },
-      fields: (p, of) => {
-        const w = leftOf(of);
-        const f = w instanceof Expr ? leftOf(w.fn) : undefined;
-        return w instanceof Expr && f instanceof KernelPrim && (f.name === "also" || f.name === "then") && w.args.length === 2 ? RULES.flatMap((rule) => rule.fields?.(p, w.args[1]) ?? []) : [];
-      },
-    },
+    GIVEN_AFTER,
   ];
   /**
    * The values a field of this may hold, where that is known as a set: read by the shape of what is left, telling
@@ -786,6 +787,7 @@ export function makeRules(m: MachineState) {
    * instance that knows nothing, while its body is evaluated, notes what is asked, in its own terms: only of
    * that can knowledge apply to the function. What an answer rests on is noted as used.
    */
+  /** `told` is false where the question is asked again of what a value is given after: no answer is then told once, by whoever asked. */
   const asked = (p: NonNullable<typeof m.programs>, q: Question, told = true): Answer | undefined => {
     let [answer, by]: [Answer | undefined, Rule | undefined] = [undefined, undefined];
     for (const rule of RULES) {
@@ -812,7 +814,8 @@ export function makeRules(m: MachineState) {
       return undefined;
     }
     for (const fact of answer.rests) for (const used of p.using) used.add(fact);
-    if (told && observed()) did(q.of, q.field === undefined ? { what: "used", rule: by.name, fact: factTold(answer.rests[0] ?? { key: 0, value: answer.value, about: q.of }) } : { what: "field", field: q.field.fqn, answered: true, rule: by.name });
+    // An answer found through `also` or `then` was told where it was found, by the rule that found it.
+    if (by !== GIVEN_AFTER && observed()) did(q.of, q.field === undefined ? { what: "used", rule: by.name, fact: factTold(answer.rests[0] ?? { key: 0, value: answer.value, about: q.of }) } : { what: "field", field: q.field.fqn, answered: true, rule: by.name });
     return answer;
   };
   /** What is known of an expression left: its value, where the one place says. Otherwise the expression. */
