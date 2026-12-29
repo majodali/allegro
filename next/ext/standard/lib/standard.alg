@@ -498,12 +498,13 @@ typed_function = giving(seq([not_plain, typed_head, sign("=>"), grammar.ref(`exp
 
 // A pattern as the text writes it: `_`; a shape in braces (bytes 123 and 125), each entry a name or a name with a pattern; or an
 // expression. An expression that is one name is a name: it is compared where something binds it, and bound
-// otherwise. Any other expression is compared.
+// otherwise. Any other expression is compared. An entry of a shape that is a name alone, `{x}`, always binds
+// the name, whatever binds it outside: the entry is named for the field, not for a value to compare with.
 lay = allegretto.layout
 any_word = word("_")
 shape_entry = grammar.alt([
   giving(seq([name, sign(":"), grammar.ref(`pattern)]), (v, at) => {name: v[0], pattern: v[2]}),
-  giving(name, (v, at) => {name: v, pattern: {pk: `name, name: v}})])
+  giving(name, (v, at) => {name: v, pattern: {pk: `field, name: v}})])
 // The type a pattern names: a name, or a member of a module under a name.
 type_head = giving(seq([name, grammar.star(giving(seq([sign("."), name]), (v, at) => v[1]))]), (v, at) => head_tree(read(v[0].name, v[0].at), v[1], 0))
 head_tree(t, more, i) => if i == count(more) then t else head_tree(calling("member", [t, datum(more[i].name, more[i].at)], more[i].at), more, i + 1)
@@ -526,13 +527,21 @@ when_forms = [
 
 // The names a pattern writes, each once, in the order written.
 pattern_names(p, out) =>
-  if p.pk == `name then with_symbol(out, symbol(p.name.name), 0)
+  if p.pk == `name || p.pk == `field then with_symbol(out, symbol(p.name.name), 0)
   else if p.pk == `shaped || p.pk == `of_type then fields_names(p.fields, 0, out)
   else if p.pk == `made_by then places_names(p.places, 0, out)
   else out
 places_names(places, i, out) => if i == count(places) then out else places_names(places, i + 1, pattern_names(places[i], out))
 fields_names(fields, i, out) => if i == count(fields) then out else fields_names(fields, i + 1, pattern_names(fields[i].pattern, out))
 with_symbol(out, s, i) => if i == count(out) then put(out, [], s) else if out[i] == s then out else with_symbol(out, s, i + 1)
+// The names a pattern binds whatever binds them outside: the entries of a shape written as a name alone.
+field_names(p, out) =>
+  if p.pk == `field then with_symbol(out, symbol(p.name.name), 0)
+  else if p.pk == `shaped || p.pk == `of_type then fields_fields(p.fields, 0, out)
+  else if p.pk == `made_by then places_fields(p.places, 0, out)
+  else out
+places_fields(places, i, out) => if i == count(places) then out else places_fields(places, i + 1, field_names(places[i], out))
+fields_fields(fields, i, out) => if i == count(fields) then out else fields_fields(fields, i + 1, field_names(fields[i].pattern, out))
 all_names(clauses, i, out) => if i == count(clauses) then out else all_names(clauses, i + 1, pattern_names(clauses[i].pattern, out))
 among(l, s, i) => i < count(l) && (l[i] == s || among(l, s, i + 1))
 only_among(l, keep, i, out) => if i == count(l) then out else only_among(l, keep, i + 1, if among(keep, l[i], 0) then put(out, [], l[i]) else out)
@@ -552,7 +561,7 @@ when_of(v, clauses, otherwise, at) =>
   names.use_bindings(all_names(clauses, 0, []), when_parts(clauses, 0, with_each(otherwise, 0, [v, {k: `from, module: "standard", name: "any", at: at}])), (bound, unbound) =>
     if count(otherwise) == 0 then calling("matched_only", [v, {k: `list, items: clause_trees(clauses, unbound, 0, []), at: at}], at)
     else calling("matched", [v, {k: `list, items: clause_trees(clauses, unbound, 0, []), at: at}, otherwise[0]], at), at)
-clause_trees(clauses, unbound, i, out) => if i == count(clauses) then out else clause_trees(clauses, unbound, i + 1, put(out, [], clause_tree(clauses[i], only_among(pattern_names(clauses[i].pattern, []), unbound, 0, []))))
+clause_trees(clauses, unbound, i, out) => if i == count(clauses) then out else clause_trees(clauses, unbound, i + 1, put(out, [], clause_tree(clauses[i], field_names(clauses[i].pattern, only_among(pattern_names(clauses[i].pattern, []), unbound, 0, [])))))
 clause_tree(c, binds) => calling("clause", [guarded_tree(c, binds), symbols_tree(binds, c.at), function_of_names(binds, c.body, c.at)], c.at)
 guarded_tree(c, binds) =>
   if count(c.guard) == 0 then pattern_tree(c.pattern, binds, c.at)
@@ -564,6 +573,7 @@ params_from(binds, at, i, out) => if i == count(binds) then out else params_from
 pattern_tree(p, binds, at) =>
   if p.pk == `any then {k: `from, module: "standard", name: "any", at: at}
   else if p.pk == `exactly then calling("exactly", [p.value], at)
+  else if p.pk == `field then calling("bound", [datum(p.name.name, p.name.at)], at)
   else if p.pk == `name then (if among(binds, symbol(p.name.name), 0) then calling("bound", [datum(p.name.name, p.name.at)], at) else calling("exactly", [read(p.name.name, p.name.at)], at))
   else if p.pk == `of_type then calling("of_type", [p.type, {k: `record, fields: shape_fields(p.fields, binds, at, 0, []), at: at}], at)
   else if p.pk == `made_by then calling("made_by", [p.type, {k: `list, items: place_trees(p.places, binds, at, 0, []), at: at}], at)
