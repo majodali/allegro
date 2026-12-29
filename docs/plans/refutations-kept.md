@@ -1,7 +1,7 @@
-# A refutation kept where a field read is answered: proposed
+# A refutation kept where a field read is answered
 
-> **Status: active.** Proposed on 2026-12-28 at the maintainer's request and ruled the same day: the four asks of §7 as recommended.
-> §5 holds the order of building.
+> **Status: built.** Proposed on 2026-12-28 at the maintainer's request and ruled the same day: the four asks of §7 as recommended.
+> Built on 2026-12-29. §3.1 says what the building found and what the maintainer ruled then; §5.1 holds the measure.
 >
 > **Reader**: the maintainer. The reader knows `specialize`, the
 > rules that answer a field read (`docs/plans/knowledge.md`) and
@@ -113,6 +113,37 @@ can be missed in a way that gives a wrong answer.
 **What it costs.** What is left grows by `also` and by reads of a
 parameter. Each is a step or two a call. §5 measures it.
 
+### 3.1 What the building found
+
+All three places are built, and the six cases of §1 and §2 are
+tests that pass. The building found more than the three places.
+
+- **Place 1 did not bring the eleven tests back.** The loss was
+  elsewhere, in the items below. Place 1 is built for an argument
+  known in whole or in part: the instance is handed the first as
+  one unknown more.
+- **More places need a value before anything else.** `claim`,
+  `then`, `also` and a field writer each see through
+  `also(first, value)`: they act on the value, and what comes of it
+  is given after the first.
+- **Rules that read what is left** followed `then` to its second
+  part. They follow `also` the same way: what an instance gives,
+  what every entry carries, what a branch learns, and a field read
+  (the rule "what is given after another").
+- **A value given after a need may not be evaluated yet.** Where it
+  is needed, it is evaluated first.
+- **Needs are written flat, each once.** `also(a, also(b, value))`
+  holds each thing evaluated before the value once, in the order
+  first evaluated. Two expressions the specializer keys alike are
+  one need.
+- **A need the value evaluates on every path is not written.**
+  `also(n, if n == 0 then a else b)` is the `if`. No refutation is
+  lost. Where two different things would both be refuted, the one
+  the function made reports may differ from the one the function
+  as written reports. The maintainer ruled this on 2026-12-29:
+  without it one test of steps failed and small typed programs cost
+  up to 90% more steps.
+
 ## 4. Two designs not proposed
 
 **The need carried beside the value.** The read gives the plain
@@ -162,7 +193,32 @@ Each step is one pull request. Each is measured by
 with place 1 alone, or a case costs over 10% more steps than on
 main, the work stops and is reported before more is built.
 
+### 5.1 The measure
+
+Steps a call, on main and as built, from
+`next/ext/standard/entries.test.ts` and
+`next/ext/standard/specialized.test.ts`:
+
+| Case | Main | Built |
+|---|---|---|
+| Numbers, from its entry | 21 | 21 |
+| Shapes, from its entry | 21 | 21 |
+| Arrays, from its entry | 20 | 26 |
+| Counted, from its entry | 31 | 34 |
+| Narrowed function | 34 | 34 |
+| A value passed down two turns | 57 | 57 |
+| A list of two built and summed | 408 | 440 |
+| One turn of a counting loop | 15 | 16 |
+
+Steps 2 and 3 were built as one pull request. Step 2 passed the
+stop of this section twice, each time reported to the maintainer,
+who ruled to continue. Arrays and counted remain over 10%: what is
+left there is a need the value does not evaluate on every path.
+
 ## 6. Limits
+
+- **Which refutation is reported may differ** where two different
+  things would both be refuted (§3.1).
 
 - **A condition that cannot be refuted keeps its `also`** until
   B-236.
