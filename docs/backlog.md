@@ -1230,17 +1230,19 @@
   it. `docs/plans/refutations-kept.md` holds the design, what the
   building found (§3.1) and the measure (§5.1). Six tests of
   `next/ext/specialize.test.ts` hold it.
-- [ ] **B-235** (`specialize` refuses a function whose field read
-  answers a symbol) · L0 · Filed 2026-12-28. With `mark` as in
-  B-234, `specialize` of
+- [x] **B-235** (`specialize` refuses a function whose field read
+  answers a symbol) · L0 · Filed 2026-12-28, done 2026-12-29. With
+  `mark` as in B-234, `specialize` of
 
   ```
   export f(x) => carried(if x + 1 == 5 then mark(1, `a) else mark(2, `a), `mark, `none)
   ```
 
-  is refuted with "the name a is bound by no block around it": the
-  symbol the field holds is taken for a name. Done when the case is
-  a test and the function is made.
+  was refuted with "the name a is bound by no block around it". The
+  rule "a field a value carries" answered the symbol bare, and it
+  was put into the function made as a name. It now answers the
+  symbol quoted (`next/kernel/machine-rules.ts`). Three tests of
+  `next/ext/specialize.test.ts` hold it.
 - [ ] **B-236** (a condition that cannot be refuted is dropped) ·
   L0 · Filed 2026-12-28, at the maintainer's word. Partial
   evaluation tells whether an expression holds a possible

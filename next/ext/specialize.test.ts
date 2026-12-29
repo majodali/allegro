@@ -1257,3 +1257,42 @@ Object.entries(READS).forEach(([name, body], at) => {
     }
   });
 });
+
+// ---- A field that holds a symbol (B-235).
+//
+// A rule that answers a field read from a value that carries the field hands the answer on as data. A symbol
+// handed on bare was put into the function made as a name: "the name a is bound by no block around it".
+
+const SYMBOLS = {
+  "what both branches carry": "carried(if x + 1 == 5 then mark(1, `a) else mark(2, `a), `mark, `none)",
+  "what an instance gives back": "carried(named(x), `mark, `none)",
+  "an answer that decides a choice": "(v => if carried(v, `mark, `none) == `a then `a else `none)(named(x))",
+} as const;
+
+Object.entries(SYMBOLS).forEach(([name, body], at) => {
+  test(`a field read answered with a symbol makes a function that answers the symbol: ${name}`, () => {
+    const text = ["import rules", "mark = register(`mark, rules.nothing)", "named(v) => mark(v + 1, `a)", `export f(x) => ${body}`, ""].join("\n");
+    const e = emitted(text, `next/ext/lib/read_symbol_${at}.alg`);
+    if ("findings" in e) throw new Error(e.findings.join("; "));
+    const k = createKernel();
+    const byHash = new Map([...shippedByName.values()].map((p) => [p.hash, p] as const));
+    const prims = new Map([...e.imports, e.program].flatMap((d) => d.needs).map((n) => [n.hash, k.primitiveFunction(byHash.get(n.hash)!)] as const));
+    for (const r of e.imports) load(k, r, prims);
+    const m = k.current(k.evaluate(k.expression(load(k, e.program, prims), []), { steps: 1e7 }).value);
+    const f = k.current(k.evaluate(k.entriesOf(m).find(([key]) => key !== null && k.symbolName(key) === "f")![1]).value);
+    const b = new Uint8Array(4);
+    new DataView(b.buffer).setUint32(0, 20_000);
+    const specialized = k.evaluate(k.expression(k.kernelPrimitive("specialize"), [f, k.bits(b)]), { steps: 1e7 });
+    assert.equal(specialized.refuted, false, specialized.refuted ? k.reasonOf(specialized.value) : "");
+    const made = k.current(specialized.value);
+    assert.equal(k.kind(made), "composed-function");
+    const four = new Uint8Array(8);
+    four[7] = 4;
+    for (const g of [f, made]) {
+      const [onNumber, onText] = [k.evaluate(k.expression(g, [k.bits(four)]), { steps: 1e6 }), k.evaluate(k.expression(g, [k.bits(new TextEncoder().encode("no"))]), { steps: 1e6 })];
+      assert.equal(onNumber.refuted, false);
+      assert.equal(k.symbolName(k.current(onNumber.value)), "a");
+      assert.equal(onText.refuted, true, g === f ? "as written" : "the function made");
+    }
+  });
+});
