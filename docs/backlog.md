@@ -1089,8 +1089,14 @@
   of experiments, measured before any approach is chosen: a runner
   that keeps libraries in memory, a translator of specialized
   Allegretto to JavaScript or Wasm for single functions, and others.
-  Neither is designed. Done when each has a plan the maintainer has
-  ruled, or is struck.
+  State on 2026-12-29, by the maintainer's account: the Vivace
+  prototyping runs as exercises in several other projects of the
+  maintainer. They change nothing here now, and they inform the
+  design once Vivace is built on Allegro. The native-code
+  experiments have begun in `majodali/allegro-optimize`; its
+  compiler is not brought over. Neither has a plan in this
+  repository. Done when each has a plan the maintainer has ruled,
+  or is struck.
 - [ ] **B-228** (a text that differs only in layout gets the earlier
   module's places) · L1 · Filed 2026-12-17 from the trace observer's
   chunk T5. The loader keeps a module by its identity, and an
