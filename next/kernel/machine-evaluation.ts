@@ -802,8 +802,9 @@ export function makeEvaluation(m: MachineState) {
           if (value instanceof Refuted) return value;
           if (known(value)) return written(fn, value, later(v.args[1], scope));
           // A value given after another is written on as the value, and what is written is given after the other: see `alsoKnown`.
+          // What is written is evaluated now, as it is on a value not known: left for later, nothing could be read of it here.
           const through = alsoKnown(value);
-          if (through !== undefined && known(through.value)) return afterFirst(through.first, written(fn, through.value, later(v.args[1], scope)));
+          if (through !== undefined && known(through.value)) return after(evaluate(v.args[1], scope), (held) => (held instanceof Refuted ? held : givenAfter(through.first, written(fn, through.value, held))));
           return m.programs !== undefined ? after(evaluate(v.args[1], scope), (held) => new Expr(fn, [value, held])) : new Expr(fn, [value, later(v.args[1], scope)]);
         });
       if (fn.name === "carried") {

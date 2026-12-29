@@ -933,7 +933,7 @@ export function makeRules(m: MachineState) {
       ({ tk, ev, sp } = parts);
     },
     leftOf, keyOf, did, factTold, learns, lapses, joinedAs, IF, carriedIn, choiceOf, truthOfComparison,
-    NOTHING_GIVEN, settledBefore, givenTold, givesOf, eachFields, NO_ENTRY, RULES, possible, asked, consulted,
+    NOTHING_GIVEN, settledBefore, givenTold, givesOf, givenValue, eachFields, NO_ENTRY, RULES, possible, asked, consulted,
     fieldKey, saidIn, knowing, holds,
   };
 }

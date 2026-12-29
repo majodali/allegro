@@ -579,7 +579,8 @@ export function makeSpecializer(m: MachineState) {
           // instance would be told nothing of the structure (`sent`: a known answer is the value only where it is
           // known in full). So each such entry is evaluated ahead now, in the instance's own body and knowing what
           // the instance knows: a run may not need it, so it performs nothing and a refutation it comes to is held.
-          const answer = ru.leftOf(left);
+          // An answer given after other things are evaluated (`also`) is read as the answer.
+          const answer = ru.leftOf(ru.givenValue(left));
           // And what an answer puts in a structure is asked for where a call of the instance is asked what every
           // entry of its answer carries (`entriesCarry`): each thing put that nothing read yet is evaluated ahead too.
           const ahead: V[] = answer instanceof Struct ? [...answer.entries.map(([, x]) => x), ...(answer.fields?.values() ?? [])] : [];
