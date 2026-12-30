@@ -28,7 +28,7 @@
 //
 // The forms that add a rule to the grammar:
 //
-//   x: T = v               x = conforming(v, T)
+//   x: T = v               x <- conforming(v, T): started at its line
 //   (x: T, y): R => e      function_of([T, []], R, (x, y) =>
 //                            returning(R, then(claim(conforms(x, T)), e)))
 //                          and so a line `f(x: T): R => e`. A part not
@@ -608,10 +608,13 @@ conditions = levels.row_ending(grammar.ref(`operators), grammar.ref(`taking), co
 
 taking_forms = [typed_function, typed_one, when_forms[0], when_forms[1]]
 
-// The lines: a binding with a type, and a function with types under a name.
+// The lines: a binding with a type, and a function with types under a name. A binding with a type is a claim,
+// and a claim is needed where it is made: the binding is started when the statements reach its line, as
+// Allegretto's `x <- e` is, and not when something first reads it. So a type that does not hold refutes the text
+// though nothing reads the name, and a statement above the line that needs the name is refused.
 line_forms = [
   giving(seq([opt(word("export")), name, sign(":"), grammar.ref(`type), grammar.lit("="), grammar.ref(`body)]), (v, at) =>
-    {header: false, k: `binding, name: v[1], value: calling("conforming", [v[5], v[3]], at), exported: count(v[0]) == 1, at: at}),
+    {header: false, k: `arrow, name: v[1], value: calling("conforming", [v[5], v[3]], at), exported: count(v[0]) == 1, at: at}),
   giving(seq([opt(word("export")), grammar.guard(seq([allegretto.plain_name, allegretto.parameters, grammar.lit("=>")]), false), allegretto.plain_name, typed_head, grammar.lit("=>"), grammar.ref(`body)]), (v, at) =>
     {header: false, k: `binding, name: v[2], value: function_with_types(v[3][0].v, v[3][1], v[5], at), exported: count(v[0]) == 1, at: at})]
 // A type's definition under a name: the binding hands the name to the type. The binding is Allegretto's own
