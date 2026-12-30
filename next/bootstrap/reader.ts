@@ -454,6 +454,8 @@ export function read(text: string): ReadResult {
    * read them. The same rule as `unread` of next/ext/lib/meaning.alg.
    */
   const unreadBindings = (items: readonly Item[]): void => {
+    // A block with no statement has no value, and is refused for that alone.
+    if (!items.some((it) => it.k === "statement" || it.k === "arrow")) return;
     items.forEach((it, i) => {
       if (it.k !== "binding" && it.k !== "function") return;
       const used = items.some((other, j) => j !== i && freeOfItem(other).has(it.name.name));

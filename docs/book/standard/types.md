@@ -694,7 +694,9 @@ as a type by its shape"; "a binding with a type is started at its line:
 a type that does not hold refutes the text though nothing reads
 the name"; "a binding with a type is a binding of its block: one
 written below may be used by a binding above, and a statement
-above that needs it is refused"; "two arrays are equal where they have as
+above that needs it is refused"; "a binding of a function's body that
+nothing in the body reads is refused; one with a type, and the
+names a pattern binds, are not"; "two arrays are equal where they have as
 many items and each equals the one in its place; an array equals
 nothing else"; "two objects are equal where they have the same
 names and each entry equals the entry of its name, in whatever

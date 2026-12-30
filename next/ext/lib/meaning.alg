@@ -272,7 +272,8 @@ block_value(e, c) => faulty(unread(lines_of(e), out_of_place(lines_of(e), 0, [])
 // `<-` is started at its line whatever reads it, and is not one. Nor is a name a notation made, or one of the
 // names a notation binds from one value (`bind`): a text may want one of them and not the others. A module's
 // own bindings are not looked at here: another module may read them.
-unread(items, out) => unread_in(items, made_names(items, 0, []), 0, out)
+// A block with no statement has no value, and is refused for that alone.
+unread(items, out) => if count(kept(items, i => !i.header && (i.k == `statement || i.k == `arrow), 0, [])) == 0 then out else unread_in(items, made_names(items, 0, []), 0, out)
 made_names(items, i, out) =>
   if i == count(items) then out
   else if !items[i].header && items[i].k == `binding && items[i].name.name == held_name(items[i].at) then made_names(items, i + 1, put(out, [], items[i].name.name))

@@ -60,7 +60,7 @@ show(used)
 shadowing <-
   x = 100
   f(x) => x + 1
-  f(5)
+  f(x - 95)
 show(shadowing)
 // expect: 6
 lambda <-

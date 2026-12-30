@@ -338,6 +338,23 @@ x: Int = 5
   assert.match(above.findings[0], /the statement at 1:1 needs x, which x <- … binds below it at 2:1/);
 });
 
+test("a binding of a function's body that nothing in the body reads is refused; one with a type, and the names a pattern binds, are not", () => {
+  const r = standard(`f(c: Int): Int =>
+  y = c + 1
+  z = c + 2
+  y
+print(f(1))
+`);
+  assert.equal(r.findings.length, 1, told(r));
+  assert.match(r.findings[0], /3:3: the name z is bound in this block and nothing in the block reads it$/);
+  const kept = standard(`f(c: Int): Int =>
+  k: Int = c
+  when {a: c, b: 2} is {a, b} then a else 0
+print(f(1))
+`);
+  assert.deepEqual([kept.findings, kept.refuted, kept.lines], [[], undefined, ["1"]], told(kept));
+});
+
 test("an array of functions written with types has a type: the functions' own, read as a type by its shape", () => {
   const r = standard(`inc(x: Int): Int => x + 1
 fns = [inc, inc]

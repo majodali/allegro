@@ -168,6 +168,19 @@ test("a statement above x <- e that needs x, itself or through a binding, is ref
   moduleOf("see(n => n)\nm <-\n  n = 2\n  n\nsee(m)\nn <- 1");
 });
 
+test("a binding of a block that no other line of the block uses is refused; a module's own, a name bound with <-, and one a line below uses are not", () => {
+  assert.deepEqual(refusal("f(a) =>\n  b = a\n  c = b\n  b\nf(1)"), ["the name c is bound in this block and nothing in the block reads it"]);
+  assert.deepEqual(refusal("f(a) =>\n  g(n) => g(n)\n  a\nf(1)"), ["the name g is bound in this block and nothing in the block reads it"]);
+  // A parameter of the same name reads nothing of the block's binding.
+  assert.deepEqual(refusal("f(a) =>\n  x = a\n  g(x) => x\n  g(1)\nf(1)"), ["the name x is bound in this block and nothing in the block reads it"]);
+  // The module's own bindings may be read by another module.
+  moduleOf("unused = 1\nsee(2)");
+  // A name bound with <- is started at its line, whatever reads it.
+  moduleOf("f(a) =>\n  n <- see(a)\n  a\nsee(f(1))");
+  // Used by a binding, by a statement, or by an inner block.
+  moduleOf("f(a) =>\n  b = a\n  c = b\n  d =\n    e = c\n    e\n  d\nsee(f(1))");
+});
+
 test("a block's bindings, function bindings, statements and x <- e, with export at the module's level only", () => {
   const m = moduleOf("x = 1\nexport y = 2\nf(a, b) => a\nexport g() => 3\nz <- f(x, y)\ng()");
   assert.deepEqual(m.items.map((i) => [i.k, "name" in i ? i.name.name : "", "exported" in i ? i.exported : null]),

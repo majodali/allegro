@@ -162,6 +162,12 @@ an effect happens: `line = read()` reads when `line` is first needed.
 (`read` in these examples stands for an operation of a capability the
 text declares. No shipped capability has one of that name.)
 
+A binding of a block written as an expression that no other line of the
+block uses is refused: nothing outside the block can name it, so it
+would never be evaluated, and an effect written in it would not happen.
+A name bound with `<-` is not one: it is started at its line. A module's
+own bindings are not looked at: another module may read them.
+
 A block's statements are started in written order, and the block's value
 is its last statement's. A statement does not wait for the one before it
 to be over, and the block gives its value as soon as its last
