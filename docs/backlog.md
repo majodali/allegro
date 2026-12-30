@@ -1313,14 +1313,20 @@
   ruled, or the item is struck.
 - [ ] **B-240** (a binding nothing reads is reported) · L1 ·
   T-tooling · Filed 2026-12-30, ruled by the maintainer the same
-  day. Not built. The kernel tells a check which bindings nothing
-  read (`Untouched` of `next/kernel/interface.ts`, kind `binding`).
-  On a probe of a text of the standard language the list named a
-  function's binding that was read, and missed a binding inside a
-  function's body. Both are to be understood before a finding rests
-  on the list. Done when a check reports each binding of the
-  program's own text that nothing reads, at a level a setting
-  gives, and a test holds one reported and one not.
+  day in two parts.
+  - **Built:** a binding of a block inside a function that no other
+    line of the block uses is refused, by both readers
+    (`next/bootstrap/reader.ts`, `next/ext/lib/meaning.alg`).
+  - **Not built:** a warning for a binding of a module that nothing
+    reads and whose value performs an effect. It needs a way to
+    tell that a value performs an effect, and a finding that warns
+    where the readers' findings all refuse. The kernel's own list
+    of bindings nothing read (`Untouched` of
+    `next/kernel/interface.ts`) does not serve: it is gathered in a
+    run, so a binding read in a branch not taken is listed.
+
+  Done when the warning is given and a test holds one binding
+  warned of and one not.
 - [ ] **B-233** (`createCore` split) · L0 · Filed 2026-12-28.
   `createCore` of `next/kernel/core.ts` is 1,907 lines, the longest
   function. It was held while `majodali/allegro-optimize` changed
