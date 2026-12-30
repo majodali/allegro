@@ -19,6 +19,7 @@
 // its `// later:` line.
 
 import { test } from "node:test";
+import { SHARES, shareOf } from "./programs-share.js";
 import assert from "node:assert/strict";
 import * as fs from "fs";
 import * as os from "os";
@@ -231,18 +232,15 @@ test("a program's comments are read as the convention states", () => {
   assert.equal(milestoneOf(`${PROGRAMS_DIR}/m3/x/a.alg`), null);
 });
 
-for (const file of FILES) {
-  test(`program ${file}: the lines it prints, how it ends, and what it yields`, async () => {
-    const run = await runProgram(text(file), file);
-    // A text the driver refuses has findings, and its end states one of them; any other has none.
-    if (run.findings.length > 0) assert.match(run.pins.end ?? "", /^refused: /);
-    assert.deepEqual(run.lines, run.pins.lines);
-    assert.ok(run.pins.end !== undefined, "every program states how it ends");
-    assert.equal(run.end, run.pins.end);
-    if (run.pins.yields !== undefined) assert.deepEqual(run.yields, run.pins.yields);
-    assert.deepEqual(run.problems, []);
-  });
-}
+// Each program is run, and its lines, its end and what it yields compared, by the shares
+// next/corpus/programs-1.test.ts to programs-6.test.ts (next/corpus/programs-share.ts).
+
+test("the shares hold every program, each in exactly one, and a test file stands for each share", () => {
+  const dealt = Array.from({ length: SHARES }, (_, i) => shareOf(i + 1));
+  assert.deepEqual(dealt.flat().sort(), [...FILES].sort());
+  for (let n = 1; n <= SHARES; n++) assert.ok(fs.existsSync(path.join(ROOT, `next/corpus/programs-${n}.test.ts`)), `share ${n}`);
+  assert.ok(!fs.existsSync(path.join(ROOT, `next/corpus/programs-${SHARES + 1}.test.ts`)));
+});
 
 test("what a module yields, read through the kernel's interface: all its bindings, or those marked export", () => {
   const stated = FILES.filter((f) => readPins(text(f)).yields !== undefined);
