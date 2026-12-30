@@ -92,6 +92,8 @@ const FAULTY: readonly (readonly [string, string, RegExp])[] = [
   ["an import that withholds a name twice", "import library with name: \"a\" without output, output\nlibrary.greet()\n", /withholds output twice/],
   ["a declaration of the imported module that nothing meets", "import library\nlibrary.greet()\n", /library declares the capability output, which this module neither holds[^]*library declares the input name, which this module neither holds/],
   ["a block with no statement", "f(a) =>\n  b = a\nf(1)\n", /a block with no statement has no value/],
+  ["a binding of a block that nothing in the block reads", "f(a) =>\n  b = a\n  c = b\n  b\nf(1)\n", /^[^\n]*the name c is bound in this block and nothing in the block reads it$/],
+  ["a function of a block that only itself calls", "f(a) =>\n  g(n) => g(n)\n  a\nf(1)\n", /the name g is bound in this block and nothing in the block reads it/],
   // What the bootstrap's reader refuses after it has parsed: the meaning rules refuse it, since their tree holds it.
   ["a header line in a block", "f(a) =>\n  capability output\n  a\nf(1)\n", /the header line capability belongs at the top level of the module, not in a block/],
   ["export in a block", "f(a) =>\n  export b = a\n  b\nf(1)\n", /export marks a binding of the module, and this one is in a block inside it/],

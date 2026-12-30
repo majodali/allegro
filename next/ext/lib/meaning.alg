@@ -265,7 +265,26 @@ key_meant(c, m) => if count(m) > 0 && m.k == `param && m.role == `key then [para
 // ---- Blocks ----
 
 // A block written as an expression has a scope of its own.
-block_value(e, c) => faulty(out_of_place(lines_of(e), 0, []), or_refused(block(lines_of(e), {scope: {names: [], outer: c.scope}, level: c.level, placing: c.placing, given: c.given}, false, [], e.sync, e.at, []), e.at))
+block_value(e, c) => faulty(unread(lines_of(e), out_of_place(lines_of(e), 0, [])), or_refused(block(lines_of(e), {scope: {names: [], outer: c.scope}, level: c.level, placing: c.placing, given: c.given}, false, [], e.sync, e.at, []), e.at))
+// A binding of a block written as an expression that no other line of the block uses: a finding for each,
+// added to `out`. A binding's value is evaluated when something needs it, and nothing outside the block can
+// name it, so such a binding is never evaluated: an effect written in it does not happen. A name bound with
+// `<-` is started at its line whatever reads it, and is not one. Nor is a name a notation made, or one of the
+// names a notation binds from one value (`bind`): a text may want one of them and not the others. A module's
+// own bindings are not looked at here: another module may read them.
+// A block with no statement has no value, and is refused for that alone.
+unread(items, out) => if count(kept(items, i => !i.header && (i.k == `statement || i.k == `arrow), 0, [])) == 0 then out else unread_in(items, made_names(items, 0, []), 0, out)
+made_names(items, i, out) =>
+  if i == count(items) then out
+  else if !items[i].header && items[i].k == `binding && items[i].name.name == held_name(items[i].at) then made_names(items, i + 1, put(out, [], items[i].name.name))
+  else made_names(items, i + 1, out)
+unread_in(items, made, i, out) =>
+  if i == count(items) then out
+  else if items[i].header || !(items[i].k == `binding || items[i].k == `function) then unread_in(items, made, i + 1, out)
+  else if has(made, held_name(items[i].at), 0) then unread_in(items, made, i + 1, out)
+  else if has(uses_but(items, i, 0, []), items[i].name.name, 0) then unread_in(items, made, i + 1, out)
+  else unread_in(items, made, i + 1, put(out, [], finding("the name " ++ items[i].name.name ++ " is bound in this block and nothing in the block reads it", items[i].name.at)))
+uses_but(items, skip, j, out) => if j == count(items) then out else uses_but(items, skip, j + 1, if j == skip then out else free_item(items[j], out))
 or_refused(b, at) => if count(b) == 0 then finding("a block with no statement has no value", at) else b[0]
 
 is_binding(i) => i.k == `binding || i.k == `function || i.k == `arrow
