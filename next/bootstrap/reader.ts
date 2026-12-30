@@ -389,6 +389,7 @@ export function read(text: string): ReadResult {
       if (it !== undefined) items.push(it);
     }
     arrowsInPlace(items, []);
+    unreadBindings(items);
     return items;
   };
   /** The branches under a node that have one of the tags, not looking inside one found. */
@@ -440,6 +441,23 @@ export function read(text: string): ReadResult {
             at: it.at,
             message: `the statement at ${it.at.line}:${it.at.column} needs ${x}, which ${x} <- … binds below it at ${arrow.at.line}:${arrow.at.column}: it would start that line's value before its place`,
           });
+    });
+  };
+
+  /**
+   * Refuses each binding of a block written as an expression that no other
+   * line of the block uses. A binding's value is evaluated when something
+   * needs it, and nothing outside the block can name it, so such a binding
+   * is never evaluated: an effect written in it does not happen. A name
+   * bound with `<-` is started at its line whatever reads it, and is not
+   * one. A module's own bindings are not looked at: another module may
+   * read them. The same rule as `unread` of next/ext/lib/meaning.alg.
+   */
+  const unreadBindings = (items: readonly Item[]): void => {
+    items.forEach((it, i) => {
+      if (it.k !== "binding" && it.k !== "function") return;
+      const used = items.some((other, j) => j !== i && freeOfItem(other).has(it.name.name));
+      if (!used) findings.push({ at: it.name.at, message: `the name ${it.name.name} is bound in this block and nothing in the block reads it` });
     });
   };
 
