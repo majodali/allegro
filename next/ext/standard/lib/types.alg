@@ -54,6 +54,19 @@ export truth(b) => typed(b, Bool)
 // Equal: of one type, and the same.
 equal(t) => (a, b) => truth(type_of(b).name == t.name && a == b)
 
+// ---- Coercions ----
+// Two values of different types are equal where a coercion is declared from the type of one to the type of the
+// other, and the one coerced equals the other by that type's `eq`. Where none is declared they are not equal:
+// that is an answer and no refusal. One coercion is declared, from `Int` to `Float`: the nearest float. A text
+// cannot declare one yet.
+coercions = [{from: "Int", to: "Float", by: a => typed(int.float(a), Float)}]
+declared(from, to, i) => if i == count(coercions) then -1 else if coercions[i].from == from.name && coercions[i].to == to.name then i else declared(from, to, i + 1)
+across(a, b) => across_by(a, b, declared(type_of(a), type_of(b), 0), declared(type_of(b), type_of(a), 0))
+across_by(a, b, there, back) =>
+  if there >= 0 then eq_item(apply(coercions[there].by, [a]), b)
+  else if back >= 0 then eq_item(a, apply(coercions[back].by, [b]))
+  else truth(false)
+
 // What a value of `Int`, `Float` and `Bool` shows, and also what its `toString` gives: the same text.
 shown_int(a) => typed(int.text(a), String)
 shown_float(a) => typed(float.text(a), String)
@@ -143,7 +156,7 @@ export Int = {name: "Int", members: members_of("Int", {
   le: (a, b) => truth(a <= other(Int, "<=", b)),
   gt: (a, b) => truth(a > other(Int, ">", b)),
   ge: (a, b) => truth(a >= other(Int, ">=", b)),
-  eq: equal(Int),
+  eq: (a, b) => if has_type(b, Int) then truth(a == b) else across(a, b),
   neg: a => typed(-a, Int),
   shown: shown_int,
   toString: shown_int}), values: `bits}
@@ -156,7 +169,7 @@ export Float = {name: "Float", members: members_of("Float", {
   le: (a, b) => truth(float.le(a, other(Float, "<=", b))),
   gt: (a, b) => truth(float.gt(a, other(Float, ">", b))),
   ge: (a, b) => truth(float.ge(a, other(Float, ">=", b))),
-  eq: (a, b) => truth(has_type(b, Float) && float.eq(a, b)),
+  eq: (a, b) => if has_type(b, Float) then truth(float.eq(a, b)) else across(a, b),
   neg: a => typed(float.neg(a), Float),
   shown: shown_float,
   toString: shown_float}), values: `bits}
@@ -230,10 +243,11 @@ shown_by(t, e, v) => if count(e) > 0 && e.kind == `method then apply(e.f, [v]) e
 // Two items are equal where the first's type says so: its `eq`, asked of both. A type with no `eq` refuses.
 eq_item(a, b) => eq_by(type_of(a), members.named(type_of(a).members, `eq, 0), a, b)
 eq_by(t, e, a, b) => if count(e) > 0 && e.kind == `method then apply(e.f, [a, b]) else refuse("no eq on " ++ t.name)
-// Two arrays are equal where they have as many items and each item equals the one in its place.
+// Two arrays are equal where they are of one type, have as many items, and each item equals the one in its place.
+// `Array[Int]` and `Array[Float]` are two types with no coercion between them, so `[1] == [1.0]` is false.
 items_equal(a, b, i) => i == count(a) || (if eq_item(a[i], b[i]) then items_equal(a, b, i + 1) else false)
 export Array = {name: "Array", members: members_of("Array", {
-  eq: (a, b) => truth(is_array(type_of(b)) && count(a) == count(b) && items_equal(a, b, 0)),
+  eq: (a, b) => truth(is_array(type_of(b)) && type_of(a).name == type_of(b).name && count(a) == count(b) && items_equal(a, b, 0)),
   shown: a => typed("[" ++ shown_items(a, 0, "") ++ "]", String),
   slice: with_defaults((a, start, end) => typed(items_range(a, text_upto(text_place("slice", start), count(a)), text_upto(text_place("slice", end), count(a)), []), Array),
     [[], [], (a, start) => typed(count(a), Int)]),

@@ -254,6 +254,29 @@ print([] == [])
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "false", "false", "false", "true", "false", "true"]], told(r));
 });
 
+test("an Int and a Float are equal where the Int, as the nearest float, equals the Float, whichever is written first; no other two types coerce", () => {
+  const r = standard(`print(1 == 1.0)
+print(1.0 == 1)
+print(2 == 1.0)
+print(1 != 1.0)
+print(1 != 2.0)
+print(1 == "a")
+print(1.5 == true)
+print(true == 1)
+print({x: 1} == {x: 1.0})
+print({x: 2} == {x: 1.0})
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["true", "true", "false", "false", "true", "false", "false", "false", "true", "false"]], told(r));
+});
+
+test("arrays of two types are not equal, whatever their items: `Array[Int]` and `Array[Float]` have no coercion", () => {
+  const r = standard(`print([1, 2] == [1.0, 2.0])
+print([1, 2] == [1, 2])
+print([1] == [])
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["false", "true", "false"]], told(r));
+});
+
 test("two objects are equal where they have the same names and each entry equals the entry of its name, in whatever order", () => {
   const r = standard(`print({x: 1} == {x: 1})
 print({x: 1, y: 2} == {y: 2, x: 1})
