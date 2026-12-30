@@ -306,6 +306,38 @@ print([error "e"])
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["{x: 10, y: 20}", "{}", "{a: [1, {b: t}]}", "error(something broke)", "[error(e)]"]], told(r));
 });
 
+test("a binding with a type is started at its line: a type that does not hold refutes the text though nothing reads the name", () => {
+  const unread = standard(`print("a")
+x: Int = "no"
+print("b")
+`);
+  assert.deepEqual([unread.refuted, unread.lines], ["a claim that is not true", ["a"]], told(unread));
+  const inside = standard(`f(n: Int): Int =>
+  k: Int = "no"
+  n + 1
+print(f(1))
+`);
+  assert.deepEqual([inside.refuted, inside.lines], ["a claim that is not true", []], told(inside));
+  // A binding with no type keeps the rule: it is evaluated when something reads it.
+  const plain = standard(`x = 1 / 0
+print("ok")
+`);
+  assert.deepEqual([plain.findings, plain.refuted, plain.lines], [[], undefined, ["ok"]], told(plain));
+});
+
+test("a binding with a type is a binding of its block: one written below may be used by a binding above, and a statement above that needs it is refused", () => {
+  const r = standard(`y = x + 1
+x: Int = 5
+print(y)
+`);
+  assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["6"]], told(r));
+  const above = standard(`print(x)
+x: Int = 5
+`);
+  assert.equal(above.findings.length, 1, told(above));
+  assert.match(above.findings[0], /the statement at 1:1 needs x, which x <- … binds below it at 2:1/);
+});
+
 test("an array of functions written with types has a type: the functions' own, read as a type by its shape", () => {
   const r = standard(`inc(x: Int): Int => x + 1
 fns = [inc, inc]

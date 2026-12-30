@@ -320,7 +320,7 @@ out_of_place(items, i, out) =>
   if i == count(items) then out
   else if items[i].header && items[i].k == `use then out_of_place(items, i + 1, out)
   else if items[i].header then out_of_place(items, i + 1, put(out, [], finding("the header line " ++ spelling(items[i].k) ++ " belongs at the top level of the module, not in a block", items[i].at)))
-  else if (items[i].k == `binding || items[i].k == `function) && items[i].exported then out_of_place(items, i + 1, put(out, [], finding("export marks a binding of the module, and this one is in a block inside it", items[i].at)))
+  else if marked(items[i]) then out_of_place(items, i + 1, put(out, [], finding("export marks a binding of the module, and this one is in a block inside it", items[i].at)))
   else out_of_place(items, i + 1, out)
 
 // The names a part of the tree uses that nothing inside it binds, added to `out`.
@@ -471,7 +471,11 @@ module_given(modules, name, i) => if i == count(modules) then [] else if modules
 // What the module yields: the structure of its bindings, keyed by their
 // names, in written order: those marked `export`, or all of them, the
 // imports among them, where none is.
-yielded(c, tree, params) => yielding(c, tree, kept(tree.items, i => (i.k == `binding || i.k == `function) && i.exported, 0, []), params)
+yielded(c, tree, params) => yielding(c, tree, kept(tree.items, marked, 0, []), params)
+// Whether an item is marked `export`. A binding and a function say so in `exported`. A binding started at its
+// line (`arrow`) says so where a notation gives it that entry; Allegretto's own `<-` gives none, and is not marked.
+marked(i) => (i.k == `binding || i.k == `function) && i.exported || i.k == `arrow && has_entry(i, `exported, 0) && i.exported
+has_entry(s, k, n) => n < count(s) && (key(s, n) == k || has_entry(s, k, n + 1))
 yielding(c, tree, exported, params) =>
   if count(exported) > 0 then structure(c, each_yielded(item_names(exported, 0, []), 0, []), tree.at)
   else structure(c, each_yielded(in_written_order(joined(item_names(kept(params, h => h.k == `import, 0, []), 0, []), 0, item_names(kept(tree.items, is_binding, 0, []), 0, [])), 0, []), 0, []), tree.at)

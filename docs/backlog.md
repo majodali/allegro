@@ -1298,6 +1298,29 @@
 
   Done when a plan answers the four and is approved, or the item is
   struck.
+- [ ] **B-239** (what an effect gives, and an order declared for
+  effects) · L2 · Filed 2026-12-30, at the maintainer's word: a
+  deeper discussion is needed. A binding is evaluated when something
+  reads it, so `x = print("hi")` with `x` never read prints nothing.
+  The maintainer's ruling of 2026-12-30 keeps the rule and has a
+  binding nothing reads reported. The rule surprises in two cases
+  only: where what the effect gives has no meaning, as with `print`,
+  and where the order of this effect matters. For an effect where
+  neither holds, such as reading a file that is not written, the
+  rule is right. To settle: what an operation that performs an
+  effect gives, and how an order among effects is declared. What
+  stands today: `x <- e` starts `e` at its line. Done when both are
+  ruled, or the item is struck.
+- [ ] **B-240** (a binding nothing reads is reported) · L1 ·
+  T-tooling · Filed 2026-12-30, ruled by the maintainer the same
+  day. Not built. The kernel tells a check which bindings nothing
+  read (`Untouched` of `next/kernel/interface.ts`, kind `binding`).
+  On a probe of a text of the standard language the list named a
+  function's binding that was read, and missed a binding inside a
+  function's body. Both are to be understood before a finding rests
+  on the list. Done when a check reports each binding of the
+  program's own text that nothing reads, at a level a setting
+  gives, and a test holds one reported and one not.
 - [ ] **B-233** (`createCore` split) · L0 · Filed 2026-12-28.
   `createCore` of `next/kernel/core.ts` is 1,907 lines, the longest
   function. It was held while `majodali/allegro-optimize` changed

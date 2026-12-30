@@ -690,7 +690,11 @@ a pattern still compares"; "a function type in an annotation: `(A, B) => R` is
 type may be applied to one"; "a function type in an annotation is
 a claim: a function of another signature is refused"; "an array of
 functions written with types has a type: the functions' own, read
-as a type by its shape"; "two arrays are equal where they have as
+as a type by its shape"; "a binding with a type is started at its line:
+a type that does not hold refutes the text though nothing reads
+the name"; "a binding with a type is a binding of its block: one
+written below may be used by a binding above, and a statement
+above that needs it is refused"; "two arrays are equal where they have as
 many items and each equals the one in its place; an array equals
 nothing else"; "two objects are equal where they have the same
 names and each entry equals the entry of its name, in whatever
