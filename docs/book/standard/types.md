@@ -694,7 +694,11 @@ as a type by its shape"; "two arrays are equal where they have as
 many items and each equals the one in its place; an array equals
 nothing else"; "two objects are equal where they have the same
 names and each entry equals the entry of its name, in whatever
-order"; "an item whose type has no `eq` refuses the comparison of
+order"; "an Int and a Float are equal where the Int, as
+the nearest float, equals the Float, whichever is written first;
+no other two types coerce"; "arrays of two types are not equal,
+whatever their items: `Array[Int]` and `Array[Float]` have no
+coercion"; "an item whose type has no `eq` refuses the comparison of
 what holds it"; "an object shows its entries in the order written,
 and an error shows what was raised with it"; "`when` reads the names around it
 in its clauses and in what a pattern compares with, and refuses
