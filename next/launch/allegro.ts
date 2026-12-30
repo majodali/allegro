@@ -118,6 +118,7 @@ import type { Inputs, LaunchOutcome, Plain } from "./launcher.js";
 import { DEFAULT_LANGUAGE, type Language } from "./language.js";
 import { projectReader } from "./node-files.js";
 import { claimLines, moduleLines, untouchedLines } from "./present.js";
+import { warningsOfReading, type Finding } from "./checks.js";
 import { launchOnTerminal, resolveOnTerminal, terminalArguments } from "./terminal.js";
 
 /** The three commands that name a phase: the command's word is the phase's. */
@@ -277,8 +278,8 @@ export async function main(argv: readonly string[], name: string, byDefault: Lan
     refuse([`cannot read ${file}: ${e instanceof Error ? e.message : String(e)}`]);
   }
   // The imported texts are read in the project's directory and nowhere else.
-  const records = resolved.language === "standard" ? await readStandard(file, refuse) : readAllegretto(text, file, refuse);
-  const { outcome, code, endLine } = await launchOnTerminal(records[records.length - 1], resolved, records.slice(0, -1));
+  const { records, warnings } = resolved.language === "standard" ? await readStandard(file, refuse) : readAllegretto(text, file, refuse);
+  const { outcome, code, endLine } = await launchOnTerminal(records[records.length - 1], resolved, records.slice(0, -1), warnings);
 
   // What the command shows of the result, made from the result alone.
   const result = outcome.result;
@@ -307,10 +308,16 @@ export async function main(argv: readonly string[], name: string, byDefault: Lan
 }
 
 /** The records of an Allegretto text and the texts it imports, by the bootstrap's driver, as the saved programs' JSON, as `npm run launch` reads them. */
-function readAllegretto(text: string, file: string, refuse: (findings: readonly string[]) => never): unknown[] {
+function readAllegretto(text: string, file: string, refuse: (findings: readonly string[]) => never): Read {
   const r = drive(text, file, projectReader(file));
   if (!r.ok) refuse(r.findings.map(describeDriveFinding));
-  return r.records.map((x) => JSON.parse(encode(x.program)) as unknown);
+  return { records: r.records.map((x) => JSON.parse(encode(x.program)) as unknown), warnings: warningsOfReading(r.warnings) };
+}
+
+/** What reading a program's texts gives: the records, the program's last, and the warnings, as a check reports them. */
+interface Read {
+  readonly records: unknown[];
+  readonly warnings: readonly Finding[];
 }
 
 /**
@@ -319,11 +326,11 @@ function readAllegretto(text: string, file: string, refuse: (findings: readonly 
  * reader is imported here alone, so a text read as Allegretto does not
  * load it.
  */
-async function readStandard(file: string, refuse: (findings: readonly string[]) => never): Promise<unknown[]> {
+async function readStandard(file: string, refuse: (findings: readonly string[]) => never): Promise<Read> {
   const { describeEngineFinding, readByEngine } = await import("./engine-reader.js");
   const r = readByEngine(file, projectReader(file));
   if (!r.ok) refuse(r.findings.map(describeEngineFinding));
-  return r.records.map((x) => JSON.parse(encode(x.program)) as unknown);
+  return { records: r.records.map((x) => JSON.parse(encode(x.program)) as unknown), warnings: warningsOfReading(r.warnings) };
 }
 
 /** The settings of the project's file beside the text, where there is one; a finding of it is refused. */

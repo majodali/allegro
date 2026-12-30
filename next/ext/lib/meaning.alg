@@ -17,7 +17,8 @@
 //
 //   {failure: `not_a_module, findings}
 //
-// each finding {message, at}.
+// each finding {message, at}. Where it is a module it gives also `warnings`, each {message, at}: what
+// does not refuse the text and a check reports (`unread_effects`).
 //
 // `given` is what a text does not say:
 //
@@ -407,7 +408,7 @@ own_from(items, name, i, c) => if items[i].name.name == name then lambda(c, item
 
 export module_of(tree, given) => gathered(module(spread_tree(tree), given))
 gathered(m) => judged(m, findings(m.description, m.findings))
-judged(m, found) => if count(found) > 0 then {failure: `not_a_module, findings: found} else {description: m.description, declares: m.declares, keys: m.keys}
+judged(m, found) => if count(found) > 0 then {failure: `not_a_module, findings: found} else {description: m.description, declares: m.declares, keys: m.keys, warnings: m.warnings}
 
 is_key(h) => h.k == `key
 not_key(h) => h.k != `key && h.k != `use
@@ -427,7 +428,70 @@ module_as(tree, params, all, keys, used, c) =>
   {description: function(c, count(all), around(c, with_hidden(c, tree, all, used, block(tree.items, c, true, yielded(c, tree, params), false, tree.at, imports(params, c, 0, []))[0])), tree.at),
    declares: declared(all, c.given.modules, keys, []),
    keys: keys,
-   findings: twice(item_names(params, 0, []), 0, [])}
+   findings: twice(item_names(params, 0, []), 0, []),
+   warnings: unread_effects(tree, all, c.given.modules)}
+
+// ---- A binding nothing reads, whose value uses a capability ----
+
+// The bindings of the module that nothing in its text reads and whose value uses a capability: a warning
+// for each, {message, at}, at the name. A warning does not refuse the text: a check reports it.
+//
+// A binding's value is evaluated when something needs it. So where no other line of the text uses the name,
+// the text never evaluates the value, and what it would do with a capability is done only where another
+// module reads the name.
+//
+// Looked at: a binding `x = e` of the module, written in the text itself, not marked `export`. Not looked
+// at: a function, whose body is evaluated by a call; a binding started at its line; a name a notation made,
+// or one of the names a notation binds from one value; a line the text was handed; a binding inside a block,
+// which is refused where nothing reads it (`unread`).
+//
+// A value uses a capability where it names one the module declares, or an imported module that declares one
+// the import does not withhold, itself or through the bindings and functions of the module it names. That
+// is what the text says, and more than an evaluation would do: a function named and never called counts.
+//
+// The same rule as `unreadEffects` of next/bootstrap/emit.ts.
+unread_effects(tree, params, modules) => unread_effects_of(tree, capabilities(params, modules, 0, []), params)
+unread_effects_of(tree, caps, params) =>
+  if count(caps) == 0 then []
+  else unread_among(tree.items, caps, uses_of(tree.items, 0, []), read_names(tree.items, 0, import_uses(params, 0, [])), made_names(tree.items, 0, []), source_of(tree.at), 0, [])
+source_of(at) => if count(at) == 3 then at.source else []
+// The capability each header name stands for, {name, capability}: its own, or the first an imported module
+// declares that the import leaves it.
+capabilities(params, modules, i, out) =>
+  if i == count(params) then out
+  else if params[i].k == `capability then capabilities(params, modules, i + 1, put(out, [], {name: params[i].name.name, capability: params[i].name.name}))
+  else if params[i].k == `import then capabilities(params, modules, i + 1, import_capability(params[i], module_given(modules, params[i].name.name, 0), out))
+  else capabilities(params, modules, i + 1, out)
+import_capability(h, m, out) => if count(m) == 0 then out else left_capability(h, m[0].declares, 0, out)
+left_capability(h, declares, i, out) =>
+  if i == count(declares) then out
+  else if declares[i].role == "capability" && count(withheld(h.without, declares[i].name, 0)) == 0 then put(out, [], {name: h.name.name, capability: declares[i].name})
+  else left_capability(h, declares, i + 1, out)
+// Every name a line other than its own uses, and the values an import hands.
+read_names(items, i, out) =>
+  if i == count(items) then out
+  else if items[i].header then read_names(items, i + 1, out)
+  else if items[i].k == `statement then read_names(items, i + 1, free_item(items[i], out))
+  else read_names(items, i + 1, less(free_item(items[i], []), [items[i].name.name], 0, out))
+import_uses(params, i, out) => if i == count(params) then out else import_uses(params, i + 1, if params[i].k == `import then free_pairs(params[i].pairs, 0, out) else out)
+unread_among(items, caps, uses, read, made, source, i, out) =>
+  if i == count(items) then out
+  else if items[i].header || items[i].k != `binding || items[i].exported || source_of(items[i].at) != source then unread_among(items, caps, uses, read, made, source, i + 1, out)
+  else if has(made, held_name(items[i].at), 0) || has(read, items[i].name.name, 0) then unread_among(items, caps, uses, read, made, source, i + 1, out)
+  else unread_among(items, caps, uses, read, made, source, i + 1, warned(items[i], reached(free_item(items[i], []), 0, [], uses, caps), out))
+warned(it, cap, out) =>
+  if count(cap) == 0 then out
+  else put(out, [], {message: "nothing in this text reads the name " ++ it.name.name ++ ", so the text never evaluates its value, which uses the capability " ++ cap[0], at: it.name.at})
+// The first capability among the names `todo` and what the bindings and functions they name use, or [].
+reached(todo, i, seen, uses, caps) =>
+  if i == count(todo) then []
+  else if has(seen, todo[i], 0) then reached(todo, i + 1, seen, uses, caps)
+  else reached_from(capability_named(caps, todo[i], 0), todo, i, seen, uses, caps)
+reached_from(cap, todo, i, seen, uses, caps) =>
+  if count(cap) > 0 then cap
+  else reached(joined(uses_named(uses, todo[i], 0), 0, todo), i + 1, put(seen, [], todo[i]), uses, caps)
+capability_named(caps, name, i) => if i == count(caps) then [] else if caps[i].name == name then [caps[i].capability] else capability_named(caps, name, i + 1)
+uses_named(uses, name, i) => if i == count(uses) then [] else if uses[i].name == name then uses[i].uses else uses_named(uses, name, i + 1)
 unwritten(tree, params, used, i, out) =>
   if i == count(used) then out
   else if place_of_import(params, used[i], 0) >= 0 then unwritten(tree, params, used, i + 1, out)

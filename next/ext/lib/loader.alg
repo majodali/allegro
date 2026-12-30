@@ -7,8 +7,10 @@
 //
 // `load(file, given)` gives the module a text is:
 //
-//   {module, identity, declares}         the module function, its
-//                                        identity, and what it declares
+//   {module, identity, declares,         the module function, its
+//    warnings}                           identity, what it declares, and
+//                                        the warnings of every text
+//                                        loaded, each {file, message}
 //   {failure: `not_loaded, findings}     each finding {file, message}
 //
 // It reads the text through the capability `files`, has the reader read
@@ -69,7 +71,9 @@ export load(file, given) => loaded_or(in_language(file, with_own(given), if has_
 has_given(given, name, i) => i < count(given) && (key(given, i) == name || has_given(given, name, i + 1))
 // The tree of Allegretto's own functions, which `given.own` is: whoever starts the loader reads it once and hands it at every loading.
 export own_read(text) => reader.read(text, "", no_notations)
-loaded_or(r) => if is_failure(r) then r else {module: r.entry.module, identity: r.entry.identity, declares: r.entry.declares}
+loaded_or(r) => if is_failure(r) then r else {module: r.entry.module, identity: r.entry.identity, declares: r.entry.declares, warnings: all_warnings(r.loaded, 0, [])}
+// The warnings of every text loaded, each {file, message}, in the order the texts were loaded.
+all_warnings(loaded, i, out) => if i == count(loaded) then out else all_warnings(loaded, i + 1, joined(loaded[i].warnings, 0, out))
 with_own(given) => {platform: given.platform, shipped: given.shipped, own: given.own, names: given.names, made: given.made, begun: reader.allegretto_begun, language: [], handed: [], below: []}
 // What the texts of a loading are given: the plain reading, with the reading begun in the language, the
 // language's own file, and what a text is handed.
@@ -108,7 +112,7 @@ no_notations = {notation: path => refuse("Allegretto's own functions use no nota
 
 // What loading gives: {entry, loaded}, `loaded` everything loaded so
 // far, or the failure. An entry is {file, name, module, identity,
-// declares}. `above` is the files being loaded, this one last.
+// declares, warnings}. `above` is the files being loaded, this one last.
 loading(file, given, above, loaded) =>
   if count(found_file(loaded, file, 0)) > 0 then {entry: found_file(loaded, file, 0)[0], loaded: loaded}
   else if has(above, file, 0) then not_loaded(file, "the texts need each other in a circle: " ++ circle(above, file, 0))
@@ -129,7 +133,7 @@ from_meaning(file, given, n, m) =>
 // `modules.make` gives the identity, which is data; the kernel's `made` gives the module recorded under it.
 recorded(file, given, n, m, identity) =>
   if is_failure(identity) then not_loaded(file, "the kernel makes no module of it: " ++ identity.reason)
-  else entered({file: file, name: name_of(file), module: given.made(identity), identity: identity, declares: plain_declares(m.declares, 0, [])}, n.loaded)
+  else entered({file: file, name: name_of(file), module: given.made(identity), identity: identity, declares: plain_declares(m.declares, 0, []), warnings: in_file(file, m.warnings, 0, [])}, n.loaded)
 entered(entry, loaded) => {entry: entry, loaded: put(loaded, [], entry)}
 long = 2000000000
 

@@ -55,7 +55,11 @@ const record = (o: Record<string, Plain>): Plain => ({ entries: Object.entries(o
 const list = (xs: readonly Plain[]): Plain => ({ entries: xs.map((x) => [null, x] as const) });
 
 /** What the loader gave for a file: the module, or why there is none. */
-export type Loaded = { readonly module: Value; readonly identity: string; readonly declares: readonly Declaration[] } | { readonly findings: string[] };
+/**
+ * What a loading gives. `warnings` are those of every text loaded (loader.alg), each one line: the file, the
+ * place where there is one, and what it says, as a finding is written.
+ */
+export type Loaded = { readonly module: Value; readonly identity: string; readonly declares: readonly Declaration[]; readonly warnings: readonly string[] } | { readonly findings: string[] };
 
 /** A kernel with the loader in it, started from the platform's built records. */
 export interface Started {
@@ -252,7 +256,11 @@ export function start(built: Platform = builtPlatform()): Started {
         const one = k.current(k.evaluate(d).value);
         return { role: said(entryOf(one, "role") as Value), name: said(entryOf(one, "name") as Value) } as Declaration;
       });
-      return { module: entryOf(r.value, "module") as Value, identity: said(entryOf(r.value, "identity") as Value), declares };
+      const warnings = k.entriesOf(entryOf(r.value, "warnings") as Value).map(([, w]) => {
+        const one = k.current(k.evaluate(w).value);
+        return `${said(entryOf(one, "file") as Value)}: ${said(entryOf(one, "message") as Value)}`;
+      });
+      return { module: entryOf(r.value, "module") as Value, identity: said(entryOf(r.value, "identity") as Value), declares, warnings };
     },
   };
 }

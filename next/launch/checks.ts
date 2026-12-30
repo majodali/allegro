@@ -50,6 +50,14 @@
 // `waiting` (`claimWord` of next/launch/launcher.ts), with its place. A
 // claim in both lists is reported once: by its key and its place.
 //
+// Then each warning of reading the program's texts, where whoever made the
+// checks handed them (`warningsOfReading`): a reader gives one where a text
+// is not refused and says something a check should report. The one there
+// is: a binding of a module that nothing in its text reads and whose value
+// uses a capability (`unreadEffects` of next/bootstrap/emit.ts,
+// `unread_effects` of next/ext/lib/meaning.alg). Each is of level
+// `warning`. No setting changes that.
+//
 // Not built: a project's own checks. A setting that named a file of host
 // code would run that code with the full rights of whoever runs the
 // command, so no setting names one; the project's own checks wait for the
@@ -152,13 +160,22 @@ export const SHIPPED_TEXTS: readonly string[] = ["next/ext/lib/", "next/ext/stan
 export const shippedSource = (source: string): boolean => source === "" || SHIPPED_TEXTS.some((d) => source.startsWith(d));
 
 /**
+ * The warnings of reading a program's texts, as the findings the shipped checks report (`read` of
+ * `shippedChecks`): each of level `warning`, at its place where it has one.
+ */
+export function warningsOfReading(warnings: ReadonlyArray<{ readonly file: string; readonly at?: { readonly line: number; readonly column: number }; readonly message: string }>): Finding[] {
+  return warnings.map((w) => (w.at === undefined ? { level: "warning", text: w.message, file: w.file } : { level: "warning", text: w.message, file: w.file, line: w.at.line, column: w.at.column }));
+}
+
+/**
  * The shipped checks, configured by the four settings; a setting no source sets has its default.
+ * `read` is the findings of reading the program's texts, reported after every other.
  * Given `shipped`, the checks go into nothing a program did not write: nothing whose place is in a
  * text `shipped` names, and nothing with no place, since every part of a program's text has one. The
  * platform's modules are checked where they are built, by their own tests; gone into again for every
  * program that uses them, a check of one line does not end.
  */
-export function shippedChecks(settings: CheckSettings = {}, shipped?: (source: string) => boolean): Checks {
+export function shippedChecks(settings: CheckSettings = {}, shipped?: (source: string) => boolean, read: readonly Finding[] = []): Checks {
   const s = { ...CHECK_DEFAULTS, ...settings };
   return {
     into(item) {
@@ -183,6 +200,7 @@ export function shippedChecks(settings: CheckSettings = {}, shipped?: (source: s
           reported.add(identity(c));
           out.push(finding(s.waiting, `a claim of the ${list} waits: the check could not decide it`, c.at));
         }
+      for (const f of read) out.push({ ...f });
       return out;
     },
   };

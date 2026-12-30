@@ -599,7 +599,7 @@ export function freeNames(e: Expr, out: Set<string> = new Set()): Set<string> {
 }
 
 /** The names one line of a block uses: of its value, or of its function's body less the parameters. */
-function freeOfItem(it: Item): Set<string> {
+export function freeOfItem(it: Item): Set<string> {
   if (it.k === "statement") return freeNames(it.expr);
   if (it.k === "function") {
     const inner = freeNames(it.body);
