@@ -5,7 +5,7 @@
   "next/bootstrap/literal.test.ts": 0.1,
   "next/bootstrap/reader.test.ts": 0.1,
   "next/corpus/allegretto.test.ts": 20.0,
-  "next/corpus/harness.test.ts": 172.5,
+  "next/corpus/harness.test.ts": 20,
   "next/corpus/programs-1.test.ts": 28.6,
   "next/corpus/programs-2.test.ts": 28.6,
   "next/corpus/programs-3.test.ts": 28.6,

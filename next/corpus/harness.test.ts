@@ -12,8 +12,8 @@ import * as assert from "node:assert/strict";
 import { spawnSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import { compareProgram, buildReport, formatRows, formatSummary, failed, runAll, pinsByProgram, buildNextReport, formatNextRows, formatNextSummary, nextFailed, runNextPrograms, type Runner, type RunResult, type Program, type NextProgram } from "./harness.js";
-import { programFiles } from "./allegretto.js";
+import { compareProgram, buildReport, formatRows, formatSummary, failed, runAll, pinsByProgram, buildNextReport, formatNextRows, formatNextSummary, nextFailed, type Runner, type RunResult, type Program, type NextProgram } from "./harness.js";
+import { milestoneOf, programFiles, readPins } from "./allegretto.js";
 import { CASES_PATH, type Corpus, type PinCase, type TestCase } from "../tools/corpus.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
@@ -178,11 +178,13 @@ test("--next fails on an id that is no case, on one case named twice by a progra
   assert.equal(nextFailed(buildNextReport(CORPUS, [prog(`${M3}/a.alg`, ["test:m:at 5"])])), false);
 });
 
-test("--next over the committed programs: no program fails, and every id a program names is a case", async () => {
+// That no committed program fails is held where each is run, once: the shares
+// next/corpus/programs-1.test.ts to programs-6.test.ts assert that a program's run has no problem,
+// which is what `runNextPrograms` reports of it. Here the programs are read and not run a second time.
+test("--next over the committed programs: every id a program names is a case, and the report has no finding", () => {
   const corpus = JSON.parse(fs.readFileSync(path.join(ROOT, CASES_PATH), "utf-8")) as Corpus;
-  const programs = await runNextPrograms(ROOT, programFiles(ROOT));
+  const programs: NextProgram[] = programFiles(ROOT).map((file) => ({ file, milestone: milestoneOf(file), realises: readPins(fs.readFileSync(path.join(ROOT, file), "utf-8")).realises, problems: [] }));
   assert.ok(programs.length >= 13);
-  assert.deepEqual(programs.filter((p) => p.problems.length > 0).map((p) => `${p.file}: ${p.problems.join("; ")}`), []);
   const ids = new Set(corpus.cases.map((c) => c.id));
   assert.deepEqual(programs.flatMap((p) => p.realises.filter((id) => !ids.has(id)).map((id) => `${p.file}: ${id}`)), []);
   const report = buildNextReport(corpus, programs);
