@@ -158,18 +158,21 @@ ten_to(n) => if n == 0 then 1 else 10 * ten_to(n - 1)
 hex_of(v, i, n) => if i * 8 >= bits.length(v) then n else hex_of(v, i + 1, n * 16 + hex_digit(bits.int(bits.slice(v, i * 8, 8))))
 hex_digit(b) => if b <= 57 then b - 48 else if b <= 70 then b - 55 else b - 87
 
-// A text between quotes, with no brace in it. 34 is the quote, 92 the
-// stroke that marks one of four: a quote, a stroke, n for the end of a
-// line, t for a tab.
+// A text between quotes, with no brace in it, plain or marked. 34 is
+// the quote, 92 the stroke that marks one of four: a quote, a stroke, n
+// for the end of a line, t for a tab. A text with a brace is no text of
+// Allegretto: a language above may read it.
 quoted = spaced(giving(grammar.looking(grammar.term("a text", (text, at) => if byte(text, at) == 34 then closing(text, at, 1) else -1, true, class.pairs("\"\""), false), (text, at) => if byte(text, at) == 34 then at + closing_stop(text, at, 1) + 1 else at + 1), (v, at) => {k: `text, bytes: unmarked(v, 1, 1, ""), at: at}))
 closing(text, at, n) =>
   if byte(text, at + n) == 34 then n + 1
+  else if byte(text, at + n) == 92 && (byte(text, at + n + 1) == 123 || byte(text, at + n + 1) == 125) then -1
   else if byte(text, at + n) == 92 && byte(text, at + n + 1) != -1 then closing(text, at, n + 2)
   else if byte(text, at + n) == -1 || byte(text, at + n) == 123 then -1
   else closing(text, at, n + 1)
 // Where `closing` stops: at the quote, the brace or the end of the text, the last byte it looks at.
 closing_stop(text, at, n) =>
   if byte(text, at + n) == 34 || byte(text, at + n) == -1 || byte(text, at + n) == 123 then n
+  else if byte(text, at + n) == 92 && (byte(text, at + n + 1) == 123 || byte(text, at + n + 1) == 125) then n + 1
   else if byte(text, at + n) == 92 && byte(text, at + n + 1) != -1 then closing_stop(text, at, n + 2)
   else closing_stop(text, at, n + 1)
 read_or_none(n) => if n < 0 then 0 else n
