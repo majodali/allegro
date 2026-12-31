@@ -17,6 +17,7 @@
 // realises: pin:tests/pattern-match.alg#11
 // realises: pin:tests/pattern-match.alg#12
 // realises: pin:tests/pattern-match.alg#13
+// realises: test:grammar2-language:grammar2/std: pattern-match.alg runs end-to-end
 // end: completed
 // Pattern matching tests
 

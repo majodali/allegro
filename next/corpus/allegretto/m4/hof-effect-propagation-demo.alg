@@ -7,6 +7,7 @@
 // realises: pin:tests/hof-effect-propagation-demo.alg#1
 // realises: pin:tests/hof-effect-propagation-demo.alg#2
 // realises: pin:tests/hof-effect-propagation-demo.alg#3
+// realises: test:language:file: hof-effect-propagation-demo.alg
 // end: completed
 // Phase D1 Slice 2 Stage F3b: stdlib HOF effect propagation.
 //

@@ -1311,6 +1311,34 @@
   effect gives, and how an order among effects is declared. What
   stands today: `x <- e` starts `e` at its line. Done when both are
   ruled, or the item is struck.
+- [ ] **B-241** (a type's name as a pattern asks the type of the
+  value) · L2 · Filed 2026-12-31, at the maintainer's word: a match
+  on the exact type is less use than a match on the broader one, the
+  decision "`when / is / then` pattern matching" stands as written,
+  and what is built is to be corrected. Built today: `v is T`
+  compares `v` with the type `T` itself, and `v is T{}` asks whether
+  `v` conforms to `T` (`docs/book/standard/types.md` §14). To build:
+  `v is T`, where `T` is bound to a type, asks conformance, so a
+  `Dog` fits `is Animal`. To settle in the build: how a pattern
+  compares a value with a type itself, which `is T` does today. The
+  two cases `knowledge bounds (C3.2)` of `next/corpus/cases.json`
+  were classed `changes` on 2026-12-31 for the built rule; they
+  return to `survives`, and `next/corpus/allegretto/m4/
+  unit-narrowing-01.alg` to their first text. Done when `is T`
+  narrows as the decision says and the book says the same.
+- [ ] **B-242** (an array written out is typed by the closest type
+  its items share) · L2 · Filed 2026-12-31, the maintainer's
+  thought, not a priority. Built today: `[1, 2, 3]` is `Array[Int]`
+  where every item has the one type by name, and `Array` otherwise,
+  so `[Dog(…), Cat(…)]` is `Array` where both are drawn from
+  `Animal` (`array` and `of_items` of `next/ext/standard/lib/
+  standard.alg`). To build: the item type is the closest type every
+  item's type is drawn from. A type lists the bundles it was drawn
+  from, so the search is over those lists; two types may share more
+  than one bundle with neither closer, and that case needs a rule
+  (`Array`, or a refusal to choose). `[1, 2.5]` is a second case:
+  Int widens to Float and is not drawn from it. Done when the rule
+  is ruled and built, or the item is struck.
 - [x] **B-240** (a binding nothing reads is reported) · L1 ·
   T-tooling · Filed 2026-12-30, ruled by the maintainer the same
   day in two parts, done 2026-12-30.
