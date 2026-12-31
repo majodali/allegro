@@ -35,6 +35,8 @@
 // realises: pin:tests/arrays.alg#30
 // realises: pin:tests/arrays.alg#31
 // realises: pin:tests/arrays.alg#32
+// realises: test:grammar2-language:grammar2/std: arrays.alg runs end-to-end
+// realises: test:types-core:file: arrays.alg
 // end: completed
 // Allegro Standard - Array Tests
 // Tests array literals, bracket access, and higher-order methods.

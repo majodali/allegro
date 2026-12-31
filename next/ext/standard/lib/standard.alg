@@ -451,7 +451,15 @@ with_part(out, p) => with_each(p.after, 0, put(out, [], p.shown))
 with_each(l, i, out) => if i == count(l) then out else with_each(l, i + 1, put(out, [], l[i]))
 parts_from(more, i, out) => if i == count(more) then out else parts_from(more, i + 1, with_part(out, more[i]))
 
-operand_forms = [text_of_parts, giving(word("none"), (v, at) => {k: `from, module: "standard", name: "none", at: at})]
+// A text with no part in braces that marks a brace. Allegretto's own text marks four bytes and not the braces,
+// so such a text is read here; every other text with no part is Allegretto's.
+marked_run = grammar.looking(grammar.term("the bytes of a text that marks a brace", (text, at) => if marks_brace(text, at, 0) then run_from(text, at, 0) else -1, false, class.no_ranges, true), (text, at) => at + run_from(text, at, 0) + 1)
+marks_brace(text, at, n) =>
+  if grammar.byte(text, at + n) == 34 || grammar.byte(text, at + n) == 123 || grammar.byte(text, at + n) == -1 then false
+  else if grammar.byte(text, at + n) == 92 then grammar.byte(text, at + n + 1) == 123 || grammar.byte(text, at + n + 1) == 125 || marks_brace(text, at, n + 2)
+  else marks_brace(text, at, n + 1)
+text_marked = giving(seq([grammar.lit("\""), marked_run, sign("\"")]), (v, at) => a_literal("text", {k: `text, bytes: unmarked(v[1], 0, ""), at: at}))
+operand_forms = [text_of_parts, text_marked, giving(word("none"), (v, at) => {k: `from, module: "standard", name: "none", at: at})]
 
 // A type as an annotation writes it. `(A, B) => R` is the signature of a function of an `A` and a `B` that gives
 // an `R`: `Function.of([A, B], R)`. The arrow takes all to its right, so `(A) => (B) => R` gives a function that

@@ -13,6 +13,8 @@
 // realises: pin:tests/objects.alg#8
 // realises: pin:tests/objects.alg#9
 // realises: pin:tests/objects.alg#10
+// realises: test:grammar2-language:grammar2/std: objects.alg runs end-to-end
+// realises: test:types-core:file: objects.alg
 // end: completed
 // Allegro Standard - Object Tests
 // Tests object literals, field access, and nested objects.

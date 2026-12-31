@@ -26,6 +26,8 @@
 // realises: pin:tests/dot-access.alg#21
 // realises: pin:tests/dot-access.alg#22
 // realises: pin:tests/dot-access.alg#23
+// realises: test:grammar2-language:grammar2/std: dot-access.alg runs end-to-end through grammar2
+// realises: test:types-core:file: dot-access.alg
 // end: completed
 // Allegro Standard - Dot Access and Method Calls
 // Tests type-directed dot dispatch, getters, and bound methods.

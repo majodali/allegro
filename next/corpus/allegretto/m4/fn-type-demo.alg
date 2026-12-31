@@ -11,6 +11,7 @@
 // realises: pin:tests/fn-type-demo.alg#6
 // realises: pin:tests/fn-type-demo.alg#7
 // realises: pin:tests/fn-type-demo.alg#8
+// realises: test:language:file: fn-type-demo.alg
 // end: completed
 // Phase D1 Slice 2 Stage E: function-type-expression syntax.
 //

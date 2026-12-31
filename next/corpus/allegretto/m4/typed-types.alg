@@ -12,6 +12,7 @@
 // realises: pin:tests/typed-types.alg#7
 // realises: pin:tests/typed-types.alg#8
 // realises: pin:tests/typed-types.alg#9
+// realises: test:grammar2-language:grammar2/std: typed-types.alg runs end-to-end
 // end: completed
 // Types are typed values — they carry type information
 

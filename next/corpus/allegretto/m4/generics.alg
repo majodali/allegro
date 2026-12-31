@@ -10,6 +10,8 @@
 // realises: pin:tests/generics.alg#5
 // realises: pin:tests/generics.alg#6
 // realises: pin:tests/generics.alg#7
+// realises: test:grammar2-language:grammar2/std: generics.alg runs end-to-end
+// realises: test:types-core:file: generics.alg
 // end: completed
 // Allegro Standard - Generics Tests
 
