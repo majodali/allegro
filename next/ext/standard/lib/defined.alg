@@ -41,6 +41,10 @@ defined(spec, bundles) =>
   if !has_type(spec, Object) then refuse("the spec of Type.define is no Object")
   else if !each_a_type(bundles, 0) then refuse("a bundle of Type.define is no type")
   else if !each_a_member(spec, 0) then refuse("an entry of the spec of Type.define is no type and no function")
+  else if !each_private_written(spec, 0) then refuse("what private takes is no type and no function")
+  else if drawn_private(spec, bundles, 0) >= 0 then refuse(spelling(key(spec, drawn_private(spec, bundles, 0))) ++ " is private to " ++ holder_of(key(spec, drawn_private(spec, bundles, 0)), bundles, 0).name)
+  else if any_marker(spec, 0) && of_values(bundles, 0) >= 0 then refuse("Type.define draws " ++ bundles[of_values(bundles, 0)].name ++ ", whose values are no structures, into a type with private members")
+  else if any_marker(spec, 0) then private_type(open_brace ++ spec_text(spec, 0, "") ++ close_brace, spec, bundles, first_key(spec, 0))
   else if of_values(bundles, 0) >= 0 && (any_field(spec, 0) || drawn_field(bundles, 0)) then refuse("Type.define draws " ++ bundles[of_values(bundles, 0)].name ++ ", whose values are no structures, into a type with fields")
   else if of_values(bundles, 0) >= 0 then values_type(open_brace ++ spec_text(spec, 0, "") ++ close_brace, spec, bundles, bundles[of_values(bundles, 0)])
   else named_by(open_brace ++ spec_text(spec, 0, "") ++ close_brace, spec, bundles)
@@ -82,8 +86,51 @@ named_by(name, spec, bundles) => built(name, with_records(spec, name, own_member
 built(name, ms) => if members.size(ms) < 0 then refuse("no members") else {name: name, members: ms}
 undefined_at(ms, i) => if i == members.size(ms) then -1 else if members.nth(ms, i).kind == `declared then i else undefined_at(ms, i + 1)
 each_a_type(items, i) => i == count(items) || has_type(items[i], Type) && each_a_type(items, i + 1)
-each_a_member(spec, i) => i == count(spec) || (kind(spec[i]) == `function || has_type(spec[i], Type)) && each_a_member(spec, i + 1)
-spec_text(spec, i, out) => if i == count(spec) then out else spec_text(spec, i + 1, out ++ (if i == 0 then "" else ", ") ++ spelling(key(spec, i)) ++ ": " ++ (if kind(spec[i]) == `function then "Function" else spec[i].name))
+each_a_member(spec, i) => i == count(spec) || (kind(spec[i]) == `function || is_marker(spec[i]) || has_type(spec[i], Type)) && each_a_member(spec, i + 1)
+spec_text(spec, i, out) => if i == count(spec) then out else spec_text(spec, i + 1, out ++ (if i == 0 then "" else ", ") ++ spelling(key(spec, i)) ++ ": " ++ (if kind(spec[i]) == `function then "Function" else if is_marker(spec[i]) then "private" else spec[i].name))
+
+// ---- Private members ----
+// What `private(e)` gives the spec (`private_member` of next/ext/standard/lib/standard.alg): `e`, a type or a
+// function, and the key of the module that defines the type. The type holds the member's name and no more,
+// {kind: `private}, so that a refusal can name it. What each private member is, the type holds in one entry
+// under the key: {secret: a field's record, bump: a method's record}. A value holds its private fields in one
+// entry under the key too. Neither entry is counted or reached by a place, so `invert`, the arguments of a
+// pattern by place and what a value shows pass them over.
+is_marker(e) => kind(e) == `structure && count(carried(e, `type, [])) == 0 && count(e) == 2 && key(e, 0) == `private && key(e, 1) == `key
+any_marker(spec, i) => i < count(spec) && (is_marker(spec[i]) || any_marker(spec, i + 1))
+first_key(spec, i) => if is_marker(spec[i]) then spec[i].key else first_key(spec, i + 1)
+each_private_written(spec, i) => i == count(spec) || (!is_marker(spec[i]) || kind(spec[i].private) == `function || has_type(spec[i].private, Type) && !is_signature(spec[i].private)) && each_private_written(spec, i + 1)
+// The place in the spec of an entry whose name a type drawn holds private, or -1; and the type that holds it.
+drawn_private(spec, bundles, i) => if i == count(spec) then -1 else if count(holder_of(key(spec, i), bundles, 0)) > 0 then i else drawn_private(spec, bundles, i + 1)
+holder_of(name, bundles, i) => if i == count(bundles) then [] else if is_private(members.named(bundles[i].members, name, 0)) then bundles[i] else holder_of(name, bundles, i + 1)
+is_private(e) => count(e) > 0 && e.kind == `private
+// A private member takes a name that nothing drawn has.
+private_type(name, spec, bundles, k) => private_over(name, spec, k, drawn_members(bundles, 0, members.empty), 0)
+private_over(name, spec, k, drawn, i) =>
+  if i == count(spec) then private_built(name, spec, k, with_records(spec, name, own_members(spec, name, 0, drawn)))
+  else if is_marker(spec[i]) && members.based(drawn, key(spec, i), 0) >= 0 then refuse("cannot declare " ++ spelling(key(spec, i)) ++ " private: " ++ introducer(members.nth(drawn, members.based(drawn, key(spec, i), 0)).symbols[0]) ++ " holds it")
+  else private_over(name, spec, k, drawn, i + 1)
+private_built(name, spec, k, ms) => if members.size(ms) < 0 then refuse("no members") else put({name: name, members: with_private_records(spec, name, k, ms)}, k, hidden_members(spec, name, 0, {}))
+hidden_members(spec, from, i, out) =>
+  if i == count(spec) then out
+  else if !is_marker(spec[i]) then hidden_members(spec, from, i + 1, out)
+  else hidden_members(spec, from, i + 1, put(out, key(spec, i), if kind(spec[i].private) == `function then types.method_of(from, key(spec, i), spec[i].private) else members.field_of(spec[i].private, [members.member_symbol(from, key(spec, i))])))
+// `new` takes the private fields among the others, in the order the spec writes them, and `eq` compares them.
+// A type that is abstract keeps the `new` that says so, and a spec that writes `eq` keeps its own.
+with_private_records(spec, from, k, ms) => private_eq(spec, from, k, if undefined_at(ms, 0) >= 0 then ms else written_over(`new, from, ms, [], types.with_rest((t, args) => made_private(spec, k, t, args), 1)))
+private_eq(spec, from, k, ms) => if has_key(spec, `eq, 0) && kind(get(spec, `eq)) == `function then ms else written_over(`eq, from, ms, [], (a, b) => truth(type_of(b).name == type_of(a).name && each_equal(a, b, 0) && each_equal(hidden_values(get(a, k), 0, []), hidden_values(get(b, k), 0, []), 0)))
+hidden_values(h, i, out) => if i == count(h) then out else hidden_values(h, i + 1, put(out, [], h[i]))
+made_private(spec, k, t, args) =>
+  if count(args) != all_fields(t.members, 0, 0) then refuse(t.name ++ " takes " ++ shown(typed(all_fields(t.members, 0, 0), Int)) ++ " argument(s), and " ++ shown(typed(count(args), Int)) ++ " are written")
+  else typed(put(entries_of(t.members, args, 0, 0, {}), k, hidden_of(spec, t.members, args, 0, 0, {})), t)
+is_a_field(e) => e.kind == `field || e.kind == `private && e.field
+all_fields(ms, i, n) => if i == members.size(ms) then n else all_fields(ms, i + 1, if is_a_field(members.nth(ms, i)) then n + 1 else n)
+hidden_of(spec, ms, args, i, k, out) =>
+  if i == members.size(ms) then out
+  else if !is_a_field(members.nth(ms, i)) then hidden_of(spec, ms, args, i + 1, k, out)
+  else if members.nth(ms, i).kind == `field then hidden_of(spec, ms, args, i + 1, k + 1, out)
+  else hidden_of(spec, ms, args, i + 1, k + 1, put(out, members.base_of(ms, i), then(claim(conforms(args[k], get(spec, members.base_of(ms, i)).private)), args[k])))
+has_hidden_field(ms, i) => i < members.size(ms) && (members.nth(ms, i).kind == `private && members.nth(ms, i).field || has_hidden_field(ms, i + 1))
 // Drawing a bundle copies its members in, bundle by bundle in
 // the order written, and then the spec's own. So the fields of a type drawn come before the spec's.
 // The rules:
@@ -107,7 +154,8 @@ drawn_member(b, e, out, same, based) =>
 // A signature in the spec asks for a method and defines none: the type is then abstract.
 own_members(spec, from, i, out) => if i == count(spec) then out else own_members(spec, from, i + 1, own_in(key(spec, i), spec[i], from, out))
 own_in(name, e, from, out) =>
-  if members.based(out, name, 0) < 0 then members.put_named(out, name, if kind(e) == `function then types.method_of(from, name, e) else if is_signature(e) then members.declared_of(e, [members.member_symbol(from, name)]) else members.field_of(e, [members.member_symbol(from, name)]))
+  if is_marker(e) then members.put_named(out, name, members.private_of(kind(e.private) != `function, [members.member_symbol(from, name)]))
+  else if members.based(out, name, 0) < 0 then members.put_named(out, name, if kind(e) == `function then types.method_of(from, name, e) else if is_signature(e) then members.declared_of(e, [members.member_symbol(from, name)]) else members.field_of(e, [members.member_symbol(from, name)]))
   else members.combined(out, name, own_over(name, e, out, 0, []), 0, members.empty, false)
 // The record the spec's entry makes of the drawn members of its base name; it refuses where one does not allow it.
 own_over(name, e, out, i, symbols) =>
@@ -142,7 +190,7 @@ record_methods = {
   new: types.with_rest((t, args) => made(t, args), 1),
   invert: v => typed(values_of(v, 0, []), Array),
   eq: (a, b) => truth(type_of(b).name == type_of(a).name && each_equal(a, b, 0)),
-  shown: a => typed(type_of(a).name ++ "(" ++ shown_each(a, 0, "") ++ ")", String)}
+  shown: a => typed(type_of(a).name ++ "(" ++ shown_each(a, 0, "") ++ (if has_hidden_field(type_of(a).members, 0) then (if count(a) == 0 then "…" else ", …") else "") ++ ")", String)}
 // The fields are the members of the kind field, in their order.
 made(t, args) =>
   if count(args) != fields_count(t.members, 0, 0) then refuse(t.name ++ " takes " ++ shown(typed(fields_count(t.members, 0, 0), Int)) ++ " argument(s), and " ++ shown(typed(count(args), Int)) ++ " are written")
@@ -150,7 +198,7 @@ made(t, args) =>
 fields_count(ms, i, n) => if i == members.size(ms) then n else fields_count(ms, i + 1, if members.nth(ms, i).kind == `field then n + 1 else n)
 entries_of(ms, args, i, k, out) =>
   if i == members.size(ms) then out
-  else if members.nth(ms, i).kind != `field then entries_of(ms, args, i + 1, k, out)
+  else if members.nth(ms, i).kind != `field then entries_of(ms, args, i + 1, if is_a_field(members.nth(ms, i)) then k + 1 else k, out)
   else entries_of(ms, args, i + 1, k + 1, put(out, members.entry(ms, i), then(claim(conforms(args[k], members.nth(ms, i).type)), args[k])))
 values_of(v, i, out) => if i == count(v) then out else values_of(v, i + 1, put(out, [], v[i]))
 each_equal(a, b, i) => i == count(a) || equal(a[i], b[i]) && each_equal(a, b, i + 1)
@@ -179,7 +227,8 @@ is_interface(t) => each_declared(t.members, 0)
 each_declared(ms, i) => i == members.size(ms) || members.nth(ms, i).kind == `declared && each_declared(ms, i + 1)
 // What the spec of an interface asks. A base name an interface drawn asks already is that member, asked again.
 asked_members(spec, from, i, out) => if i == count(spec) then out else asked_members(spec, from, i + 1, asked_in(key(spec, i), spec[i], from, out))
-asked_in(name, e, from, out) => asked_as(name, if kind(e) == `function then conformance.asked_of(e) else e, from, out)
+// A private member in the spec of an interface asks nothing of a type that draws it.
+asked_in(name, e, from, out) => if is_marker(e) then out else asked_as(name, if kind(e) == `function then conformance.asked_of(e) else e, from, out)
 asked_as(name, t, from, out) =>
   if members.based(out, name, 0) < 0 then members.put_named(out, name, members.declared_of(t, [members.member_symbol(from, name)]))
   else members.combined(out, name, members.declared_of(t, members.symbols_of(out, name, 0, [])), 0, members.empty, false)
