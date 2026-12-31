@@ -76,8 +76,15 @@ export interface DriveFinding {
   readonly message: string;
 }
 
+/** A warning of one of the texts emitted (`Warning` of next/bootstrap/emit.ts), in the file it is in. */
+export interface DriveWarning {
+  readonly file: string;
+  readonly at: Place;
+  readonly message: string;
+}
+
 export type DriveResult =
-  | { readonly ok: true; readonly records: readonly DrivenRecord[] }
+  | { readonly ok: true; readonly records: readonly DrivenRecord[]; readonly warnings: readonly DriveWarning[] }
   | { readonly ok: false; readonly findings: readonly DriveFinding[] };
 
 /** The file `import name` names in a text read from `importer`: `name.alg` in the importer's directory. */
@@ -104,6 +111,7 @@ export function drive(text: string, file: string, readText: ReadText, createKern
   const primitives = new Map<string, Value>();
   const records: DrivenRecord[] = [];
   const findings: DriveFinding[] = [];
+  const warnings: DriveWarning[] = [];
   /** Each text emitted or refused, by its file: its record, or undefined where it has a finding. */
   const done = new Map<string, DrivenRecord | undefined>();
   /** The texts being emitted, outermost first: an import of one of them is a cycle. */
@@ -175,6 +183,7 @@ export function drive(text: string, file: string, readText: ReadText, createKern
         for (const f of e.findings) findings.push({ file: at, at: f.at, kind: f.kind, message: f.message });
         return undefined;
       }
+      for (const w of e.warnings) warnings.push({ file: at, at: w.at, message: w.message });
       const record: DrivenRecord = { file: at, program: e.program, identity: identityOf(e.program, at), forms: e.forms };
       records.push(record);
       return record;
@@ -199,5 +208,5 @@ export function drive(text: string, file: string, readText: ReadText, createKern
   const main = visit(text, file);
   if (findings.length > 0 || main === undefined) return { ok: false, findings };
   // Each text once, in the order emitted: an imported text before every text that imports it, the main text last.
-  return { ok: true, records };
+  return { ok: true, records, warnings };
 }

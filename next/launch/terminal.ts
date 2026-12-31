@@ -121,7 +121,7 @@ import { pathToFileURL } from "url";
 import type { CreateKernel } from "../kernel/interface.js";
 import { shipped } from "../prims/index.js";
 import { resolve, type Settings } from "../tools/configuration.js";
-import type { CheckSettings } from "./checks.js";
+import type { CheckSettings, Finding } from "./checks.js";
 import { DEFAULT_LANGUAGE, languageFinding, type Language } from "./language.js";
 import { describe, launch, type Configuration, type ConfigurationSource, type LaunchEnd, type LaunchOutcome, type Target } from "./launcher.js";
 import { output } from "./output.js";
@@ -308,8 +308,10 @@ export async function runOnTerminal(program: unknown, resolved: TerminalConfigur
  * is one: on any end but completed, except under a test phase whose load
  * completed. It writes that line itself nowhere and exits nowhere, so an
  * entry may show more of the outcome after it (next/launch/allegro.ts).
+ * `read` is the findings of reading the program's texts, which a check
+ * reports with its own (`shippedChecks`).
  */
-export async function launchOnTerminal(program: unknown, resolved: TerminalConfiguration, imports: readonly unknown[] = []): Promise<{ readonly outcome: LaunchOutcome; readonly code: number; readonly endLine?: string }> {
+export async function launchOnTerminal(program: unknown, resolved: TerminalConfiguration, imports: readonly unknown[] = [], read: readonly Finding[] = []): Promise<{ readonly outcome: LaunchOutcome; readonly code: number; readonly endLine?: string }> {
   const createKernel = await kernelFactory();
   const reported = terminalReport();
   const testing = resolved.configuration.phases?.some((p) => p.test === true) === true;
@@ -321,7 +323,7 @@ export async function launchOnTerminal(program: unknown, resolved: TerminalConfi
     configuration: resolved.configuration,
     sources: resolved.sources,
     target: testing ? testTarget(reported.sink) : runTarget(reported.sink),
-    checks: shippedChecks(resolved.check, shippedSource),
+    checks: shippedChecks(resolved.check, shippedSource, read),
     // The check's findings, to the sink when the check is over, before a run's or the tests' own messages.
     onFindings: (findings) => {
       for (const f of findings) reported.sink.message(findingMessage(f));

@@ -76,7 +76,7 @@ export interface EngineFinding {
 
 /** What a reading gives: the records in the order they are loaded, the text's last; or the findings. The steps are the reading kernel's. */
 export type EngineReading =
-  | { readonly ok: true; readonly records: readonly EngineRecord[]; readonly steps: number }
+  | { readonly ok: true; readonly records: readonly EngineRecord[]; readonly warnings: readonly EngineFinding[]; readonly steps: number }
   | { readonly ok: false; readonly findings: readonly EngineFinding[]; readonly steps: number };
 
 /** One line for a finding, for a person: `file:line:column: message`, as the driver's are written, or `file: message` where it has no place. */
@@ -151,5 +151,5 @@ export function readByEngine(file: string, readText: ReadText, notation: Notatio
     records.push({ identity, program, made: m !== undefined });
   };
   give(loaded.identity);
-  return { ok: true, records, steps };
+  return { ok: true, records, warnings: loaded.warnings.map((line) => findingOf(line, [file, ...read])), steps };
 }

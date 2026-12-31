@@ -1311,22 +1311,24 @@
   effect gives, and how an order among effects is declared. What
   stands today: `x <- e` starts `e` at its line. Done when both are
   ruled, or the item is struck.
-- [ ] **B-240** (a binding nothing reads is reported) · L1 ·
+- [x] **B-240** (a binding nothing reads is reported) · L1 ·
   T-tooling · Filed 2026-12-30, ruled by the maintainer the same
-  day in two parts.
-  - **Built:** a binding of a block inside a function that no other
-    line of the block uses is refused, by both readers
+  day in two parts, done 2026-12-30.
+  - A binding of a block inside a function that no other line of
+    the block uses is refused, by both readers
     (`next/bootstrap/reader.ts`, `next/ext/lib/meaning.alg`).
-  - **Not built:** a warning for a binding of a module that nothing
-    reads and whose value performs an effect. It needs a way to
-    tell that a value performs an effect, and a finding that warns
-    where the readers' findings all refuse. The kernel's own list
-    of bindings nothing read (`Untouched` of
-    `next/kernel/interface.ts`) does not serve: it is gathered in a
-    run, so a binding read in a branch not taken is listed.
+  - A binding of a module that nothing in its text reads and whose
+    value uses a capability is a finding of level `warning`, which a
+    check reports. Both readers give it (`unreadEffects` of
+    `next/bootstrap/emit.ts`, `unread_effects` of
+    `next/ext/lib/meaning.alg`); `next/launch/checks.ts` reports it.
 
-  Done when the warning is given and a test holds one binding
-  warned of and one not.
+  The warning rests on what the text says. The kernel's own list of
+  bindings nothing read (`Untouched` of `next/kernel/interface.ts`)
+  does not serve: it is gathered in a run, so a binding read in a
+  branch not taken is listed. A value counts as using a capability
+  where it names one, itself or through the module's bindings,
+  functions and imports: a function named and never called counts.
 - [ ] **B-233** (`createCore` split) · L0 · Filed 2026-12-28.
   `createCore` of `next/kernel/core.ts` is 1,907 lines, the longest
   function. It was held while `majodali/allegro-optimize` changed

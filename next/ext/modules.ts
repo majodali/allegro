@@ -41,6 +41,8 @@ const HOST = [
   "export description(m) => m.description",
   'export summary(m) => if is_failure(m) then "refused" ++ lines(m.findings, 0) else "keys " ++ int.text(m.keys) ++ declared(m.declares, 0)',
   'lines(f, i) => if i == count(f) then "" else "\\n" ++ f[i].message ++ lines(f, i + 1)',
+  'export warnings(m) => warned(m.warnings, 0)',
+  'warned(w, i) => if i == count(w) then "" else "\\n" ++ int.text(w[i].at.start.line) ++ ":" ++ int.text(w[i].at.start.column) ++ ": " ++ w[i].message ++ warned(w, i + 1)',
   'declared(d, i) => if i == count(d) then "" else "\\n" ++ d[i].role ++ " " ++ d[i].name ++ (if count(d[i]) == 3 then " " ++ d[i].identity else "") ++ declared(d, i + 1)',
   'export reading(a) => if is_failure(a) then "no reading at " ++ int.text(a.at) else if count(a.readings.t) > 0 then "two readings" else "read"',
   "",
@@ -58,6 +60,12 @@ export type Emitted = { identity: string } | { refused: string[] };
  */
 export interface ComparedModule {
   readonly file: string;
+  /**
+   * The warnings the bootstrap gives the text, each `line:column: message`, where both give a module.
+   * `warned` is the first warning one emitter gives and the other does not, where there is one.
+   */
+  readonly warnings: readonly string[];
+  readonly warned?: string;
   readonly bootstrap: Emitted;
   readonly engine: Emitted;
   readonly same: boolean;
@@ -163,6 +171,7 @@ export function comparedModules(files: readonly { file: string; text: string }[]
       ? { identity: driven.records[driven.records.length - 1].identity }
       : { refused: driven.findings.filter((f) => f.file === file).map((f) => f.message).sort() };
     let described: Value | undefined;
+    let engineWarnings: string[] = [];
     const emittedByEngine = (): Emitted => {
       const parsed = call("tree_of", k.bits(encoder.encode(source)), k.bits(encoder.encode(file)));
       const how = said(call("reading", parsed));
@@ -197,6 +206,7 @@ export function comparedModules(files: readonly { file: string; text: string }[]
         const [role, name, identity] = l.split(" ");
         return (identity === undefined ? { role, name } : { role, name, identity }) as Declaration;
       });
+      engineWarnings = said(call("warnings", m)).split("\n").slice(1);
       described = call("description", m);
       const built = k.evaluate(k.expression(k.kernelPrimitive("build"), [described, k.structure([])]), { steps: 500_000_000 });
       if (built.refuted || k.kind(k.current(built.value)) !== "composed-function") return { refused: [`the kernel does not build the description: ${k.reasonOf(built.value) ?? "it gives no function"}`] };
@@ -226,8 +236,15 @@ export function comparedModules(files: readonly { file: string; text: string }[]
       const only = [...[...theirs].filter((x) => !mine.has(x)).map((x) => `the bootstrap alone places ${x}`), ...[...mine].filter((x) => !theirs.has(x)).map((x) => `the meaning rules alone place ${x}`)];
       if (only.length > 0) places = `${only[0]} (${only.length} in all, of ${theirs.size} and ${mine.size})`;
     }
-    const same = both || ("identity" in bootstrap && "identity" in engine && bootstrap.identity === engine.identity && places === undefined);
-    return { file, bootstrap, engine, same, worded: both ? worded : same, placed, ...(places === undefined ? {} : { places }) };
+    // Where both give a module, the warnings: each emitter's that the other has not.
+    const warnings = driven.ok ? driven.warnings.filter((w) => w.file === file).map((w) => `${w.at.line}:${w.at.column}: ${w.message}`) : [];
+    let warned: string | undefined;
+    if (driven.ok && "identity" in engine) {
+      const only = [...warnings.filter((x) => !engineWarnings.includes(x)).map((x) => `the bootstrap alone warns ${x}`), ...engineWarnings.filter((x) => !warnings.includes(x)).map((x) => `the meaning rules alone warn ${x}`)];
+      if (only.length > 0) warned = only[0];
+    }
+    const same = both || ("identity" in bootstrap && "identity" in engine && bootstrap.identity === engine.identity && places === undefined && warned === undefined);
+    return { file, bootstrap, engine, same, worded: both ? worded : same, placed, warnings, ...(places === undefined ? {} : { places }), ...(warned === undefined ? {} : { warned }) };
   });
   return { each, steps: steps() };
 }

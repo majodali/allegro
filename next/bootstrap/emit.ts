@@ -160,7 +160,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { lineStarts, locationAt, read, type Expr, type Header, type Item, type Module, type Name, type Place } from "./reader.js";
+import { freeNames, freeOfItem, lineStarts, locationAt, read, type Expr, type Header, type Item, type Module, type Name, type Place } from "./reader.js";
 import type { Place as WrittenAt } from "../kernel/interface.js";
 import { check2, encode, SAVED_PROGRAM_FORMAT, SAVED_PROGRAM_VERSION_2, type Declared, type Need, type Node, type Ref, type SavedProgram } from "../kernel/saved-program.js";
 import { shippedByName } from "../prims/index.js";
@@ -399,8 +399,82 @@ export function withheldReason(name: string): string {
   return `the capability ${name} was withheld by the importing module`;
 }
 
+/**
+ * Something in a text that does not refuse it and that a check reports at
+ * level `warning` (next/launch/checks.ts): where it is, and what it says.
+ */
+export interface Warning {
+  readonly at: Place;
+  readonly message: string;
+}
+
+/**
+ * The bindings of a module that nothing in its text reads and whose value
+ * uses a capability: one warning for each, at the name.
+ *
+ * A binding's value is evaluated when something needs it. So where no
+ * other line of the text uses the name, the text never evaluates the
+ * value, and what it would do with a capability is done only where another
+ * module reads the name.
+ *
+ * Looked at: a binding `x = e` of the module, not marked `export`. Not
+ * looked at: a function, whose body is evaluated by a call; `x <- e`,
+ * started at its line; a binding inside a block, which is refused where
+ * nothing reads it (next/bootstrap/reader.ts).
+ *
+ * A value uses a capability where it names one the module declares, or an
+ * imported module that declares one the import does not withhold, itself
+ * or through the bindings and functions of the module it names. That is
+ * what the text says, and more than an evaluation would do: a function
+ * named and never called counts.
+ *
+ * The same rule as `unread_effects` of next/ext/lib/meaning.alg.
+ */
+export function unreadEffects(module: Module, imports: Imports): Warning[] {
+  /** The capability a header name stands for: its own, or the first an imported module declares that the import leaves it. */
+  const capabilityOf = new Map<string, string>();
+  for (const h of module.headers) {
+    if (h.k === "capability") capabilityOf.set(h.name.name, h.name.name);
+    if (h.k !== "import") continue;
+    const withheld = new Set(h.without.map((n) => n.name));
+    const d = imports.get(h.name.name)?.declares.find((x) => x.role === "capability" && !withheld.has(x.name));
+    if (d !== undefined) capabilityOf.set(h.name.name, d.name);
+  }
+  if (capabilityOf.size === 0) return [];
+  /** What each binding and function of the module uses, and every name a line other than its own uses. */
+  const uses = new Map<string, Set<string>>();
+  const read = new Set<string>();
+  for (const it of module.items) {
+    const used = freeOfItem(it);
+    if (it.k === "binding" || it.k === "function") uses.set(it.name.name, used);
+    for (const n of used) if (it.k === "statement" || n !== it.name.name) read.add(n);
+  }
+  for (const h of module.headers) for (const p of h.with) freeNames(p.value, read);
+  const out: Warning[] = [];
+  for (const it of module.items) {
+    if (it.k !== "binding" || it.exported || read.has(it.name.name)) continue;
+    const seen = new Set<string>();
+    const todo = [...(uses.get(it.name.name) ?? [])];
+    let capability: string | undefined;
+    while (todo.length > 0 && capability === undefined) {
+      const n = todo.shift() as string;
+      if (seen.has(n)) continue;
+      seen.add(n);
+      capability = capabilityOf.get(n);
+      todo.push(...(uses.get(n) ?? []));
+    }
+    if (capability !== undefined) out.push({ at: it.name.at, message: unreadEffectMessage(it.name.name, capability) });
+  }
+  return out;
+}
+
+/** What the warning of a binding nothing reads says. */
+export function unreadEffectMessage(name: string, capability: string): string {
+  return `nothing in this text reads the name ${name}, so the text never evaluates its value, which uses the capability ${capability}`;
+}
+
 export type EmitResult =
-  | { readonly ok: true; readonly program: SavedProgram; readonly forms: readonly FormId[] }
+  | { readonly ok: true; readonly program: SavedProgram; readonly forms: readonly FormId[]; readonly warnings: readonly Warning[] }
   | { readonly ok: false; readonly findings: readonly Finding[]; readonly forms: readonly FormId[] };
 
 /** The name a text emitted with no file is given: in a finding's line for a person, and as the source of every place in its record. */
@@ -969,7 +1043,7 @@ export function emitModule(module: Module, imports: Imports = new Map(), source:
   };
   const problems = check2(program);
   if (problems.length > 0) throw new Error(`the emitter wrote a record that does not check: ${problems.join("; ")}`);
-  return { ok: true, program, forms: used };
+  return { ok: true, program, forms: used, warnings: unreadEffects(module, imports) };
 }
 
 /** Reads a text and emits it, with the declarations and identity of each module it imports. */

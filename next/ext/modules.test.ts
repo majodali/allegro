@@ -53,7 +53,8 @@ const PART = [
 const FILES = ALL ? texts("next") : PART;
 let emitted: ComparedModule[] | undefined;
 const all = (): ComparedModule[] => (emitted ??= comparedModules(FILES.map((file) => ({ file, text: fs.readFileSync(file, "utf8") }))).each);
-const told = (c: ComparedModule): string => `bootstrap: ${shownEmitted(c.bootstrap)}\nengine:    ${shownEmitted(c.engine)}${c.places === undefined ? "" : `\nplaces:    ${c.places}`}`;
+const told = (c: ComparedModule): string =>
+  `bootstrap: ${shownEmitted(c.bootstrap)}\nengine:    ${shownEmitted(c.engine)}${c.places === undefined ? "" : `\nplaces:    ${c.places}`}${c.warned === undefined ? "" : `\nwarnings:  ${c.warned}`}`;
 
 FILES.forEach((file, i) =>
   test(`${file}: the bootstrap and the meaning rules give the same module by identity, or both refuse the text`, () => {
@@ -128,6 +129,34 @@ test("a binding above `x <- e` that uses x is no finding: both emitters give the
   assert.ok(own.same && "identity" in own.engine, told(own));
 });
 
+// A warning does not refuse a text: both emitters give the module, and the same warnings, each at its place.
+const unreadEffect = (name: string, capability: string): string => `nothing in this text reads the name ${name}, so the text never evaluates its value, which uses the capability ${capability}`;
+const WARNED: readonly (readonly [string, string, readonly string[]])[] = [
+  ["a binding of the module that nothing reads and that uses a capability", 'capability output\nx = output.write("a")\noutput.write("b")\n', [`2:1: ${unreadEffect("x", "output")}`]],
+  [
+    "a capability used through a function of the module and through a binding: the one nothing reads",
+    'capability output\nshow(t) => output.write(t)\ninner = show("a")\nouter = inner\noutput.write("b")\n',
+    [`4:1: ${unreadEffect("outer", "output")}`],
+  ],
+  ["a capability an imported module declares", 'capability output\nimport library with name: "a"\nx = library.greet()\noutput.write("b")\n', [`3:1: ${unreadEffect("x", "output")}`]],
+  ["an import that withholds the capability uses none", 'import library with name: "a" without output\nx = library.greet()\n1\n', []],
+  [
+    "a binding a line reads, one marked export, a function, x <- e and a value that uses no capability",
+    'capability output\nread = output.write("a")\nexport marked = output.write("b")\nf() => output.write("c")\nstarted <- output.write("d")\nplain = 1 + 1\noutput.write(read)\n',
+    [],
+  ],
+  ["a binding only its own value reads", 'capability output\nx = first(output.write("a"), x)\noutput.write("b")\n', [`2:1: ${unreadEffect("x", "output")}`]],
+  ["a module that declares no capability", "x = 1\ny = 2\n3\n", []],
+];
+let warned: ComparedModule[] | undefined;
+WARNED.forEach(([what, , warnings], i) =>
+  test(`${what}: both emitters give the module, and ${warnings.length === 0 ? "no warning" : "the same warning"}`, () => {
+    const c = (warned ??= comparedModules(WARNED.map(([, text], n) => ({ file: `warned/${n}.alg`, text })), reader).each)[i];
+    assert.ok(c.same && "identity" in c.engine, told(c));
+    assert.deepEqual(c.warnings, warnings);
+  }),
+);
+
 // Texts the bootstrap's reader refuses in words of its own, for a form that is not Allegretto's. The engine reads no
 // such form, and says where its reading stopped. `use` it reads as a line that asks for a change of the grammar,
 // and this comparison begins its readings with no one to take a change. `use` is tested where it is read,
@@ -167,7 +196,7 @@ test("the engine is ahead of the bootstrap only where the bootstrap refused noth
   assert.ok("identity" in c.engine && !engineAhead(c));
   const made = { identity: "sha256:0" } as ComparedModule["engine"];
   const refused = (...why: string[]) => ({ refused: why }) as ComparedModule["bootstrap"];
-  const one = (bootstrap: ComparedModule["bootstrap"], engine: ComparedModule["engine"], same = false): ComparedModule => ({ file: "x.alg", bootstrap, engine, same, worded: false, placed: 0 });
+  const one = (bootstrap: ComparedModule["bootstrap"], engine: ComparedModule["engine"], same = false): ComparedModule => ({ file: "x.alg", bootstrap, engine, same, worded: false, placed: 0, warnings: [] });
   assert.ok(engineAhead(one(refused("the name register is bound nowhere in the text"), made)));
   // Another name, or another refusal beside it, is a difference.
   assert.ok(!engineAhead(one(refused("the name registered is bound nowhere in the text"), made)));

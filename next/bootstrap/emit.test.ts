@@ -870,6 +870,25 @@ test("every form of the table is written by some text of this file", () => {
   assert.deepEqual(missing, []);
 });
 
+test("a binding of the module that nothing reads and that uses a capability is a warning at its name: the text is emitted", () => {
+  const r = emit('capability output\nshow(t) => output.write(t)\nx = show("a")\nkept = 1\noutput.write("b")');
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  assert.deepEqual(
+    r.warnings.map((w) => [w.at.line, w.at.column, w.message]),
+    [[3, 1, "nothing in this text reads the name x, so the text never evaluates its value, which uses the capability output"]],
+  );
+  // The capability an imported module declares, unless the import withholds it.
+  const library: Imports = new Map([["library", { declares: [{ role: "capability", name: "output" }], identity: `sha256:${"0".repeat(64)}` }]]);
+  const through = emit("capability output\nimport library\nx = library.greet()\n1", library);
+  assert.deepEqual(through.ok ? through.warnings.map((w) => w.at.line) : through.findings, [3]);
+  const withheld = emit("import library without output\nx = library.greet()\n1", library);
+  assert.deepEqual(withheld.ok ? withheld.warnings : withheld.findings, []);
+  // No warning: a line reads it; it is marked export; a function; x <- e; a value that uses no capability.
+  const none = emit('capability output\nread = output.write("a")\nexport marked = output.write("b")\nf() => output.write("c")\nstarted <- output.write("d")\nplain = 1 + 1\noutput.write(read)');
+  assert.deepEqual(none.ok ? none.warnings : none.findings, []);
+});
+
 test("every finding of a text is given, each at its place, and the forms it uses are listed", () => {
   const r = emit("capability output\nx = 1\nx = 2\noutput.write(y + 1 == 2)");
   assert.equal(r.ok, false);

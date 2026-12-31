@@ -168,6 +168,15 @@ would never be evaluated, and an effect written in it would not happen.
 A name bound with `<-` is not one: it is started at its line. A module's
 own bindings are not looked at: another module may read them.
 
+A binding of the module that nothing in its text reads, that is not
+marked `export`, and whose value uses a capability does not refuse the
+text: a check reports it, as a finding of level `warning`. The text never
+evaluates such a value, so what it would do with the capability is done
+only where another module reads the name. A value uses a capability
+where it names one the module declares, or an imported module that
+declares one the import does not withhold, itself or through the
+module's bindings and functions.
+
 A block's statements are started in written order, and the block's value
 is its last statement's. A statement does not wait for the one before it
 to be over, and the block gives its value as soon as its last

@@ -75,6 +75,17 @@ test("allegro check: the modules' lines on stdout; a claim refuted in a function
     ]);
   }));
 
+test("allegro check warns of a binding nothing reads that uses a capability, in the text and in one it imports; allegro run does not", () =>
+  withTexts({ unread: 'capability output\nimport other\nx = output.write("lost")\noutput.write(other.kept)\n', other: 'capability output\ny = output.write("lost too")\nexport kept = "kept"\n' }, (file) => {
+    const said = (f: string, line: number, name: string) => `${f}:${line}:1: warning: nothing in this text reads the name ${name}, so the text never evaluates its value, which uses the capability output\n`;
+    assert.deepEqual(seen(allegro(["check", file("unread")])), [
+      `undecided   ${file("unread")}   1 claim: 1 waiting\n`,
+      said(file("other"), 2, "y") + said(file("unread"), 3, "x"),
+      0,
+    ]);
+    assert.deepEqual(seen(allegro(["run", file("unread")])), ["kept\n", "", 0]);
+  }));
+
 test("allegro check completes with a claim that waits: the module is undecided, and the claim counted waiting", () =>
   withTexts({ waits: WAITS }, (file) => {
     assert.deepEqual(seen(allegro(["check", file("waits")])), [`undecided   ${file("waits")}   1 claim: 1 waiting\n`, "", 0]);

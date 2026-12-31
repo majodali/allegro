@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as fs from "fs";
 import * as path from "path";
-import { CHECK_DEFAULTS, CHECK_NAMES, CHECK_SETTINGS, checkFinding, findingMessage, shippedChecks, shippedSource } from "./checks.js";
+import { CHECK_DEFAULTS, CHECK_NAMES, CHECK_SETTINGS, checkFinding, findingMessage, shippedChecks, shippedSource, warningsOfReading } from "./checks.js";
 import type { ClaimResult, LaunchResult, UntouchedData } from "./launcher.js";
 import { messageLine } from "./report.js";
 
@@ -110,6 +110,19 @@ test("a claim in both lists is reported once: refuted in either, or waiting in e
   assert.deepEqual(lines(waitingInBoth, { waiting: "note" }), ["m.alg:4:1: note: a claim of the program as written waits: the check could not decide it"]);
   // Refuted in one and waiting in the other: the error alone.
   assert.deepEqual(lines(result([claim("waiting", 6)], [claim("refuted", 6)]), { waiting: "error" }), ["m.alg:6:1: error: a claim of the broader analysis is refuted"]);
+});
+
+test("the warnings of reading the program's texts are findings of level warning, reported after every other", () => {
+  const read = warningsOfReading([{ file: "project/main.alg", at: { line: 2, column: 1 }, message: "nothing reads it" }, { file: "project/other.alg", message: "no place" }]);
+  assert.deepEqual(read, [
+    { level: "warning", text: "nothing reads it", file: "project/main.alg", line: 2, column: 1 },
+    { level: "warning", text: "no place", file: "project/other.alg" },
+  ]);
+  const refuted = result([claim("refuted", 1)]);
+  assert.deepEqual(shippedChecks({}, undefined, read).findings(refuted).map((f) => f.level), ["error", "warning", "warning"]);
+  assert.deepEqual(shippedChecks({}, undefined, read).findings(result([])), read);
+  // With none handed there is none.
+  assert.deepEqual(shippedChecks().findings(result([])), []);
 });
 
 test("a name or a value that is none of the settings' is a finding, which says who set it", () => {

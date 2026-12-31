@@ -78,6 +78,23 @@ test("a text beside the program that it imports gives its record too, made by th
   assert.deepEqual([outcome.end.kind, outcome.lines], ["completed", ["8", "abab"]], JSON.stringify(outcome.end));
 });
 
+test("a binding of a text of the standard language that nothing reads and that prints is a warning; the text is read, and the lines it is handed give none", () => {
+  const warned = (text: string) => {
+    const r = readByEngine("reader/main.alg", texts({ "reader/main.alg": text }));
+    return r.ok ? r.warnings : r.findings;
+  };
+  const message = (name: string) => `nothing in this text reads the name ${name}, so the text never evaluates its value, which uses the capability output`;
+  assert.deepEqual(warned('x = print("hi")\ny = [print("a"), 2]\nprint("end")\n'), [
+    { file: "reader/main.alg", at: { line: 1, column: 1 }, message: message("x") },
+    { file: "reader/main.alg", at: { line: 2, column: 1 }, message: message("y") },
+  ]);
+  // A line reads it; it has a type, so it is started at its line; it is marked export; its value prints nothing.
+  assert.deepEqual(warned('x = print("hi")\nprint(x)\n'), []);
+  assert.deepEqual(warned('k: String = print("hi")\nprint("end")\n'), []);
+  assert.deepEqual(warned('export q = print("q")\nprint("end")\n'), []);
+  assert.deepEqual(warned("limit = 3\nw = limit + 1\nprint(1)\n"), []);
+});
+
 test("a refused text gives findings, each with its file, written as the driver's are on the command line", () => {
   const free = readByEngine("reader/free.alg", texts({ "reader/free.alg": "print(zork)\n" }));
   assert.ok(!free.ok);
