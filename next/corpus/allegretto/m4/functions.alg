@@ -20,6 +20,8 @@
 // realises: pin:tests/functions.alg#15
 // realises: pin:tests/functions.alg#16
 // realises: pin:tests/functions.alg#17
+// realises: test:grammar2-language:grammar2/std: functions.alg runs end-to-end
+// realises: test:types-core:file: functions.alg
 // end: completed
 // Allegro Standard - Functions and Closures
 // Tests function features with the type system active.

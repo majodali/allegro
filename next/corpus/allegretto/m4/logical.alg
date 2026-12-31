@@ -22,6 +22,7 @@
 // realises: pin:tests/logical.alg#17
 // realises: pin:tests/logical.alg#18
 // realises: pin:tests/logical.alg#19
+// realises: test:types-core:file: logical.alg
 // end: completed
 // Allegro Standard - Logical Operators
 // Tests &&, ||, ! with short-circuit semantics.

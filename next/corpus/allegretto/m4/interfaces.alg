@@ -11,6 +11,7 @@
 // realises: pin:tests/interfaces.alg#6
 // realises: pin:tests/interfaces.alg#7
 // realises: pin:tests/interfaces.alg#8
+// realises: test:grammar2-language:grammar2/std: interfaces.alg runs end-to-end
 // end: completed
 // Interface tests — C5.2c (D30): conformance is DECLARED, not accidental.
 // An interface check is symbol-identity membership: a type conforms by

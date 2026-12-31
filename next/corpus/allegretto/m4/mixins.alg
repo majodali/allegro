@@ -11,6 +11,7 @@
 // realises: pin:tests/mixins.alg#6
 // realises: pin:tests/mixins.alg#7
 // realises: pin:tests/mixins.alg#8
+// realises: test:grammar2-language:grammar2/std: mixins.alg runs end-to-end
 // end: completed
 // Method-member tests (C6.1b: the mixin surface is `define` — method-valued
 // spec entries add implementations; reusable mixins are BUNDLE types drawn

@@ -15,6 +15,8 @@
 // realises: pin:tests/types.alg#10
 // realises: pin:tests/types.alg#11
 // realises: pin:tests/types.alg#12
+// realises: test:grammar2-language:grammar2/std: types.alg runs end-to-end
+// realises: test:types-core:file: types.alg
 // end: completed
 // Allegro Standard - Type System Tests
 // Tests typed literals, type-directed dispatch, and type propagation.

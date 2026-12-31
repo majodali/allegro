@@ -118,6 +118,15 @@ test("a text with a part in braces marks one of six bytes: any other is a findin
   assert.match(r.findings[0], /a text marks a byte that is none of the six/, told(r));
 });
 
+test("a text with no part in braces may mark a brace: it is read with the brace, and every other text with no part is Allegretto's", () => {
+  const r = inStandard('capability output\noutput.write("\\{literal\\}")\noutput.write("use \\{braces\\} \\" \\\\")\noutput.write("plain")\n');
+  assert.deepEqual([r.lines, r.findings], [["{literal}", 'use {braces} " \\', "plain"], []], told(r));
+  // A byte that is none of the six is a finding here too.
+  const other = inStandard('capability output\noutput.write("\\{ \\q")\n');
+  assert.equal(other.findings.length, 1, told(other));
+  assert.match(other.findings[0], /a text marks a byte that is none of the six/, told(other));
+});
+
 test("`error e` and `F of v` take one operand, as a sign before an operand does", () => {
   // `error "a" ++ "b"` raises "a" and then joins: Error has no such method. `type of 1 == standard.Int` compares a type.
   const joined = inStandard('capability output\noutput.write(error of (error "a" ++ "b"))\n');

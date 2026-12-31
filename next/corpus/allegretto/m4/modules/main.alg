@@ -8,6 +8,7 @@
 // realises: pin:tests/modules.alg#2
 // realises: pin:tests/modules.alg#3
 // realises: pin:tests/modules.alg#4
+// realises: test:types-core:file: modules.alg
 // end: completed
 // Allegro Standard - Module / Import Tests
 // Tests import syntax and dot access on imported modules.

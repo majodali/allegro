@@ -11,6 +11,8 @@
 // realises: pin:tests/type-annotations.alg#6
 // realises: pin:tests/type-annotations.alg#7
 // realises: pin:tests/type-annotations.alg#8
+// realises: test:grammar2-language:grammar2/std: type-annotations.alg runs end-to-end
+// realises: test:types-core:file: type-annotations.alg
 // end: completed
 // Allegro Standard - Type Annotation Tests
 
