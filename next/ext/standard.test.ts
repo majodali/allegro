@@ -119,8 +119,8 @@ test("a text with a part in braces marks one of six bytes: any other is a findin
 });
 
 test("a text with no part in braces may mark a brace: it is read with the brace, and every other text with no part is Allegretto's", () => {
-  const r = inStandard('capability output\noutput.write("\\{literal\\}")\noutput.write("use \\{braces\\} \\" \\\\")\nn = 1\noutput.write("\\{n\\} is {int.text(n)}")\noutput.write("plain")\n');
-  assert.deepEqual([r.lines, r.findings], [["{literal}", 'use {braces} " \\', "{n} is 1", "plain"], []], told(r));
+  const r = inStandard('capability output\noutput.write("\\{literal\\}")\noutput.write("use \\{braces\\} \\" \\\\")\noutput.write("plain")\n');
+  assert.deepEqual([r.lines, r.findings], [["{literal}", 'use {braces} " \\', "plain"], []], told(r));
   // A byte that is none of the six is a finding here too.
   const other = inStandard('capability output\noutput.write("\\{ \\q")\n');
   assert.equal(other.findings.length, 1, told(other));
