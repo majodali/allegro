@@ -56,7 +56,8 @@ held(have, a, at) => at >= 0 && agreeing(type_in(members.nth(have, at)), type_in
 // enough. The type asked is conformed to as it is written: an interface by drawing it, a loose one by names
 // and types again.
 has_each(have, asked, i) => i == members.size(asked) || has_one(members.named(have, members.base_of(asked, i), 0), members.nth(asked, i)) && has_each(have, asked, i + 1)
-has_one(e, a) => count(e) > 0 && of_one_type(e, a)
+// A private member is no member to the code that asks.
+has_one(e, a) => count(e) > 0 && e.kind != `private && of_one_type(e, a)
 of_one_type(e, a) => e.kind == `computed || a.kind == `computed || agreeing(type_in(e), type_in(a), e.kind != `field)
 type_in(e) => if e.kind == `method then type_of(e.f) else e.type
 // A method's first parameter is the value, and its type is not compared: an override takes its own type.

@@ -14,6 +14,10 @@
 //                                           `shown`), which a type that draws this one does not receive
 //   {kind: `computed, get}                  `get` is a function of the value, applied when the member is read
 //   {kind: `constraint, f, symbols}         a function that holds of every value of the type
+//   {kind: `private, field, symbols}        a private member: its name, and whether it is a field. What it
+//                                           is, a type or a function, is held under the key of the module
+//                                           that defines the type, and a type that draws this one does not
+//                                           receive it
 //
 // `symbols` holds the member's symbols: one for the type that introduced it under its base name, and more
 // where a type combined members drawn from several types into one. A computed member has none.
@@ -33,10 +37,11 @@ export declared_of(t, symbols) => {kind: `declared, type: t, symbols: symbols}
 export method_of(f, symbols, given) => {kind: `method, f: f, symbols: symbols, given: given}
 export computed_of(get) => {kind: `computed, get: get}
 export constraint_of(f, symbols) => {kind: `constraint, f: f, symbols: symbols}
+export private_of(field, symbols) => {kind: `private, field: field, symbols: symbols}
 // Whether a type that draws the member's type receives it.
 export drawable(e) => e.kind == `field || e.kind == `declared || e.kind == `constraint || e.kind == `method && e.given
 // The record with other symbols.
-export with_symbols(e, symbols) => if e.kind == `method then method_of(e.f, symbols, e.given) else if e.kind == `constraint then constraint_of(e.f, symbols) else {kind: e.kind, type: e.type, symbols: symbols}
+export with_symbols(e, symbols) => if e.kind == `private then private_of(e.field, symbols) else if e.kind == `method then method_of(e.f, symbols, e.given) else if e.kind == `constraint then constraint_of(e.f, symbols) else {kind: e.kind, type: e.type, symbols: symbols}
 
 // ---- Reading ----
 export empty = {}

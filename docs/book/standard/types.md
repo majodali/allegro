@@ -132,6 +132,7 @@ reads. No other module reads its layout.
 | method | `{kind, f, symbols, given}` | a function of the value and then its arguments |
 | computed | `{kind, get}` | `get` is a function of the value, applied when the member is read |
 | constraint | `{kind, f, symbols}` | a function that holds of every value of the type |
+| private | `{kind, field, symbols}` | a private member: its name, and whether it is a field (section 5) |
 
 `given` is false of the four methods written in for a record
 (section 5). A type that draws this one does not receive them.
@@ -227,6 +228,80 @@ kind still. It holds what it drew and the spec's methods. Its
 type with fields that draws such a type refuses, whether the spec
 or another type drawn has the fields: "Type.define draws Int,
 whose values are no structures, into a type with fields".
+
+**Private members.** An entry of the spec written `private(e)` is
+a private member: a field where `e` is a type, a method where it
+is a function.
+
+```
+Vault = Type.define({owner: String, secret: private(Int),
+                     reveal: (self) => self.secret})
+v = Vault("alice", 42)
+v.reveal()        // 42
+v.secret          // refused: secret is private to Vault
+```
+
+- The type's own text reads it: the text between the brackets of
+  the spec. There `p.secret` reads the field, `p.bump()` calls a
+  private method, and a sign whose method is private is applied.
+- Every other text is refused, and the refusal names the member
+  and the type. That holds for a read, a call, a sign, and a
+  pattern that asks the member by name; the last is refused in the
+  type's own text too.
+- `new` takes the private fields among the others, in the order
+  written. `invert` gives the fields that are not private, so a
+  pattern by place passes the private ones over.
+- `shown` writes `…` for them: `Vault(alice, …)`. `eq` compares
+  them.
+- A private member is no member to conformance. A type that draws
+  the type does not receive it, and may not write a member of its
+  name. A private member takes a name that nothing drawn has. One
+  in the spec of an interface asks nothing.
+
+How it is held. Each type with private members has a key of its
+own: the module of the text declares one key for each line that
+defines such a type. A value's private fields are one entry of the
+value under that key, and what each private member is, one entry
+of the type under it. An entry under a key is not counted, has no
+place and is not handed to a primitive function. The type's
+collection of members holds the name alone, so that a refusal can
+say it.
+
+The key is what reads. The type's own text holds its type's key
+and no other, so it does not read the private members of another
+type of the module, though both write the same name. Two types of
+one name defined by two lines have two keys: the text of one reads
+a value of the other and finds no entry under its key.
+
+`private(e)` is read only as an entry of the spec, written out, of
+a type that a line defines: `N = Type.define({…})`. Anywhere else
+`private` is a name bound nowhere. A type that draws a type whose
+values are not structures takes no private member.
+
+Held by, in `next/ext/standard/private.test.ts`: "a private field
+is read by a method of the type's own spec, and a read of it
+written anywhere else refuses and names the type"; "a private
+method is called by the type's own text and refused anywhere
+else"; "a sign whose method is private is applied by the type's
+own text and refused anywhere else"; "a value is made with its
+private fields among the others in the order written, and each is
+claimed of its type"; "what a value shows passes its private
+fields over and marks that it does; two values are equal where the
+private fields are equal too"; "a pattern takes a value apart by
+its fields that are not private; a pattern that asks a private
+member by name refuses, in the type's own text too"; "a private
+member is no member to conformance: a loose type that asks its
+name is not met, and one in the spec of an interface asks
+nothing"; "a type that draws a type does not receive its private
+members, and may not write a member under the name of one"; "a
+constrained type of a type with private members makes its values
+as that type does"; "a type with private members may be defined by
+a line of a block inside a function"; "each type with private
+members has a key of its own: the text of one type does not read
+the private members of another, of another name or of the same";
+"private is refused where it
+is not an entry of the spec a line defines a type with, and where
+it takes no type and no function".
 
 A definition is worked out when the type is first read. A type
 that no line reads refuses nothing.

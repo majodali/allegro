@@ -1339,6 +1339,38 @@
   (`Array`, or a refusal to choose). `[1, 2.5]` is a second case:
   Int widens to Float and is not drawn from it. Done when the rule
   is ruled and built, or the item is struck.
+- [ ] **B-243** (which text is a type's own, beyond its spec) · L2 ·
+  Filed 2027-01-02, from the maintainer's three points of
+  2027-01-01 on private members: (a) members defined outside the
+  text of the spec, as partial classes and separate method
+  definitions are; (b) private members not shared with the other
+  types of the module; (c) access to one instance only. None is a
+  requirement yet; each is common enough that a program or a
+  language extension may want it.
+  - (b) is built: each type with private members has a key of its
+    own (`key_of` of `next/ext/standard/lib/standard.alg`,
+    `docs/book/standard/types.md` §5).
+  - What stands today for the rest: a type's own text is the text
+    between the brackets of its spec, and it reads the private
+    members of any value of the type.
+  - The ruled decision "Who may use a member is a claim about
+    where the access was written" gives the mechanism for (a) and
+    for rules like (c): a key for secrecy, and a claim about where
+    the access was written for the finer rule, on a mark the
+    kernel writes on each part of an expression. No primitive
+    function gives Allegretto code that mark today, so the
+    notation decides by where the text stands.
+  - To settle for (a): a form that marks a text as a type's own.
+    Marking needs the type's key, which the module that defines
+    the type holds; another module marks a text only where it is
+    handed the key. A type is a value and does not change, so a
+    member written later makes a new type or is drawn as a bundle.
+  - To settle for (c): a value has no identity, so no key is made
+    for one instance. The rule can be a rule of the notation: a
+    read is the type's own only where its receiver is the method's
+    first parameter, written as that name.
+  - Done when a case asks for (a) or (c) and it is ruled and
+    built, or the item is struck.
 - [x] **B-240** (a binding nothing reads is reported) · L1 ·
   T-tooling · Filed 2026-12-30, ruled by the maintainer the same
   day in two parts, done 2026-12-30.
