@@ -91,6 +91,19 @@ test("a constrained type of a type with private members makes its values as that
   assert.equal(not.refuted !== undefined, true, told(not));
 });
 
+test("each type with private members has a key of its own: the text of one type does not read the private members of another, of another name or of the same", () => {
+  // Two types of one module that write the same private name. Each reads its own.
+  const TWO = "A = Type.define({secret: private(Int), same: (self, o) => self.secret == o.secret})\nB = Type.define({secret: private(Int), peek: (self, o) => o.secret})\n";
+  const own = standard(`${TWO}print(A(1).same(A(1)))\nprint(B(1).peek(B(5)))\n`);
+  assert.deepEqual([own.findings, own.refuted, own.lines], [[], undefined, ["true", "5"]], told(own));
+  const other = standard(`${TWO}print(B(1).peek(A(2)))\n`);
+  assert.deepEqual([other.findings, other.refuted, other.lines], [[], "secret is private to A", []], told(other));
+  // Two types of one name and one private name, defined by two lines. Their member symbols are spelled
+  // alike, so the name does not tell them apart: the key does, and the read finds no entry under it.
+  const alike = standard("make() =>\n  V = Type.define({secret: private(Int)})\n  V(7)\nV = Type.define({secret: private(Int), peek: (self, o) => o.secret})\nprint(V(1).peek(V(2)))\nprint(V(1).peek(make()))\n");
+  assert.deepEqual([alike.findings, alike.refuted, alike.lines], [[], "the structure has no entry under that key", ["2"]], told(alike));
+});
+
 test("a type with private members may be defined by a line of a block inside a function", () => {
   const r = standard("f() =>\n  V = Type.define({a: private(Int), get: (self) => self.a})\n  V(3).get()\nprint(f())\n");
   assert.deepEqual([r.findings, r.refuted, r.lines], [[], undefined, ["3"]], told(r));

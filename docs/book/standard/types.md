@@ -258,12 +258,20 @@ v.secret          // refused: secret is private to Vault
   name. A private member takes a name that nothing drawn has. One
   in the spec of an interface asks nothing.
 
-How it is held. The module of the text declares one key for the
-purpose. A value's private fields are one entry of the value under
-that key, and what each private member is, one entry of the type
-under it. An entry under a key is not counted, has no place and is
-not handed to a primitive function. The type's collection of
-members holds the name alone, so that a refusal can say it.
+How it is held. Each type with private members has a key of its
+own: the module of the text declares one key for each line that
+defines such a type. A value's private fields are one entry of the
+value under that key, and what each private member is, one entry
+of the type under it. An entry under a key is not counted, has no
+place and is not handed to a primitive function. The type's
+collection of members holds the name alone, so that a refusal can
+say it.
+
+The key is what reads. The type's own text holds its type's key
+and no other, so it does not read the private members of another
+type of the module, though both write the same name. Two types of
+one name defined by two lines have two keys: the text of one reads
+a value of the other and finds no entry under its key.
 
 `private(e)` is read only as an entry of the spec, written out, of
 a type that a line defines: `N = Type.define({…})`. Anywhere else
@@ -288,7 +296,10 @@ nothing"; "a type that draws a type does not receive its private
 members, and may not write a member under the name of one"; "a
 constrained type of a type with private members makes its values
 as that type does"; "a type with private members may be defined by
-a line of a block inside a function"; "private is refused where it
+a line of a block inside a function"; "each type with private
+members has a key of its own: the text of one type does not read
+the private members of another, of another name or of the same";
+"private is refused where it
 is not an entry of the spec a line defines a type with, and where
 it takes no type and no function".
 
