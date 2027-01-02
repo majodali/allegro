@@ -197,8 +197,9 @@ member_from(p, t, name, e) =>
 
 // ---- Private members ----
 // `secret: private(Int)` in the spec of a type a line defines: the member is private. A value's private
-// fields are one entry of the value, keyed by a key of the module that defines the type, and the type's
-// private members are one entry of the type under the same key. So only code that holds the key reads them;
+// fields are one entry of the value, keyed by the type's key, which is one of the keys of the module that
+// defines the type, and the type's private members are one entry of the type under the same key. So only
+// code that holds that key reads them, and the text of another type of the module holds another;
 // a place, a count and a primitive function pass the entry over. The text between the brackets of the spec
 // holds the key: there `p.secret` is own_member(key, T, p, `secret) and a sign whose method is private is
 // own_applied(key, T, sign, args). Every other text reads `p.secret` as member(p, `secret), which refuses.
@@ -216,6 +217,8 @@ export own_applied(k, t, f, args) =>
   if kind(f) == `symbol && count(args) > 0 && holds_private(type_of(args[0]), t, f) then called(get(get(t, k), f).f, args)
   else applied(f, args)
 // Whether a type holds, under a name, the private member the type `t` introduced: one symbol names both.
+// The symbol says which of the two reads is meant and grants nothing: the key is what reads. A type of the
+// same name defined by another line has another key, and the read of its value finds no entry under this one.
 holds_private(have, t, name) => same_private(members.named(have.members, name, 0), members.named(t.members, name, 0))
 same_private(e, own) => count(e) > 0 && count(own) > 0 && e.kind == `private && own.kind == `private && e.symbols[0] == own.symbols[0]
 // The type is asked first: where it is known and the kind is not, the test is decided without the kind.
@@ -664,10 +667,12 @@ is_definition(v) => is_calling(v) && v.fn.name == "applied" && (is_member_of(v.a
 is_where(v) => is_calling(v) && v.fn.name == "applied" && is_calling(v.args[0]) && v.args[0].fn.name == "member" && v.args[0].args[1].name == "where"
 // A definition written with private members. The spec is the first argument, an object written out. Each
 // `private(e)` in it is private_member(key, e), and the text of every entry reads this type's private
-// members with the key. The key is one the module declares for the purpose: the line says `keyed`, and the
-// module is given the header line (`with_private_key`). No text writes the key's name, which holds a space.
-private_key = "private key"
-key_read(at) => read(private_key, at)
+// members with the key. The key is the type's own: one key of the module for each such line, so the text of
+// one type does not hold the key of another. The line says the key's name in `keyed`, and the module is given
+// a header line for each (`with_private_keys`). The name is spelled from the type's name and the place of the
+// line, and holds a space, so no text writes it and no two lines share it.
+key_of(t) => "private key " ++ t.name ++ " " ++ int.text(t.at.start.index)
+key_read(t, at) => read(key_of(t), at)
 spec_written(v) => count(v.args[1].items) > 0 && is_calling(v.args[1].items[0]) && v.args[1].items[0].fn.name == "object" && v.args[1].items[0].args[0].k == `record
 is_private(v) => is_calling(v) && v.fn.name == "applied" && v.args[0].k == `name && v.args[0].name == "private" && count(v.args[1].items) == 1
 has_private(v) => is_definition(v) && spec_written(v) && any_private(v.args[1].items[0].args[0].fields, 0)
@@ -680,23 +685,30 @@ joined_items(a, b, i) => if i == count(b) then a else joined_items(put(a, [], b[
 own_fields(fields, names, t, i, out) =>
   if i == count(fields) then out
   else if fields[i].k != `named then own_fields(fields, names, t, i + 1, put(out, [], fields[i]))
-  else if is_private(fields[i].value) then own_fields(fields, names, t, i + 1, put(out, [], put(fields[i], `value, calling("private_member", [key_read(fields[i].value.at), own_text(fields[i].value.args[1].items[0], names, t)], fields[i].value.at))))
+  else if is_private(fields[i].value) then own_fields(fields, names, t, i + 1, put(out, [], put(fields[i], `value, calling("private_member", [key_read(t, fields[i].value.at), own_text(fields[i].value.args[1].items[0], names, t)], fields[i].value.at))))
   else own_fields(fields, names, t, i + 1, put(out, [], put(fields[i], `value, own_text(fields[i].value, names, t))))
 // The text of an entry, with each read of a private member and each sign that is one made the type's own.
 own_text(v, names, t) =>
   if kind(v) != `structure then v
   else if count(v) == 0 || kind(key(v, 0)) != `symbol || key(v, 0) != `k then own_each(v, names, t, 0, [])
-  else if is_calling(v) && v.fn.name == "member" && v.args[1].k == `symbol && named_among(names, v.args[1].name, 0) then calling("own_member", [key_read(v.at), read(t.name, v.at), own_text(v.args[0], names, t), v.args[1]], v.at)
-  else if is_calling(v) && v.fn.name == "applied" && v.args[0].k == `symbol && named_among(names, v.args[0].name, 0) then calling("own_applied", [key_read(v.at), read(t.name, v.at), v.args[0], own_text(v.args[1], names, t)], v.at)
+  else if is_calling(v) && v.fn.name == "member" && v.args[1].k == `symbol && named_among(names, v.args[1].name, 0) then calling("own_member", [key_read(t, v.at), read(t.name, v.at), own_text(v.args[0], names, t), v.args[1]], v.at)
+  else if is_calling(v) && v.fn.name == "applied" && v.args[0].k == `symbol && named_among(names, v.args[0].name, 0) then calling("own_applied", [key_read(t, v.at), read(t.name, v.at), v.args[0], own_text(v.args[1], names, t)], v.at)
   else own_each(v, names, t, 0, [])
 own_each(v, names, t, i, out) => if i == count(v) then out else own_each(v, names, t, i + 1, put(out, key(v, i), own_text(v[i], names, t)))
 named_among(names, n, i) => i < count(names) && (names[i] == n || named_among(names, n, i + 1))
-// The module of a text that defines a type with private members declares the key.
-with_private_key(tree, at) => if any_keyed(tree.items, 0) then put(tree, `headers, put(tree.headers, [], {header: true, k: `key, name: {name: private_key, at: tree.at}, pairs: [], without: [], at: tree.at})) else tree
-// A line of a block inside a function may be such a definition too, so the lines are looked through.
-any_keyed(v, i) => i < count(v) && (kind(key(v, i)) == `symbol && key(v, i) == `keyed || kind(v[i]) == `structure && any_keyed(v[i], 0) || any_keyed(v, i + 1))
+// The module of a text declares the key of each type it defines with private members. A line of a block
+// inside a function may be such a definition too, so the lines are looked through; where a part was written
+// holds no line.
+with_private_keys(tree, at) => with_keys(tree, keys_in(tree.items, 0, []), 0)
+with_keys(tree, names, i) => if i == count(names) then tree else with_keys(put(tree, `headers, put(tree.headers, [], {header: true, k: `key, name: {name: names[i], at: tree.at}, pairs: [], without: [], at: tree.at})), names, i + 1)
+keys_in(v, i, out) =>
+  if i == count(v) then out
+  else if kind(key(v, i)) == `symbol && key(v, i) == `keyed then keys_in(v, i + 1, if named_among(out, v[i], 0) then out else put(out, [], v[i]))
+  else if kind(key(v, i)) == `symbol && key(v, i) == `at then keys_in(v, i + 1, out)
+  else if kind(v[i]) == `structure then keys_in(v, i + 1, keys_in(v[i], 0, out))
+  else keys_in(v, i + 1, out)
 naming(v, at) =>
-  if v.k == `binding && has_private(v.value) then {header: false, k: `binding, name: v.name, value: calling("type_named", [datum(v.name.name, v.name.at), with_private(v.value, v.name)], at), exported: v.exported, at: v.at, keyed: true}
+  if v.k == `binding && has_private(v.value) then {header: false, k: `binding, name: v.name, value: calling("type_named", [datum(v.name.name, v.name.at), with_private(v.value, v.name)], at), exported: v.exported, at: v.at, keyed: key_of(v.name)}
   else if v.k == `binding && is_where(v.value) then {header: false, k: `binding, name: v.name, value: calling("where_named", [datum(v.name.name, v.name.at), v.value], at), exported: v.exported, at: v.at}
   else if v.k == `binding && is_definition(v.value) then {header: false, k: `binding, name: v.name, value: calling("type_named", [datum(v.name.name, v.name.at), v.value], at), exported: v.exported, at: v.at} else v
 
@@ -713,5 +725,5 @@ export language = [
   change.wrap(`prefixed, form => with_forms(grammar.giving(form, before_operand), before_forms)),
   change.wrap(`taking, form => with_forms(grammar.giving(form, before_operand), taking_forms)),
   change.wrap(`operators, form => with_type_signs(levels.with_signs(form, `ordered, type_signs).row)),
-  change.wrap(`module, form => grammar.giving(form, with_private_key)),
+  change.wrap(`module, form => grammar.giving(form, with_private_keys)),
   change.wrap(`line, form => grammar.alt([grammar.giving(form, naming), line_forms[0], line_forms[1]]))]
